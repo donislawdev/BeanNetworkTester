@@ -13,6 +13,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   on both over ::1, so the page loaded at full speed. The npm README's own example did this. The
   fix is in both the PyPI and the npm package.
 
+- **The test packages say how the program ended when it had to be stopped by force.** When the
+  program does not end at the end of a test, the package asks it to end and, if needed, ends it.
+  The test's error then said "exit code null" in the npm package, and a negative number such as
+  "exit code -15" in the PyPI package. It now names the signal that ended the program, for
+  example "stopped by signal SIGTERM". On Windows this is the case for every forced end from
+  the npm package.
+
 - **On Linux, stopping a run no longer writes an entry to the crash log.** Now and then, an
   ordinary stop added a "Divert handle is not open" entry to the crash log, although nothing
   had gone wrong. The run itself and its traffic were not affected.
