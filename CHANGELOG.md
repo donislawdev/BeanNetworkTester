@@ -13,6 +13,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   on both over ::1, so the page loaded at full speed. The npm README's own example did this. The
   fix is in both the PyPI and the npm package.
 
+- **On Linux, stopping a run no longer writes an entry to the crash log.** Now and then, an
+  ordinary stop added a "Divert handle is not open" entry to the crash log, although nothing
+  had gone wrong. The run itself and its traffic were not affected.
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

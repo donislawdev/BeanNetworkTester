@@ -179,13 +179,16 @@ class _Session:
     ``woken`` - set by STOP, so the watchdog ends at once instead of finishing
     the tick it is sleeping through. ``stuck`` - the workers STOP could not join,
     this session's and any earlier one's still alive at its START, so the next
-    START can say so (``_start_locked``).
+    START can say so (``_start_locked``). ``guard`` - held by the watchdog's read
+    of the driver's counters and by STOP's close of this handle, so the two never
+    meet in the driver library (``driverwait.watch_overflow``).
     """
-    __slots__ = ("live", "divert", "busy", "woken", "stuck")
+    __slots__ = ("live", "divert", "busy", "woken", "stuck", "guard")
 
     def __init__(self, divert, stuck=()):
         self.live, self.divert, self.busy, self.woken, self.stuck = (
             True, divert, None, threading.Event(), stuck)
+        self.guard = threading.Lock()
 
 
 class BeanEngine:
@@ -1417,6 +1420,10 @@ class BeanEngine:
     # joins in _stop_locked). The divert is closed before it starts, so this bounds
     # how long a STOP can take, not how long the network is affected.
     JOIN_S = 2.0
+    # How long STOP's close waits for the watchdog's read of the driver's counters
+    # (see _stop_locked): far above the read's ~0.1 ms, far below anything a user's
+    # packets would notice.
+    GUARD_S = 0.1
 
     def _worker_stop(self, reason, say=(), session=None):
         """Stop initiated BY one of the engine's own worker threads.
@@ -1501,10 +1508,18 @@ class BeanEngine:
         # the session still looked live, so ``_capture_loop`` would take the
         # ``_fail_stop`` path and report a fault for an ordinary stop.
         if self._divert is not None:
+            # After a counter read in flight, never during it (watch_overflow). That
+            # read is ~0.1 ms; one that hangs in the driver must not hold the user's
+            # packets, so after GUARD_S the handle is closed anyway.
+            guard = self._session.guard
+            guarded = guard.acquire(timeout=self.GUARD_S)
             try:
                 self._divert.close()
             except Exception as _exc:
                 crashlog.note(_exc, "engine")
+            finally:
+                if guarded:
+                    guard.release()
         self.stop_scenario()
         # Joins: the resolver holds OS handles and must stop touching them when
         # the session does, not "eventually".
@@ -1744,7 +1759,10 @@ class BeanEngine:
                 crashlog.note(_exc, "engine.ice")
             # What an overloaded driver let past this tool or dropped (eBPFDivert
             # counts both; a no-op where the driver counts neither, see driverwait).
-            self._driver_wait.watch_overflow(self._divert, time.monotonic())
+            # This session's own handle, read under the guard STOP closes it under,
+            # and only while the session is live.
+            self._driver_wait.watch_overflow(
+                session.divert, time.monotonic(), session.guard, lambda: session.live)
             if deadline_reached(self._deadline, time.monotonic()):
                 # _worker_stop, not stop(): this runs on the watchdog thread, and a
                 # user pressing STOP at the same instant holds _stop_lock while joining

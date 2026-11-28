@@ -789,6 +789,42 @@ def test_a_driver_that_counts_nothing_says_nothing(monkeypatch):
           not lines and (wait.bypassed, wait.dropped) == (0, 0))
 
 
+def test_the_counters_are_read_under_the_engines_guard_and_only_while_live(monkeypatch):
+    """STOP closes the handle under this guard once the session stopped being live: a read
+    must neither overlap the close nor come after it."""
+
+    class Guard:
+        inside = False
+
+        def __enter__(self):
+            Guard.inside = True
+
+        def __exit__(self, *exc):
+            Guard.inside = False
+
+    held = []
+
+    class Recording(_CountingBackend):
+        def overload_counters(self, divert):
+            held.append(Guard.inside)
+            return super().overload_counters(divert)
+
+    monkeypatch.setattr(capture_backend, "current",
+                        lambda: Recording([_counts(0, 0), _counts(3, 0)]))
+    lines = []
+    wait = DriverWait(lines.append, lambda *_a: None)
+    wait.begin()
+    live = [True]
+    wait.watch_overflow(object(), 1.0, Guard(), lambda: live[0])
+    check("read under the guard", held == [True], f"({held})")
+    live[0] = False
+    wait.watch_overflow(object(), 2.0, Guard(), lambda: live[0])
+    check("a session that is over is not asked", held == [True] and not lines, f"({held}, {lines})")
+    wait.watch_overflow(object(), 3.0)
+    check("canary: without the engine's two it is asked as before", held == [True, False],
+          f"({held})")
+
+
 class _QueueDivert(FakeDivert):
     """A divert that answers the driver-queue parameters, as a real handle does."""
 
@@ -819,6 +855,62 @@ def test_the_engine_watches_the_drivers_counters_and_says_its_own_words(monkeypa
     check("the watchdog asked the counters and said so", overflow in lines, f"({lines})")
     total = T("log.ebpf_overflow_total", bypassed=4, dropped=0)
     check("and STOP said the total", total in lines, f"({lines[-4:]})")
+
+
+def _stop_during_a_counter_read(monkeypatch, release_after):
+    """A session whose watchdog is inside a read of the driver's counters when STOP comes;
+    the read ends ``release_after`` s later. Returns (events in order, when the handle was
+    closed, s after the stop began)."""
+    monkeypatch.setitem(sys.modules, "pydivert", _refusing_pydivert())
+    monkeypatch.setattr(crashlog, "arm_for_capture", lambda: None)
+    events, release, inside = [], threading.Event(), threading.Event()
+    closed_at = []
+
+    class Reading(_CountingBackend):
+        def overload_counters(self, divert):
+            events.append("read")
+            inside.set()
+            release.wait(10)
+            events.append("read done")
+            return super().overload_counters(divert)
+
+    class Closing(_QueueDivert):
+        def close(self):
+            closed_at.append(time.monotonic())
+            events.append("close")
+            super().close()
+
+    backend = Reading([_counts(0, 0)])
+    backend.divert = Closing([])
+    monkeypatch.setattr(capture_backend, "current", lambda: backend)
+    eng = BeanEngine(log_fn=lambda *_: None)
+    eng._ports = _FakePorts()
+    eng.start("false")
+    try:
+        check("the watchdog came to read", inside.wait(5))
+        began = time.monotonic()
+        threading.Timer(release_after, release.set).start()
+    finally:
+        eng.stop()
+        release.set()
+    return events, (closed_at[0] - began) if closed_at else None
+
+
+def test_stop_closes_the_handle_after_a_counter_read_in_flight_not_during_it(monkeypatch):
+    """STOP closes the handle from its own thread while the watchdog may be reading the
+    driver's counters through it. On Linux that read then reached eBPFDivert after the
+    handle was let go: "Divert handle is not open" in the crash log of an ordinary stop.
+    The close waits for a read in flight - and only GUARD_S for one that hangs, because
+    the user's packets must not wait on the driver library."""
+    monkeypatch.setattr(BeanEngine, "GUARD_S", 5.0, raising=False)
+    events, _ = _stop_during_a_counter_read(monkeypatch, 0.2)
+    check("the handle was closed once the read was done",
+          "close" in events and events.index("read done") < events.index("close"), f"({events})")
+    monkeypatch.setattr(BeanEngine, "GUARD_S", 0.1, raising=False)
+    events, after = _stop_during_a_counter_read(monkeypatch, 0.8)
+    check("a read that hangs does not hold the close past GUARD_S",
+          after is not None and 0.05 <= after < 0.6
+          and events.index("close") < events.index("read done"), f"({events}, {after})")
 
 
 def test_the_drivers_counters_reach_the_statistics_only_where_it_counts(monkeypatch):

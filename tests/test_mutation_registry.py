@@ -503,13 +503,11 @@ MUTATIONS = [
         "label": "engine: a stop says why before it closes the divert",
         "file": "beantester/engine.py",
         "old": "        if self._divert is not None:\n"
-               "            try:\n"
-               "                self._divert.close()",
+               "            # After a counter read in flight",
         "new": "        self._say(say)\n"
                "        say = ()\n"
                "        if self._divert is not None:\n"
-               "            try:\n"
-               "                self._divert.close()",
+               "            # After a counter read in flight",
         "test": "test_a_stop_closes_the_divert_while_the_log_is_still_blocked",
     },
     {
@@ -6819,9 +6817,18 @@ MUTATIONS = [
     {
         "label": "engine: the watchdog never asks the driver's overload counters",
         "file": "beantester/engine.py",
-        "old": "            self._driver_wait.watch_overflow(self._divert, time.monotonic())\n",
-        "new": "            pass\n",
+        "old": "            self._driver_wait.watch_overflow(\n",
+        "new": "            (lambda *_a: None)(\n",
         "test": "test_the_engine_watches_the_drivers_counters_and_says_its_own_words",
+    },
+    {
+        # Fail-open: a counter read that hangs in the driver library must not hold the
+        # user's packets - STOP closes the handle after GUARD_S whatever the read does.
+        "label": "engine: STOP waits without a limit for the watchdog's counter read",
+        "file": "beantester/engine.py",
+        "old": "            guarded = guard.acquire(timeout=self.GUARD_S)\n",
+        "new": "            guarded = guard.acquire()\n",
+        "test": "test_stop_closes_the_handle_after_a_counter_read_in_flight_not_during_it",
     },
     {
         "label": "engine: STOP leaves out the overload totals",
