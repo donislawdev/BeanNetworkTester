@@ -331,3 +331,30 @@ def test_a_directory_that_refuses_the_write_is_answered_false(monkeypatch):
 
     check("a directory that refuses the write is not writable", answer is False,
           f"({answer!r})")
+
+
+# -- the suite's own redirect (tests/user_files.py) ---------------------------- #
+REDIRECT_CHILD = """
+import sys
+sys.path[:0] = [sys.argv[1], sys.argv[2]]
+import user_files
+print(user_files.redirect_to_temp())
+print(user_files.redirect_to_temp(sys.argv[3]))
+"""
+
+
+def test_the_suites_redirect_takes_its_folder_with_it_and_leaves_a_given_one(tmp_path):
+    """The GUI harness runs every test in a subprocess, and the folder the redirect made
+    there was never removed: one per test, hundreds in the temporary folder by the end
+    of a local suite. Gone with the interpreter that made it; one the caller passed in
+    is the caller's."""
+    given = tmp_path / "given"
+    given.mkdir()
+    script = tmp_path / "child.py"
+    script.write_text(REDIRECT_CHILD, encoding="utf-8")
+    out = subprocess.run([sys.executable, str(script), os.path.join(ROOT, "tests"), ROOT,
+                          str(given)], capture_output=True, text=True, timeout=120)
+    check("the child ran", out.returncode == 0, f"({out.stderr[-400:]})")
+    made, kept = out.stdout.split()
+    check("the folder it made went with it", not os.path.exists(made), f"({made})")
+    check("canary: the folder it was given is still there", os.path.isdir(kept), f"({kept})")
