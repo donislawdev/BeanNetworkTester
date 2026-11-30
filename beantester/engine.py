@@ -181,7 +181,7 @@ class _Session:
     this session's and any earlier one's still alive at its START, so the next
     START can say so (``_start_locked``). ``guard`` - held by the watchdog's read
     of the driver's counters and by STOP's close of this handle, so the two never
-    meet in the driver library (``driverwait.watch_overflow``).
+    meet in the driver library (``driverwait.watch_overflow``, ``close_after_read``).
     """
     __slots__ = ("live", "divert", "busy", "woken", "stuck", "guard")
 
@@ -189,6 +189,23 @@ class _Session:
         self.live, self.divert, self.busy, self.woken, self.stuck = (
             True, divert, None, threading.Event(), stuck)
         self.guard = threading.Lock()
+
+    def close_after_read(self, wait_s):
+        """Close the handle after a counter read in flight, never during it. That read
+        is ~0.1 ms; one that hangs in the driver must not hold the user's packets, so
+        after ``wait_s`` the handle is closed anyway. So it is when the wait itself is
+        interrupted: a Ctrl+C lands in it as an exception, which goes on afterwards."""
+        guarded = False
+        try:
+            guarded = self.guard.acquire(timeout=wait_s)
+        finally:
+            try:
+                self.divert.close()
+            except Exception as _exc:
+                crashlog.note(_exc, "engine")
+            finally:
+                if guarded:
+                    self.guard.release()
 
 
 class BeanEngine:
@@ -1508,18 +1525,9 @@ class BeanEngine:
         # the session still looked live, so ``_capture_loop`` would take the
         # ``_fail_stop`` path and report a fault for an ordinary stop.
         if self._divert is not None:
-            # After a counter read in flight, never during it (watch_overflow). That
-            # read is ~0.1 ms; one that hangs in the driver must not hold the user's
-            # packets, so after GUARD_S the handle is closed anyway.
-            guard = self._session.guard
-            guarded = guard.acquire(timeout=self.GUARD_S)
-            try:
-                self._divert.close()
-            except Exception as _exc:
-                crashlog.note(_exc, "engine")
-            finally:
-                if guarded:
-                    guard.release()
+            # The session's own handle (it is ``self._divert``), closed after a
+            # watchdog read in flight - waiting GUARD_S at most for one.
+            self._session.close_after_read(self.GUARD_S)
         self.stop_scenario()
         # Joins: the resolver holds OS handles and must stop touching them when
         # the session does, not "eventually".

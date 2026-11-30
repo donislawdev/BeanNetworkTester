@@ -20,6 +20,8 @@ import os
 import subprocess
 import sys
 
+import pytest
+
 from fakes import ROOT, check
 
 from beantester import paths
@@ -355,6 +357,29 @@ def test_the_suites_redirect_takes_its_folder_with_it_and_leaves_a_given_one(tmp
     out = subprocess.run([sys.executable, str(script), os.path.join(ROOT, "tests"), ROOT,
                           str(given)], capture_output=True, text=True, timeout=120)
     check("the child ran", out.returncode == 0, f"({out.stderr[-400:]})")
-    made, kept = out.stdout.split()
+    made, kept = out.stdout.splitlines()     # one path a line, spaces and all
     check("the folder it made went with it", not os.path.exists(made), f"({made})")
     check("canary: the folder it was given is still there", os.path.isdir(kept), f"({kept})")
+
+
+def test_the_gui_harness_removes_its_childs_folder_even_when_it_kills_the_child(monkeypatch):
+    """Every GUI test runs in a child, which the harness kills at its timeout - and a killed
+    child runs no exit handler, so a folder it was to remove itself stayed behind. The
+    harness makes that folder and removes it whatever happens to the child."""
+    import ast
+    import re
+
+    import gui_harness
+    seen = []
+
+    def killed(argv, **_kwargs):
+        given = re.search(r"redirect_to_temp\((.+?)\)\n", argv[-1])
+        folder = ast.literal_eval(given.group(1)) if given else None
+        seen.extend([folder, bool(folder) and os.path.isdir(folder)])
+        raise subprocess.TimeoutExpired(argv, 120)
+
+    monkeypatch.setattr(gui_harness.subprocess, "run", killed)
+    with pytest.raises(subprocess.TimeoutExpired):
+        gui_harness.run_gui("pass")
+    check("the child was handed a folder that was there", seen[1:] == [True], f"({seen})")
+    check("and it is gone after the kill", not os.path.exists(seen[0]), f"({seen})")

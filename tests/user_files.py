@@ -19,9 +19,10 @@ def redirect_to_temp(directory=None):
     """Send UI state, profiles and the crash log to ``directory`` (a temp dir).
 
     Returns the directory, so a caller can assert against it. One made here is removed
-    when this interpreter exits: the GUI harness runs every test in a subprocess, so no
-    one else knows its name, and one per test run piled up in the temporary folder
-    (339 of them on 2026-11-04). One the caller passes is the caller's to remove.
+    when this interpreter exits (``smoke_gui.py``): nobody else knows its name, and one
+    per run piled up in the temporary folder (339 of them on 2026-11-04). One the caller
+    passes is the caller's to remove - the GUI harness passes its own, because a child
+    it kills at the timeout runs no exit handler.
     """
     if directory is None:
         directory = tempfile.mkdtemp(prefix="bnt-test-")

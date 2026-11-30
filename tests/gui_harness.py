@@ -5,8 +5,10 @@ rest of the suite must see the real absence of Tk), while still giving each test
 its own assertions and its own failure message.
 """
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +27,7 @@ fake_tk.single_monitor()      # one monitor, exactly the fake screen (see its do
 # user files (profiles / ui state / crash log) must never be written into the
 # repo by a test - shared with smoke_gui.py so both stay isolated the same way
 import user_files
-user_files.redirect_to_temp()
+user_files.redirect_to_temp({data!r})
 
 import bean_network_tester as bnt
 # The shipped languages, discovered once in fakes.py. A body that loops over them
@@ -86,16 +88,23 @@ def run_gui(body, lang="pl", screen=(1920, 1080), dpi=96.0, allow_faults=()):
 
     ``allow_faults`` lists message/subsystem fragments this test injects on
     purpose; anything else swallowed by ``crashlog`` fails the test (see EPILOGUE).
+
+    The child's user files go to a folder made and removed HERE: a child killed at
+    the timeout runs none of its own clean-up.
     """
+    data = tempfile.mkdtemp(prefix="bnt-test-")
     code = COVERAGE_PRELUDE
-    code += PRELUDE.format(root=ROOT, tests=TESTS, lang=lang,
+    code += PRELUDE.format(root=ROOT, tests=TESTS, data=data, lang=lang,
                            screen_w=screen[0], screen_h=screen[1], dpi=dpi)
     code += textwrap.dedent(body)
     code += EPILOGUE.format(allowed=tuple(allow_faults))
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1")
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True,
-                          text=True, encoding="utf-8", errors="replace",
-                          cwd=ROOT, timeout=120, env=env)
+    try:
+        proc = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                              text=True, encoding="utf-8", errors="replace",
+                              cwd=ROOT, timeout=120, env=env)
+    finally:
+        shutil.rmtree(data, ignore_errors=True)
     assert proc.returncode == 0, (
         f"\n--- stdout ---\n{proc.stdout}\n--- stderr ---\n{proc.stderr}")
     return proc.stdout
