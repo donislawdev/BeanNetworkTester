@@ -9,16 +9,24 @@ suite quietly reset the remembered window geometry, language and sort order.
 
 Call it BEFORE the App is built - the stores read their path at construction.
 """
+import atexit
 import os
+import shutil
 import tempfile
 
 
 def redirect_to_temp(directory=None):
     """Send UI state, profiles and the crash log to ``directory`` (a temp dir).
 
-    Returns the directory, so a caller can assert against it.
+    Returns the directory, so a caller can assert against it. One made here is removed
+    when this interpreter exits (``smoke_gui.py``): nobody else knows its name, and one
+    per run piled up in the temporary folder (339 of them on 2026-11-04). One the caller
+    passes is the caller's to remove - the GUI harness passes its own, because a child
+    it kills at the timeout runs no exit handler.
     """
-    directory = directory or tempfile.mkdtemp(prefix="bnt-test-")
+    if directory is None:
+        directory = tempfile.mkdtemp(prefix="bnt-test-")
+        atexit.register(shutil.rmtree, directory, ignore_errors=True)
 
     import beantester.gui.ui_state as ui_state
     import beantester.gui.profiles as profiles

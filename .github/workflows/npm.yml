@@ -305,7 +305,7 @@ jobs:
             fi
             if ! npm stage publish "./tarballs/$tarball" --access public --tag "$tag" --provenance; then
               if [ "$listed" = no ]; then
-                echo "::error::$name@$VERSION could not be staged, and this sign-in cannot read what is staged, so an earlier run may have staged it already. Look at $name on npmjs.com: approve or discard $VERSION there, then run this workflow again."
+                echo "::error::$name@$VERSION could not be staged, and this sign-in cannot read what is staged. The npm error above says why. Two causes it may name: an earlier run staged it already (look at $name on npmjs.com and approve or discard $VERSION there), or no trusted publisher of $name trusts this workflow (a new one expires when it has published nothing within 2 days, and can then only be deleted and added again: GitHub Actions, this repository, npm.yml). Then run this workflow again."
               fi
               exit 1
             fi

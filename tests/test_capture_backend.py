@@ -789,6 +789,42 @@ def test_a_driver_that_counts_nothing_says_nothing(monkeypatch):
           not lines and (wait.bypassed, wait.dropped) == (0, 0))
 
 
+def test_the_counters_are_read_under_the_engines_guard_and_only_while_live(monkeypatch):
+    """STOP closes the handle under this guard once the session stopped being live: a read
+    must neither overlap the close nor come after it."""
+
+    class Guard:
+        inside = False
+
+        def __enter__(self):
+            Guard.inside = True
+
+        def __exit__(self, *exc):
+            Guard.inside = False
+
+    held = []
+
+    class Recording(_CountingBackend):
+        def overload_counters(self, divert):
+            held.append(Guard.inside)
+            return super().overload_counters(divert)
+
+    monkeypatch.setattr(capture_backend, "current",
+                        lambda: Recording([_counts(0, 0), _counts(3, 0)]))
+    lines = []
+    wait = DriverWait(lines.append, lambda *_a: None)
+    wait.begin()
+    live = [True]
+    wait.watch_overflow(object(), 1.0, Guard(), lambda: live[0])
+    check("read under the guard", held == [True], f"({held})")
+    live[0] = False
+    wait.watch_overflow(object(), 2.0, Guard(), lambda: live[0])
+    check("a session that is over is not asked", held == [True] and not lines, f"({held}, {lines})")
+    wait.watch_overflow(object(), 3.0)
+    check("canary: without the engine's two it is asked as before", held == [True, False],
+          f"({held})")
+
+
 class _QueueDivert(FakeDivert):
     """A divert that answers the driver-queue parameters, as a real handle does."""
 
@@ -819,6 +855,132 @@ def test_the_engine_watches_the_drivers_counters_and_says_its_own_words(monkeypa
     check("the watchdog asked the counters and said so", overflow in lines, f"({lines})")
     total = T("log.ebpf_overflow_total", bypassed=4, dropped=0)
     check("and STOP said the total", total in lines, f"({lines[-4:]})")
+
+
+class _WatchedGuard:
+    """A session's guard with STOP's side of it in the test's hands, so the end of the
+    read and the close are ordered by events, never by a clock. It records the wait STOP
+    asks for; ``gives_up`` answers STOP at once, as a wait that ran out does, and
+    otherwise STOP waits for the read however long it takes."""
+
+    def __init__(self, gives_up):
+        self.lock, self.gives_up = threading.Lock(), gives_up
+        self.waits, self.asked = [], threading.Event()
+
+    def __enter__(self):                    # the watchdog's read
+        self.lock.acquire()
+
+    def __exit__(self, *exc):
+        self.lock.release()
+
+    def acquire(self, timeout=-1):          # STOP's close
+        self.waits.append(timeout)
+        self.asked.set()
+        return False if self.gives_up else self.lock.acquire()
+
+    def release(self):
+        self.lock.release()
+
+
+def _stop_during_a_counter_read(monkeypatch, gives_up):
+    """A session whose watchdog is inside a read of the driver's counters when STOP comes,
+    on a thread of its own. The read ends when the test says so, after it looked at what
+    STOP did meanwhile. Returns (events up to that moment, all events, the guard)."""
+    from beantester import engine as engine_module
+    monkeypatch.setitem(sys.modules, "pydivert", _refusing_pydivert())
+    monkeypatch.setattr(crashlog, "arm_for_capture", lambda: None)
+    guard = _WatchedGuard(gives_up)
+
+    class Watched(engine_module._Session):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.guard = guard
+
+    monkeypatch.setattr(engine_module, "_Session", Watched)
+    events, release, inside, closed = [], threading.Event(), threading.Event(), threading.Event()
+
+    class Reading(_CountingBackend):
+        def overload_counters(self, divert):
+            events.append("read")
+            inside.set()
+            release.wait(10)
+            events.append("read done")
+            return super().overload_counters(divert)
+
+    class Closing(_QueueDivert):
+        def close(self):
+            events.append("close")
+            closed.set()
+            super().close()
+
+    backend = Reading([_counts(0, 0)])
+    backend.divert = Closing([])
+    monkeypatch.setattr(capture_backend, "current", lambda: backend)
+    eng = BeanEngine(log_fn=lambda *_: None)
+    eng._ports = _FakePorts()
+    eng.start("false")
+    stopping = threading.Thread(target=eng.stop, daemon=True)
+    try:
+        check("the watchdog came to read", inside.wait(5))
+        stopping.start()
+        # Waiting for the read, STOP has reached the guard; giving up, it has closed.
+        (closed if gives_up else guard.asked).wait(5)
+        meanwhile = list(events)
+    finally:
+        release.set()
+        if stopping.is_alive():
+            stopping.join(10)
+    check("STOP came back", not stopping.is_alive())
+    return meanwhile, events, guard
+
+
+def test_stop_closes_the_handle_after_a_counter_read_in_flight_not_during_it(monkeypatch):
+    """STOP closes the handle from its own thread while the watchdog may be reading the
+    driver's counters through it. On Linux that read then reached eBPFDivert after the
+    handle was let go: "Divert handle is not open" in the crash log of an ordinary stop.
+    The close waits for a read in flight - and only GUARD_S for one that hangs, because
+    the user's packets must not wait on the driver library."""
+    meanwhile, events, guard = _stop_during_a_counter_read(monkeypatch, gives_up=False)
+    check("STOP asked for the guard, for GUARD_S at most",
+          guard.waits == [getattr(BeanEngine, "GUARD_S", None)], f"({guard.waits})")
+    check("and did not close while the read was in flight",
+          "close" not in meanwhile and "close" in events
+          and events.index("read done") < events.index("close"), f"({meanwhile}, {events})")
+    meanwhile, events, guard = _stop_during_a_counter_read(monkeypatch, gives_up=True)
+    check("a wait that ran out closes the handle with the read still in flight",
+          "close" in meanwhile and "read done" not in meanwhile, f"({meanwhile})")
+    check("and that wait is short - the user's packets wait on it",
+          guard.waits == [BeanEngine.GUARD_S] and 0 < BeanEngine.GUARD_S <= 0.5,
+          f"({guard.waits})")
+
+
+def test_a_stop_interrupted_while_it_waits_for_the_read_still_closes_the_handle():
+    """A Ctrl+C on the CLI lands in whatever its main thread is doing - STOP's wait for a
+    counter read included. The handle holds the user's packets, so it is closed anyway,
+    and the interruption goes on afterwards."""
+    from beantester.engine import _Session
+
+    class Interrupted(BaseException):
+        pass
+
+    class Guard:
+        def acquire(self, timeout=-1):
+            raise Interrupted
+
+        def release(self):
+            raise AssertionError("released a guard it never held")
+
+    closed = []
+
+    class Divert:
+        def close(self):
+            closed.append(True)
+
+    session = _Session(Divert())
+    session.guard = Guard()
+    with pytest.raises(Interrupted):
+        session.close_after_read(0.1)
+    check("the handle was closed", closed == [True], f"({closed})")
 
 
 def test_the_drivers_counters_reach_the_statistics_only_where_it_counts(monkeypatch):

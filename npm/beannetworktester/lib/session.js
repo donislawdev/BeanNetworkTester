@@ -122,7 +122,7 @@ class BadNetwork {
       this._finish();
     }
     if (this.running) throw this._stillRunning();
-    if (!this.summary) throw new BadNetworkError(this._endedWithout(child.exitCode, false));
+    if (!this.summary) throw new BadNetworkError(this._endedWithout(child, false));
     this._warnAbout(this.summary);
     return this.summary;
   }
@@ -165,7 +165,7 @@ class BadNetwork {
       });
       this._exited.then(() => {
         clearTimeout(timer);
-        if (!this.startRecord) reject(new BadNetworkError(this._endedWithout(child.exitCode, true)));
+        if (!this.startRecord) reject(new BadNetworkError(this._endedWithout(child, true)));
       });
     });
   }
@@ -211,10 +211,15 @@ class BadNetwork {
     return lines.length ? '\nThe program said:\n  ' + lines.join('\n  ') : '';
   }
 
-  _endedWithout(code, starting) {
+  // A program a signal ended has no exit code: Node gives the signal instead, and so it
+  // does for one it ended itself with kill(), which on Windows is TerminateProcess.
+  _endedWithout(child, starting) {
+    const code = child.exitCode;
+    const how = code === null && child.signalCode
+      ? `stopped by signal ${child.signalCode}` : `exit code ${code}`;
     const meaning = EXIT_MEANING[code];
     return `the program ended ${starting ? 'before it started capturing' : 'without a summary'}, ` +
-      `exit code ${code}${meaning ? ` (${meaning})` : ''}.${this._tail()}`;
+      `${how}${meaning ? ` (${meaning})` : ''}.${this._tail()}`;
   }
 
   _warnAbout(summary) {

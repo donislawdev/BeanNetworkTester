@@ -18,6 +18,7 @@ import atexit
 import collections
 import contextlib
 import json
+import signal
 import subprocess
 import sys
 import threading
@@ -57,6 +58,22 @@ def _end(proc: subprocess.Popen) -> None:
     except subprocess.TimeoutExpired:
         proc.kill()
         proc.wait()
+
+
+def _how_it_ended(code) -> str:
+    """``exit code N``, or the signal that ended the program.
+
+    A program a signal ended has no exit code: ``Popen`` gives the signal as a negative
+    number then (never on Windows, whose codes are not negative), and "-9" would read
+    as a code of the program's own.
+    """
+    if isinstance(code, int) and code < 0:
+        try:
+            name = signal.Signals(-code).name
+        except ValueError:
+            name = str(-code)
+        return f"stopped by signal {name}"
+    return f"exit code {code}"
 
 
 def _close(stream) -> None:
@@ -251,7 +268,7 @@ class BadNetwork:
     def _ended_without_summary(self, code, starting: bool = False) -> str:
         when = "before it started capturing" if starting else "without a summary"
         meaning = _EXIT_MEANING.get(code, "")
-        return (f"the program ended {when}, exit code {code}"
+        return (f"the program ended {when}, {_how_it_ended(code)}"
                 + (f" ({meaning})" if meaning else "") + "." + self._stderr_tail())
 
     def _warn_about(self, summary: dict) -> None:

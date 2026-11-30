@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -448,6 +449,20 @@ def test_a_stop_that_is_not_heard_asks_first_then_forces():
     _session._end(Listening())
     check("canary: one that ends when asked is not forced", calls == ["terminate", "wait"],
           f"({calls})")
+
+
+def test_a_program_a_signal_ended_is_named_by_the_signal_not_a_negative_code():
+    """Popen gives a signal as a negative number, and "exit code -15" reads as a code of
+    the program's own: a test then looks for a meaning the program never gave."""
+    session = BadNetwork(simulate=True)
+    said = session._ended_without_summary(-int(signal.SIGTERM))
+    check("the signal is named", said.startswith(
+        "the program ended without a summary, stopped by signal SIGTERM."), f"({said})")
+    check("and no negative code is shown", "-15" not in said, f"({said})")
+    said = session._ended_without_summary(7, starting=True)
+    check("canary: an exit code is still a code, with its meaning", said.startswith(
+        "the program ended before it started capturing, exit code 7 (the program has no "
+        "right to capture)."), f"({said})")
 
 
 def test_a_stop_interrupted_in_its_wait_still_ends_the_program_and_frees_the_lock(tmp_path):

@@ -329,8 +329,22 @@ test('a stop that is not heard asks first, then forces', async () => {
   assert.deepEqual(await ask('SIGTERM'), ['SIGTERM'], 'canary: one that ends when asked is not forced');
 });
 
-test('the release lays out three packages, the systems first', () => {
+test('a program a signal ended is named by the signal, never "exit code null"', () => {
+  // Node gives a signal instead of an exit code, also for a program it ended itself with
+  // kill(), which on Windows is TerminateProcess: a forced stop there read "exit code null".
+  const session = new BadNetwork({ simulate: true });
+  const said = (exitCode, signalCode, starting = false) =>
+    session._endedWithout({ exitCode, signalCode }, starting);
+  assert.match(said(null, 'SIGTERM'), /^the program ended without a summary, stopped by signal SIGTERM\./);
+  assert.doesNotMatch(said(null, 'SIGKILL'), /null/);
+  assert.match(said(7, null, true),
+    /^the program ended before it started capturing, exit code 7 \(the program has no right to capture\)\./,
+    'canary: an exit code is still a code, with its meaning');
+});
+
+test('the release lays out three packages, the systems first', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bnt-assemble-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   for (const [dir, name] of [['win', 'BeanNetworkTester.exe'], ['lin', 'BeanNetworkTester']]) {
     fs.mkdirSync(path.join(root, dir, 'BeanNetworkTester', '_internal'), { recursive: true });
     fs.writeFileSync(path.join(root, dir, 'BeanNetworkTester', name), 'program', { mode: 0o755 });

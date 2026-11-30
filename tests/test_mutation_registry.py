@@ -503,13 +503,11 @@ MUTATIONS = [
         "label": "engine: a stop says why before it closes the divert",
         "file": "beantester/engine.py",
         "old": "        if self._divert is not None:\n"
-               "            try:\n"
-               "                self._divert.close()",
+               "            # The session's own handle",
         "new": "        self._say(say)\n"
                "        say = ()\n"
                "        if self._divert is not None:\n"
-               "            try:\n"
-               "                self._divert.close()",
+               "            # The session's own handle",
         "test": "test_a_stop_closes_the_divert_while_the_log_is_still_blocked",
     },
     {
@@ -2575,20 +2573,25 @@ MUTATIONS = [
     {
         # One action slides back onto a floating tag - the state the whole
         # repository was in, and the one a hand-written `uses:` falls into.
+        # Both entries of this rule anchor on the action's name, never on its
+        # digest: Dependabot rewrites the digest with every bump, and an anchor
+        # on it broke the registry on the first one. Here the pin is pushed
+        # behind a tag and becomes a comment.
         "label": "ci: an action goes back to a movable tag",
         "file": ".github/workflows/dependency-review.yml",
-        "old": "actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0",
-        "new": "actions/dependency-review-action@v5",
+        "old": "uses: actions/dependency-review-action@",
+        "new": "uses: actions/dependency-review-action@v5 #",
         "test": "test_every_action_a_workflow_uses_is_pinned_to_a_commit",
     },
     {
         # The other half of the same rule: a digest with nothing saying which
         # version it is. Legal YAML, unreadable diff, and Dependabot has
-        # nothing to rewrite when it bumps the pin.
+        # nothing to rewrite when it bumps the pin. A digest is put in front
+        # and the old pin, comment and all, moves to a comment line of its own.
         "label": "ci: a pinned action stops saying which version it is",
         "file": ".github/workflows/dependency-review.yml",
-        "old": "actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0",
-        "new": "actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294",
+        "old": "uses: actions/dependency-review-action@",
+        "new": "uses: actions/dependency-review-action@" + "0" * 40 + "\n#",
         "test": "test_every_action_a_workflow_uses_is_pinned_to_a_commit",
     },
     {
@@ -6819,9 +6822,18 @@ MUTATIONS = [
     {
         "label": "engine: the watchdog never asks the driver's overload counters",
         "file": "beantester/engine.py",
-        "old": "            self._driver_wait.watch_overflow(self._divert, time.monotonic())\n",
-        "new": "            pass\n",
+        "old": "            self._driver_wait.watch_overflow(\n",
+        "new": "            (lambda *_a: None)(\n",
         "test": "test_the_engine_watches_the_drivers_counters_and_says_its_own_words",
+    },
+    {
+        # Fail-open: a counter read that hangs in the driver library must not hold the
+        # user's packets - STOP closes the handle after GUARD_S whatever the read does.
+        "label": "engine: STOP waits without a limit for the watchdog's counter read",
+        "file": "beantester/engine.py",
+        "old": "            guarded = self.guard.acquire(timeout=wait_s)\n",
+        "new": "            guarded = self.guard.acquire()\n",
+        "test": "test_stop_closes_the_handle_after_a_counter_read_in_flight_not_during_it",
     },
     {
         "label": "engine: STOP leaves out the overload totals",

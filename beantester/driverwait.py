@@ -14,6 +14,7 @@ several hundred times the normal value, not a guess at one: below it there is
 nothing to say, above it the tool is adding delay it does not otherwise account
 for anywhere.
 """
+import contextlib
 import time
 
 from . import capture_backend
@@ -160,7 +161,7 @@ class DriverWait:
             self._log_event("WARN", self._text("driver_wait_event"))
 
     # -- what an overloaded driver did with packets this tool never got ---------- #
-    def watch_overflow(self, divert, now):
+    def watch_overflow(self, divert, now, guard=None, live=None):
         """Fold in the driver's count of packets it let past this tool or dropped.
 
         Asked by the watchdog tick (5 times a second, off the packet path: one
@@ -169,13 +170,26 @@ class DriverWait:
         where the driver keeps no such count: WinDivert, the simulate path, test
         doubles (``capture_backend.overload_counters`` says ``None``).
 
+        ``guard`` and ``live`` are the engine's: the counters are read under the lock
+        STOP closes the handle under, and only while the session is ``live()``. STOP
+        closes the handle early, from another thread, and a read that met the close
+        reached eBPFDivert after it had let the handle go - "Divert handle is not
+        open", in the crash log of an ordinary stop (the Ubuntu VM's held three by
+        2026-11-28). Locking the read alone is not enough: the library frees the
+        handle before it calls itself closed, and its ``stats()`` reads the handle
+        twice without a lock of its own. Only the read is guarded - the line below
+        can block, and STOP must not wait for it.
+
         Warned the way the driver wait is - once every WARN_S, the first time into
         the event log - because it is the same state seen from the other side: a
         tool that is not keeping up. The bypassed packets are the reason it has to
         be said at all: they were never impaired, and no other counter knows.
         """
         with crashlog.quiet("driverwait.overflow"):
-            counts = self._overload_counters(divert)
+            with guard if guard is not None else contextlib.nullcontext():
+                if live is not None and not live():
+                    return
+                counts = self._overload_counters(divert)
             if counts is None:
                 return
             if self._overflow_base is None:
