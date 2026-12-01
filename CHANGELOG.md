@@ -24,12 +24,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   ordinary stop added a "Divert handle is not open" entry to the crash log, although nothing
   had gone wrong. The run itself and its traffic were not affected.
 
-- **On Linux, the program no longer promises that a killed run is always cleaned up by the
-  next one.** `--cleanup-driver`, the note in the Diagnostics tool and the README said that the
-  next session removes the eBPF programs a killed session left behind. Inside a container, such
-  as the Docker image used as a sidecar, they stay until the container whose network the
-  session used is stopped. They let traffic through all the while: within about 3 seconds of
-  the kill, traffic flows normally, as before. The text now says so.
+- **On Linux, the program no longer promises that the next session always removes the eBPF
+  programs of a killed session.** `--cleanup-driver`, the note in the Diagnostics tool and the
+  README said so. Inside a container, such as the Docker image used as a sidecar, they can stay
+  for as long as the network the session ran in exists. They let traffic through all the
+  while: within about 3 seconds of the kill, traffic flows normally, as before. The text now
+  says so.
 
 ## [1.1.0] - 2026-11-28
 
