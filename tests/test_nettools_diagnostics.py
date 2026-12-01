@@ -279,7 +279,8 @@ def test_why_the_driver_cannot_be_cleaned_up_from_here(monkeypatch):
         got = diagnostics.cleanup_blocker()
         check(f"windows={windows} admin={admin}", got == expected, f"({got!r})")
     # Linux: nothing to clean (measured: traffic flows ~3 s after a SIGKILL, and the
-    # next session takes the programs it left off).
+    # next session takes the programs it left off - except in a container, which has
+    # no bpffs for the next session to find them through: measured 2026-12-01).
     monkeypatch.setattr(capture_backend, "_CURRENT", capture_backend._EBPFDIVERT)
     monkeypatch.setattr(driver, "is_windows", lambda: False)
     check("Linux says why there is nothing to clean",
@@ -290,6 +291,8 @@ def test_why_the_driver_cannot_be_cleaned_up_from_here(monkeypatch):
           f"({line})")
     check("never that the kernel removes the programs: it does not (measured, 60 s)",
           "kernel removes" not in line, f"({line})")
+    check("and where the next session does not remove them: inside a container",
+          "container" in line, f"({line})")
 
 
 def test_the_window_cleans_up_with_its_own_marker_let_go_first(monkeypatch):
