@@ -364,9 +364,12 @@ exit code 1, as on Windows without administrator rights. Where Linux differs fro
 - When the tool cannot keep up, the kernel lets packets go around it unimpaired. The log, the
   Statistics page, the JSON counters and the repro report say how many, and how many the driver
   dropped.
-- If the tool is killed, the traffic it was holding stays held for about 3 seconds, then flows
-  again. Its eBPF programs stay attached until the next session starts, which removes them, so
-  there is nothing for `--cleanup-driver` to do.
+- If a session is killed, the traffic it was holding stays held for about 3 seconds, then flows
+  again. Its eBPF programs stay attached and let traffic through, and the next session removes
+  them. Inside a container they can stay for as long as the network the session ran in exists:
+  the next session finds them through `/sys/fs/bpf`, which a container started with Docker's
+  defaults does not have (measured on Ubuntu 26.04). Either way there is nothing for
+  `--cleanup-driver` to do.
 - IP fragments always pass through the tool, even those its filter does not match.
 - In the window, the files it saves (window state, profiles, CSV) stay yours under `sudo` and
   `pkexec`, and GitHub and Donate print their address instead of starting a browser as root.

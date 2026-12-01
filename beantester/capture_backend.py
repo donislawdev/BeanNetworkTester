@@ -256,9 +256,18 @@ class EBPFDivertBackend:
     # programs themselves stay attached - watched for 60 s - until the next session
     # opens and takes them off. A session that stops (its end, Ctrl+C, SIGTERM) takes
     # its own off at once. So the kernel does not remove them; nobody needs to.
+    # MEASURED 2026-12-01 (Ubuntu 26.04, Docker 29.1.3): the next session finds them
+    # through eBPFDivert's registry, pinned in bpffs (/sys/fs/bpf/ebpfdivert/registry).
+    # A container started with Docker's defaults has no bpffs (neither has `ip netns
+    # exec`), so there they stayed after the next session too, letting traffic through.
+    # The host's /sys/fs/bpf bound into the container did not bring the registry back
+    # (one try, not understood), so the text promises nothing for that case. In the
+    # root namespace, with bpffs, they are taken off as above.
     CLEANUP_LINE = ("Linux - nothing to clean up: traffic flows normally again within about "
-                    "3 seconds of a session being killed, and the next session removes the "
-                    "eBPF programs it left behind.")
+                    "3 seconds of a session being killed. The eBPF programs it left behind "
+                    "let traffic through, and the next session removes them; inside a "
+                    "container they can stay for as long as the network the session ran "
+                    "in exists.")
     CLEANUP_BLOCKER = "tools.diagnostics.clean_linux"
     # What doctor_rows' four rows need, then why "Clean up the driver" stays greyed
     # out - the same sentence as the note under the button, not a second copy of it.
