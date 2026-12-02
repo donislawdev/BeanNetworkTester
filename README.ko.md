@@ -391,7 +391,7 @@ Full HD / 2K / 4K에서는 커집니다), 열 너비, 표 행 높이, 차트 여
 | `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | 표에서: 선택 항목을 이동합니다. `Shift`를 함께 누르면 범위를 선택하며, 한 화면을 넘길 수 있습니다. `Ctrl+C`는 선택한 행을 복사하고 `Shift+F10`은 마우스 오른쪽 버튼 메뉴를 엽니다 |
 | `Enter` / `Tab` / `Escape` | 질문 또는 메시지 창에서: `Enter`는 강조된 버튼(창이 열릴 때의 기본 버튼)을 누르고, `Tab`은 다음 버튼으로 이동하며, `Escape`는 창을 닫습니다(묻는 창에서는 "No" 또는 "Cancel"로 답한 것이 됩니다) |
 
-**바꾸기.** Settings > Keyboard shortcuts에서 상자를 클릭하고 키를 누르세요. `Backspace`는 단축키를 지웁니다. 로그 지우기에는 직접 지정하기 전까지 단축키가 없습니다. **게임이나 다른 프로그램에서:** Settings > Shortcuts from any program에서 다른 프로그램이 앞에 있어도 동작하는 단축키(START / STOP, 세션 창, 프로필 세 개)를 켤 수 있습니다. 각각 `Ctrl`, `Alt`, `Shift` 중 두 개를 씁니다(Windows에서는 `Alt+Shift+S`로 시작 / 중지). Bean Network Tester가 실행되는 동안 각 조합은 다른 모든 프로그램에서 빼앗기므로, 직접 켜기 전까지는 꺼져 있습니다.
+**바꾸기.** Settings > Keyboard shortcuts에서 상자를 클릭하고 키를 누르세요. `Backspace`는 단축키를 지웁니다. 로그 지우기에는 직접 지정하기 전까지 단축키가 없습니다. **게임이나 다른 프로그램에서:** Settings > Shortcuts from any program에서 다른 프로그램이 앞에 있어도 동작하는 단축키(START / STOP, 세션 창, 프로필 세 개)를 켤 수 있습니다. 각각 `Ctrl`, `Alt`, `Shift` 중 두 개를 씁니다(Windows에서는 `Alt+Shift+S`, Linux에서는 `Ctrl+Alt+S`로 시작 / 중지). Bean Network Tester가 실행되는 동안 각 조합은 다른 모든 프로그램에서 빼앗기므로, 직접 켜기 전까지는 꺼져 있습니다. Wayland를 쓰는 Linux에서는 데스크톱이 결정합니다. 켜면 추가를 위한 자체 창이 열릴 수 있고, 고른 것과 다른 조합이 할당될 수도 있습니다. Settings에는 할당된 조합이 표시됩니다. 데스크톱은 애플리케이션 메뉴에 있는 프로그램에만 할당하므로, 켜면 Bean Network Tester가 메뉴에도 추가되고, 끄면 메뉴에서 지울지 묻습니다. Ubuntu 24.04의 Wayland에서는 할당할 수 없습니다.
 
 **설정 찾기.** Control 페이지 맨 위의 상자는 설정을 이름으로 검색합니다. 필드나 섹션 이름의 일부, 또는
 `--loss` 같은 명령줄 플래그를 입력하세요. 일치하는 항목이 모두 강조 표시되고 현재 위치한 항목은 채워져

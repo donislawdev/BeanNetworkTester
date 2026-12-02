@@ -25,7 +25,7 @@ import time
 from . import appinfo, capture_backend, clilog, desktop, driver, exitcodes, linuxenv, winenv
 from .appinfo import command_name, program_name, version_line
 from .clilog import CliLog
-from . import crashlog
+from . import crashlog, person_helper
 from .engine import BeanEngine
 from .fields import BOOL, FIELD_DEFS, SECONDS
 from .filters import CLI_FILTERS
@@ -1651,6 +1651,8 @@ def main(argv=None):
     # be handed to the CLI parser and stop with "unrecognized arguments".
     relaunched = winenv.UAC_RELAUNCH in argv
     argv = [arg for arg in argv if arg != winenv.UAC_RELAUNCH]
+    if argv == [person_helper.FLAG]:              # the window's helper, as the person
+        return person_helper.main()
     if not argv or (len(argv) == 1 and argv[0] == "--gui"):
         return _run_gui(argv, relaunched)
     return run_cli(argv)

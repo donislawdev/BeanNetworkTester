@@ -42,6 +42,38 @@ def test_the_entry_goes_into_the_persons_applications_folder():
     check("none: ~/.local/share", say({"HOME": "/u/ana"}) == "/u/ana/.local/share/applications")
 
 
+def test_an_entry_is_found_where_the_desktop_reads_and_in_its_order(monkeypatch):
+    """The global shortcuts write the entry only when no folder has one (issue
+    #311): the person's folder first, then $XDG_DATA_DIRS in order (a relative one
+    skipped, as the XDG spec says), else /usr/local/share and /usr/share."""
+    files, seen = set(), []
+    monkeypatch.setattr(desktop.os.path, "isfile", lambda p: seen.append(p) or p in files)
+    name = desktop.FILE_NAME
+    env = {"HOME": "/u/ana", "XDG_DATA_DIRS": "/opt/a:relative:/opt/b"}
+    check("nowhere yet", desktop.find_entry(env) is None)
+    check("every folder looked at, the person's first", seen == [
+        f"/u/ana/.local/share/applications/{name}", f"/opt/a/applications/{name}",
+        f"/opt/b/applications/{name}"], f"({seen})")
+    files.update({f"/opt/b/applications/{name}", f"/opt/a/applications/{name}"})
+    check("the first of XDG_DATA_DIRS wins",
+          desktop.find_entry(env) == f"/opt/a/applications/{name}")
+    files.add(f"/u/ana/.local/share/applications/{name}")
+    check("the person's own folder comes first",
+          desktop.find_entry(env) == f"/u/ana/.local/share/applications/{name}")
+    seen.clear()
+    files.clear()
+    desktop.find_entry({"HOME": "/u/ana"})
+    check("without XDG_DATA_DIRS: the specification's two defaults", seen[1:] == [
+        f"/usr/local/share/applications/{name}", f"/usr/share/applications/{name}"],
+        f"({seen})")
+
+
+def test_a_folder_named_like_the_entry_is_not_one(tmp_path):
+    (tmp_path / ".local" / "share" / "applications" / desktop.FILE_NAME).mkdir(parents=True)
+    check("a directory is not an entry", desktop.find_entry(
+        {"HOME": str(tmp_path), "XDG_DATA_DIRS": "/nonexistent-bnt"}) is None)
+
+
 def test_exec_quotes_the_path_the_way_the_specification_does():
     """Quoting first (``"`` ` ``$`` ``\\`` get a backslash), then the string escape
     on top (each backslash doubled), and ``%`` as ``%%`` - the spec's own example:

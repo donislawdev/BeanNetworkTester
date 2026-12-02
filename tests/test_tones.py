@@ -48,9 +48,9 @@ def test_a_note_is_struck_and_rings_out():
     assert strike > 0.8 and late < strike / 4, (strike, late)
 
 
-def test_sound_is_offered_on_windows_only_for_now():
+def test_sound_is_offered_on_windows_and_linux():
     assert sound.available("win32") is True
-    assert sound.available("linux") is False
+    assert sound.available("linux") is True
 
 
 def test_the_tones_follow_the_session_and_stay_silent_unless_asked():

@@ -25,12 +25,16 @@ What a press does:
   session runs (as picking it and pressing "Apply changes").
 """
 from .. import crashlog, globalkeys, hotkeys
+from ..globalkeys.common import UNAVAILABLE
 from ..i18n import T
 from . import profile_actions, session_feedback
 
 POLL_MS = 100            # a press shows within a tenth of a second
 ENABLED = "global_enabled"
-UNAVAILABLE = "unavailable"
+# ui.json: the applications-menu entry the Linux helper wrote for the desktop's
+# portal, so that turning the shortcuts off can offer to take it away again - and
+# only one this program added, never one the person made with --install-desktop.
+MENU_ENTRY = "global.menu_entry"
 
 
 class _State:
@@ -93,7 +97,15 @@ def sync(app):
 
 def results(app):
     """``{action id: Registration}`` of what is registered now (empty when off)."""
-    return dict(_state(app).results)
+    state = _state(app)
+    # A backend that answers later (Linux: the desktop may ask the person first)
+    # has the newest answer itself; what bind() returned was "pending".
+    live = getattr(state.backend, "results", None)
+    if state.table and callable(live):
+        current = {r.action: r for r in live()}
+        if current:
+            return current
+    return dict(state.results)
 
 
 def _poll(app):
@@ -105,6 +117,11 @@ def _poll(app):
         action = state.backend.fired.get_nowait()
         with crashlog.quiet("gui.global_shortcuts"):
             fire(app, action)
+    take_entry = getattr(state.backend, "take_entry", None)
+    written = take_entry() if callable(take_entry) else None
+    if written:
+        app.ui.set(MENU_ENTRY, written)
+        app.ui.persist()
     if state.table:
         state.polling = True
         app.root.after(POLL_MS, _poll, app)
@@ -129,6 +146,21 @@ def fire(app, action):
             profile_actions.select(app, key, apply=True)
         else:
             app.log(T("log.global_profile_missing", slot=action.rsplit("_", 1)[1]))
+
+
+def forget_menu_entry(app, ask):
+    """The shortcuts were turned off: if turning them on added this program to the
+    applications menu, ask (``ask()`` -> bool) whether to take it away again.
+
+    Asked once: the record goes either way, so a "keep it" is never asked again."""
+    written = app.ui.get(MENU_ENTRY)
+    backend = _state(app).backend
+    if not written or backend is None or not hasattr(backend, "remove_entry"):
+        return
+    app.ui.set(MENU_ENTRY, "")
+    app.ui.persist()
+    if ask():
+        backend.remove_entry()
 
 
 def close(app):

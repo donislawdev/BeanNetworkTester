@@ -117,10 +117,9 @@ PREFS = (
          default=True),
     Pref("restore_profile", BOOL, "prefs.restore_profile", "tips.restore_profile",
          default=False),
-    # Off by design (owner, 2026-12-01). Windows only until the Linux window can
-    # reach the person's sound server (gui/sound.py).
+    # Off by design (owner, 2026-12-01). Where ``gui/sound.py`` can play.
     Pref("sounds", BOOL, "prefs.sounds", "tips.sounds", default=False,
-         platforms=("win32",)),
+         platforms=("win32", "linux")),
     Pref("reset_layout", ACTION, "prefs.reset_layout", "tips.reset_layout",
          action="reset_ui_layout"),
 ) + tuple(

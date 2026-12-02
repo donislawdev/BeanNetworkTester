@@ -1,15 +1,14 @@
 """Playing the session's tones (``beantester/tones.py``), never on the UI thread.
 
-Windows only, for now. ``winsound`` plays a WAV held in memory, but only
-synchronously (``SND_MEMORY`` with ``SND_ASYNC`` raises ``RuntimeError``, Python
-documentation), so one daemon thread plays them, one after another, from a short
-queue. A tone that arrives while the queue is full is dropped rather than delayed:
-a stop heard three seconds late tells the person something false.
+Windows: ``winsound`` plays a WAV held in memory, but only synchronously
+(``SND_MEMORY`` with ``SND_ASYNC`` raises ``RuntimeError``, Python documentation), so
+one daemon thread plays them, one after another, from a short queue. A tone that
+arrives while the queue is full is dropped rather than delayed: a stop heard three
+seconds late tells the person something false.
 
-On Linux the window runs as root and the sound server belongs to the person's
-session, so the tones come with the person-side helper of the global shortcuts
-(issue #311). Until then ``available()`` is False and Settings does not offer the
-switch.
+Linux: the window runs as root and the sound server belongs to the person's
+session, so the person-side helper plays them (``person_helper``), with the
+system's player (``pw-play``, ``paplay`` or ``aplay``).
 """
 import queue
 import sys
@@ -23,12 +22,18 @@ _WORKER: "list[threading.Thread]" = []      # the one playing thread, once start
 
 
 def available(platform=None):
-    return (sys.platform if platform is None else platform) == "win32"
+    platform = sys.platform if platform is None else platform
+    return platform == "win32" or platform.startswith("linux")
 
 
 def play(name):
     """Queue tone ``name`` (``tones.NOTES``); returns at once."""
     if not available():
+        return
+    if sys.platform.startswith("linux"):
+        from .. import person_helper
+        with crashlog.quiet("gui.sound"):
+            person_helper.shared().send({"op": "play", "tone": name})
         return
     with crashlog.quiet("gui.sound"):
         data = tones.wav(name)

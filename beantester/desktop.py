@@ -3,7 +3,11 @@
 ``BeanNetworkTester --install-desktop`` writes one Desktop Entry file into the
 person's ``$XDG_DATA_HOME/applications`` (else ``~/.local/share/applications``),
 and ``--remove-desktop`` removes that file again (owner decision 2026-10-28: a
-command-line option, not a script in the archive and not a button).
+command-line option, not a script in the archive). One more writer since
+2026-12-01: under Wayland the desktop gives global shortcuts only to a program
+it finds in its menu, so turning those shortcuts on in Settings writes the entry
+when none exists, and turning them off offers to remove it (``person_helper``,
+``globalkeys/portal.py``) - the switch's text says so, which makes it consent.
 
 What the entry is, and why:
 
@@ -52,6 +56,21 @@ def applications_dir(environ=None):
         data_home = posixpath.join(environ.get("HOME") or os.path.expanduser("~"),
                                    ".local", "share")
     return posixpath.join(data_home, "applications")
+
+
+def find_entry(environ=None):
+    """The path of this program's entry in any folder the desktop reads - the
+    person's (``applications_dir``), then ``$XDG_DATA_DIRS`` (else
+    ``/usr/local/share`` and ``/usr/share``), as the XDG spec orders them - or None."""
+    environ = os.environ if environ is None else environ
+    dirs = [d for d in (environ.get("XDG_DATA_DIRS") or "").split(":")
+            if posixpath.isabs(d)] or ["/usr/local/share", "/usr/share"]
+    for folder in [applications_dir(environ)] + [posixpath.join(d, "applications")
+                                                for d in dirs]:
+        path = posixpath.join(folder, FILE_NAME)
+        if os.path.isfile(path):
+            return path
+    return None
 
 
 def _refused(path):

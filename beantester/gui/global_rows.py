@@ -12,23 +12,43 @@ The window-shortcut recorder (``ShortcutRows``) with what this kind needs on top
   system refused it. That is the only place the person can learn that a chord they
   picked will never fire, so it is re-read on every tick of the Settings window.
 """
+import sys
 import tkinter as tk
 from tkinter import ttk
 
-from .. import globalkeys, hotkeys
+from .. import hotkeys
+from ..globalkeys import common
 from ..i18n import T
-from . import global_shortcuts, profile_actions
+from . import dialogs, global_shortcuts, profile_actions
+from .labels import wrapping_label
 from .prefs import PREFS_BY_KEY
 from .scaling import scaled
 from .shortcut_rows import ShortcutRows
-from .theme import popdown_height, unhighlight_combobox
+from .theme import CARD_WRAP_PAD, popdown_height, unhighlight_combobox
 from .tooltip import add_tooltip
 
 _ACTION_OF = {hotkeys.global_pref_key(a.id): a.id for a in hotkeys.GLOBAL_ACTIONS}
-_STATUS = {globalkeys.OK: ("shortcuts.status_ok", "Hint.TLabel"),
-           globalkeys.TAKEN: ("shortcuts.status_taken", "Bad.TLabel"),
-           globalkeys.FAILED: ("shortcuts.status_failed", "Bad.TLabel"),
-           global_shortcuts.UNAVAILABLE: ("shortcuts.status_unavailable", "Bad.TLabel")}
+_STATUS = {common.OK: ("shortcuts.status_ok", "Hint.TLabel"),
+           common.TAKEN: ("shortcuts.status_taken", "Bad.TLabel"),
+           common.FAILED: ("shortcuts.status_failed", "Bad.TLabel"),
+           common.UNAVAILABLE: ("shortcuts.status_unavailable", "Bad.TLabel"),
+           common.PENDING: ("shortcuts.status_pending", "Hint.TLabel")}
+# FAILED answers a person can act on, by what the Linux helper put in ``detail``.
+_FAILED_BECAUSE = {common.NEEDS_ENTRY: "shortcuts.status_needs_entry",
+                   common.NOT_GIVEN: "shortcuts.status_not_given",
+                   common.CANCELLED: "shortcuts.status_cancelled",
+                   common.STOPPED: "shortcuts.status_stopped"}
+
+
+def status_words(result):
+    """``(i18n key, style)`` for one ``globalkeys.Registration``."""
+    if result.status == common.OK and result.detail:
+        # Under Wayland the desktop's own words for the chord it gave, which may
+        # not be the one offered - and "given" is all the portal ever says.
+        return "shortcuts.status_given", "Hint.TLabel"
+    if result.status == common.FAILED and result.detail in _FAILED_BECAUSE:
+        return _FAILED_BECAUSE[result.detail], "Bad.TLabel"
+    return _STATUS.get(result.status, _STATUS[common.FAILED])
 
 
 class GlobalRows(ShortcutRows):
@@ -52,18 +72,23 @@ class GlobalRows(ShortcutRows):
         # The Settings window re-reads its switches every tick (SettingsWindow.refresh).
         self.window._pref_vars[global_shortcuts.ENABLED] = var
         super()._header(card)
+        if sys.platform.startswith("linux"):
+            # What turning the switch on does under Wayland, said before it is turned
+            # on: that is what makes the menu entry the person's choice.
+            wrapping_label(card, T("prefs.global_hint_linux"), style="Hint.TLabel",
+                           pad=CARD_WRAP_PAD).pack(fill="x", pady=(0, scaled(6)))
 
     def _extra(self, grid, row, key):
         action = _ACTION_OF[key]
-        column = 2
+        cell = ttk.Frame(grid, style="Card.TFrame")
+        cell.grid(row=row, column=2, sticky="w", padx=(scaled(8), 0), pady=(0, scaled(5)))
         if action in hotkeys.PROFILE_SLOTS:
-            self._profile_box(grid, row, action)
-            column = 3
-        # Wraps rather than runs past the window's edge: the longest answer ("another
-        # program has this combination") is wider than what a profile row leaves.
-        label = ttk.Label(grid, style="Hint.TLabel", wraplength=scaled(170))
-        label.grid(row=row, column=column, sticky="w", padx=(scaled(8), 0),
-                   pady=(0, scaled(5)))
+            self._profile_box(cell, action)
+        # Under a profile row's box, not beside it: after two boxes the answer ran
+        # past the window's edge on Linux, whose font is wider (GNOME, 2026-12-02).
+        # And it wraps: the longest answer is wider than one column.
+        label = ttk.Label(cell, style="Hint.TLabel", wraplength=scaled(170))
+        label.pack(anchor="w")
         self.status[action] = label
 
     def _check(self, key, chord):
@@ -81,21 +106,25 @@ class GlobalRows(ShortcutRows):
 
     # -- what this card adds --------------------------------------------------- #
     def _toggle(self):
-        self.window._store(global_shortcuts.ENABLED, bool(self.enabled.get()))
+        on = bool(self.enabled.get())
+        self.window._store(global_shortcuts.ENABLED, on)
         self._rebind()
+        if not on:
+            global_shortcuts.forget_menu_entry(self.app, lambda: dialogs.ask_yes_no(
+                self.window.win, T("shortcuts.entry_title"), T("shortcuts.entry_remove")))
 
-    def _profile_box(self, grid, row, slot):
+    def _profile_box(self, cell, slot):
         pref = PREFS_BY_KEY[hotkeys.profile_pref_key(slot)]
         current = self.app.pref(pref.key)
         var = tk.StringVar(value=profile_actions.label(current)
                            if profile_actions.exists(self.app, current) else "")
         names = profile_actions.names(self.app)
-        box = ttk.Combobox(grid, textvariable=var, values=names, state="readonly",
+        box = ttk.Combobox(cell, textvariable=var, values=names, state="readonly",
                            width=pref.width, height=popdown_height(names))
         # the person's own profiles change while Settings is open
         box.configure(postcommand=lambda b=box: b.configure(
             values=profile_actions.names(self.app)))
-        box.grid(row=row, column=2, sticky="w", padx=(scaled(8), 0), pady=(0, scaled(5)))
+        box.pack(anchor="w")
         box.bind("<<ComboboxSelected>>",
                  lambda e, k=pref.key, v=var: self._pick_profile(e, k, v), add="+")
         add_tooltip(box, pref.tip)
@@ -114,7 +143,7 @@ class GlobalRows(ShortcutRows):
             text, style = "", "Hint.TLabel"
             result = results.get(action)
             if result is not None:
-                key, style = _STATUS.get(result.status, _STATUS[globalkeys.FAILED])
+                key, style = status_words(result)
                 text = T(key, detail=result.detail)
             elif on and action in hotkeys.PROFILE_SLOTS and self.app.pref(
                     hotkeys.global_pref_key(action)):

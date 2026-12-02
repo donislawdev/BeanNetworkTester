@@ -240,3 +240,105 @@ def test_the_settings_card_says_what_the_system_said_and_refuses_bad_chords():
         assert app.pref(key) == "Ctrl+Shift+Y"
         assert ("start_stop", "Ctrl+Shift+Y") in fake.tables[-1]
     """)
+
+
+LATE = """
+        import queue
+        from beantester import globalkeys
+        from beantester.globalkeys import common
+        from beantester.gui import dialogs, global_shortcuts, keymap
+
+        class LateBackend:
+            # Linux: the answer comes later, from the desktop (globalkeys/linux.py)
+            def __init__(self):
+                self.fired = queue.Queue()
+                self.answer = []
+                self.entry = None
+                self.removed = 0
+            def bind(self, table):
+                self.answer = []
+                return [globalkeys.Registration(a, common.PENDING) for a, _ in table]
+            def results(self):
+                return self.answer
+            def take_entry(self):
+                written, self.entry = self.entry, None
+                return written
+            def remove_entry(self):
+                self.removed += 1
+            def close(self):
+                pass
+
+        late = LateBackend()
+        global_shortcuts.globalkeys.backend = lambda: late
+        asked = []
+        dialogs.ask_yes_no = lambda parent, title, message: asked.append(message) or answer[0]
+        answer = [False]
+"""
+
+
+def test_a_late_answer_is_shown_and_the_menu_entry_is_offered_back_once():
+    """Linux under Wayland: "waiting for the desktop" until it answers, its own
+    words for the chord it gave, and the applications-menu entry the shortcuts
+    added is offered back when they are turned off - asked once, removed on Yes."""
+    run_gui(LATE + """
+        timers = []
+        root.after = lambda ms, func, *a: timers.append((func, a)) or "after#1"
+        panel = app.open_window("settings")
+        rows = panel.global_rows
+        rows.enabled.set(True)
+        rows._toggle()
+        panel.refresh()
+        from beantester.i18n import T
+        assert rows.status["start_stop"].kw["text"] == T("shortcuts.status_pending")
+
+        late.answer = [globalkeys.Registration("start_stop", common.OK, "Press <Control><Alt>s"),
+                       globalkeys.Registration("countdown_window", common.FAILED,
+                                               common.CANCELLED)]
+        late.entry = "/u/ana/.local/share/applications/x.desktop"
+        timers[0][0](*timers[0][1])                       # the poll records the entry
+        assert app.ui.get(global_shortcuts.MENU_ENTRY) == (
+            "/u/ana/.local/share/applications/x.desktop")
+        panel.refresh()
+        assert "Press <Control><Alt>s" in rows.status["start_stop"].kw["text"]
+        assert rows.status["countdown_window"].kw["text"] == T("shortcuts.status_cancelled")
+        assert rows.status["countdown_window"].kw["style"] == "Bad.TLabel"
+
+        rows.enabled.set(False)
+        rows._toggle()
+        assert len(asked) == 1 and late.removed == 0, "No keeps the entry"
+        assert not app.ui.get(global_shortcuts.MENU_ENTRY), "and is not asked again"
+        rows.enabled.set(True)
+        rows._toggle()
+        rows.enabled.set(False)
+        rows._toggle()
+        assert len(asked) == 1, "nothing recorded: nothing asked"
+
+        app.ui.set(global_shortcuts.MENU_ENTRY, "/x.desktop")
+        answer[0] = True
+        rows.enabled.set(True)
+        rows._toggle()
+        rows.enabled.set(False)
+        rows._toggle()
+        assert len(asked) == 2 and late.removed == 1, "Yes removes it"
+    """)
+
+
+def test_each_answer_of_the_linux_helper_has_its_own_words():
+    from beantester.globalkeys import common
+    from beantester.gui.global_rows import status_words
+    from beantester.i18n import T
+    R = globalkeys.Registration
+    cases = {R("a", common.OK): "shortcuts.status_ok",
+             R("a", common.OK, "Press <Control><Alt>s"): "shortcuts.status_given",
+             R("a", common.PENDING): "shortcuts.status_pending",
+             R("a", common.TAKEN): "shortcuts.status_taken",
+             R("a", common.UNAVAILABLE): "shortcuts.status_unavailable",
+             R("a", common.FAILED, "code 5"): "shortcuts.status_failed",
+             R("a", common.FAILED, common.NEEDS_ENTRY): "shortcuts.status_needs_entry",
+             R("a", common.FAILED, common.NOT_GIVEN): "shortcuts.status_not_given",
+             R("a", common.FAILED, common.CANCELLED): "shortcuts.status_cancelled",
+             R("a", common.FAILED, common.STOPPED): "shortcuts.status_stopped",
+             R("a", "something new"): "shortcuts.status_failed"}
+    for result, key in cases.items():
+        assert status_words(result)[0] == key, result
+        assert T(key, detail=result.detail) != key, f"{key} has no text"

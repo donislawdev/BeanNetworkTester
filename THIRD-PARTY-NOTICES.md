@@ -137,6 +137,17 @@ version is linked above. Contact: https://donislawdev.com/
 
 ---
 
+## Jeepney (the Linux package)
+
+* Copyright (c) 2017 Thomas Kluyver
+* Used under: **MIT License**
+* Licence text: `licenses/jeepney-LICENSE.txt`
+* Source code: https://gitlab.com/takluyver/jeepney
+* Used unmodified. Bean Network Tester uses it to ask the desktop, under Wayland,
+  for the shortcuts that work while another program is in front.
+
+---
+
 ## Python (CPython)
 
 * Copyright (c) 2001-2026 Python Software Foundation. All Rights Reserved.
