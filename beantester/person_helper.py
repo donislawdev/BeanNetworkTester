@@ -187,7 +187,11 @@ class PersonHelper:
             return
         with crashlog.quiet("person_helper"):
             proc.stdin.close()               # the helper reads end-of-file and leaves
-            proc.wait(timeout=3)
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()                  # stuck (a player that hangs): not left behind
+                proc.wait(timeout=3)
 
 
 def _spawn():
@@ -205,10 +209,11 @@ def _spawn():
     # helper starts in the sources' folder; the package starts in the person's home.
     where = (env.get("HOME") or "/") if paths.is_frozen() else os.path.dirname(
         os.path.dirname(os.path.abspath(__file__)))
+    # Text mode in the locale's encoding: json.dumps escapes everything but ASCII,
+    # so both ends read the same bytes whatever the locale.
     return subprocess.Popen(                 # noqa: S603 - this program, fixed arguments
         command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL, env=env, text=True, encoding="utf-8",
-        cwd=where, **kwargs)
+        stderr=subprocess.DEVNULL, env=env, text=True, cwd=where, **kwargs)
 
 
 _SHARED: "list[PersonHelper]" = []
@@ -323,15 +328,15 @@ def _play(name, out):
     if player is None:
         out({"op": "note", "text": "no sound player (pw-play, paplay, aplay)"})
         return
-    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as handle:
-        handle.write(data)
-        path = handle.name
+    handle = tempfile.NamedTemporaryFile(suffix=".wav", delete=False)  # noqa: SIM115
     try:
-        subprocess.run([*player, path], stdin=subprocess.DEVNULL,  # noqa: S603 - fixed program
+        with handle:                         # a failed write leaves no file either
+            handle.write(data)
+        subprocess.run([*player, handle.name], stdin=subprocess.DEVNULL,  # noqa: S603
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5,
                        check=False)
     except (OSError, subprocess.SubprocessError) as exc:
         out({"op": "note", "text": f"{player[0]}: {exc}"})
     finally:
         with crashlog.quiet("person_helper"):
-            os.unlink(path)
+            os.unlink(handle.name)

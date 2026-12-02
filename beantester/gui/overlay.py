@@ -20,7 +20,8 @@ from tkinter import ttk
 
 from .. import crashlog
 from ..i18n import T
-from .scaling import pinned_position, scaled
+from .scaling import pinned_position
+from .theme import space
 from .tooltip import _bounds_for
 
 POS_KEY = "overlay.pos"
@@ -37,15 +38,15 @@ class Overlay:
             win.wm_overrideredirect(True)
             win.attributes("-topmost", True)
         self.win = win
-        frame = ttk.Frame(win, style="Overlay.TFrame", padding=scaled(8))
+        frame = ttk.Frame(win, style="Overlay.TFrame", padding=space("inline"))
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text=T("app.status.running"),
                   style="Overlay.Good.TLabel").pack(side="left")
         self.clock = ttk.Label(frame, style="Overlay.Clock.TLabel")
-        self.clock.pack(side="left", padx=(scaled(10), 0))
+        self.clock.pack(side="left", padx=(space("inline"), 0))
         self.stop = ttk.Button(frame, text=T("buttons.stop"), style="Stop.TButton",
                                command=self._stop)
-        self.stop.pack(side="left", padx=(scaled(10), 0))
+        self.stop.pack(side="left", padx=(space("inline"), 0))
         # On the window, so a press anywhere on it drags it: its children carry the
         # window in their bindtags.
         win.bind("<ButtonPress-1>", self._press, add="+")
@@ -87,7 +88,7 @@ class Overlay:
         saved = self.app.ui.get(POS_KEY)
         try:
             corner = (int(saved[0]), int(saved[1]))
-        except (TypeError, ValueError, IndexError, KeyError):
+        except (TypeError, ValueError, IndexError, KeyError, OverflowError):  # Infinity in ui.json
             # no saved place: the monitor the main window is on
             root = self.app.root
             corner = (root.winfo_rootx(), root.winfo_rooty())

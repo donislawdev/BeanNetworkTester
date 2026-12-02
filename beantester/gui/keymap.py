@@ -15,8 +15,18 @@ keeps a person from giving it to anything else.
 root stays) and again whenever a shortcut preference is written. It first takes
 back what it bound the last time, BY FUNCID: ``unbind(sequence)`` alone would leave
 the Tcl command of every earlier binding behind, one per rebuild.
+
+The root's binding comes LAST, though: Tk runs a widget's class bindings first, and
+some of them act on these very chords - an Entry's Ctrl+T swaps two letters, a
+Text's Ctrl+Enter and Ctrl+O insert a line, and on X11 Ctrl+E moves the caret
+(measured 2026-12-02 on real Tk 9.0 / Windows and 8.6 / X11,
+``internal_tools/sondy/2026-12-02-global-hotkeys/probe_entry_class_keys.py``). So the
+same chords are bound once more on a tag of our own, ``TAG``, put AHEAD of the class
+tag of every widget in the main window - each one as it is mapped - and that binding
+answers "break": the class never sees a chord that is a shortcut. One Tcl command
+serves every chord (``_COMMAND``), so taking a chord back is ``unbind_class`` alone.
 """
-from tkinter import TclError
+from tkinter import Misc, TclError
 
 from .. import crashlog, hotkeys
 from . import global_shortcuts, session_feedback
@@ -79,6 +89,41 @@ def _fire(app, action_id):
     return "break"
 
 
+TAG = "BntShortcuts"
+
+
+def _claim(root, widget):
+    """Put ``TAG`` ahead of the class tag of ``widget``, a widget of the main window."""
+    if not isinstance(widget, Misc):          # a widget made in Tcl alone: none here
+        return
+    with crashlog.quiet("gui.keymap"):
+        if str(widget.winfo_toplevel()) != str(root):
+            return                            # Settings, a dialog: their keys are theirs
+        tags = widget.bindtags()
+        if TAG not in tags:
+            widget.bindtags(tags[:1] + (TAG,) + tuple(tags[1:]))
+
+
+def _claim_all(root):
+    pending = list(root.winfo_children())
+    while pending:
+        widget = pending.pop()
+        _claim(root, widget)
+        pending.extend(widget.winfo_children())
+
+
+def _tag_command(app):
+    """The one Tcl command the tag's bindings call, made once per root."""
+    root = app.root
+    command = getattr(root, "_bnt_keymap_cmd", None)
+    if command is None:
+        command = root.register(lambda action_id: _fire(app, action_id))
+        root._bnt_keymap_cmd = command
+        # every widget mapped from now on - a page built late, a rebuild - too
+        root.bind("<Map>", lambda e: _claim(root, e.widget), add="+")
+    return command
+
+
 def bind(app):
     root = app.root
     # Kept on the root it was bound on, as a tooltip is kept on its widget: the
@@ -86,11 +131,15 @@ def bind(app):
     for sequence, funcid in getattr(root, "_bnt_keymap", ()):
         with crashlog.quiet("gui.keymap"):
             root.unbind(sequence, funcid)
+            root.unbind_class(TAG, sequence)
+    command = _tag_command(app)
     bound = []
     for action_id, text in chords(app).items():
         for sequence in hotkeys.tk_sequences(hotkeys.parse(text) if text else None):
             try:
                 funcid = root.bind(sequence, lambda e, a=action_id: _fire(app, a))
+                root.bind_class(TAG, sequence,
+                                f'if {{"[{command} {action_id}]" == "break"}} break')
             except TclError as _exc:
                 # insurance: tk_sequences spells keysyms per platform already
                 crashlog.note(_exc, "gui.keymap")
@@ -98,6 +147,7 @@ def bind(app):
             bound.append((sequence, funcid))
         advertise(app, action_id, text)
     root._bnt_keymap = bound
+    _claim_all(root)
     # The chords that work from other programs follow the same two moments (a UI
     # build, a shortcut written); sync is a no-op when nothing changed.
     with crashlog.quiet("gui.keymap"):

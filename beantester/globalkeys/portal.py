@@ -215,11 +215,18 @@ class PortalShortcuts:
         # The filter and the match go in BEFORE the call: the answer can come first.
         with router.filter(rule, bufsize=4) as answers:
             unwrap_msg(router.send_and_get_reply(message_bus.AddMatch(rule), timeout=5))
-            unwrap_msg(router.send_and_get_reply(message, timeout=timeout))
             try:
-                code, results = answers.get(timeout=timeout).body
-            except queue.Empty:
-                raise RuntimeError(f"no answer from the desktop in {timeout:.0f} s") from None
+                unwrap_msg(router.send_and_get_reply(message, timeout=timeout))
+                try:
+                    code, results = answers.get(timeout=timeout).body
+                except queue.Empty:
+                    raise RuntimeError(
+                        f"no answer from the desktop in {timeout:.0f} s") from None
+            finally:
+                # The bus keeps a match until it is taken back, and caps how many
+                # one connection may hold: every chord change would cost two.
+                with crashlog.quiet("globalkeys.portal"):
+                    router.send_and_get_reply(message_bus.RemoveMatch(rule), timeout=5)
         if code == 1:
             raise _Cancelled()
         if code != 0:

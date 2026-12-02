@@ -113,8 +113,11 @@ def _poll(app):
     state.polling = False
     if state.backend is None:
         return
+    bound = {action for action, _text in state.table}
     while not state.backend.fired.empty():
         action = state.backend.fired.get_nowait()
+        if action not in bound:
+            continue      # pressed just before it was let go (turned off, or changed)
         with crashlog.quiet("gui.global_shortcuts"):
             fire(app, action)
     take_entry = getattr(state.backend, "take_entry", None)

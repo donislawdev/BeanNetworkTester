@@ -118,6 +118,10 @@ class X11Grabs:
         self._requests.put(None)
         os.write(self._wake_w, b"q")
         self._thread.join(3)
+        if not self._thread.is_alive():      # nothing sleeps on the pipe any more
+            for fd in (self._wake_r, self._wake_w):
+                with crashlog.quiet("globalkeys.x11"):
+                    os.close(fd)
 
     # -- the thread that owns the display -------------------------------------- #
     def _run(self):

@@ -19,6 +19,7 @@ DPI = [96.0]
 CLIPBOARD = []            # what the app copied (Ctrl+C, "copy row", repro CLI)
 GRAB = [None]             # what currently holds the Tk grab (an open popdown)
 CLASS_BINDINGS = {}       # (widget class, sequence) -> handler, set by bind_class
+REGISTERED = {}           # Tcl command name -> the Python function register() wrapped
 FOCUS = [None]            # the widget holding keyboard focus (ttk paints it)
 
 
@@ -379,6 +380,24 @@ class W:
         """
         CLASS_BINDINGS[(widget_class, sequence)] = func
         return ""
+
+    def unbind_class(self, widget_class, sequence):
+        CLASS_BINDINGS.pop((widget_class, sequence), None)
+
+    def register(self, func, *_a, **_k):
+        """A Tcl command name for ``func``; ``REGISTERED`` maps it back, so a test
+        can run what a class binding's script would call."""
+        name = f"cmd{len(REGISTERED)}"
+        REGISTERED[name] = func
+        return name
+
+    def bindtags(self, tags=None):
+        """Recorded, with Tk's default order: the widget, its class, its toplevel, all."""
+        if tags is None:
+            return self.__dict__.get("_tags") or (
+                f".w{id(self)}", type(self).__name__, str(self.winfo_toplevel()), "all")
+        self.__dict__["_tags"] = tuple(tags)
+        return None
 
     @property
     def class_bindings(self):
@@ -758,7 +777,7 @@ def install():
                    StringVar=Var, BooleanVar=Var, IntVar=Var, DoubleVar=Var,
                    Button=W, Entry=W, Checkbutton=W, LabelFrame=W, Scrollbar=W,
                    Text=Text, Listbox=W, Menu=Menu, PanedWindow=Paned,
-                   TclError=TclError)
+                   TclError=TclError, Misc=W)
     tk = types.ModuleType("tkinter")
     for name, value in widgets.items():
         setattr(tk, name, value)

@@ -77,11 +77,17 @@ class WindowsHotkeys:
             if not self._start():
                 return [Registration(action, FAILED, "thread") for action, _ in table]
             self._pending = table
+            self._results = []               # an earlier bind's answer is not this one's
             self._answered.clear()
             posted = self._lib().PostThreadMessageW(self._thread_id, _WM_BIND, 0, 0)
             if not posted or not self._answered.wait(WAIT_S):
                 return [Registration(action, FAILED, "no answer") for action, _ in table]
             return list(self._results)
+
+    def results(self):
+        """The newest answer - also one that came after ``bind`` stopped waiting,
+        which Settings then shows instead of "no answer" (``globalkeys`` contract)."""
+        return list(self._results)
 
     def close(self):
         with self._lock:

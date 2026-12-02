@@ -40,6 +40,8 @@ GATED_ITSELF = {
     "beantester/gui/theme.py": "the dark title bar; sys.platform checked before uxtheme",
     "beantester/capture_backend.py": "IsUserAnAdmin in the Windows backend, after is_windows()",
     "beantester/nettools/portscan.py": "ws2_32 for the scan's TCP sockets, only on Windows (WIN)",
+    "beantester/globalkeys/windows.py": "user32 for the shortcuts from any program; only "
+                                        "globalkeys.backend() imports it, on win32",
 }
 
 

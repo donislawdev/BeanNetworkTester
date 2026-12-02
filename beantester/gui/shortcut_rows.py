@@ -17,11 +17,10 @@ from tkinter import ttk
 
 from .. import hotkeys
 from ..i18n import T
-from . import keymap
+from . import dialogs, keymap
 from .labels import wrapping_label
 from .prefs import PREFS_BY_KEY
-from .scaling import scaled
-from .theme import CARD_WRAP_PAD
+from .theme import CARD_WRAP_PAD, space
 from .tooltip import add_tooltip
 
 # Left to Tk's focus traversal rather than recorded.
@@ -59,15 +58,15 @@ class ShortcutRows:
         for row, key in enumerate(self.keys):
             pref = PREFS_BY_KEY[key]
             label = ttk.Label(grid, text=T(pref.label), style="Card.TLabel")
-            label.grid(row=row, column=0, sticky="w", padx=(0, scaled(10)),
-                       pady=(0, scaled(5)))
+            label.grid(row=row, column=0, sticky="w", padx=(0, space("inline")),
+                       pady=(0, space("row")))
             var = tk.StringVar(value=self._shown(key))
             # A NORMAL entry, not "readonly": this theme paints a readonly one grey,
             # and a box that looks switched off is not one anybody clicks (owner,
             # 2026-12-02). Nothing can be typed into it all the same - every key
             # goes through on_key, which answers "break" - and pasting is refused.
             entry = ttk.Entry(grid, textvariable=var, width=pref.width)
-            entry.grid(row=row, column=1, sticky="w", pady=(0, scaled(5)))
+            entry.grid(row=row, column=1, sticky="w", pady=(0, space("row")))
             entry.bind("<FocusIn>", lambda e, k=key: self.vars[k].set(
                 T("prefs.shortcut_press")), add="+")
             entry.bind("<FocusOut>", lambda e, k=key: self._show(k), add="+")
@@ -81,7 +80,7 @@ class ShortcutRows:
             self._extra(grid, row, key)
         self.restore = ttk.Button(card, text=T("prefs.shortcuts_restore"),
                                   command=self.restore_defaults)
-        self.restore.pack(anchor="w", pady=(scaled(6), 0))
+        self.restore.pack(anchor="w", pady=(space("row"), 0))
         add_tooltip(self.restore, "tips.shortcuts_restore")
         # Packed only while it says something, above the button (as the pref
         # groups' own error line is).
@@ -90,7 +89,7 @@ class ShortcutRows:
     # -- the hooks ----------------------------------------------------------- #
     def _header(self, card):
         wrapping_label(card, T(self.HINT), style="Hint.TLabel",
-                       pad=CARD_WRAP_PAD).pack(fill="x", pady=(0, scaled(6)))
+                       pad=CARD_WRAP_PAD).pack(fill="x", pady=(0, space("row")))
 
     def _extra(self, grid, row, key):
         """Anything a row carries after its box (nothing, here)."""
@@ -98,7 +97,15 @@ class ShortcutRows:
     def _check(self, key, chord):
         """Raise ``hotkeys.ChordError`` unless ``chord`` may be ``key``'s."""
         hotkeys.check_window(chord)
-        self._check_free(key, chord.text())
+        text = chord.text()
+        self._check_free(key, text)
+        # A chord a shortcut from any program holds never reaches the window - the
+        # system hands it to that one first. Refused whether those are on or not,
+        # so turning them on later cannot take a window shortcut away; the global
+        # card refuses the other way round (global_rows._check).
+        for action in hotkeys.GLOBAL_ACTIONS:
+            if self.app.pref(hotkeys.global_pref_key(action.id)) == text:
+                raise hotkeys.ChordError("taken_by", chord=text, action=T(action.label))
 
     def _rebind(self):
         keymap.bind(self.app)
@@ -150,11 +157,17 @@ class ShortcutRows:
     def _say(self, text):
         self.error.config(text=text)
         if text and not self.error.winfo_ismapped():
-            self.error.pack(fill="x", pady=(scaled(5), 0), before=self.restore)
+            self.error.pack(fill="x", pady=(space("tight"), 0), before=self.restore)
         elif not text:
             self.error.pack_forget()
 
     def restore_defaults(self):
+        changed = [key for key in self.keys if self.app.pref(key) != PREFS_BY_KEY[key].default]
+        # Shortcuts the person set are theirs: asked before they are replaced, and
+        # nothing to ask when every one is the default already.
+        if changed and not dialogs.ask_yes_no(self.window.win, T("shortcuts.restore_title"),
+                                              T("shortcuts.restore_ask"), careful=True):
+            return
         for key in self.keys:
             self.window._store(key, PREFS_BY_KEY[key].default)
             self._show(key)

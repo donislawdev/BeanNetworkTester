@@ -28,7 +28,7 @@ from ..i18n import T
 from ..utils import clock_duration
 from . import sound
 from .overlay import Overlay
-from .scaling import scaled
+from .theme import space
 
 # A quarter of a second: a clock read once a second, by a timer that is never
 # exactly on time, shows the same second twice and then skips one.
@@ -70,7 +70,7 @@ def clock_text(app):
 def build(app, bar):
     """The clock label, in the bottom bar after "Apply changes"."""
     label = ttk.Label(bar, style="Muted.TLabel")
-    label.pack(side="left", padx=(scaled(4), 0))
+    label.pack(side="left", padx=(space("tight"), 0))
     _state(app).label = label
 
 

@@ -280,6 +280,8 @@ CREATES_WITHOUT_HANDING_BACK = {
     ("beantester/paths.py", "make_dirs"): "the helper itself (hands back each level)",
     ("beantester/paths.py", "make_temp"): "write_atomically's opener: write_atomically "
                                           "hands the temp file back once it is written",
+    ("beantester/person_helper.py", "_play"): "a tone's WAV file, made by the helper that "
+                                              "already runs AS the person, removed once played",
 }
 HANDS_BACK = {"hand_back", "make_dirs"}
 _WRITE_MODES = set("wax+")

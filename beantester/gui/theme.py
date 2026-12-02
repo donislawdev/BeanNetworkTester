@@ -200,6 +200,13 @@ SPACE = {
 # page's margin on BOTH sides and the label's own padding. Wrapped at the margins
 # alone, a Polish line of the Ping tool asked for 707 px of 704 (measured 2026-10-19).
 PAGE_WRAP_PAD = (SPACE["page"], SPACE["page"], SPACE["tight"])
+# Wrap widths (design pixels) of labels that sit in a COLUMN rather than across a card,
+# where a wrapping_label's own measuring does not apply.
+WRAP = {
+    # what the system said after a shortcut from any program (gui/global_rows.py):
+    # the longest answer is wider than its column
+    "status": 170,
+}
 # The inner padding of a section card's body (``gui/accordion.py``, x and y) and of a
 # secondary window's content (``gui/windows.py``), in design pixels. A wrapping label
 # placed inside them loses that padding on both sides, exactly as it loses the margins
@@ -313,6 +320,11 @@ SIZE = {
 def space(role):
     """Pixels for a spacing ROLE at the current DPI (``SPACE`` above)."""
     return scaled(SPACE[role])
+
+
+def wrap(role):
+    """Pixels for a wrap-width ROLE at the current DPI (``WRAP`` above)."""
+    return scaled(WRAP[role])
 
 
 def size(role):

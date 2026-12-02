@@ -23,7 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   box and press the keys, or press Backspace to remove a shortcut. START / STOP is now
   `Ctrl+E` instead of `F5`, which was easy to press by accident; `Ctrl+L` no longer clears the
   log unless you give it that shortcut. New: `Ctrl+Tab` / `Ctrl+Shift+Tab` move between tabs,
-  `Ctrl+,` opens Settings and `Ctrl+T` turns the session window on or off.
+  `Ctrl+,` opens Settings and `Ctrl+T` turns the session window on or off. A shortcut pressed
+  in a text field no longer also changes the text there.
 - **How long the session has left.** Next to START / STOP the window shows the time left of the
   run time, or how long the session has been running when it has no time limit.
 - **A session window above other programs** (off unless you turn it on in Settings): while a

@@ -369,8 +369,9 @@ class _Router:
         elif member == "BindShortcuts":
             if self.hold is not None:
                 self.hold.wait(10)
+            # shorter on purpose when the desktop leaves a chord out (gave=())
             shortcuts = [(sid, {"trigger_description": ("s", words)})
-                         for (sid, _props), words in zip(msg.body[1], self.gave)]
+                         for (sid, _props), words in zip(msg.body[1], self.gave, strict=False)]
             self._respond({"shortcuts": ("a(sa{sv})", shortcuts)}, self.response_code)
         return new_method_return(msg, "", ())
 
@@ -449,6 +450,8 @@ def test_the_portal_registers_once_first_and_binds_what_the_person_offers(
     check("the old session is closed before the new one",
           router.calls[close][1] == f"{SESSION}1" and members[close + 1:].count("CreateSession") == 1)
     check("one connection", len(p.made) == 1)
+    check("every request's bus match is taken back (only the presses' one stays)",
+          members.count("AddMatch") - members.count("RemoveMatch") == 1, f"({members})")
 
 
 def test_switching_off_closes_the_session_and_presses_stop(jeepney, no_entry_needed):
@@ -668,6 +671,9 @@ def test_x11_grabs_tells_taken_apart_and_fires_once_per_press():
     finally:
         grabs.close()
     check("closing lets go and closes the display", fake.grabs == set() and fake.closed)
+    for fd in (grabs._wake_r, grabs._wake_w):
+        with pytest.raises(OSError):
+            os.fstat(fd)                      # the wake pipe is closed too
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="select() on a pipe: POSIX only")

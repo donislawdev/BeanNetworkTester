@@ -358,7 +358,7 @@ def pinned_position(saved, width, height, bounds, margin=8):
         if not isinstance(saved, (list, tuple)) or len(saved) != 2:
             raise TypeError(saved)
         x, y = (int(v) for v in saved)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):   # OverflowError: an Infinity in ui.json
         x, y = left + (right - left - width) // 2, top + scaled(margin)
     x = max(left, min(x, right - width))
     y = max(top, min(y, bottom - height))

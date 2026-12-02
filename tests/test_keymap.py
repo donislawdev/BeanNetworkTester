@@ -145,7 +145,69 @@ def test_the_settings_recorder_records_refuses_and_removes():
         assert "<Control-Key-r>" not in root.bindings
         assert rows.error.kw["text"] == ""
 
+        # restoring replaces what the person set: asked first, No keeps it
+        from beantester.gui import dialogs
+        asked, answer = [], [False]
+        dialogs.ask_yes_no = lambda *a, **k: asked.append(k.get("careful")) or answer[0]
+        rows.restore_defaults()
+        assert asked == [True] and app.pref(key) == "", "No keeps the person's shortcuts"
+        answer[0] = True
         rows.restore_defaults()
         assert app.pref(key) == "Ctrl+E"
         assert "<Control-Key-e>" in root.bindings
+        rows.restore_defaults()
+        assert len(asked) == 2, "all defaults already: nothing to ask"
     """)
+
+
+def test_a_window_chord_a_global_shortcut_holds_is_refused():
+    run_gui("""
+        panel = app.open_window("settings")
+        rows = panel.shortcut_rows
+        held = app.pref("global.start_stop")
+        app.set_pref("key.clear_log", "")
+        chord = __import__("beantester").hotkeys.parse(held)
+        state = (0x4 if "Ctrl" in chord.mods else 0) | (0x1 if "Shift" in chord.mods else 0) \\
+            | ((0x20000 if sys.platform == "win32" else 0x8) if "Alt" in chord.mods else 0)
+        E = type("E", (), {"state": state, "keysym": chord.key.lower()})
+        rows.on_key("key.clear_log", E())
+        assert app.pref("key.clear_log") == "", "the global shortcut would swallow it"
+        from beantester import hotkeys
+        from beantester.i18n import T
+        label = T(next(a for a in hotkeys.GLOBAL_ACTIONS if a.id == "start_stop").label)
+        assert label in rows.error.kw["text"], ("refused as taken", rows.error.kw["text"])
+        app.set_pref("global.start_stop", "")
+        rows.on_key("key.clear_log", E())
+        assert app.pref("key.clear_log") == held, "free once the global one lets it go"
+    """)
+
+
+def test_the_window_shortcuts_come_before_a_widgets_own_keys():
+    """Tk runs a widget's class bindings before the root's, and an Entry's Ctrl+T
+    swaps two letters (measured, real Tk): the shortcuts sit on a tag AHEAD of the
+    class in every main-window widget, and answer "break" there."""
+    run_gui('''
+        from beantester.gui import keymap
+        from fake_tk import CLASS_BINDINGS, REGISTERED
+        entry = app.entries["latency"] if hasattr(app, "entries") else None
+        widgets = [w for w in root.winfo_children()]
+        probe = widgets[0]
+        tags = probe.bindtags()
+        assert tags[1] == keymap.TAG, tags
+        script = CLASS_BINDINGS[(keymap.TAG, "<Control-Key-t>")]
+        assert script.endswith("break") and "countdown_window" in script, script
+        command = script.split("[")[1].split()[0]
+        before = app.pref("countdown_window")
+        assert REGISTERED[command]("countdown_window") == "break"
+        assert app.pref("countdown_window") is (not before)
+
+        panel = app.open_window("settings")
+        recorder = panel.shortcut_rows.entries["key.start_stop"]
+        assert keymap.TAG not in recorder.bindtags(), "Settings keeps its own keys"
+
+        keymap.bind(app)
+        assert probe.bindtags().count(keymap.TAG) == 1, "tagged once, rebuild or not"
+        app.set_pref("key.countdown_window", "")
+        keymap.bind(app)
+        assert (keymap.TAG, "<Control-Key-t>") not in CLASS_BINDINGS, "a chord taken back"
+    ''')

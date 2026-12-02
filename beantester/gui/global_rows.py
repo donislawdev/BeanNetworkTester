@@ -22,9 +22,8 @@ from ..i18n import T
 from . import dialogs, global_shortcuts, profile_actions
 from .labels import wrapping_label
 from .prefs import PREFS_BY_KEY
-from .scaling import scaled
 from .shortcut_rows import ShortcutRows
-from .theme import CARD_WRAP_PAD, popdown_height, unhighlight_combobox
+from .theme import CARD_WRAP_PAD, popdown_height, space, unhighlight_combobox, wrap
 from .tooltip import add_tooltip
 
 _ACTION_OF = {hotkeys.global_pref_key(a.id): a.id for a in hotkeys.GLOBAL_ACTIONS}
@@ -66,7 +65,7 @@ class GlobalRows(ShortcutRows):
         var = tk.BooleanVar(value=bool(self.app.pref(global_shortcuts.ENABLED)))
         box = ttk.Checkbutton(card, text=T("prefs.global_enabled"), variable=var,
                               command=self._toggle)
-        box.pack(anchor="w", pady=(0, scaled(4)))
+        box.pack(anchor="w", pady=(0, space("tight")))
         add_tooltip(box, "tips.global_enabled")
         self.enabled = var
         # The Settings window re-reads its switches every tick (SettingsWindow.refresh).
@@ -76,18 +75,19 @@ class GlobalRows(ShortcutRows):
             # What turning the switch on does under Wayland, said before it is turned
             # on: that is what makes the menu entry the person's choice.
             wrapping_label(card, T("prefs.global_hint_linux"), style="Hint.TLabel",
-                           pad=CARD_WRAP_PAD).pack(fill="x", pady=(0, scaled(6)))
+                           pad=CARD_WRAP_PAD).pack(fill="x", pady=(0, space("row")))
 
     def _extra(self, grid, row, key):
         action = _ACTION_OF[key]
         cell = ttk.Frame(grid, style="Card.TFrame")
-        cell.grid(row=row, column=2, sticky="w", padx=(scaled(8), 0), pady=(0, scaled(5)))
+        cell.grid(row=row, column=2, sticky="w", padx=(space("inline"), 0),
+                  pady=(0, space("row")))
         if action in hotkeys.PROFILE_SLOTS:
             self._profile_box(cell, action)
         # Under a profile row's box, not beside it: after two boxes the answer ran
         # past the window's edge on Linux, whose font is wider (GNOME, 2026-12-02).
         # And it wraps: the longest answer is wider than one column.
-        label = ttk.Label(cell, style="Hint.TLabel", wraplength=scaled(170))
+        label = ttk.Label(cell, style="Hint.TLabel", wraplength=wrap("status"))
         label.pack(anchor="w")
         self.status[action] = label
 

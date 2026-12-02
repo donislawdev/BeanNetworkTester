@@ -25,7 +25,9 @@ def test_each_tone_is_a_short_valid_wav(name):
 
 
 def test_the_three_tones_differ():
-    assert len({tones.wav(name) for name in tones.NOTES}) == len(tones.NOTES)
+    names = {"start", "stop", "error"}
+    assert set(tones.NOTES) == names, "a cue missing would make 'differ' vacuous"
+    assert len({tones.wav(name) for name in names}) == len(names)
 
 
 def test_start_and_stop_can_be_told_apart_without_looking():

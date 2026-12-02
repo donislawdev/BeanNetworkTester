@@ -34,6 +34,13 @@ def test_a_window_left_on_a_lost_monitor_comes_back_whole():
     assert pinned_position([-900, -50], 200, 40, SCREEN) == (0, 0)
 
 
+def test_a_saved_place_that_is_no_number_falls_back_to_the_first_time_place():
+    """ui.json is the person's file: Python reads Infinity and NaN from it."""
+    first = pinned_position(None, 200, 40, SCREEN)
+    for saved in ([float("inf"), 5], [float("nan"), 5], ["x", 5], [1, 2, 3]):
+        assert pinned_position(saved, 200, 40, SCREEN) == first, saved
+
+
 def test_a_monitor_left_of_the_primary_one_keeps_its_negative_corner():
     assert pinned_position([-1500, 20], 200, 40, (-1920, 0, 0, 1040)) == (-1500, 20)
 
@@ -129,6 +136,19 @@ def test_the_session_window_survives_a_language_switch():
         second = app.root._bnt_feedback.overlay
         assert not first.alive()
         assert second is not first and second.alive()
+    """)
+
+
+def test_a_saved_place_of_infinity_still_shows_the_window():
+    run_gui("""
+        from beantester.gui import session_feedback
+        from beantester.gui.overlay import POS_KEY
+        app.ui.set(POS_KEY, [float("inf"), 0])
+        app.set_pref("countdown_window", True)
+        app.running = True
+        app.engine.time_left = lambda: 30
+        session_feedback.sync(app)
+        assert app.root._bnt_feedback.overlay.alive()
     """)
 
 
