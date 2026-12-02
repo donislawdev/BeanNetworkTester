@@ -1,0 +1,139 @@
+"""Shortcuts that work while another program is in front - a game (issue #311).
+
+The point of the request: someone plays, or tests another program full screen, and
+starts or stops the impairment without leaving it. The window's own shortcuts
+(``keymap``) cannot do that - Tk hears a key only while its window has the focus.
+
+Off until the person turns them on in Settings (preference ``global_enabled``):
+each chord is taken away from every other program for as long as this one runs.
+Then the chords of ``hotkeys.GLOBAL_ACTIONS`` go to the platform's backend
+(``beantester/globalkeys``), and a timer drains its presses every POLL_MS on the
+Tk thread - only while some chord is registered.
+
+``sync`` is called from ``keymap.bind`` (every UI build, every shortcut change), so
+it compares what is wanted with what is registered and does nothing when they
+match: a language switch does not let the chords go and take them again.
+
+What a press does:
+
+* ``start_stop`` - STOP when a session runs. Otherwise START - except that a form
+  START would refuse is not handed to it, because START would answer with a dialog
+  behind the game the person is looking at. The log says why, the taskbar button
+  blinks and the failure tone plays when tones are on (``session_feedback``).
+* ``countdown_window`` - the session window on or off, as Ctrl+T.
+* ``profile_1..3`` - the profile chosen for that slot, applied at once when a
+  session runs (as picking it and pressing "Apply changes").
+"""
+from .. import crashlog, globalkeys, hotkeys
+from ..i18n import T
+from . import profile_actions, session_feedback
+
+POLL_MS = 100            # a press shows within a tenth of a second
+ENABLED = "global_enabled"
+UNAVAILABLE = "unavailable"
+
+
+class _State:
+    def __init__(self):
+        self.backend = None
+        self.table = []          # [(action id, chord text)] as registered now
+        self.results = {}        # action id -> globalkeys.Registration
+        self.polling = False
+
+
+def _state(app):
+    state = getattr(app.root, "_bnt_global", None)
+    if state is None:
+        state = _State()
+        app.root._bnt_global = state
+    return state
+
+
+def wanted(app):
+    """``[(action id, chord text)]`` the preferences ask for now ([] when off).
+
+    A profile slot without a profile is left out: a chord taken from every program
+    for a press that can only say "choose a profile" is a chord taken for nothing."""
+    if not app.pref(ENABLED):
+        return []
+    table = []
+    for action in hotkeys.GLOBAL_ACTIONS:
+        text = app.pref(hotkeys.global_pref_key(action.id))
+        if not text:
+            continue
+        if action.id in hotkeys.PROFILE_SLOTS and not profile_actions.exists(
+                app, app.pref(hotkeys.profile_pref_key(action.id))):
+            continue
+        table.append((action.id, text))
+    return table
+
+
+def sync(app):
+    state = _state(app)
+    table = wanted(app)
+    if table == state.table:
+        return
+    if state.backend is None:
+        if not table:
+            return
+        state.backend = globalkeys.backend()
+        if state.backend is None:
+            state.table = table
+            state.results = {action: globalkeys.Registration(action, UNAVAILABLE)
+                             for action, _ in table}
+            return
+    registrations = state.backend.bind(
+        [(action, hotkeys.parse(text)) for action, text in table])
+    state.table = table
+    state.results = {r.action: r for r in registrations}
+    if table and not state.polling:
+        state.polling = True
+        app.root.after(POLL_MS, _poll, app)
+
+
+def results(app):
+    """``{action id: Registration}`` of what is registered now (empty when off)."""
+    return dict(_state(app).results)
+
+
+def _poll(app):
+    state = _state(app)
+    state.polling = False
+    if state.backend is None:
+        return
+    while not state.backend.fired.empty():
+        action = state.backend.fired.get_nowait()
+        with crashlog.quiet("gui.global_shortcuts"):
+            fire(app, action)
+    if state.table:
+        state.polling = True
+        app.root.after(POLL_MS, _poll, app)
+
+
+def fire(app, action):
+    """Do what the global chord of ``action`` was pressed for."""
+    if action == "start_stop":
+        if not app.running:
+            try:
+                app._settings_from_widgets()
+            except ValueError as exc:
+                app.log(T("log.global_start_refused", reason=str(exc)))
+                session_feedback.start_failed(app)
+                return
+        app.toggle()
+    elif action == "countdown_window":
+        session_feedback.toggle_window(app)
+    elif action in hotkeys.PROFILE_SLOTS:
+        key = app.pref(hotkeys.profile_pref_key(action))
+        if profile_actions.exists(app, key):
+            profile_actions.select(app, key, apply=True)
+        else:
+            app.log(T("log.global_profile_missing", slot=action.rsplit("_", 1)[1]))
+
+
+def close(app):
+    """Let every chord go (the backend's thread ends with it)."""
+    state = _state(app)
+    if state.backend is not None:
+        state.backend.close()
+    state.backend, state.table, state.results = None, [], {}

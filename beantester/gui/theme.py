@@ -333,6 +333,14 @@ def _style_surfaces(s):
     s.configure("Status.Bad.TLabel", background=BG, foreground=WARN, font=(FONT, 10, "bold"))
     s.configure("Status.Warn.TLabel", background=BG, foreground=CAUTION,
                 font=(FONT, 10, "bold"))
+    # The always-on-top session window (gui/overlay.py): a card with an outline,
+    # since it floats over whatever the person is doing rather than over this window.
+    s.configure("Overlay.TFrame", background=BG2, bordercolor=BORDER, borderwidth=1,
+                relief="solid")
+    s.configure("Overlay.Good.TLabel", background=BG2, foreground=OK,
+                font=(FONT, 10, "bold"))
+    s.configure("Overlay.Clock.TLabel", background=BG2, foreground=FG,
+                font=(MONO_FONT, 12, "bold"))
     s.configure("Muted.TLabel", background=BG, foreground=MUT, font=(FONT, 9))
     # A chart legend's colour swatches (the TCP health and Ping charts): the colour of
     # the line - or of the lost ping's mark - each one names.

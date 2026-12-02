@@ -190,17 +190,23 @@ def test_shortcut_buttons_advertise_their_key():
 
     It used to assert on btn_start and btn_apply only, so dropping `shortcut=` from
     "Save file" or "Load file" left the suite green (verified by mutation, 2026-07-21).
-    Every button that has a binding in `_bind_shortcuts` is listed here.
+    Since the shortcuts became the person's to change (2026-12-01) every control in
+    `keymap.ADVERTISED` is checked against the chord it is bound to, and the five
+    are counted, so a control dropped from the table is noticed too.
 
     And every control that binds its OWN shortcut, which is the half this test did
     not have when Ctrl+F arrived (2026-08-03): the Connections search box binds it
-    on the root itself, so a control outside `_bind_shortcuts` can advertise
-    nothing and nobody would notice.
+    on the root itself, so a control outside the keymap can advertise nothing and
+    nobody would notice.
     """
     run_gui("""
-        for attr, key in (("btn_start", "F5"), ("btn_apply", "Ctrl+Enter"),
-                          ("btn_save", "Ctrl+S"), ("btn_load", "Ctrl+O")):
+        from beantester.gui import keymap
+        chords = keymap.chords(app)
+        assert chords["start_stop"] == "Ctrl+E"
+        assert len(keymap.ADVERTISED) == 5
+        for action_id, (attr, _) in keymap.ADVERTISED.items():
             widget = getattr(app, attr)
+            key = "[" + chords[action_id] + "]"
             tip = getattr(widget, "_bnt_tooltip", None)
             assert tip is not None, attr + " lost its tooltip"
             assert key in tip.text, attr + " does not advertise " + key + ": " + tip.text
@@ -589,6 +595,9 @@ def test_every_wrapping_label_wraps_inside_its_own_margins(dpi):
         for _error, keys in settings._pref_errors.values():
             settings._pref_vars[keys[0]].set("x")
             settings._on_pref_number(PREFS_BY_KEY[keys[0]])
+        # The shortcut cards' refusal line, under the window's and the global card.
+        for rows in (settings.shortcut_rows, settings.global_rows):
+            rows._say("Ctrl+C is already taken: it copies, cuts, pastes or undoes text.")
 
         squeezed, unplaced, checked = [], [], 0
         for label, container, pad, where in built:

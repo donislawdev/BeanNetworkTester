@@ -424,13 +424,17 @@ realmente en vigor.
 
 | Atajo | Acción |
 |---|---|
-| `F5` | START / STOP |
+| `Ctrl+E` | START / STOP |
 | `Ctrl+Enter` | Apply changes |
 | `Ctrl+S` / `Ctrl+O` | Guardar / cargar el archivo de configuración |
-| `Ctrl+L` | Borrar el registro |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Pestaña siguiente / anterior |
+| `Ctrl+,` | Abrir Settings |
+| `Ctrl+T` | Activar o desactivar la ventana de sesión (aparece mientras hay una sesión en marcha) |
 | `Ctrl+F` | Búsqueda: la búsqueda de campos en Control, la búsqueda en la tabla de Connections, la búsqueda de sockets en Tools > Sockets |
 | `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | En una tabla: mover la selección. Con `Shift`, seleccionar un rango, que puede pasar de una pantalla. `Ctrl+C` copia las filas seleccionadas y `Shift+F10` abre el menú contextual |
 | `Enter` / `Tab` / `Escape` | En una ventana de pregunta o de mensaje: `Enter` pulsa el botón resaltado (el predeterminado al abrirse la ventana), `Tab` pasa al botón siguiente, `Escape` la cierra, respondiendo "No" o "Cancel" donde se pregunta |
+
+**Cambiarlos.** En Settings > Keyboard shortcuts, haga clic en un cuadro y pulse las teclas; `Backspace` quita un atajo. Borrar el registro no tiene atajo hasta que le asigne uno. **Desde un juego u otro programa:** Settings > Shortcuts from any program activa atajos que funcionan mientras otro programa está delante - START / STOP, la ventana de sesión y tres perfiles -, cada uno con dos de `Ctrl`, `Alt` y `Shift` (en Windows, `Alt+Shift+S` inicia y detiene). Están desactivados hasta que los active, porque cada uno se le quita a todos los demás programas mientras Bean Network Tester está en marcha.
 
 **Cómo encontrar un ajuste.** El cuadro de la parte superior de la página Control busca los ajustes
 por nombre: basta con escribir parte del nombre de un campo o de una sección, o el indicador de la

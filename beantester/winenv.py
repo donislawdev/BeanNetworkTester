@@ -93,6 +93,9 @@ UAC_RELAUNCH = "--uac-relaunch"
 _USER32 = [None]
 _DWMAPI = [None]
 _MONITORINFO = [None]
+_FLASHWINFO = [None]
+# FlashWindowEx: blink the taskbar button, until the window comes to the front.
+FLASHW_TRAY, FLASHW_TIMERNOFG = 0x2, 0xC
 
 # MonitorFromPoint: the point is on no monitor at all (a window dragged past the
 # edge of the desktop), so answer with the nearest one rather than nothing.
@@ -127,6 +130,44 @@ def monitorinfo_type():                       # pragma: no cover - Windows only
     return _MONITORINFO[0]
 
 
+def flashwinfo_type():                        # pragma: no cover - Windows only
+    """The ``FLASHWINFO`` layout, built on first use and cached (see above)."""
+    if _FLASHWINFO[0] is None:
+        import ctypes
+        from ctypes import wintypes
+
+        class FLASHWINFO(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.UINT), ("hwnd", wintypes.HWND),
+                        ("dwFlags", wintypes.DWORD), ("uCount", wintypes.UINT),
+                        ("dwTimeout", wintypes.DWORD)]
+
+        _FLASHWINFO[0] = FLASHWINFO
+    return _FLASHWINFO[0]
+
+
+def flash_taskbar(window):
+    """Blink ``window``'s taskbar button until the person comes back to it.
+
+    For a START asked from another program - a game, through a global shortcut -
+    that failed: its dialog opens behind that program, and the button is the one
+    thing on the screen that can say "look here". False off Windows, or when the
+    system will not."""
+    lib = user32()
+    if lib is None:
+        return False
+    with crashlog.quiet("winenv.flash_taskbar"):
+        import ctypes
+
+        info_type = flashwinfo_type()
+        hwnd = lib.GetParent(window.winfo_id())
+        info = info_type(ctypes.sizeof(info_type), hwnd,
+                         FLASHW_TRAY | FLASHW_TIMERNOFG, 0, 0)
+        # Its result is whether the caption WAS active before the call, not success.
+        lib.FlashWindowEx(ctypes.byref(info))
+        return True
+    return False
+
+
 def user32():
     """user32 with full prototypes, or None off Windows. Cached."""
     if _USER32[0] is not None:
@@ -154,6 +195,8 @@ def user32():
         lib.GetMonitorInfoW.restype = wintypes.BOOL
         lib.MessageBoxW.argtypes = [H, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
         lib.MessageBoxW.restype = ctypes.c_int
+        lib.FlashWindowEx.argtypes = [ctypes.POINTER(flashwinfo_type())]
+        lib.FlashWindowEx.restype = wintypes.BOOL
         # 64-bit Windows has the ...Ptr forms; 32-bit has only the plain ones, and
         # there LONG_PTR is a LONG. Declared for whichever this build actually has,
         # so the guard walks what exists instead of a list somebody wrote down.

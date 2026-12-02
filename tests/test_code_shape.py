@@ -96,7 +96,8 @@ from fakes import ROOT, check
 # groups, the upload-direction flags, and (from `_add_scope_arguments`) the flags that
 # look inside a packet. `_build_ui` is the ceiling again, the band falls to 78.4 and
 # the crowd is `_build_ui` and `App.__init__` at 81, with `build_arg_parser` at 77.
-FUNCTION_CEILING = 112          # beantester/gui/app.py::_build_ui
+# 112 -> 104 on 2026-12-01: the gear button went to `icon.gear_button` (issue #311).
+FUNCTION_CEILING = 104          # beantester/gui/app.py::_build_ui
 # Lowered 2026-09-02 from 1192, the routine door again: the four GUI lifecycle fixes
 # needed room in `app.py`, which was pinned to the ceiling exactly, so the log box's
 # own bookkeeping moved to `gui/logview.py` and the fixes went in under the number
@@ -163,7 +164,9 @@ FUNCTION_CEILING = 112          # beantester/gui/app.py::_build_ui
 # 966 -> 964 the same day: the strip's wrap width went to `summary_strip.wrap`.
 # 964 -> 963 the same day: the section lookup `app.py` and `form.py` each built for
 # themselves became one, `fields.SECTION_BY_ID`.
-FILE_CEILING = 963              # beantester/gui/app.py
+# 963 -> 947 on 2026-12-01 (issue #311): the shortcuts went to `gui/keymap.py` and the
+# gear button to `icon.gear_button`, less the clock and tone hooks that came in.
+FILE_CEILING = 947              # beantester/gui/app.py
 
 # 🔴 THE SECOND KNOB. A ceiling on the worst single item sees one thing growing
 # to a record and is blind to everything creeping upward together: five files at
@@ -186,7 +189,11 @@ CROWD_BAND = 0.70
 # came down onto two files when `app.py` lost 107 lines, and the alternative was an
 # `app.py` kept longer than it needs to be to hold the count.
 FILES_NEAR_CEILING = 5          # gui/app.py, cli.py, engine.py, portmap.py, nettools/nat.py
-FUNCTIONS_NEAR_CEILING = 2      # _build_ui, App.__init__
+# 2 -> 6 on 2026-12-02, the owner's decision, for the same reason: `_build_ui` lost its
+# gear button (112 -> 104, issue #311), the band came down to 72.8 and took in four
+# functions that did not grow. The alternative was a `_build_ui` kept longer.
+FUNCTIONS_NEAR_CEILING = 6      # _build_ui, App.__init__, build_arg_parser,
+#                                 _start_locked, decide, toolbox/sockets.py __init__
 
 # 🔴 THE THIRD AXIS, added 2026-08-21 - and this file used to say, in the paragraph
 # above, that nesting depth was not measured. It is now, because nothing else can
@@ -880,7 +887,8 @@ def test_the_strictly_typed_modules_only_ever_grow():
 # 92 -> 85 on 2026-11-13: six profile helpers left App with `gui/profile_actions.py`
 # (UX audit), and `_short_label` is an alias of its function now. The band falls to
 # 59.5 and takes `SortableTree` (64) in - see CLASSES_NEAR_METHOD_CEILING.
-CLASS_METHOD_CEILING = 85       # gui/app.py::App (95 until 2026-09-29: _peak_rates, _signature)
+# 85 -> 84 on 2026-12-01: `_bind_shortcuts` became `gui/keymap.py` (issue #311).
+CLASS_METHOD_CEILING = 84       # gui/app.py::App (95 until 2026-09-29: _peak_rates, _signature)
 CLASS_ATTR_CEILING = 76         # gui/app.py::App (77 until 2026-10-03: _proc_refresh_t)
 # The crowd counts, on the same 70% band as the sizes. Methods: App (92) and
 # BeanEngine (75) against a band of 64.4. Attributes: App (76) and BeanCore (57)

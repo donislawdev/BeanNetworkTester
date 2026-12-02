@@ -28,7 +28,8 @@ SEMICOLONS = (";", chr(0xFF1B))
 KEY_NAMESPACES = frozenset({
     "about", "app", "buttons", "chart", "conns", "dialogs", "errors", "events",
     "fields", "filters", "frames", "log", "menu", "prefs", "presets", "scope",
-    "session", "stats", "summary", "tables", "tips", "tools", "warn", "windows",
+    "session", "shortcuts", "stats", "summary", "tables", "tips", "tools", "warn",
+    "windows",
 })
 
 
