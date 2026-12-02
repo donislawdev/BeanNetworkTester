@@ -169,6 +169,9 @@ ALLOWED_IMPORTS = {
         "Linux: gsettings, which reads the desktop's proxy settings (below)",
     ("beantester/linuxenv.py", "subprocess"):
         "Linux: pkexec, which asks for root and starts the window again (below)",
+    ("beantester/person_helper.py", "subprocess"):
+        "Linux: this same program as the person beside a root window, and the "
+        "system's sound player for the tones (below)",
 }
 
 # The exceptions, each with the reason it exists. A call on one of these modules
@@ -840,6 +843,15 @@ SPAWN_ALLOWED = {
         "this same program as root, waited for while it runs. A fixed argv, an "
         "environment of the locale variables only, no shell. pkexec itself talks to "
         "polkitd over the system D-Bus (AF_UNIX); nothing here opens AF_INET or AF_INET6",
+    ("beantester/person_helper.py", "subprocess.Popen"):
+        "Linux, once per window: THIS program with --person-helper, as the person who "
+        "asked for root (the window's own user otherwise). A fixed argv, stdin and "
+        "stdout pipes to the window, an environment of PATH, HOME and the desktop "
+        "session's addresses only. It talks to the person's session D-Bus (AF_UNIX: "
+        "the desktop's portal) or X server, never AF_INET or AF_INET6",
+    ("beantester/person_helper.py", "subprocess.run"):
+        "Linux, when tones are on: pw-play, paplay or aplay from PATH (the first one "
+        "found) with one WAV file the helper just wrote, a 5 s limit, no shell",
 }
 
 

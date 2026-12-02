@@ -419,13 +419,17 @@ realmente em vigor.
 
 | Atalho | Ação |
 |---|---|
-| `F5` | START / STOP |
+| `Ctrl+E` | START / STOP |
 | `Ctrl+Enter` | Apply changes |
 | `Ctrl+S` / `Ctrl+O` | Salvar / carregar o arquivo de configuração |
-| `Ctrl+L` | Limpar o log |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Aba seguinte / anterior |
+| `Ctrl+,` | Abrir Settings |
+| `Ctrl+T` | Ligar ou desligar a janela da sessão (ela aparece enquanto uma sessão está rodando) |
 | `Ctrl+F` | Busca: a busca de campos em Control, a busca na tabela em Connections, a busca de sockets em Tools > Sockets |
 | `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | Em uma tabela: move a seleção. Com `Shift`, seleciona um intervalo, que pode passar de uma tela. `Ctrl+C` copia as linhas selecionadas e `Shift+F10` abre o menu de clique direito |
 | `Enter` / `Tab` / `Escape` | Em uma janela de pergunta ou de mensagem: `Enter` aciona o botão destacado (o padrão quando a janela abre), `Tab` passa para o próximo botão, `Escape` fecha a janela, respondendo "No" ou "Cancel" onde há uma pergunta |
+
+**Para mudar.** Em Settings > Keyboard shortcuts, clique em uma caixa e pressione as teclas; `Backspace` remove um atalho. Limpar o log não tem atalho até você dar um a ele. **De um jogo ou de outro programa:** Settings > Shortcuts from any program liga atalhos que funcionam enquanto outro programa está na frente - START / STOP, a janela da sessão e três perfis -, cada um com duas teclas entre `Ctrl`, `Alt` e `Shift` (`Alt+Shift+S` inicia e para no Windows, `Ctrl+Alt+S` no Linux). Eles ficam desligados até você ligá-los, porque cada um é tirado de todos os outros programas enquanto o Bean Network Tester está rodando. No Linux com Wayland quem decide é o desktop: ao ligá-los, ele pode abrir uma janela própria para adicioná-los e atribuir uma combinação diferente da sua; Settings mostra a que ele atribuiu. Ele só os atribui a programas do seu menu de aplicativos, então ligá-los também adiciona o Bean Network Tester a esse menu, e desligá-los oferece removê-lo. O Ubuntu 24.04 não consegue atribuí-los com Wayland.
 
 **Encontrando uma configuração.** A caixa no alto da página Control busca as configurações pelo nome -
 digite parte do nome de um campo ou de uma seção, ou a flag da linha de comando, como `--loss`. Cada

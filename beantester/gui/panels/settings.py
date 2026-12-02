@@ -7,13 +7,15 @@ Two kinds of setting live here, on purpose:
   travel inside a saved config file. Rendered by the same ``ControlForm`` as the
   Control page.
 * **GUI preferences** (``gui/prefs.py``): language, chart history, log length, the
-  close-confirm switch, restore-last-profile, and the reset-layout action. These
+  close-confirm switch, restore-last-profile, the reset-layout action and the
+  window's keyboard shortcuts (their card is ``gui/shortcut_rows.py``). These
   are NOT engine settings - they persist in ``*_ui.json`` and must survive a
   restart without being dragged into a traffic config file. Rendered here.
 
 Adding a preference is one ``Pref`` entry (plus its i18n keys); this window renders
 it, validates it and persists it through ``App.set_pref``.
 """
+import sys
 import tkinter as tk
 from tkinter import ttk
 
@@ -27,10 +29,13 @@ from ...validators import parse_number
 from ..accordion import CollapsibleSection
 from ..form import ControlForm
 from ..labels import wrapping_label
-from ..prefs import (ACTION, BOOL, CHOICE, NUMBER, PREF_GROUPS, PREFS_BY_KEY,
-                     prefs_in_section)
+from ..global_rows import GlobalRows
+from ..prefs import (ACTION, BOOL, CHOICE, GLOBAL_SHORTCUT, NUMBER, PREF_GROUPS,
+                     PREFS_BY_KEY, SHORTCUT, prefs_in_section)
 from ..scaling import scaled
 from ..scrollable import ScrollableFrame
+from .. import session_feedback
+from ..shortcut_rows import ShortcutRows
 from ..theme import CARD_WRAP_PAD, popdown_height, unhighlight_combobox
 from ..tooltip import add_tooltip
 from ..windows import PanelWindow, register_window
@@ -80,6 +85,7 @@ class SettingsWindow(PanelWindow):
         self._pref_entries = {}
         self._pref_errors = {}      # group label -> (error label, its number keys)
         self._pref_messages = {}    # pref key -> live validation message
+        self.global_rows = None     # the "from any program" card, once built
 
         # -- language (not a registry field: it lives in *_ui.json) ------------ #
         lang_row = ttk.Frame(body)
@@ -209,17 +215,36 @@ class SettingsWindow(PanelWindow):
         came up correctly disabled - the build path reads the registry, nothing
         re-read it afterwards. Ticking it here heals the state whatever moved it,
         not just start/stop.
+
+        The switches are re-read for the same reason: a shortcut writes one too
+        (Ctrl+T shows the floating window), and its box must not stay unticked.
         """
         with crashlog.quiet("gui.panels.settings"):
             self.form.refresh_field_states()
             self._sync_scope_status()
+            for key, var in self._pref_vars.items():
+                if PREFS_BY_KEY[key].kind == BOOL and bool(var.get()) != bool(
+                        self.app.pref(key)):
+                    var.set(bool(self.app.pref(key)))
+            if self.global_rows is not None:
+                self.global_rows.refresh()
 
     # -- preference rows ------------------------------------------------------- #
     def _build_pref_group(self, body, group_label, keys):
         panel = CollapsibleSection(body, T(group_label), is_open=True, on_toggle=None)
         panel.pack()
+        kinds = {PREFS_BY_KEY[key].kind for key in keys}
+        # A card of recorders lines its boxes up and has its own error line.
+        if GLOBAL_SHORTCUT in kinds:
+            self.global_rows = GlobalRows(self, panel.body, keys)
+            return
+        if kinds == {SHORTCUT}:
+            self.shortcut_rows = ShortcutRows(self, panel.body, keys)
+            return
         for key in keys:
-            self._build_pref_row(panel.body, PREFS_BY_KEY[key])
+            pref = PREFS_BY_KEY[key]
+            if not pref.platforms or sys.platform in pref.platforms:
+                self._build_pref_row(panel.body, pref)
         numbers = tuple(k for k in keys if PREFS_BY_KEY[k].kind == NUMBER)
         if numbers:
             # Same error line the registry fields get from ControlForm: packed only
@@ -332,6 +357,8 @@ class SettingsWindow(PanelWindow):
         with crashlog.quiet("gui.panels.settings"):
             from ..pages import pref_changed
             pref_changed(self.app, key)
+        with crashlog.quiet("gui.panels.settings"):
+            session_feedback.pref_changed(self.app, key)     # the floating window
 
     def _show_pref_errors(self):
         """List every live reason under its group, the way ControlForm does."""

@@ -148,8 +148,18 @@ def set_key(app, key, current=None):
     app.ui.persist()
 
 
-def select(app, key):
-    """Fill the form from a preset/profile id. Never applies by itself."""
+def exists(app, key):
+    """True when ``key`` names a preset or one of the person's own profiles."""
+    return bool(key) and _stored(app, key) is not None
+
+
+def select(app, key, apply=False):
+    """Fill the form from a preset/profile id.
+
+    Never applies by itself from the picker: the person reads the form and presses
+    "Apply changes". ``apply`` is for a profile chosen from ANOTHER program (a
+    global shortcut, ``gui/global_shortcuts.py``), where there is no form to read
+    and the press itself is the decision."""
     preset = _stored(app, key)
     if not preset:
         return
@@ -161,7 +171,9 @@ def select(app, key):
     app.form.apply_overrides()
     app.on_form_changed()
     app.log(f"{T('log.loaded_profile')}: {label(key)}")
-    if app.running:
+    if app.running and apply:
+        app.apply_if_running(announce=True)
+    elif app.running:
         app.log(T("log.apply_needed"))
 
 

@@ -269,3 +269,19 @@ def human_duration(seconds: Any) -> str:
     if hours:
         return f"{hours}h {minutes}m {secs}s"
     return f"{minutes}m {secs}s"
+
+
+def clock_duration(seconds: Any, round_up: bool = False) -> str:
+    """A running clock's face: ``4:32``, ``1:02:03`` (hours keep counting past 24).
+
+    Unlike ``human_duration`` it keeps the same shape from one second to the next,
+    which is what a number that changes every second needs. ``round_up`` is for a
+    countdown: with 0.4 s left it says ``0:01``, so ``0:00`` means the time is up.
+    """
+    value = max(0.0, float(seconds or 0))
+    whole = int(math.ceil(value)) if round_up else int(value)
+    hours, rest = divmod(whole, 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours}:{minutes:02d}:{secs:02d}"
+    return f"{minutes}:{secs:02d}"

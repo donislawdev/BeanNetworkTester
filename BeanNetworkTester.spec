@@ -102,7 +102,9 @@ a = Analysis(
     pathex=[],
     binaries=binaries,
     datas=datas,
-    hiddenimports=["pydivert", "psutil"],
+    # jeepney (Linux): imported only inside functions of the helper's portal route
+    # (beantester/globalkeys/portal.py), so it is named rather than left to the scan.
+    hiddenimports=["pydivert", "psutil"] + ([] if WINDOWS else ["jeepney.io.threading"]),
     hookspath=[],
     runtime_hooks=[],
     # The app's only hashing is crashlog's sha1 fingerprint, which `hashlib` computes

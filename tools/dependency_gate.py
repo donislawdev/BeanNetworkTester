@@ -86,6 +86,14 @@ EXCEPTIONS = {
     "ast_serialize": "MIT at the source (LICENSE, pyproject.toml, PyPI "
                      "license_expression) that GitHub reads as null, and a "
                      "lint-only dependency of mypy that never ships",
+    # The same detection gap for jeepney 0.9.0, which DOES ship (the Linux package,
+    # the global shortcuts' portal, #311): its wheel carries the MIT text as
+    # dist-info/licenses/LICENSE and its METADATA says only "License-Expression:
+    # MIT" - no legacy License field, no trove classifier (read from the wheel and
+    # the PyPI JSON on 2026-12-02). THIRD-PARTY-NOTICES.md and
+    # licenses/jeepney-LICENSE.txt carry it, legal.LINUX_COMPONENTS names it.
+    "jeepney": "MIT at the source (the wheel's LICENSE and PyPI license_expression) "
+               "that GitHub reads as null; named in THIRD-PARTY-NOTICES.md",
     # GitHub reports "Apache-2.0 AND GPL-1.0-or-later AND GPL-2.0-only AND
     # GPL-2.0-or-later" for pyinstaller-hooks-contrib, and the GPL-2.0-only part
     # is what blocks. Its LICENSE says something narrower: the hooks are

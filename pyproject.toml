@@ -208,10 +208,11 @@ disallow_untyped_defs = true
 disallow_incomplete_defs = true
 
 [[tool.mypy.overrides]]
-# Neither ships type information: pydivert has no `py.typed` marker, and psutil's
-# stubs live in a separate `types-psutil` distribution. Ignoring the import is a
-# smaller lie than pretending we know those signatures.
-module = ["pydivert", "pydivert.*", "psutil"]
+# None ships type information: pydivert and jeepney have no `py.typed` marker, and
+# psutil's stubs live in a separate `types-psutil` distribution. Ignoring the import
+# is a smaller lie than pretending we know those signatures. jeepney is installed on
+# Linux only (requirements.txt), so on Windows it is missing as well as untyped.
+module = ["pydivert", "pydivert.*", "psutil", "jeepney", "jeepney.*"]
 ignore_missing_imports = true
 
 [tool.coverage.run]

@@ -216,8 +216,6 @@ KNOWN_UNUSED = {
     "show_info": "the third of show_error / show_warning / show_info. The family is "
                  "complete and only two members are called. Deleting it is a "
                  "decision about that symmetry - B-16",
-    "time_left": "seconds until the deadline. Nothing asks. No consumer, no "
-                 "decision taken - B-16",
 }
 
 

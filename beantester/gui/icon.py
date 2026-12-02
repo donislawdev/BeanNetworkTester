@@ -6,6 +6,7 @@ import struct
 import sys
 import zlib
 import tkinter as tk
+from tkinter import ttk
 
 from ..paths import resource_path
 from .. import crashlog
@@ -189,6 +190,26 @@ def make_gear_icon(size, color, teeth=8, _ss=4):
                              format="png")
     except tk.TclError:
         return _make_gear_icon_put(size, color, teeth)
+
+
+def gear_button(parent, color, size, text, command):
+    """The header's button to the Settings window: the gear, or ``text`` when no
+    image can be drawn.
+
+    The image is held on the button, whose object lives in its parent's
+    ``children`` as long as the widget does: dropped, Tk frees the image and the
+    button goes blank."""
+    image = None
+    try:
+        image = make_gear_icon(size, color)
+    except Exception as _exc:
+        crashlog.note(_exc, "gui.icon")
+    if image is None:
+        button = ttk.Button(parent, text=text, command=command)
+    else:
+        button = ttk.Button(parent, style="Gear.TButton", image=image, command=command)
+    button._bnt_image = image
+    return button
 
 
 def apply_window_icon(root):

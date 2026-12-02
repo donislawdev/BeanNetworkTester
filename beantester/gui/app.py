@@ -42,10 +42,10 @@ from ..settings import (DEFAULT_SETTINGS, apply_settings, load_config_file,
 from ..summary import settings_summary
 from ..utils import number_string
 from . import crash as gui_crash
-from . import (applied, banners, clipboard, configure, dialogs, links, profile_actions,
-               session_repro, summary_strip)
+from . import (applied, banners, clipboard, configure, dialogs, keymap, links,
+               profile_actions, session_feedback, session_repro, summary_strip)
 from .profile_actions import DEFAULT_PROFILE
-from .icon import (apply_window_icon, make_gear_icon, show_idle_icon,
+from .icon import (apply_window_icon, gear_button, show_idle_icon,
                    show_running_icon)
 from .labels import show_banner
 from .logview import LogView
@@ -352,21 +352,11 @@ class App:
         self.lang_cb = None
         # Header entry point to the Settings window: a gear where the language box
         # used to sit. Icon-only keeps the header narrow (the donate button already
-        # clips at 1366x768 - see _fit_header) and is language-proof. The image ref
-        # is held on self or Tk garbage-collects it and the button goes blank.
-        self._gear_icon = None
-        try:
-            self._gear_icon = make_gear_icon(scaled(20), MUT)
-        except Exception as _exc:
-            crashlog.note(_exc, "gui.app")
-        if self._gear_icon is not None:
-            gear = ttk.Button(header, style="Gear.TButton", image=self._gear_icon,
-                              command=lambda: self.open_window("settings"))
-        else:                                   # no image -> a plain text fallback
-            gear = ttk.Button(header, text=T("buttons.settings"),
-                              command=lambda: self.open_window("settings"))
+        # clips at 1366x768 - see _fit_header) and is language-proof.
+        gear = gear_button(header, MUT, scaled(20), T("buttons.settings"),
+                           lambda: self.open_window("settings"))
         gear.pack(side="right", padx=(0, scaled(10)))
-        add_tooltip(gear, "tips.settings")
+        self.btn_gear = add_tooltip(gear, "tips.settings")
         # Donate and GitHub (gui/links.py). Visible, but deliberately NOT next to
         # the language box: a mis-click on a button that opens a browser is worse
         # than one that changes a combobox.
@@ -425,22 +415,22 @@ class App:
         self.btn_start = ttk.Button(bar, text=T("buttons.start"), style="Accent.TButton",
                                     command=self.toggle)
         self.btn_start.pack(side="left")
-        add_tooltip(self.btn_start, "tips.start", shortcut="F5")
+        add_tooltip(self.btn_start, "tips.start")
         self.btn_apply = ttk.Button(bar, text=T("buttons.apply"),
                                     command=lambda: self.apply_if_running(announce=True))
         self.btn_apply.pack(side="left", padx=scaled(8))
-        add_tooltip(self.btn_apply, "tips.apply", shortcut="Ctrl+Enter")
-        # Kept on self (like btn_start/btn_apply) so the convention-40 guard can
-        # assert that every shortcut button advertises its key - it used to reach
-        # only the two buttons that happened to have attributes.
+        add_tooltip(self.btn_apply, "tips.apply")
+        session_feedback.build(self, bar)      # the clock, beside the two buttons
+        # Kept on self (like btn_start/btn_apply): keymap.ADVERTISED words their
+        # tooltips with the person's chord, and the convention-40 guard reads them.
         self.btn_load = ttk.Button(bar, text=T("buttons.load_file"),
                                    command=self.load_config_file)
         self.btn_load.pack(side="right")
         self.btn_save = ttk.Button(bar, text=T("buttons.save_file"),
                                    command=self.save_config_file)
         self.btn_save.pack(side="right", padx=scaled(6))
-        add_tooltip(self.btn_load, "tips.load_config", shortcut="Ctrl+O")
-        add_tooltip(self.btn_save, "tips.save_config", shortcut="Ctrl+S")
+        add_tooltip(self.btn_load, "tips.load_config")
+        add_tooltip(self.btn_save, "tips.save_config")
         # "About" lives HERE, not in the header. The header is where the donate
         # button already gets clipped at 1366x768 (see _fit_header), and the one
         # window carrying our LGPL notice may not be the one that falls off the
@@ -475,7 +465,7 @@ class App:
             self.pages[page_def.id] = page
         self.nb.bind("<<NotebookTabChanged>>", lambda e: self._on_page_changed())
 
-        self._bind_shortcuts()
+        keymap.bind(self)            # after the buttons: it words their tooltips
         self.set_filter_cli_key(self._filter_key)
         self._sync_profile_widgets()
         self.form.set_values(self._settings_for_form())
@@ -494,18 +484,6 @@ class App:
         s = dict(DEFAULT_SETTINGS)
         s.update(self._raw_settings(gated=False))
         return s
-
-    def _bind_shortcuts(self):
-        binds = {"<F5>": lambda e: self.toggle(),
-                 "<Control-Return>": lambda e: self.apply_if_running(announce=True),
-                 "<Control-s>": lambda e: self.save_config_file(),
-                 "<Control-o>": lambda e: self.load_config_file(),
-                 "<Control-l>": lambda e: self.clear_log()}
-        for sequence, handler in binds.items():
-            try:
-                self.root.bind(sequence, handler)
-            except Exception as _exc:
-                crashlog.note(_exc, "gui.app")
 
     def _on_root_configure(self, event=None):
         """Keep the root-level labels wrapping to the real window width.
@@ -1111,6 +1089,7 @@ class App:
         try:
             s = self._settings_from_widgets()
         except ValueError as e:
+            session_feedback.start_failed(self)       # before the modal dialog
             dialogs.show_error(self.root, T("log.error"), str(e))
             return
         self.engine.set_seed(s.get("seed", -1))
@@ -1152,6 +1131,7 @@ class App:
             # CLI through the backend's open_failure_hint). `_is_admin` is the same flag
             # that drives the banner above - the one thing this object knows that
             # the message needs.
+            session_feedback.start_failed(self)
             dialogs.show_start_failure(self.root, err, self._is_admin)
             self._sync_running_ui()     # button back to START
             return
@@ -1394,6 +1374,7 @@ class App:
         self._form_changed = True
         self._refresh_dirty()
         self._refresh_start_enabled()
+        session_feedback.sync(self)
 
     def on_close(self):
         if self.running and self.pref("confirm_close"):

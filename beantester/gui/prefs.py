@@ -19,12 +19,16 @@ config; a Pref is the cross-restart, GUI-only kind.
 """
 from typing import Any, NamedTuple, Optional, Tuple
 
+from .. import hotkeys
 from . import rates
 
 NUMBER = "number"       # validated float/int, inclusive bounds
 BOOL = "bool"           # checkbox
 ACTION = "action"       # a button that runs App.<Pref.action>()
 CHOICE = "choice"       # readonly combobox over Pref.choices
+SHORTCUT = "shortcut"   # a chord in hotkeys' grammar, "" = none (gui/shortcut_rows.py)
+GLOBAL_SHORTCUT = "global_shortcut"   # the same, for every program (gui/global_rows.py)
+PROFILE = "profile"     # a preset or profile id, "" = none chosen
 
 
 class Pref(NamedTuple):
@@ -59,6 +63,10 @@ class Pref(NamedTuple):
     # has exactly one answer. A pref must be in a group OR name a section, never
     # both and never neither - guarded by tests/test_prefs.py.
     section: str = ""
+    # ``sys.platform`` values whose Settings window offers the row; empty = all.
+    # For a preference whose effect does not exist on a platform yet: a switch
+    # that does nothing when ticked tells the person something false.
+    platforms: Tuple[str, ...] = ()
 
 
 PREFS = (
@@ -100,13 +108,43 @@ PREFS = (
     # window where a tick means less rather than more.
     Pref("show_control_search", BOOL, "prefs.show_control_search",
          "tips.show_control_search", default=True),
+    # Off by default: a window that floats over every other program is something a
+    # person asks for (issue #311), not something they get. Ctrl+T toggles it too.
+    Pref("countdown_window", BOOL, "prefs.countdown_window", "tips.countdown_window",
+         default=False),
     # -- behaviour --------------------------------------------------------- #
     Pref("confirm_close", BOOL, "prefs.confirm_close", "tips.confirm_close",
          default=True),
     Pref("restore_profile", BOOL, "prefs.restore_profile", "tips.restore_profile",
          default=False),
+    # Off by design (owner, 2026-12-01). Where ``gui/sound.py`` can play.
+    Pref("sounds", BOOL, "prefs.sounds", "tips.sounds", default=False,
+         platforms=("win32", "linux")),
     Pref("reset_layout", ACTION, "prefs.reset_layout", "tips.reset_layout",
          action="reset_ui_layout"),
+) + tuple(
+    # -- the window's keyboard shortcuts ----------------------------------- #
+    # One per action in ``hotkeys.WINDOW_ACTIONS``, so an action added there is a
+    # row in Settings and a key in ui.json with nothing else to remember. A
+    # preference and not a registry field for the reason of convention 42: a
+    # shortcut belongs to the window, never to a traffic config or a flag.
+    Pref(hotkeys.pref_key(action.id), SHORTCUT, action.label, "tips.shortcut_field",
+         default=action.default, width=16)
+    for action in hotkeys.WINDOW_ACTIONS
+) + (
+    # -- the shortcuts that work from any program (issue #311) ------------- #
+    # Off until the person turns them on: each chord is taken from every other
+    # program while this one runs (gui/global_shortcuts.py).
+    Pref("global_enabled", BOOL, "prefs.global_enabled", "tips.global_enabled",
+         default=False),
+) + tuple(
+    Pref(hotkeys.global_pref_key(action.id), GLOBAL_SHORTCUT, action.label,
+         "tips.global_shortcut_field", default=action.default(), width=16)
+    for action in hotkeys.GLOBAL_ACTIONS
+) + tuple(
+    Pref(hotkeys.profile_pref_key(slot), PROFILE, "prefs.global_profile",
+         "tips.global_profile", default="", width=16)
+    for slot in hotkeys.PROFILE_SLOTS
 )
 
 PREFS_BY_KEY = {p.key: p for p in PREFS}
@@ -116,8 +154,14 @@ PREFS_BY_KEY = {p.key: p for p in PREFS}
 # here - see ``SECTION_PREFS`` below.
 PREF_GROUPS = (
     ("prefs.group_view", ("rate_unit", "chart_seconds", "log_lines",
-                          "show_control_search")),
-    ("prefs.group_behaviour", ("confirm_close", "restore_profile", "reset_layout")),
+                          "show_control_search", "countdown_window")),
+    ("prefs.group_behaviour", ("confirm_close", "restore_profile", "sounds",
+                               "reset_layout")),
+    ("prefs.group_shortcuts", tuple(hotkeys.pref_key(action.id)
+                                    for action in hotkeys.WINDOW_ACTIONS)),
+    ("prefs.group_global", ("global_enabled",)
+     + tuple(hotkeys.global_pref_key(action.id) for action in hotkeys.GLOBAL_ACTIONS)
+     + tuple(hotkeys.profile_pref_key(slot) for slot in hotkeys.PROFILE_SLOTS)),
 )
 
 
@@ -149,4 +193,12 @@ def coerce(pref, raw):
         # value nothing can render would leave the dropdown showing a blank while
         # every reader of the preference got a string it has no branch for.
         return raw if raw in {value for value, _ in pref.choices} else pref.default
+    if pref.kind == SHORTCUT:
+        return hotkeys.normalise_window(raw, pref.default)
+    if pref.kind == GLOBAL_SHORTCUT:
+        return hotkeys.normalise_global(raw, pref.default)
+    if pref.kind == PROFILE:
+        # Whether it still names a profile is asked where it is used: a profile
+        # can be deleted between two presses.
+        return raw if isinstance(raw, str) else pref.default
     return raw

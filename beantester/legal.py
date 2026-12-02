@@ -152,6 +152,10 @@ LINUX_COMPONENTS = (
      "https://github.com/ffalcinelli/ebpfdivert",
      "LGPL-3.0-or-later OR GPL-2.0-or-later"),
     *(entry for entry in WINDOWS_COMPONENTS if entry[0] in _SHARED),
+    # The desktop's portal for the shortcuts that work from any program (#311).
+    ("Jeepney", "jeepney", "MIT",
+     "https://gitlab.com/takluyver/jeepney",
+     "MIT"),
     ("X.Org libraries", None, "MIT and X11-style permission notices",
      "https://gitlab.freedesktop.org/xorg/lib",
      "LicenseRef-X.Org-libraries"),

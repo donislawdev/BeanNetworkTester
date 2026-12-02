@@ -434,13 +434,17 @@ est réellement en vigueur.
 
 | Raccourci | Action |
 |---|---|
-| `F5` | START / STOP |
+| `Ctrl+E` | START / STOP |
 | `Ctrl+Enter` | Apply changes |
 | `Ctrl+S` / `Ctrl+O` | Enregistrer / charger un fichier de configuration |
-| `Ctrl+L` | Effacer le journal |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Onglet suivant / précédent |
+| `Ctrl+,` | Ouvrir Settings |
+| `Ctrl+T` | Activer ou désactiver la fenêtre de session (elle s'affiche pendant une session) |
 | `Ctrl+F` | Recherche : la recherche de champs sur Control, la recherche dans la table sur Connections, la recherche de sockets sur Tools > Sockets |
 | `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | Dans une table : déplacer la sélection. Avec `Shift`, sélectionner une plage, qui peut dépasser un écran. `Ctrl+C` copie les lignes sélectionnées et `Shift+F10` ouvre le menu contextuel |
 | `Enter` / `Tab` / `Escape` | Dans une fenêtre de question ou de message : `Enter` appuie sur le bouton en surbrillance (celui par défaut à l'ouverture de la fenêtre), `Tab` passe au bouton suivant, `Escape` la ferme en répondant "No" ou "Cancel" là où elle pose la question |
+
+**Les modifier.** Dans Settings > Keyboard shortcuts, cliquez dans une case et appuyez sur les touches ; `Backspace` supprime un raccourci. Effacer le journal n'a pas de raccourci tant que vous ne lui en donnez pas un. **Depuis un jeu ou un autre programme :** Settings > Shortcuts from any program active des raccourcis qui fonctionnent pendant qu'un autre programme est au premier plan - START / STOP, la fenêtre de session et trois profils -, chacun avec deux touches parmi `Ctrl`, `Alt` et `Shift` (`Alt+Shift+S` démarre et arrête sous Windows, `Ctrl+Alt+S` sous Linux). Ils restent désactivés tant que vous ne les activez pas, car chacun est retiré à tous les autres programmes pendant que Bean Network Tester tourne. Sous Linux avec Wayland, c'est le bureau qui décide : à l'activation, il peut ouvrir sa propre fenêtre pour les ajouter et attribuer une autre combinaison que la vôtre ; Settings affiche celle qu'il a attribuée. Il ne les attribue qu'aux programmes de son menu d'applications : les activer y ajoute donc aussi Bean Network Tester, et les désactiver propose de l'en retirer. Ubuntu 24.04 ne peut pas les attribuer sous Wayland.
 
 **Trouver un réglage.** Le champ en haut de la page Control recherche les réglages par leur nom -
 saisissez une partie du nom d'un champ ou d'une section, ou l'option de ligne de commande comme

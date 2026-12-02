@@ -5,6 +5,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ## [Unreleased]
 
+### Added
+
+- **Start and stop a session from a game or any other program.** Settings > Shortcuts from any
+  program turns on shortcuts that work while another program is in front: START / STOP, the
+  session window, and three that switch to a profile you pick. Each needs two of `Ctrl`, `Alt`
+  and `Shift` (`Alt+Shift+S` starts and stops on Windows, `Ctrl+Alt+S` on Linux), and Settings
+  says whether each one works or another program already has it. They are off until you turn
+  them on, because each combination is taken from every other program while Bean Network
+  Tester runs.
+- **On Linux with Wayland, the desktop assigns these shortcuts.** Turning them on may open the
+  desktop's own window for adding them, and Settings shows the combination it assigned, which
+  can differ from yours. The desktop assigns them only to programs in its applications menu, so
+  turning them on adds Bean Network Tester there, and turning them off offers to remove it.
+  Ubuntu 24.04 cannot assign them under Wayland.
+- **Keyboard shortcuts you can change.** Settings has a new "Keyboard shortcuts" card: click a
+  box and press the keys, or press Backspace to remove a shortcut. START / STOP is now
+  `Ctrl+E` instead of `F5`, which was easy to press by accident; `Ctrl+L` no longer clears the
+  log unless you give it that shortcut. New: `Ctrl+Tab` / `Ctrl+Shift+Tab` move between tabs,
+  `Ctrl+,` opens Settings and `Ctrl+T` turns the session window on or off. A shortcut pressed
+  in a text field no longer also changes the text there.
+- **How long the session has left.** Next to START / STOP the window shows the time left of the
+  run time, or how long the session has been running when it has no time limit.
+- **A session window above other programs** (off unless you turn it on in Settings): while a
+  session runs, a small window shows the time and a STOP button. It goes away at STOP. Drag it
+  anywhere.
+- **Start and stop sounds** (off unless you turn them on): three short notes going up when a
+  session starts, two lower notes going down when it stops, and a low double note when START
+  fails.
+
 ### Fixed
 
 - **The test packages slow a `localhost` server in the browser on Linux too.** A server given as

@@ -33,7 +33,10 @@ from fakes import ROOT, check
 
 SCOPE = ("beantester/gui/toolbox/**/*.py", "beantester/gui/pages/toolbox.py",
          # the page buttons (Donate, GitHub), written against the tokens from the start
-         "beantester/gui/links.py")
+         "beantester/gui/links.py",
+         # the shortcut cards, the session clock and window (issue #311)
+         "beantester/gui/shortcut_rows.py", "beantester/gui/global_rows.py",
+         "beantester/gui/overlay.py", "beantester/gui/session_feedback.py")
 
 SIZE_OPTIONS = {"padx", "pady", "ipadx", "ipady", "width", "height", "wraplength",
                 "pad", "minsize", "borderwidth", "highlightthickness", "length"}

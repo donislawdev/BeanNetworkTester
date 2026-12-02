@@ -433,13 +433,17 @@ auf einen Blick, was tatsächlich gilt.
 
 | Tastenkürzel | Aktion |
 |---|---|
-| `F5` | START / STOP |
+| `Ctrl+E` | START / STOP |
 | `Ctrl+Enter` | Apply changes |
 | `Ctrl+S` / `Ctrl+O` | Konfigurationsdatei speichern / laden |
-| `Ctrl+L` | Das Protokoll leeren |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Nächster / vorheriger Reiter |
+| `Ctrl+,` | Settings öffnen |
+| `Ctrl+T` | Das Sitzungsfenster ein- oder ausschalten (es erscheint, solange eine Sitzung läuft) |
 | `Ctrl+F` | Suche: die Feldsuche auf Control, die Tabellensuche auf Connections, die Socket-Suche unter Tools > Sockets |
 | `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | In einer Tabelle: die Auswahl verschieben. Mit `Shift` einen Bereich markieren, der auch über eine Bildschirmseite hinausgehen kann. `Ctrl+C` kopiert die markierten Zeilen und `Shift+F10` öffnet das Rechtsklickmenü |
 | `Enter` / `Tab` / `Escape` | In einem Frage- oder Meldungsfenster: `Enter` drückt die hervorgehobene Schaltfläche (beim Öffnen des Fensters die Standardschaltfläche), `Tab` springt zur nächsten Schaltfläche, `Escape` schließt das Fenster und antwortet dort, wo gefragt wird, mit "No" oder "Cancel" |
+
+**Ändern.** Unter Settings > Keyboard shortcuts in ein Feld klicken und die Tasten drücken, `Backspace` entfernt ein Kürzel. Das Leeren des Protokolls hat kein Kürzel, bis Sie ihm eines geben. **Aus einem Spiel oder einem anderen Programm:** Settings > Shortcuts from any program schaltet Kürzel ein, die auch wirken, wenn ein anderes Programm im Vordergrund ist - START / STOP, das Sitzungsfenster und drei Profile -, jeweils mit zwei von `Ctrl`, `Alt` und `Shift` (`Alt+Shift+S` startet und stoppt unter Windows, `Ctrl+Alt+S` unter Linux). Sie sind aus, bis Sie sie einschalten, denn jedes wird allen anderen Programmen weggenommen, solange Bean Network Tester läuft. Unter Linux mit Wayland entscheidet der Desktop: Beim Einschalten kann er ein eigenes Fenster zum Hinzufügen öffnen und eine andere Kombination als Ihre zuweisen - Settings zeigt die zugewiesene. Er weist sie nur Programmen in seinem Anwendungsmenü zu, deshalb fügt das Einschalten Bean Network Tester auch dort hinzu, und beim Ausschalten wird angeboten, den Eintrag wieder zu entfernen. Ubuntu 24.04 kann sie unter Wayland nicht zuweisen.
 
 **Eine Einstellung finden.** Das Feld oben auf der Seite Control durchsucht die Einstellungen nach
 Namen - tippen Sie einen Teil eines Feld- oder Bereichsnamens ein oder das Befehlszeilen-Flag, etwa

@@ -686,13 +686,17 @@ effect.
 
 | Shortcut | Action |
 |---|---|
-| `F5` | START / STOP |
+| `Ctrl+E` | START / STOP |
 | `Ctrl+Enter` | Apply changes |
 | `Ctrl+S` / `Ctrl+O` | Save / Load config file |
-| `Ctrl+L` | Clear the log |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Ctrl+,` | Open Settings |
+| `Ctrl+T` | Turn the session window on or off (it shows while a session runs) |
 | `Ctrl+F` | Search: the field search on Control, the table search on Connections, the socket search on Tools > Sockets |
 | `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | In a table: move the selection. With `Shift`, select a range, which can run past one screen. `Ctrl+C` copies the selected rows and `Shift+F10` opens the right-click menu |
 | `Enter` / `Tab` / `Escape` | In a question or message window: `Enter` presses the highlighted button (the default one when the window opens), `Tab` moves to the next button, `Escape` closes it, answering "No" or "Cancel" where it asks |
+
+**Changing them.** Settings > Keyboard shortcuts: click a box and press the keys, `Backspace` removes a shortcut. Clearing the log has no shortcut until you give it one. **From a game or another program:** Settings > Shortcuts from any program turns on shortcuts that work while another program is in front - START / STOP, the session window and three profiles - each with two of `Ctrl`, `Alt` and `Shift` (`Alt+Shift+S` starts and stops on Windows, `Ctrl+Alt+S` on Linux). They are off until you turn them on, because each one is taken away from every other program while Bean Network Tester runs. On Linux with Wayland the desktop decides: turning them on may open a window of its own for adding them, and it may assign another combination than yours - Settings shows the one it assigned. It assigns them only to programs in its applications menu, so turning them on also adds Bean Network Tester there, and turning them off offers to remove it. Ubuntu 24.04 cannot assign them under Wayland.
 
 **Finding a setting.** The box at the top of the Control page searches the settings by name -
 type part of a field or section name, or the command-line flag such as `--loss`. Every match is
@@ -2118,6 +2122,11 @@ beantester/              the implementation package
   jsonfile.py            atomic write + quarantine of corrupted user files
   crashlog.py            crash logger: quiet/note/once, quarantine, background report
   appinfo.py             app identity and version reader (one source: VERSION.txt)
+  hotkeys.py             keyboard shortcuts: the written form, the rules, the actions (pure)
+  globalkeys/            shortcuts that work while another program is in front, per system
+  tones.py               the start, stop and failure tones, made in memory as WAV (pure)
+  person_helper.py       Linux: the helper that runs as you beside the root window - the
+                         desktop's shortcuts (portal or X11), the tones, the menu entry
   i18n.py  paths.py  utils.py  processes.py  synthetic.py  legal.py  scenario_runner.py
   nettools/              the logic behind the Tools tab, one module per tool - no tkinter,
                          so it is tested without a window
@@ -2132,6 +2141,13 @@ beantester/              the implementation package
     accordion.py         collapsible sections
     ui_state.py          window state persistence (bean_network_tester_ui.json)
     prefs.py             GUI preferences (language, chart, log) stored in ui.json
+    keymap.py            the window's keyboard shortcuts, bound from those preferences
+    shortcut_rows.py     the Settings rows that record a shortcut
+    global_shortcuts.py  what a shortcut pressed in another program does, and when it is on
+    global_rows.py       the Settings card of those shortcuts and what the system said
+    session_feedback.py  the session's clock beside START, the floating window and the tones
+    overlay.py           the small always-on-top window: state, time left, STOP
+    sound.py             plays the tones off the window's thread (Linux: via person_helper)
     pages/               page registry: control, stats (3 sub-tabs), conns, toolbox (Tools)
     toolbox/             the Tools tab: its registry of tools and one panel per tool
     field_actions.py     filling a Control-page field from elsewhere (table row menus, Tools tab)

@@ -35,6 +35,7 @@ import os
 import re
 
 from beantester import adapters, driver, icmp, proxy, tcpestats, tcpreset, winenv
+from beantester.globalkeys import windows as hotkeys_windows
 from beantester.nettools import portscan
 from fakes import ROOT, check
 
@@ -48,11 +49,14 @@ from fakes import ROOT, check
 # to MIB_TCPROW. `tcpestats._iphlpapi` is TCP health (2026-10-19): four calls, each
 # a pointer to a row and pointers to the buffers they fill. `portscan._ws2_32` is the
 # Port scan (2026-11-12): WSAIoctl, a SOCKET (pointer-sized) and pointers.
+# `globalkeys.windows._user32` is the global shortcuts (issue #311, 2026-12-02):
+# RegisterHotKey and its message loop, a pointer to MSG. Like `_advapi` it is NOT
+# self-guarding - its only caller is the Windows backend itself.
 FACTORIES = dict(winenv.NATIVE_FACTORIES, advapi32=driver._advapi,
                  iphlpapi=adapters._iphlpapi, winhttp=proxy._winhttp,
                  proxy_kernel32=proxy._kernel32, reset_iphlpapi=tcpreset._iphlpapi,
                  estats_iphlpapi=tcpestats._iphlpapi, icmp_iphlpapi=icmp._iphlpapi,
-                 scan_ws2_32=portscan._ws2_32)
+                 scan_ws2_32=portscan._ws2_32, hotkeys_user32=hotkeys_windows._user32)
 
 # The three do NOT fail the same way off Windows, and assuming they did is what
 # made the first version of this file red on the Linux runner and green here:

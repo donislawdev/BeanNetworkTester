@@ -344,6 +344,27 @@ def tooltip_position(x, y, widget_h, tip_w, tip_h, bounds, margin=6):
     return int(px), int(py)
 
 
+def pinned_position(saved, width, height, bounds, margin=8):
+    """Where the always-on-top session window goes: where it was left, else the top
+    centre of the monitor (where issue #311 asked for a countdown).
+
+    ``saved`` is the ``[x, y]`` remembered in ui.json, or anything else for "none".
+    ``bounds`` is a monitor's work area, ``(left, top, right, bottom)``, as
+    ``tooltip_position`` takes it - normally the monitor nearest the saved corner,
+    so a window left on a monitor that has since been unplugged is pulled whole onto
+    the one that is left instead of coming back where nobody can reach it."""
+    left, top, right, bottom = (int(edge) for edge in bounds)
+    try:
+        if not isinstance(saved, (list, tuple)) or len(saved) != 2:
+            raise TypeError(saved)
+        x, y = (int(v) for v in saved)
+    except (TypeError, ValueError, OverflowError):   # OverflowError: an Infinity in ui.json
+        x, y = left + (right - left - width) // 2, top + scaled(margin)
+    x = max(left, min(x, right - width))
+    y = max(top, min(y, bottom - height))
+    return int(x), int(y)
+
+
 def chart_geometry(width, height):
     """Plot area for a canvas of the given size (DPI-aware margins).
 
