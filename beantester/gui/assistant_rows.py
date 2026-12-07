@@ -136,9 +136,16 @@ class AssistantRows:
                 var.set(seen[key])
         if any(seen[key] != value for key, value in changes):
             why = levels.problem or self.app.ui.problem or self.app.ui.path
-            self.unsaved.config(text=T("prefs.mcp_not_saved", problem=why))
-            self.unsaved.pack(fill="x", pady=(0, space("tight")), before=self.hint)
+            self._say(T("prefs.mcp_not_saved", problem=why))
         else:
+            self._say("")
+
+    def _say(self, text):
+        """Show the line under the switches, or take it away for ``""``."""
+        self.unsaved.config(text=text)
+        if text and not self.unsaved.winfo_ismapped():
+            self.unsaved.pack(fill="x", pady=(0, space("tight")), before=self.hint)
+        elif not text:
             self.unsaved.pack_forget()
 
     def refresh(self):
