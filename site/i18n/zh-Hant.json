@@ -93,6 +93,7 @@
   "flag.log_file": "同時把記錄附加到這個檔案。",
   "flag.log_level": "依名稱設定記錄層級，優先於 -v 和 -q。",
   "flag.loop": "情境每次結束後都從頭再播放，直到執行停止。",
+  "flag.mcp": "讓 AI 助理應用程式（Claude Desktop、Claude Code、VS Code 等）啟動本程式並與之通訊。只能單獨使用：助理應用程式就是這樣啟動本程式的。在 {{app.windows.settings}} 視窗的 {{app.prefs.group_assistants}} 中允許之前，它不會回應任何請求。",
   "flag.min_packets": "擷取到的封包少於這個數量時以結束代碼 6 結束，用來發現什麼都沒比對到的流量篩選。",
   "flag.preset": "載入一個現成的設定組合，可以用它的 ID（presets.3g），也可以用它在視窗任何語言中的名稱（\"3G network\"）。各個設定組合及其數值見參考表頁面。",
   "flag.print_config": "以 JSON 顯示這次執行將使用的設定（依序套用預設值、檔案、設定組合和參數之後），然後結束。",

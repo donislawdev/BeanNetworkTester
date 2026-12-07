@@ -13,8 +13,11 @@ is read again each time, turning a switch off stops the very next call.
 
 Every request is written to standard error, one line each: clients keep that
 stream in their own log, which makes it the audit trail of what an assistant
-asked for. Nothing is sent anywhere else.
+asked for. Nothing is sent anywhere else. The lines are written by a thread of
+their own (``AuditLog``), so a client that stops reading that stream never
+stops the server.
 """
+import queue
 import signal
 import sys
 import threading
@@ -32,6 +35,8 @@ MAX_CALLS = 4            # tool calls running at once
 RATE = 10.0
 BURST = 30.0
 DRAIN_SECONDS = 1.0      # at the end of input, how long running calls get to answer
+LOG_LINES = 1000         # audit lines that may wait for a client reading its log slowly
+LOG_FLUSH_SECONDS = 0.2  # at the end, how long the waiting lines get to be written
 
 _LOG_PREFIX = "bean-mcp"
 
@@ -56,14 +61,71 @@ class _Budget:
         return False
 
 
-def _stderr_log(line: str) -> None:
+def _stamped(line: str) -> str:
+    return f"{time.strftime('%H:%M:%S')} {_LOG_PREFIX}: {line}\n"
+
+
+def _stderr_write(text: str) -> None:
     stream = sys.stderr
     if stream is None:
         return
-    # A client that stopped reading our standard error must not stop the server.
+    # A client that closed our standard error must not stop the server.
     with crashlog.quiet("mcp.log"):
-        stream.write(f"{time.strftime('%H:%M:%S')} {_LOG_PREFIX}: {line}\n")
+        stream.write(text)
         stream.flush()
+
+
+def _stderr_log(line: str) -> None:
+    _stderr_write(_stamped(line))
+
+
+class AuditLog:
+    """The audit lines, written to standard error by a thread of their own.
+
+    The specification lets a client ignore our standard error, and one that never
+    reads the pipe fills its buffer (64 KiB) in a few hundred lines; from then on
+    every write waits. Written from the reader thread, that wait would stop the
+    server answering anything, a cancel included. So a line is stamped and queued,
+    never written by the thread that logs it. When ``LOG_LINES`` are already
+    waiting, a new line is counted and dropped, and the count is written ahead of
+    the next line that gets through.
+    """
+
+    def __init__(self, write: Callable[[str], None] = _stderr_write, size: int = LOG_LINES):
+        self._write = write
+        self._lines: "queue.Queue[object]" = queue.Queue(maxsize=size)
+        self._dropped = 0
+        self._lock = threading.Lock()
+        threading.Thread(target=self._run, name="mcp-log", daemon=True).start()
+
+    def __call__(self, line: str) -> None:
+        try:
+            self._lines.put_nowait(_stamped(line))
+        except queue.Full:
+            with self._lock:
+                self._dropped += 1
+
+    def _run(self) -> None:
+        while True:
+            item = self._lines.get()
+            if isinstance(item, threading.Event):        # flush(): everything before it is out
+                item.set()
+                continue
+            with self._lock:
+                dropped, self._dropped = self._dropped, 0
+            if dropped:
+                self._write(_stamped(f"{dropped} log lines were dropped: the assistant app "
+                                     "was not reading this log"))
+            self._write(str(item))
+
+    def flush(self, timeout: float) -> bool:
+        """Wait up to ``timeout`` for the queued lines to be written; True when they were."""
+        done = threading.Event()
+        try:
+            self._lines.put(done, timeout=timeout)
+        except queue.Full:
+            return False
+        return done.wait(timeout)
 
 
 class Server:
@@ -161,7 +223,7 @@ class Server:
     def _refuse_line(self, error: protocol.BadMessage) -> None:
         if self._spend():
             self._log(f"refused a message: {error.message}")
-            self._send(protocol.error_answer(error.request_id, error))
+            self._send(protocol.error_answer(error.request_id, error, self._legacy or ""))
 
     def _spend(self) -> bool:
         """One unit of the request budget; says so once when it runs out."""
@@ -323,6 +385,19 @@ class Server:
 
     def _run_call(self, request_id, version: str, tool: tools.Tool,
                   arguments: dict, call: tools.Call) -> None:
+        # The id stays registered until the answer is WRITTEN, not just computed:
+        # until then the id is still in use, the call still counts towards
+        # MAX_CALLS, and the drain at the end of input still waits for it - released
+        # earlier, the process could end between the result and the write.
+        try:
+            self._finish_call(request_id, version, tool, arguments, call)
+        finally:
+            with self._idle:
+                self._calls.pop(request_id, None)
+                self._idle.notify_all()
+
+    def _finish_call(self, request_id, version: str, tool: tools.Tool,
+                     arguments: dict, call: tools.Call) -> None:
         started = self._clock()
         error: Optional[RpcError] = None
         result: dict = {}
@@ -333,10 +408,6 @@ class Server:
             self._log(f"tools/call {tool.name}: failed\n{traceback.format_exc().rstrip()}")
             error = RpcError(protocol.INTERNAL_ERROR, f"the tool {tool.name} failed inside "
                              "Bean Network Tester; the server's log says why")
-        finally:
-            with self._idle:
-                self._calls.pop(request_id, None)
-                self._idle.notify_all()
         took = int((self._clock() - started) * 1000)
         if call.cancelled.is_set():
             self._log(f"tools/call {tool.name}: cancelled, nothing sent ({took} ms)")
@@ -365,8 +436,11 @@ def serve() -> int:
         # A client that stops us with SIGTERM gets the same clean end as end of
         # input: the close hooks run, so the sessions this assistant started stop.
         signal.signal(signal.SIGTERM, _stop_on_signal)
-    server = Server(wire.Wire(reader, writer))
+    log = AuditLog()
+    server = Server(wire.Wire(reader, writer), log=log)
     try:
         return server.run()
     except KeyboardInterrupt:
         return exitcodes.OK
+    finally:
+        log.flush(LOG_FLUSH_SECONDS)

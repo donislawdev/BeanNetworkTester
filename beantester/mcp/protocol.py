@@ -20,6 +20,11 @@ MODERN = ("2026-07-28",)
 # with the first one, as the legacy lifecycle asks.
 LEGACY = ("2025-11-25", "2025-06-18")
 SUPPORTED = MODERN + LEGACY
+# The versions whose schema makes ``id`` REQUIRED on an error answer (2025-06-18:
+# ``JSONRPCError.id: RequestId``). For a message whose id could not be read, JSON-RPC
+# 2.0 itself says ``"id": null``. From 2025-11-25 on the schema makes ``id`` optional
+# and keeps ``null`` out of ``RequestId``, so there it is left out (read 2026-12-07).
+NULL_ID_VERSIONS = ("2025-06-18",)
 
 # JSON-RPC 2.0.
 PARSE_ERROR = -32700
@@ -152,7 +157,8 @@ def check_modern(params: dict) -> str:
     if not isinstance(version, str):
         raise RpcError(INVALID_PARAMS, f"params.{META} must carry {META_VERSION} as a string")
     if version not in MODERN:
-        raise RpcError(UNSUPPORTED_VERSION, "Unsupported protocol version",
+        raise RpcError(UNSUPPORTED_VERSION, "this protocol version is not supported: "
+                       "retry with one of the versions in error.data.supported",
                        {"supported": list(SUPPORTED), "requested": version[:_ECHO_LIMIT]})
     if not isinstance(meta.get(META_CAPABILITIES), dict):
         raise RpcError(INVALID_PARAMS, f"params.{META} must carry {META_CAPABILITIES} "
@@ -192,8 +198,11 @@ def answer(request_id: RequestId, result: dict) -> dict:
     return {"jsonrpc": "2.0", "id": request_id, "result": result}
 
 
-def error_answer(request_id: Optional[RequestId], error: RpcError) -> dict:
+def error_answer(request_id: Optional[RequestId], error: RpcError, version: str = "") -> dict:
+    """An error answer. ``version`` decides what an id that could not be read becomes."""
     message: dict = {"jsonrpc": "2.0", "error": error.body()}
     if request_id is not None:
         message["id"] = request_id
+    elif version in NULL_ID_VERSIONS:
+        message["id"] = None
     return message

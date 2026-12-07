@@ -26,6 +26,13 @@ from .. import jsonfile
 # inline, and the scenario format's own cap (``scenario.MAX_STEPS``) keeps that far
 # below this - so the limit is only ever met by a hostile or broken client.
 MAX_LINE = jsonfile.MAX_BYTES
+# The deepest nesting read: a request is a few levels deep, an inline scenario a few
+# more. Measured 2026-12-07: whether ``json`` refuses deep nesting by itself depends on
+# the platform's stack - 100 000 levels raise RecursionError on Windows and parse
+# without a word on Linux (Python 3.15, CI). Parsed, such a value would reach this
+# server's own recursive code (the schema checker). The limit makes the answer the
+# same everywhere and keeps every reader of a message far from the recursion limit.
+MAX_DEPTH = 64
 _SKIP_CHUNK = 64 * 1024
 
 
@@ -45,7 +52,27 @@ def decode(line: bytes) -> Any:
         text = line.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ValueError("the message is not UTF-8") from exc
-    return jsonfile.parse(text, unique_keys=True)
+    value = jsonfile.parse(text, unique_keys=True)
+    if _deeper_than(value, MAX_DEPTH):
+        raise ValueError(f"the message is nested deeper than {MAX_DEPTH} levels")
+    return value
+
+
+def _deeper_than(value: Any, limit: int) -> bool:
+    """Whether arrays and objects nest more than ``limit`` levels. Not recursive, on purpose."""
+    pending = [(value, 1)]
+    while pending:
+        item, depth = pending.pop()
+        if isinstance(item, dict):
+            children: Any = item.values()
+        elif isinstance(item, list):
+            children = item
+        else:
+            continue
+        if depth > limit:
+            return True
+        pending.extend((child, depth + 1) for child in children)
+    return False
 
 
 def encode(message: Any) -> bytes:

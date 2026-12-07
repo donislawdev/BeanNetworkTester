@@ -944,6 +944,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--repro-out FILE` | 保存复现报告（JSON） |
 | `--simulate` | 用合成流量代替真实捕获（无需捕获驱动，无需管理员或 root 权限） |
 | `--gui` | 打开图形界面。**只能单独使用**：图形界面有自己的控件，所以与设置类参数组合会被视为用法错误（退出码 2），而不是悄悄以无头方式运行 |
+| `--mcp` | 让 AI 助手应用（Claude Desktop、Claude Code、VS Code 等）启动本程序，并通过标准输入输出与之通信。**只能单独使用**：助手应用就是这样启动本程序的，所以与其他参数组合会被视为用法错误（退出码 2）。在 **设置 > AI 助手** 中的开关打开之前，所有请求都会被拒绝 |
 | `--version` | 打印版本并退出 |
 
 **输出与诊断**

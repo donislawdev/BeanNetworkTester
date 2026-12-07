@@ -93,6 +93,7 @@
   "flag.log_file": "Připisuje protokol také do tohoto souboru.",
   "flag.log_level": "Nastaví úroveň protokolu podle názvu a má přednost před -v a -q.",
   "flag.loop": "Přehrává scénář znovu od začátku pokaždé, když skončí, dokud se běh nezastaví.",
+  "flag.mcp": "Umožní aplikaci asistenta AI (Claude Desktop, Claude Code, VS Code a další) spustit program a komunikovat s ním. Jen samostatně: takto aplikace asistenta program spouští. Na nic neodpoví, dokud to není povoleno v části {{app.prefs.group_assistants}} v okně {{app.windows.settings}}.",
   "flag.min_packets": "Skončí s návratovým kódem 6, když se zachytilo méně paketů než toto číslo, což odhalí filtr provozu, který nic nezachytil.",
   "flag.preset": "Načte hotový profil podle jeho identifikátoru (presets.3g) nebo podle názvu v libovolném jazyce okna (\"3G network\"). Profily a jejich hodnoty jsou na stránce s referenčními tabulkami.",
   "flag.print_config": "Vypíše jako JSON nastavení, která by běh použil po výchozích hodnotách, souboru, profilu a přepínačích, pak skončí.",

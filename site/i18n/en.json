@@ -93,6 +93,7 @@
   "flag.log_file": "Also appends the log to this file.",
   "flag.log_level": "Sets the log level by name, and wins over -v and -q.",
   "flag.loop": "Plays the scenario again from the start each time it ends, until the run stops.",
+  "flag.mcp": "Lets an AI assistant app (Claude Desktop, Claude Code, VS Code and others) start the program and talk to it. Only on its own: this is how the assistant app starts the program. It answers nothing until this is allowed under {{app.prefs.group_assistants}} in the {{app.windows.settings}} window.",
   "flag.min_packets": "Ends with exit code 6 when fewer than this many packets were captured, which catches a traffic filter that matched nothing.",
   "flag.preset": "Loads a ready profile, by its id (presets.3g) or by its name in any language of the window (\"3G network\"). The profiles and their numbers are on the reference page.",
   "flag.print_config": "Prints the settings the run would use, after the defaults, the file, the profile and the flags, as JSON, and exits.",

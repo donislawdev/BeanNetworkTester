@@ -79,6 +79,16 @@ def test_the_switch_keys_are_the_preference_registrys_own():
           groups["prefs.group_assistants"] == (gate.READ, gate.ACT))
 
 
+@pytest.mark.parametrize("stored", ["false", "true", 1, [True], None])
+def test_the_window_reads_a_switch_by_the_gates_rule(tmp_path, stored):
+    """Only a literal true is on, in the window as in the server: ``bool("false")``
+    is True, and the window showed a switch on that the server saw as off."""
+    path = _write(tmp_path / "ui.json", {"pref.mcp_read": stored})
+    shown = prefs.coerce(prefs.PREFS_BY_KEY[gate.READ], stored)
+    check(f"{stored!r}: the window and the server agree",
+          shown is gate.read_levels(path).read, f"(window {shown!r})")
+
+
 @pytest.mark.parametrize("language, words", [
     ("en", "Allow AI assistants to read and plan"),
     ("pl", "Pozwól asystentom AI czytać i planować"),
@@ -107,12 +117,29 @@ def test_the_command_is_absolute_from_sources_and_frozen(tmp_path):
 ARGV = ["/opt/Bean Network Tester/BeanNetworkTester", "--mcp"]
 
 
-@pytest.mark.parametrize("client", [connect.CLAUDE_DESKTOP, connect.VS_CODE])
+@pytest.mark.parametrize("client", [connect.CLAUDE_DESKTOP, connect.VS_CODE, connect.GEMINI_CLI,
+                                    connect.GROK_BUILD, connect.KIMI_CODE, connect.QWEN_CODE])
 def test_the_json_snippets_start_exactly_the_command(client):
     entry = json.loads(connect.snippet(client, ARGV, "linux"))["mcpServers"][connect.NAME]
     check("command", entry["command"] == ARGV[0], f"({entry})")
     check("arguments", entry["args"] == ARGV[1:], f"({entry})")
-    check("VS Code says stdio", (entry.get("type") == "stdio") == (client == connect.VS_CODE))
+    vs_code = client == connect.VS_CODE
+    check("VS Code says stdio", (entry.get("type") == "stdio") == vs_code)
+    check("VS Code offers every tool", (entry.get("tools") == ["*"]) == vs_code)
+
+
+@pytest.mark.parametrize("argv", [
+    ARGV,
+    ["C:\\Program Files\\Bean\\BeanNetworkTester.exe", "--mcp"],
+    ['/opt/a "quoted" $HOME `x`\\tail', "zażółć 漢字", "del" + chr(0x7F) + "x", "--mcp"],
+])
+def test_the_codex_snippet_is_toml_that_starts_exactly_the_command(argv):
+    import tomllib
+    text = connect.snippet(connect.CODEX, argv, "win32")
+    entry = tomllib.loads(text)["mcp_servers"][connect.NAME]
+    check("command", entry["command"] == argv[0], f"({text!r})")
+    check("arguments", entry["args"] == argv[1:], f"({text!r})")
+    check("ASCII only, nothing for an editor's encoding to break", text.isascii(), f"({text!r})")
 
 
 def test_the_claude_code_command_splits_back_into_the_same_words():
@@ -197,6 +224,48 @@ def test_the_settings_card_writes_what_the_gate_reads():
         rows.read.set(True)
         rows._toggle_read()
         assert gate.read_levels(path)[:2] == (True, False), gate.read_levels(path)
+    """)
+
+
+def test_a_change_that_is_not_saved_shows_what_the_server_still_reads():
+    run_gui("""
+        from beantester.mcp import gate
+        rows = app.open_window("settings").assistant_rows
+        path = app.ui.path
+        rows.read.set(True)
+        rows._toggle_read()
+        rows.act.set(True)
+        rows._toggle_act()
+        assert gate.read_levels(path)[:2] == (True, True), gate.read_levels(path)
+        assert rows.unsaved.cget("text") == "", "a saved change is reported as not saved"
+
+        # The disk refuses the write: turning "read" off must not show off.
+        from beantester.gui import ui_state
+        ui_state.write_json = lambda *args, **kwargs: "disk full"
+        rows.read.set(False)
+        rows._toggle_read()
+        assert gate.read_levels(path)[:2] == (True, True), "the file changed after all"
+        assert rows.read.get() is True and rows.act.get() is True, "the window shows off"
+        assert app.pref(gate.READ) is True and app.pref(gate.ACT) is True, "memory says off"
+        assert "disk full" in rows.unsaved.cget("text"), rows.unsaved.cget("text")
+    """)
+
+
+def test_turning_read_off_takes_both_switches_off_in_one_write():
+    run_gui("""
+        from beantester.mcp import gate
+        rows = app.open_window("settings").assistant_rows
+        rows.read.set(True)
+        rows._toggle_read()
+        rows.act.set(True)
+        rows._toggle_act()
+        writes = []
+        real = app.ui.persist
+        app.ui.persist = lambda: writes.append(dict(app.ui.data)) or real()
+        rows.read.set(False)
+        rows._toggle_read()
+        assert len(writes) == 1, f"{len(writes)} writes"
+        assert writes[0].get("pref.mcp_read") is False and writes[0].get("pref.mcp_act") is False
     """)
 
 

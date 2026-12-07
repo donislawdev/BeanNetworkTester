@@ -37,12 +37,25 @@ def test_encode_refuses_what_json_cannot_say():
     (b'{"a": "\xc3"}', "a broken UTF-8 sequence"),
     (b'{"a": 1, "a": 2}', "a key given twice"),
     (b'{"a": NaN}', "NaN"),
+    # RecursionError on Windows, parsed without a word on Linux (CI, 2026-12-07):
+    # refused either way only because of MAX_DEPTH.
     (b"[" * 100000 + b"]" * 100000, "nesting deep enough to exhaust the parser"),
     (b"not json", "not JSON"),
 ])
 def test_decode_refuses_with_value_error_only(raw, why):
     with pytest.raises(ValueError):
         wire.decode(raw)
+
+
+@pytest.mark.parametrize("opener, closer", [(b"[", b"]"), (b'{"a":', b"}")])
+def test_nesting_is_read_to_max_depth_and_refused_one_level_deeper(opener, closer):
+    def nested(depth):
+        return opener * depth + b"1" + closer * depth
+    check("MAX_DEPTH levels are read", wire.decode(nested(wire.MAX_DEPTH)) is not None)
+    with pytest.raises(ValueError, match="nested deeper"):
+        wire.decode(nested(wire.MAX_DEPTH + 1))
+    check("a wide message is not a deep one",
+          len(wire.decode(b"[" + b",".join([b"[1]"] * 5000) + b"]")) == 5000)
 
 
 def test_decode_takes_a_plain_message():

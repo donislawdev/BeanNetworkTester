@@ -5,6 +5,11 @@ tests and network checks", which counts only while the first is on and is greyed
 out until then. Turning the first off turns the second off too, so turning it back
 on later never brings back, unasked, the power to run tests.
 
+The switches show what the server reads, not what was asked for: after every
+change the card reads the file back through ``mcp/gate.py``, and when the change
+did not reach it (a write that failed, a broken file that is never saved over)
+the switches go back to what assistant apps see, with a line saying why.
+
 Below them, what to add to an assistant app so it can start this program: pick
 the app, copy the text, paste it where the line under it says. The text is built
 by ``mcp/connect.py`` (no tkinter there, so it is tested without a window); this
@@ -17,7 +22,7 @@ from ..i18n import T
 from ..mcp import connect, gate
 from .clipboard import copy_confirmed
 from .labels import wrapping_label
-from .prefs import PREFS_BY_KEY
+from .prefs import PREFS_BY_KEY, ui_key
 from .theme import CARD_WRAP_PAD, CHARS, popdown_height, space, unhighlight_combobox
 from .tooltip import add_tooltip
 
@@ -37,8 +42,11 @@ class AssistantRows:
         self.boxes = {}
         self.read = self._switch(card, gate.READ, self._toggle_read)
         self.act = self._switch(card, gate.ACT, self._toggle_act)
-        wrapping_label(card, T("prefs.mcp_hint"), style="Hint.TLabel",
-                       pad=CARD_WRAP_PAD).pack(fill="x", pady=(0, space("row")))
+        # Packed only while a change could not be saved (``_apply``).
+        self.unsaved = wrapping_label(card, "", style="Bad.TLabel", pad=CARD_WRAP_PAD)
+        self.hint = wrapping_label(card, T("prefs.mcp_hint"), style="Hint.TLabel",
+                                   pad=CARD_WRAP_PAD)
+        self.hint.pack(fill="x", pady=(0, space("row")))
 
         row = ttk.Frame(card, style="Card.TFrame")
         row.pack(fill="x", pady=(0, space("tight")))
@@ -64,7 +72,7 @@ class AssistantRows:
 
     def _switch(self, card, key, command):
         pref = PREFS_BY_KEY[key]
-        var = tk.BooleanVar(value=bool(self.app.pref(key)))
+        var = tk.BooleanVar(value=self.app.pref(key))
         box = ttk.Checkbutton(card, text=T(pref.label), variable=var, command=command)
         box.pack(anchor="w", pady=(0, space("tight")))
         add_tooltip(box, pref.tip)
@@ -99,14 +107,39 @@ class AssistantRows:
 
     def _toggle_read(self):
         on = bool(self.read.get())
-        self.window._store(gate.READ, on)
+        changes = [(gate.READ, on)]
         if not on and self.app.pref(gate.ACT):
             self.act.set(False)
-            self.window._store(gate.ACT, False)
+            changes.append((gate.ACT, False))
+        self._apply(changes)
         self.refresh()
 
     def _toggle_act(self):
-        self.window._store(gate.ACT, bool(self.act.get()))
+        self._apply([(gate.ACT, bool(self.act.get()))])
+
+    def _apply(self, changes):
+        """Store the switches in ONE write, then show what the server will read.
+
+        One write because the file is replaced whole: turning "read" off takes
+        "run tests" with it, and two writes could leave either half alone on disk.
+        """
+        for key, value in changes[:-1]:
+            self.app.ui.set(ui_key(key), value)
+        self.window._store(*changes[-1])
+        levels = gate.read_levels(self.app.ui.path)
+        seen = {gate.READ: levels.read, gate.ACT: levels.act}
+        for key, var in ((gate.READ, self.read), (gate.ACT, self.act)):
+            if self.app.pref(key) != seen[key]:
+                # Back to the truth, in memory too: the Settings window re-reads
+                # the switches from ``App.pref`` on every tick.
+                self.app.ui.set(ui_key(key), seen[key])
+                var.set(seen[key])
+        if any(seen[key] != value for key, value in changes):
+            why = levels.problem or self.app.ui.problem or self.app.ui.path
+            self.unsaved.config(text=T("prefs.mcp_not_saved", problem=why))
+            self.unsaved.pack(fill="x", pady=(0, space("tight")), before=self.hint)
+        else:
+            self.unsaved.pack_forget()
 
     def refresh(self):
         """Grey the second switch out while the first is off."""

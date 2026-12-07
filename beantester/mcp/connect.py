@@ -25,6 +25,11 @@ NAME = "bean-network-tester"
 CLAUDE_DESKTOP = "claude_desktop"
 CLAUDE_CODE = "claude_code"
 VS_CODE = "vs_code"
+CODEX = "codex"
+GEMINI_CLI = "gemini_cli"
+GROK_BUILD = "grok_build"
+KIMI_CODE = "kimi_code"
+QWEN_CODE = "qwen_code"
 OTHER = "other"
 
 
@@ -34,13 +39,25 @@ class Client(NamedTuple):
     where: str     # i18n key: where the snippet goes and what to do after
 
 
+# Each app's own place for a server that starts as a command, read from its
+# documentation on 2026-12-07. Only apps that start the server on THIS computer:
+# an app whose servers are reached by URL from its maker's cloud (Grok on the web,
+# the xAI API) cannot use this program, which listens on no network. Codex is
+# listed with ChatGPT because the ChatGPT desktop app reads Codex's settings.
 CLIENTS = (
     Client(CLAUDE_DESKTOP, "Claude Desktop", "prefs.mcp_where_claude_desktop"),
     Client(CLAUDE_CODE, "Claude Code", "prefs.mcp_where_claude_code"),
     Client(VS_CODE, "VS Code", "prefs.mcp_where_vs_code"),
+    Client(CODEX, "Codex / ChatGPT", "prefs.mcp_where_codex"),
+    Client(GEMINI_CLI, "Gemini CLI", "prefs.mcp_where_gemini_cli"),
+    Client(GROK_BUILD, "Grok Build", "prefs.mcp_where_grok_build"),
+    Client(KIMI_CODE, "Kimi Code", "prefs.mcp_where_kimi_code"),
+    Client(QWEN_CODE, "Qwen Code", "prefs.mcp_where_qwen_code"),
     Client(OTHER, "", "prefs.mcp_where_other"),
 )
 BY_ID = {client.id: client for client in CLIENTS}
+# The apps that read the shared ``{"mcpServers": {...}}`` file shape as it is.
+_MCP_SERVERS_JSON = frozenset({CLAUDE_DESKTOP, GEMINI_CLI, GROK_BUILD, KIMI_CODE, QWEN_CODE})
 
 
 def server_argv(frozen: Optional[bool] = None, executable: Optional[str] = None,
@@ -80,15 +97,31 @@ def command_line(argv: Sequence[str], platform: str = sys.platform) -> str:
     return shlex.join(argv)
 
 
+def _toml_string(text: str) -> str:
+    """``text`` as a TOML basic string.
+
+    A JSON string with every non-ASCII character escaped is one already - the two
+    share the quotes and every escape ``json`` writes - except for DEL, which JSON
+    leaves as it is and TOML does not allow raw.
+    """
+    return json.dumps(text).replace(chr(0x7F), "\\" + "U0000007F")
+
+
 def snippet(client_id: str, argv: Sequence[str], platform: str = sys.platform) -> str:
     """What to paste into ``client_id``'s settings to start ``argv``."""
     command, args = argv[0], list(argv[1:])
-    if client_id == CLAUDE_DESKTOP:
+    if client_id in _MCP_SERVERS_JSON:
         entry = {"command": command, "args": args}
         return json.dumps({"mcpServers": {NAME: entry}}, indent=2)
     if client_id == VS_CODE:
-        entry = {"type": "stdio", "command": command, "args": args}
+        # The Copilot file shape: ``tools`` says which of the server's tools the
+        # assistant may use, and "*" is all of them (they are fixed, tools.py).
+        entry = {"type": "stdio", "command": command, "args": args, "tools": ["*"]}
         return json.dumps({"mcpServers": {NAME: entry}}, indent=2)
+    if client_id == CODEX:
+        return "\n".join([f"[mcp_servers.{NAME}]",
+                          f"command = {_toml_string(command)}",
+                          "args = [" + ", ".join(_toml_string(arg) for arg in args) + "]"])
     if client_id == CLAUDE_CODE:
         return command_line(["claude", "mcp", "add", "--transport", "stdio", "--scope", "user",
                              NAME, "--"], platform) + " " + command_line(argv, platform)

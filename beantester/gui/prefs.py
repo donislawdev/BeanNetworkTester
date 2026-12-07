@@ -187,7 +187,10 @@ def ui_key(key):
 def coerce(pref, raw):
     """Return ``raw`` as the pref's typed value, falling back to its default."""
     if pref.kind == BOOL:
-        return bool(raw)
+        # A JSON true or false, anything else is the default: ``bool("false")`` is
+        # True. The same rule ``mcp/gate.py`` reads the assistant switches by, so the
+        # window never shows a switch on that the server sees as off.
+        return raw if isinstance(raw, bool) else pref.default
     if pref.kind == NUMBER:
         try:
             value = float(raw)

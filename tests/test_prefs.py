@@ -96,8 +96,13 @@ def test_coerce_validates_and_falls_back():
     check("prefs: out-of-range clamps to the bound", coerce(chart, 999999) == 3600)
     check("prefs: below-range clamps up", coerce(chart, 1) == 10)
     check("prefs: garbage falls back to the default", coerce(chart, "nope") == chart.default)
-    confirm = PREFS_BY_KEY["confirm_close"]       # BOOL
-    check("prefs: bool coerces", coerce(confirm, "") is False and coerce(confirm, 1) is True)
+    confirm = PREFS_BY_KEY["confirm_close"]       # BOOL, default True
+    check("prefs: a JSON true or false is kept",
+          coerce(confirm, False) is False and coerce(confirm, True) is True)
+    sounds = PREFS_BY_KEY["sounds"]               # BOOL, default False
+    for raw in ("false", "true", "", 1, 0, None, [True]):
+        check(f"prefs: {raw!r} is not a switch value, so the default",
+              coerce(sounds, raw) is False and coerce(confirm, raw) is True)
 
 
 # -- accessors + persistence ------------------------------------------------ #

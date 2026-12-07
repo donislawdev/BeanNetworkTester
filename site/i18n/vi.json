@@ -93,6 +93,7 @@
   "flag.log_file": "Ghi thêm nhật ký vào tệp này.",
   "flag.log_level": "Đặt mức nhật ký theo tên, và được ưu tiên hơn -v và -q.",
   "flag.loop": "Phát lại kịch bản từ đầu mỗi khi nó kết thúc, cho đến khi lượt chạy dừng.",
+  "flag.mcp": "Cho phép một ứng dụng trợ lý AI (Claude Desktop, Claude Code, VS Code và các ứng dụng khác) khởi động chương trình và trao đổi với nó. Chỉ dùng riêng: ứng dụng trợ lý khởi động chương trình theo cách này. Chương trình không trả lời yêu cầu nào cho đến khi việc này được cho phép trong {{app.prefs.group_assistants}} ở cửa sổ {{app.windows.settings}}.",
   "flag.min_packets": "Kết thúc với mã thoát 6 khi số gói bắt được ít hơn con số này, giúp phát hiện bộ lọc lưu lượng không khớp với gì.",
   "flag.preset": "Nạp một hồ sơ có sẵn, theo mã của nó (presets.3g) hoặc theo tên trong bất kỳ ngôn ngữ nào của cửa sổ (\"3G network\"). Các hồ sơ và con số của chúng có trên trang bảng tra cứu.",
   "flag.print_config": "In ra dạng JSON các thiết lập mà lượt chạy sẽ dùng, sau giá trị mặc định, tệp, hồ sơ và các cờ, rồi thoát.",

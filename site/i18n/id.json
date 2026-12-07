@@ -93,6 +93,7 @@
   "flag.log_file": "Menambahkan log juga ke berkas ini.",
   "flag.log_level": "Mengatur tingkat log berdasarkan nama, dan mengalahkan -v dan -q.",
   "flag.loop": "Memutar skenario lagi dari awal setiap kali selesai, sampai jalannya berhenti.",
+  "flag.mcp": "Mengizinkan aplikasi asisten AI (Claude Desktop, Claude Code, VS Code, dan lainnya) menjalankan program dan berbicara dengannya. Hanya bila dipakai sendirian: dengan cara inilah aplikasi asisten menjalankan program. Program tidak menjawab apa pun sampai hal ini diizinkan di {{app.prefs.group_assistants}} pada jendela {{app.windows.settings}}.",
   "flag.min_packets": "Berakhir dengan kode keluar 6 bila paket yang tertangkap lebih sedikit dari angka ini, yang menangkap filter lalu lintas yang tidak cocok dengan apa pun.",
   "flag.preset": "Memuat profil siap pakai, dengan ID-nya (presets.3g) atau dengan namanya dalam bahasa jendela mana pun (\"3G network\"). Profil dan angkanya ada di halaman tabel referensi.",
   "flag.print_config": "Mencetak sebagai JSON pengaturan yang akan dipakai jalannya, setelah nilai bawaan, berkas, profil, dan opsi, lalu keluar.",

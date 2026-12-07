@@ -295,7 +295,10 @@ def build_arg_parser():
     p.add_argument("--gui", action="store_true",
                    help="open the GUI (only valid on its own - the GUI has its "
                         "own controls, so it takes no settings flags)")
-    p.add_argument(mcp.FLAG, action="store_true",
+    # Spelled out, not ``mcp.FLAG``: tests/test_cli_docs.py finds the parser's flags as
+    # literals, and a name hid this one from the check that the READMEs document it.
+    # tests/test_mcp_gate.py runs ``mcp.FLAG`` through this parser, so the two agree.
+    p.add_argument("--mcp", action="store_true",
                    help="answer an AI assistant app (Claude Desktop, Claude Code, VS "
                         "Code and others) on standard input and output - the app starts "
                         "this program with this option alone. It refuses every request "

@@ -1447,6 +1447,7 @@ connections arriving from outside, are still blocked in silence.
 | `--repro-out FILE` | save a reproduction report (JSON) |
 | `--simulate` | synthetic traffic instead of a real capture (no capture driver, no administrator or root rights) |
 | `--gui` | open the GUI. Valid **on its own only** - the GUI has its own controls, so combining it with settings flags is a usage error (exit 2) rather than a silent headless run |
+| `--mcp` | let an AI assistant app (Claude Desktop, Claude Code, VS Code and others) start the program and talk to it over standard input and output. Valid **on its own only** - the app starts the program this way, so combining it with other options is a usage error (exit 2). Every request is refused until the switches in **Settings > AI assistants** are on |
 | `--version` | print the version and exit |
 | `--install-desktop` | the Linux package only: add the program to your desktop's applications menu, then exit. Run it **without** `sudo`, from the folder you keep the program in. After moving the folder, run it again |
 | `--remove-desktop` | the Linux package only: remove that menu entry again, then exit |

@@ -93,6 +93,7 @@
   "flag.log_file": "Adaugă jurnalul și în acest fișier.",
   "flag.log_level": "Setează nivelul jurnalului după nume și are prioritate față de -v și -q.",
   "flag.loop": "Redă scenariul din nou de la început de fiecare dată când se termină, până se oprește rularea.",
+  "flag.mcp": "Permite unei aplicații de asistent AI (Claude Desktop, Claude Code, VS Code și altele) să pornească programul și să comunice cu el. Doar singură: așa pornește aplicația asistentului programul. Nu răspunde la nimic până când acest lucru nu este permis în {{app.prefs.group_assistants}}, în fereastra {{app.windows.settings}}.",
   "flag.min_packets": "Se încheie cu codul de ieșire 6 când s-au capturat mai puține pachete decât acest număr, ceea ce prinde un filtru de trafic care nu s-a potrivit cu nimic.",
   "flag.preset": "Încarcă un profil gata făcut, după identificatorul lui (presets.3g) sau după numele lui în orice limbă a ferestrei (\"3G network\"). Profilurile și valorile lor sunt pe pagina tabelelor de referință.",
   "flag.print_config": "Afișează ca JSON setările pe care le-ar folosi rularea, după valorile implicite, fișier, profil și opțiuni, apoi se închide.",

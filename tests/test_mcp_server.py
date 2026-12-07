@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import threading
+import time
 
 import pytest
 
@@ -256,6 +257,19 @@ def test_a_bad_message_is_answered_with_the_right_code(line, code, has_id):
     check("an id only when one could be read", ("id" in answers[0]) == has_id, f"({answers})")
 
 
+@pytest.mark.parametrize("agreed, null_id", [("2025-06-18", True), ("2025-11-25", False)])
+def test_an_unreadable_id_is_null_only_where_the_schema_requires_an_id(agreed, null_id):
+    """2025-06-18 requires ``id`` on an error, so JSON-RPC's ``null``; later versions omit it."""
+    answers, _ = exchange([
+        request(1, "initialize", {"protocolVersion": agreed}, modern=False),
+        b"not json\n",
+    ])
+    refusal = answers[-1]
+    check("the parse error", refusal["error"]["code"] == protocol.PARSE_ERROR, f"({answers})")
+    check(f"{agreed}: id null={null_id}", ("id" in refusal) == null_id
+          and refusal.get("id") is None, f"({refusal})")
+
+
 def test_a_string_id_is_echoed_and_an_answer_from_the_client_is_ignored():
     answers, log = exchange([
         {"jsonrpc": "2.0", "id": 9, "result": {}},
@@ -314,27 +328,86 @@ def test_canary_an_uncancelled_slow_call_is_answered(slow_tool):
     check("answered within the drain", 7 in by_id(answers), f"({answers})")
 
 
-def test_an_id_still_in_use_is_refused(slow_tool):
+@pytest.fixture
+def short_drain(monkeypatch):
+    """The slow calls below are held until the run is over, so the drain only waits."""
+    monkeypatch.setattr(server, "DRAIN_SECONDS", 0.05)
+
+
+def test_an_id_still_in_use_is_refused(slow_tool, short_drain):
     release, _ = slow_tool
-    threading.Timer(0.2, release.set).start()
-    answers, _ = exchange([
-        request(5, "tools/call", {"name": "test_slow"}),
-        request(5, "tools/list"),
-    ])
+    try:
+        answers, _ = exchange([
+            request(5, "tools/call", {"name": "test_slow"}),
+            request(5, "tools/list"),
+        ])
+    finally:
+        release.set()
     refused = [a for a in answers if "error" in a]
     check("the second use of id 5 is refused",
           len(refused) == 1 and refused[0]["error"]["code"] == protocol.INVALID_REQUEST,
           f"({answers})")
 
 
-def test_at_most_max_calls_run_at_once(slow_tool):
+def test_at_most_max_calls_run_at_once(slow_tool, short_drain):
     release, _ = slow_tool
-    threading.Timer(0.2, release.set).start()
     calls = [request(i, "tools/call", {"name": "test_slow"})
              for i in range(server.MAX_CALLS + 1)]
-    answers, _ = exchange(calls)
+    try:
+        answers, _ = exchange(calls)
+    finally:
+        release.set()
     busy = [a for a in answers if a.get("error", {}).get("code") == protocol.BUSY]
     check("one call over the limit is BUSY", len(busy) == 1, f"({answers})")
+
+
+class SlowOut(io.BytesIO):
+    """Standard output of a client that reads slowly: every write takes a while."""
+
+    def write(self, data):
+        time.sleep(0.2)
+        return super().write(data)
+
+
+def test_the_drain_waits_until_the_answer_is_written():
+    """The id is released after the WRITE: released after the result, the process
+    could end between the two and the answer of the last call was lost."""
+    data = wire.encode(request(1, "tools/call", {"name": "get_status"}))
+    out = SlowOut()
+    srv = server.Server(wire.Wire(io.BytesIO(data), out),
+                        read_levels=lambda: READ_ONLY, log=lambda line: None)
+    srv.run()
+    answers = [json.loads(line) for line in out.getvalue().splitlines()]
+    check("the answer is out when run() returns", [a.get("id") for a in answers] == [1],
+          f"({answers})")
+
+
+def test_the_audit_log_never_waits_for_a_client_that_stopped_reading():
+    stuck, written = threading.Event(), []
+
+    def write(text):
+        stuck.wait()                    # the pipe is full: every write waits
+        written.append(text)
+    log = server.AuditLog(write, size=3)
+    logged = threading.Event()
+
+    def ten_lines():
+        for number in range(10):
+            log(f"line {number}")
+        logged.set()
+    threading.Thread(target=ten_lines, daemon=True).start()
+    check("ten lines logged while the stream is stuck", logged.wait(5.0))
+    check("flush gives up instead of waiting for ever", log.flush(0.05) is False)
+    stuck.set()
+    check("everything queued is written once the stream moves", log.flush(5.0))
+    kept = [text for text in written if "line " in text]
+    dropped = [text for text in written if "were dropped" in text]
+    count = int(dropped[0].split(": ", 1)[1].split()[0]) if dropped else 0
+    numbers = [int(text.rsplit(" ", 1)[1]) for text in kept]
+    check("the lines kept are in order, the first among them", numbers == sorted(numbers)
+          and numbers[:1] == [0], f"({written})")
+    check("every line is written or counted as dropped", len(kept) + count == 10,
+          f"({written})")
 
 
 class FrozenClock:

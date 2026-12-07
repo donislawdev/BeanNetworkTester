@@ -1009,6 +1009,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--repro-out FILE` | 재현 보고서(JSON)를 저장합니다 |
 | `--simulate` | 실제 캡처 대신 합성 트래픽 사용(캡처 드라이버도, 관리자 권한이나 root 권한도 필요 없음) |
 | `--gui` | GUI를 엽니다. **단독으로만** 유효합니다. GUI에는 자체 컨트롤이 있으므로, 설정 플래그와 함께 쓰면 조용히 헤드리스로 실행하는 대신 사용법 오류(종료 코드 2)가 됩니다 |
+| `--mcp` | AI 어시스턴트 앱(Claude Desktop, Claude Code, VS Code 등)이 프로그램을 시작하고 표준 입출력으로 대화할 수 있게 합니다. **단독으로만** 유효합니다. 앱은 이렇게 프로그램을 시작하므로, 다른 옵션과 함께 쓰면 사용법 오류(종료 코드 2)가 됩니다. **Settings > AI assistants**의 스위치를 켜기 전까지는 모든 요청이 거부됩니다 |
 | `--version` | 버전을 출력하고 종료합니다 |
 
 **출력과 진단**

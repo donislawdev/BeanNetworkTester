@@ -1073,7 +1073,7 @@ def settings_reference(app, texts, syntax_url=""):
 # else the parser accepts sits in exactly one group here, or the build fails, so a new
 # option cannot reach the program without reaching this page.
 CLI_GROUPS = (
-    ("program", ("--help", "--version", "--license", "--gui", "--install-desktop",
+    ("program", ("--help", "--version", "--license", "--gui", "--mcp", "--install-desktop",
                  "--remove-desktop")),
     ("sources", ("--config", "--preset", "--print-config", "--save-config")),
     ("run", ("--simulate", "--scenario", "--loop", "--interval", "--log-conns",
