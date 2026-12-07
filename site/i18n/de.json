@@ -93,6 +93,7 @@
   "flag.log_file": "Hängt das Protokoll zusätzlich an diese Datei an.",
   "flag.log_level": "Setzt die Protokollstufe per Name und hat Vorrang vor -v und -q.",
   "flag.loop": "Spielt das Szenario jedes Mal von vorn, wenn es endet, bis der Lauf stoppt.",
+  "flag.mcp": "Lässt eine KI-Assistenten-App (Claude Desktop, Claude Code, VS Code und andere) das Programm starten und mit ihm sprechen. Nur allein: So startet die Assistenten-App das Programm. Es beantwortet nichts, solange das nicht unter {{app.prefs.group_assistants}} im Fenster {{app.windows.settings}} erlaubt ist.",
   "flag.min_packets": "Endet mit Exit-Code 6, wenn weniger Pakete als diese Zahl abgefangen wurden, und findet so einen Verkehrsfilter, der nichts getroffen hat.",
   "flag.preset": "Lädt ein fertiges Profil, über seine ID (presets.3g) oder seinen Namen in einer beliebigen Sprache des Fensters (\"3G network\"). Die Profile und ihre Werte stehen auf der Seite mit den Referenztabellen.",
   "flag.print_config": "Gibt die Einstellungen, die der Lauf nach Standardwerten, Datei, Profil und Optionen nutzen würde, als JSON aus und beendet sich.",

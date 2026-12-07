@@ -598,6 +598,8 @@ def test_every_wrapping_label_wraps_inside_its_own_margins(dpi):
         # The shortcut cards' refusal line, under the window's and the global card.
         for rows in (settings.shortcut_rows, settings.global_rows):
             rows._say("Ctrl+C is already taken: it copies, cuts, pastes or undoes text.")
+        # The AI assistants card's line for a switch change that was not saved.
+        settings.assistant_rows._say("The change was not saved: disk full.")
 
         squeezed, unplaced, checked = [], [], 0
         for label, container, pad, where in built:

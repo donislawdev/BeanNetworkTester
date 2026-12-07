@@ -93,6 +93,7 @@
   "flag.log_file": "Voegt het logboek ook aan dit bestand toe.",
   "flag.log_level": "Stelt het logniveau in op naam, en gaat voor -v en -q.",
   "flag.loop": "Speelt het scenario steeds opnieuw vanaf het begin af wanneer het eindigt, tot de run stopt.",
+  "flag.mcp": "Laat een AI-assistent-app (Claude Desktop, Claude Code, VS Code en andere) het programma starten en ermee praten. Alleen op zichzelf: zo start de assistent-app het programma. Het beantwoordt niets totdat dit is toegestaan onder {{app.prefs.group_assistants}} in het venster {{app.windows.settings}}.",
   "flag.min_packets": "Eindigt met exitcode 6 als er minder pakketten zijn opgevangen dan dit aantal, wat een verkeersfilter vindt dat nergens op paste.",
   "flag.preset": "Laadt een kant-en-klaar profiel, op zijn id (presets.3g) of op zijn naam in een willekeurige taal van het venster (\"3G network\"). De profielen en hun waarden staan op de pagina met referentietabellen.",
   "flag.print_config": "Drukt als JSON de instellingen af die de run zou gebruiken, na de standaardwaarden, het bestand, het profiel en de opties, en stopt dan.",

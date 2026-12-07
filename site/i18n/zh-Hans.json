@@ -93,6 +93,7 @@
   "flag.log_file": "同时把日志追加到这个文件中。",
   "flag.log_level": "按名称设置日志级别，优先于 -v 和 -q。",
   "flag.loop": "场景每次结束后都从头再播放，直到运行停止。",
+  "flag.mcp": "让 AI 助手应用（Claude Desktop、Claude Code、VS Code 等）启动本程序并与之通信。只能单独使用：助手应用就是这样启动本程序的。在 {{app.windows.settings}} 窗口的 {{app.prefs.group_assistants}} 中允许之前，它不会回应任何请求。",
   "flag.min_packets": "捕获到的数据包少于这个数量时以退出码 6 结束，用于发现什么都没匹配到的流量过滤。",
   "flag.preset": "加载一个现成的配置方案，可以用它的 ID（presets.3g），也可以用它在窗口任意语言中的名称（\"3G network\"）。各个配置方案及其数值见参考表页面。",
   "flag.print_config": "以 JSON 显示这次运行将使用的设置（依次应用默认值、文件、配置方案和参数之后），然后退出。",

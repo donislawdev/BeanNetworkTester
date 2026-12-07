@@ -1103,6 +1103,7 @@ fora continuam sendo bloqueados em silêncio.
 | `--repro-out FILE` | salva um relatório de reprodução (JSON) |
 | `--simulate` | tráfego sintético em vez de uma captura real (sem driver de captura, sem permissões de administrador nem de root) |
 | `--gui` | abre a interface gráfica. Válida **apenas sozinha** - a interface tem os seus próprios controles, então combiná-la com flags de configuração é um erro de uso (saída 2) em vez de uma execução headless silenciosa |
+| `--mcp` | permite que um app de assistente de IA (Claude Desktop, Claude Code, VS Code e outros) inicie o programa e converse com ele pela entrada e saída padrão. Válida **apenas sozinha** - é assim que o app inicia o programa, então combiná-la com outras opções é um erro de uso (saída 2). Todo pedido é recusado enquanto os interruptores em **Settings > AI assistants** estiverem desligados |
 | `--version` | imprime a versão e sai |
 
 **Saída e diagnósticos**

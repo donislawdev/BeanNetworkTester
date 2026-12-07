@@ -1122,6 +1122,7 @@ conexiones que llegan desde fuera se siguen bloqueando en silencio.
 | `--repro-out FILE` | guarda un informe de reproducción (JSON) |
 | `--simulate` | tráfico sintético en lugar de una captura real (sin controlador de captura, sin derechos de administrador ni de root) |
 | `--gui` | abre la GUI. Válido **solo por sí mismo**: la GUI tiene sus propios controles, así que combinarlo con indicadores de ajustes es un error de uso (exit 2) y no una ejecución silenciosa sin ventana |
+| `--mcp` | permite que una aplicación de asistente de IA (Claude Desktop, Claude Code, VS Code y otras) inicie el programa y hable con él por la entrada y la salida estándar. Válido **solo por sí mismo**: así inicia la aplicación el programa, así que combinarlo con otras opciones es un error de uso (exit 2). Cada petición se rechaza mientras los interruptores de **Settings > AI assistants** estén apagados |
 | `--version` | imprime la versión y termina |
 
 **Salida y diagnóstico**

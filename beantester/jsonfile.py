@@ -82,17 +82,43 @@ def load_json(path: str) -> Any:
     # file quarantined, which lost every profile in it (external review P2-6,
     # owner decision D-25). What this program WRITES stays UTF-8 without a BOM.
     with open(path, "rb") as f:
-        try:
-            return json.load(f, parse_constant=_reject_constant)
-        except RecursionError as exc:
-            # Reachable from a file of pure brackets. The stack has already unwound
-            # by the time this runs, so the process is in a normal state again.
-            raise ValueError("nesting is too deep to read") from exc
-        except MemoryError as exc:
-            # Bounded by MAX_BYTES above, so this is the tail case - a small file
-            # that still expands badly. Converted rather than left to escape,
-            # because the reference to the half-built object dies with the frame.
-            raise ValueError("not enough memory to read this file") from exc
+        return parse(f.read())
+
+
+def _unique_keys(pairs: Any) -> dict:
+    """``object_pairs_hook`` that refuses a key given twice in one object."""
+    found: dict = {}
+    for key, value in pairs:
+        if key in found:
+            raise ValueError(f"the key {key!r} is given twice")
+        found[key] = value
+    return found
+
+
+def parse(data: Union[bytes, str], unique_keys: bool = False) -> Any:
+    """Parse JSON text with every refusal ``load_json`` promises, from memory.
+
+    The one parser for JSON this program did not write: a file (``load_json``)
+    and a message from another program (``mcp.wire``). ``ValueError`` for
+    anything wrong with the content, whatever way the parser failed.
+
+    ``unique_keys`` refuses ``{"a": 1, "a": 2}``. Python keeps the last value,
+    another reader may keep the first, and a message that two readers can see
+    differently is how a check and the code after it come to disagree. Files keep
+    the old leniency: a hand-edited profile with a repeated key still opens.
+    """
+    hook = _unique_keys if unique_keys else None
+    try:
+        return json.loads(data, parse_constant=_reject_constant, object_pairs_hook=hook)
+    except RecursionError as exc:
+        # Reachable from a file of pure brackets. The stack has already unwound
+        # by the time this runs, so the process is in a normal state again.
+        raise ValueError("nesting is too deep to read") from exc
+    except MemoryError as exc:
+        # Bounded by the caller's size limit, so this is the tail case - a small
+        # input that still expands badly. Converted rather than left to escape,
+        # because the reference to the half-built object dies with the frame.
+        raise ValueError("not enough memory to read this") from exc
 
 
 def quarantine(path: str) -> Optional[str]:

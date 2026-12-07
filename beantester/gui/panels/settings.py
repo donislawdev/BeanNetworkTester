@@ -7,8 +7,9 @@ Two kinds of setting live here, on purpose:
   travel inside a saved config file. Rendered by the same ``ControlForm`` as the
   Control page.
 * **GUI preferences** (``gui/prefs.py``): language, chart history, log length, the
-  close-confirm switch, restore-last-profile, the reset-layout action and the
-  window's keyboard shortcuts (their card is ``gui/shortcut_rows.py``). These
+  close-confirm switch, restore-last-profile, the reset-layout action, the
+  window's keyboard shortcuts (their card is ``gui/shortcut_rows.py``) and the AI
+  assistants' switches (``gui/assistant_rows.py``). These
   are NOT engine settings - they persist in ``*_ui.json`` and must survive a
   restart without being dragged into a traffic config file. Rendered here.
 
@@ -29,6 +30,7 @@ from ...validators import parse_number
 from ..accordion import CollapsibleSection
 from ..form import ControlForm
 from ..labels import wrapping_label
+from .. import assistant_rows
 from ..global_rows import GlobalRows
 from ..prefs import (ACTION, BOOL, CHOICE, GLOBAL_SHORTCUT, NUMBER, PREF_GROUPS,
                      PREFS_BY_KEY, SHORTCUT, prefs_in_section)
@@ -86,6 +88,7 @@ class SettingsWindow(PanelWindow):
         self._pref_errors = {}      # group label -> (error label, its number keys)
         self._pref_messages = {}    # pref key -> live validation message
         self.global_rows = None     # the "from any program" card, once built
+        self.assistant_rows = None  # the AI assistants card, once built
 
         # -- language (not a registry field: it lives in *_ui.json) ------------ #
         lang_row = ttk.Frame(body)
@@ -228,12 +231,17 @@ class SettingsWindow(PanelWindow):
                     var.set(bool(self.app.pref(key)))
             if self.global_rows is not None:
                 self.global_rows.refresh()
+            if self.assistant_rows is not None:
+                self.assistant_rows.refresh()
 
     # -- preference rows ------------------------------------------------------- #
     def _build_pref_group(self, body, group_label, keys):
         panel = CollapsibleSection(body, T(group_label), is_open=True, on_toggle=None)
         panel.pack()
         kinds = {PREFS_BY_KEY[key].kind for key in keys}
+        if group_label == assistant_rows.GROUP:
+            self.assistant_rows = assistant_rows.AssistantRows(self, panel.body)
+            return
         # A card of recorders lines its boxes up and has its own error line.
         if GLOBAL_SHORTCUT in kinds:
             self.global_rows = GlobalRows(self, panel.body, keys)

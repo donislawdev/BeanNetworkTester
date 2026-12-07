@@ -93,6 +93,7 @@
   "flag.log_file": "Añade también el registro a este archivo.",
   "flag.log_level": "Fija el nivel de registro por su nombre, y gana sobre -v y -q.",
   "flag.loop": "Vuelve a reproducir el escenario desde el principio cada vez que termina, hasta que la ejecución se detiene.",
+  "flag.mcp": "Permite que una aplicación de asistente de IA (Claude Desktop, Claude Code, VS Code y otras) inicie el programa y hable con él. Solo por sí solo: así es como la aplicación del asistente inicia el programa. No responde a nada hasta que se permita en {{app.prefs.group_assistants}}, en la ventana {{app.windows.settings}}.",
   "flag.min_packets": "Termina con el código de salida 6 cuando se capturaron menos paquetes que este número, lo que detecta un filtro de tráfico que no coincidió con nada.",
   "flag.preset": "Carga un perfil listo, por su identificador (presets.3g) o por su nombre en cualquier idioma de la ventana (\"3G network\"). Los perfiles y sus valores están en la página de tablas de referencia.",
   "flag.print_config": "Muestra en JSON los ajustes que usaría la ejecución, después de los valores por defecto, el archivo, el perfil y las opciones, y termina.",

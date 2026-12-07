@@ -1150,6 +1150,7 @@ gesperrt.
 | `--repro-out FILE` | einen Reproduktionsbericht (JSON) speichern |
 | `--simulate` | synthetischer Datenverkehr statt einer echten Erfassung (kein Erfassungstreiber, keine Administrator- oder root-Rechte) |
 | `--gui` | die GUI öffnen. Gilt **nur allein** - die GUI hat eigene Bedienelemente, deshalb ist die Kombination mit Einstellungs-Flags ein Aufruffehler (Exit 2) und kein stiller Lauf ohne Fenster |
+| `--mcp` | eine KI-Assistenten-App (Claude Desktop, Claude Code, VS Code und andere) das Programm starten und über Standardein- und -ausgabe mit ihm sprechen lassen. Gilt **nur allein** - so startet die App das Programm, deshalb ist die Kombination mit anderen Optionen ein Aufruffehler (Exit 2). Jede Anfrage wird abgelehnt, solange die Schalter unter **Settings > AI assistants** aus sind |
 | `--version` | die Version ausgeben und beenden |
 
 **Ausgabe und Diagnose**

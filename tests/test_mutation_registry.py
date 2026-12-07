@@ -187,8 +187,8 @@ MUTATIONS = [
         # neither OSError nor ValueError, so re-raising it is the bug restored.
         "label": "jsonfile: deep nesting escapes the reader again",
         "file": "beantester/jsonfile.py",
-        "old": '            raise ValueError("nesting is too deep to read") from exc',
-        "new": "            raise",
+        "old": '        raise ValueError("nesting is too deep to read") from exc',
+        "new": "        raise",
         "test": "test_no_loader_can_be_taken_down_by_a_hostile_file",
     },
     {
@@ -13515,6 +13515,31 @@ MUTATIONS = [
         "old": "    if pid is None:\n",
         "new": "    if False:\n",
         "test": "test_a_process_aim_is_this_test_or_what_it_started",
+    },
+    {
+        # Rule 16 (b), the person's permission: a hand-edited "true" or 1 would let
+        # an AI assistant in that the person never allowed in the window.
+        "label": "mcp gate: any truthy value turns assistant access on",
+        "file": "beantester/mcp/gate.py",
+        "old": "    read = data.get(ui_key(READ)) is True\n",
+        "new": "    read = bool(data.get(ui_key(READ)))\n",
+        "test": "test_only_a_literal_true_turns_a_switch_on",
+    },
+    {
+        # Rule 16 (b): with "read and plan" off, every request must be refused.
+        "label": "mcp server: requests are served while read and plan is off",
+        "file": "beantester/mcp/server.py",
+        "old": "        if not levels.read:\n            self._refuse_off(levels)\n",
+        "new": "        if False:\n            self._refuse_off(levels)\n",
+        "test": "test_with_read_and_plan_off_every_request_is_refused_naming_the_switch",
+    },
+    {
+        # Rule 16 (b): a tool that runs tests or sends probes needs the second switch.
+        "label": "mcp server: a level two tool runs without its switch",
+        "file": "beantester/mcp/server.py",
+        "old": "        if problem is None and tool.level == gate.ACT and not levels.act:\n",
+        "new": "        if False:\n",
+        "test": "test_a_level_two_tool_with_its_switch_off_is_an_error_result",
     },
 ]
 

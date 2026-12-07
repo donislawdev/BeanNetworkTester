@@ -93,6 +93,7 @@
   "flag.log_file": "Günlüğü bu dosyaya da ekler.",
   "flag.log_level": "Günlük düzeyini adıyla ayarlar ve -v ile -q'ya üstün gelir.",
   "flag.loop": "Senaryo her bittiğinde onu baştan yeniden çalar, çalışma durana kadar.",
+  "flag.mcp": "Bir yapay zekâ asistanı uygulamasının (Claude Desktop, Claude Code, VS Code ve diğerleri) programı başlatmasına ve onunla konuşmasına izin verir. Yalnızca tek başına: asistan uygulaması programı bu şekilde başlatır. {{app.windows.settings}} penceresinde {{app.prefs.group_assistants}} altında izin verilene kadar hiçbir isteğe yanıt vermez.",
   "flag.min_packets": "Yakalanan paket sayısı bu sayıdan azsa 6 çıkış koduyla biter; böylece hiçbir şeyle eşleşmeyen bir trafik filtresi yakalanır.",
   "flag.preset": "Hazır bir profili kimliğiyle (presets.3g) ya da pencerenin herhangi bir dilindeki adıyla (\"3G network\") yükler. Profiller ve değerleri başvuru tabloları sayfasındadır.",
   "flag.print_config": "Varsayılanlar, dosya, profil ve seçeneklerden sonra çalışmanın kullanacağı ayarları JSON olarak yazdırır, sonra çıkar.",

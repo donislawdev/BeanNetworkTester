@@ -25,7 +25,7 @@ import time
 from . import appinfo, capture_backend, clilog, desktop, driver, exitcodes, linuxenv, winenv
 from .appinfo import command_name, program_name, version_line
 from .clilog import CliLog
-from . import crashlog, person_helper
+from . import crashlog, mcp, person_helper
 from .engine import BeanEngine
 from .fields import BOOL, FIELD_DEFS, SECONDS
 from .filters import CLI_FILTERS
@@ -295,6 +295,14 @@ def build_arg_parser():
     p.add_argument("--gui", action="store_true",
                    help="open the GUI (only valid on its own - the GUI has its "
                         "own controls, so it takes no settings flags)")
+    # Spelled out, not ``mcp.FLAG``: tests/test_cli_docs.py finds the parser's flags as
+    # literals, and a name hid this one from the check that the READMEs document it.
+    # tests/test_mcp_gate.py runs ``mcp.FLAG`` through this parser, so the two agree.
+    p.add_argument("--mcp", action="store_true",
+                   help="answer an AI assistant app (Claude Desktop, Claude Code, VS "
+                        "Code and others) on standard input and output - the app starts "
+                        "this program with this option alone. It refuses every request "
+                        "until you allow assistants in the window's Settings")
     p.add_argument("--config", help="load settings from a JSON file")
     p.add_argument("--save-config", help="save effective settings to a JSON file and exit")
     p.add_argument("--preset", metavar="PRESET",
@@ -1407,6 +1415,13 @@ def _run_command(args, log, sleep, clock, engine, stdin=None):
               "--gui cannot be combined with other options: it opens the GUI, "
               "which has its own controls. Launch the GUI with no arguments, or "
               "drop --gui to run these settings from the command line.")
+    # The same for --mcp: main() serves a bare --mcp, so here it came with
+    # something else, and an assistant's settings never arrive as flags.
+    if args.mcp:
+        _fail(exitcodes.USAGE,
+              f"{mcp.FLAG} cannot be combined with other options: an AI assistant app "
+              f"starts this program with {mcp.FLAG} alone and sends everything else "
+              "as requests.")
     if args.license:
         return _run_license(log)
     if args.install_desktop or args.remove_desktop:
@@ -1651,6 +1666,8 @@ def main(argv=None):
     # be handed to the CLI parser and stop with "unrecognized arguments".
     relaunched = winenv.UAC_RELAUNCH in argv
     argv = [arg for arg in argv if arg != winenv.UAC_RELAUNCH]
+    if argv == [mcp.FLAG]:                        # an AI assistant app, over stdio
+        return mcp.main()
     if argv == [person_helper.FLAG]:              # the window's helper, as the person
         return person_helper.main()
     if not argv or (len(argv) == 1 and argv[0] == "--gui"):

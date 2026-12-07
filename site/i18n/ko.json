@@ -93,6 +93,7 @@
   "flag.log_file": "로그를 이 파일에도 덧붙입니다.",
   "flag.log_level": "로그 수준을 이름으로 정하며, -v와 -q보다 우선합니다.",
   "flag.loop": "시나리오가 끝날 때마다 처음부터 다시 재생하며, 실행이 멈출 때까지 계속합니다.",
+  "flag.mcp": "AI 어시스턴트 앱(Claude Desktop, Claude Code, VS Code 등)이 프로그램을 시작하고 프로그램과 대화할 수 있게 합니다. 단독으로만 쓸 수 있습니다. 어시스턴트 앱은 이렇게 프로그램을 시작합니다. {{app.windows.settings}} 창의 {{app.prefs.group_assistants}}에서 허용하기 전까지는 어떤 요청에도 응답하지 않습니다.",
   "flag.min_packets": "캡처한 패킷이 이 수보다 적으면 종료 코드 6으로 끝납니다. 아무것과도 맞지 않은 트래픽 필터를 찾아냅니다.",
   "flag.preset": "미리 만든 프로필을 ID(presets.3g)나 창의 어떤 언어로 된 이름(\"3G network\")으로 불러옵니다. 프로필과 그 값은 참조 표 페이지에 있습니다.",
   "flag.print_config": "기본값, 파일, 프로필, 플래그를 적용한 뒤 실행이 쓸 설정을 JSON으로 출력하고 끝납니다.",

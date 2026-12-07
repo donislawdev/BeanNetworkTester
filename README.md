@@ -1447,6 +1447,7 @@ connections arriving from outside, are still blocked in silence.
 | `--repro-out FILE` | save a reproduction report (JSON) |
 | `--simulate` | synthetic traffic instead of a real capture (no capture driver, no administrator or root rights) |
 | `--gui` | open the GUI. Valid **on its own only** - the GUI has its own controls, so combining it with settings flags is a usage error (exit 2) rather than a silent headless run |
+| `--mcp` | let an AI assistant app (Claude Desktop, Claude Code, VS Code and others) start the program and talk to it over standard input and output. Valid **on its own only** - the app starts the program this way, so combining it with other options is a usage error (exit 2). Every request is refused until the switches in **Settings > AI assistants** are on |
 | `--version` | print the version and exit |
 | `--install-desktop` | the Linux package only: add the program to your desktop's applications menu, then exit. Run it **without** `sudo`, from the folder you keep the program in. After moving the folder, run it again |
 | `--remove-desktop` | the Linux package only: remove that menu entry again, then exit |
@@ -2130,6 +2131,8 @@ beantester/              the implementation package
   i18n.py  paths.py  utils.py  processes.py  synthetic.py  legal.py  scenario_runner.py
   nettools/              the logic behind the Tools tab, one module per tool - no tkinter,
                          so it is tested without a window
+  mcp/                   --mcp: AI assistant apps over MCP, on standard input and output
+                         only - the protocol, the tools, and the two switches it obeys
   gui/                   the tkinter interface
     app.py               window composition, state, start/stop, dirty-state
     logview.py           the log box: its queue, its line buffer and its widget
@@ -2145,6 +2148,7 @@ beantester/              the implementation package
     shortcut_rows.py     the Settings rows that record a shortcut
     global_shortcuts.py  what a shortcut pressed in another program does, and when it is on
     global_rows.py       the Settings card of those shortcuts and what the system said
+    assistant_rows.py    the Settings card of AI assistants: two switches and the setup text
     session_feedback.py  the session's clock beside START, the floating window and the tones
     overlay.py           the small always-on-top window: state, time left, STOP
     sound.py             plays the tones off the window's thread (Linux: via person_helper)
