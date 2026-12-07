@@ -145,6 +145,14 @@ PREFS = (
     Pref(hotkeys.profile_pref_key(slot), PROFILE, "prefs.global_profile",
          "tips.global_profile", default="", width=16)
     for slot in hotkeys.PROFILE_SLOTS
+) + (
+    # -- AI assistants over MCP (``beantester/mcp/``) ---------------------- #
+    # Off by design (owner, 2026-12-07). The server reads them straight from
+    # ui.json on every request and trusts nothing but a literal ``true``
+    # (``mcp/gate.py``, whose READ and ACT name these two keys - pinned by
+    # tests/test_mcp_gate.py); "run tests" counts only while "read and plan" is on.
+    Pref("mcp_read", BOOL, "prefs.mcp_read", "tips.mcp_read", default=False),
+    Pref("mcp_act", BOOL, "prefs.mcp_act", "tips.mcp_act", default=False),
 )
 
 PREFS_BY_KEY = {p.key: p for p in PREFS}
@@ -162,6 +170,7 @@ PREF_GROUPS = (
     ("prefs.group_global", ("global_enabled",)
      + tuple(hotkeys.global_pref_key(action.id) for action in hotkeys.GLOBAL_ACTIONS)
      + tuple(hotkeys.profile_pref_key(slot) for slot in hotkeys.PROFILE_SLOTS)),
+    ("prefs.group_assistants", ("mcp_read", "mcp_act")),
 )
 
 

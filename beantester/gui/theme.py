@@ -288,6 +288,9 @@ CHARS = {
     # answered beside its state (a reply's size, an error number).
     "service": 16,
     "scan_detail": 20,
+    # Settings, AI assistants: which app the setup text is for ("Claude Desktop",
+    # and "Inna aplikacja" in Polish, the longest).
+    "assistant_app": 18,
 }
 
 # How many rows a table shows before it scrolls: the connection table's 18. The
@@ -363,6 +366,9 @@ def _style_surfaces(s):
     s.configure("Stat.TLabel", background=BG2, foreground=FG, font=(FONT, 11, "bold"))
     s.configure("StatCap.TLabel", background=BG2, foreground=MUT, font=(FONT, 9))
     s.configure("Hint.TLabel", background=BG2, foreground=MUT, font=(FONT, 9))
+    # What the person copies into another program's settings (gui/assistant_rows.py):
+    # monospace, so a path and the JSON around it read as they will be pasted.
+    s.configure("Code.TLabel", background=BG2, foreground=FG, font=(MONO_FONT, 9))
     # a switched-off field label: a plain muted colour swap, no widget state
     # (ttk paints a disabled ttk.Label with a filled box, which looked broken)
     s.configure("CardOff.TLabel", background=BG2, foreground=DIS_FG, font=(FONT, 9))

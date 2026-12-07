@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Added
 
+- **AI assistants (MCP), off unless you turn them on.** An AI assistant app such as Claude
+  Desktop, Claude Code or VS Code can start Bean Network Tester with `--mcp`. Settings > AI
+  assistants has two switches: one lets assistants read and plan, the other also lets them run
+  tests and network checks. Below them is the text to add to your app, with a Copy button.
+  Nothing listens on the network, and until the first switch is on, every request is refused
+  with the name of the switch to turn on.
 - **Start and stop a session from a game or any other program.** Settings > Shortcuts from any
   program turns on shortcuts that work while another program is in front: START / STOP, the
   session window, and three that switch to a profile you pick. Each needs two of `Ctrl`, `Alt`

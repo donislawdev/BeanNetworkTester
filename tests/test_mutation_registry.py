@@ -187,8 +187,8 @@ MUTATIONS = [
         # neither OSError nor ValueError, so re-raising it is the bug restored.
         "label": "jsonfile: deep nesting escapes the reader again",
         "file": "beantester/jsonfile.py",
-        "old": '            raise ValueError("nesting is too deep to read") from exc',
-        "new": "            raise",
+        "old": '        raise ValueError("nesting is too deep to read") from exc',
+        "new": "        raise",
         "test": "test_no_loader_can_be_taken_down_by_a_hostile_file",
     },
     {

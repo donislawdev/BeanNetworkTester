@@ -2130,6 +2130,8 @@ beantester/              the implementation package
   i18n.py  paths.py  utils.py  processes.py  synthetic.py  legal.py  scenario_runner.py
   nettools/              the logic behind the Tools tab, one module per tool - no tkinter,
                          so it is tested without a window
+  mcp/                   --mcp: AI assistant apps over MCP, on standard input and output
+                         only - the protocol, the tools, and the two switches it obeys
   gui/                   the tkinter interface
     app.py               window composition, state, start/stop, dirty-state
     logview.py           the log box: its queue, its line buffer and its widget
@@ -2145,6 +2147,7 @@ beantester/              the implementation package
     shortcut_rows.py     the Settings rows that record a shortcut
     global_shortcuts.py  what a shortcut pressed in another program does, and when it is on
     global_rows.py       the Settings card of those shortcuts and what the system said
+    assistant_rows.py    the Settings card of AI assistants: two switches and the setup text
     session_feedback.py  the session's clock beside START, the floating window and the tones
     overlay.py           the small always-on-top window: state, time left, STOP
     sound.py             plays the tones off the window's thread (Linux: via person_helper)
