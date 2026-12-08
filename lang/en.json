@@ -8,7 +8,7 @@
   "about.license": "Licence: {license}",
   "about.license_terms": "Free and open source under the GNU GPL v3. Use, change and share it under the same licence.",
   "about.licenses_dir": "Full licence texts: {path}",
-  "about.no_telemetry": "This program sends nothing on its own: no telemetry, no update checks, no external services. Its Ping tool pings only the address you type, from Ping to Stop. Its NAT and STUN tool, when you press Check, sends a few requests to the two servers you type and small test packets to this network's own public address. Its Port scan tool connects to the ports you choose on the address you type, from Scan to the end or Stop.",
+  "about.no_telemetry": "This program sends nothing on its own: no telemetry, no update checks, no external services. Its Ping tool pings only the address you type, from Ping to Stop. Its NAT and STUN tool, when you press Check, sends a few requests to the two servers you type and small test packets to this network's own public address. Its Port scan tool connects to the ports you choose on the address you type, from Scan to the end or Stop. If you add an AI assistant app and turn on its switches in Settings > AI assistants, what this program tells it (test results, program names, addresses) goes to the AI service that app uses, and the network checks it asks for go where it asks. This network's public address is not passed on to it.",
   "about.no_warranty": "There is no warranty of any kind, to the extent the law allows.",
   "about.third_party": "Built on (each under its own licence, see THIRD-PARTY-NOTICES.md):",
   "about.version": "version {version}",

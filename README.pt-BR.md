@@ -63,6 +63,8 @@ dele fica sabendo que existe.
 - **Modo de linha de comando** - automatizável em CI, com códigos de saída e saída em JSON.
 - **Nos testes** - uma fixture do pytest e uma fixture do Playwright Test deixam a rede real
   lenta durante um teste, mirando um servidor.
+- **Com o seu assistente de IA** - Claude, Codex, Copilot no VS Code e outros apps de assistente
+  podem planejar um teste com você e rodá-lo, depois que você ligar isso em Settings.
 - **Ferramentas de rede na mesma janela** - um ping contínuo com gráfico, jitter e perda de
   pacotes, um scanner de portas TCP e UDP, uma verificação de NAT e TURN para chamadas, cada
   socket deste computador com o programa que o usa, uma verificação de quais portas locais estão
@@ -88,6 +90,7 @@ dele fica sabendo que existe.
 - [Estatísticas (o que os contadores significam)](#estatísticas-o-que-os-contadores-significam)
 - [Arquivo de configuração](#arquivo-de-configuração)
 - [Modo de linha de comando (CLI)](#modo-de-linha-de-comando-cli)
+- [Assistentes de IA (MCP)](#assistentes-de-ia-mcp)
 - [Colunas de Connections](#colunas-de-connections)
 - [Exportações em CSV](#exportações-em-csv)
 - [Formato do arquivo de cenário](#formato-do-arquivo-de-cenário)
@@ -1196,6 +1199,53 @@ Toda execução da CLI termina imprimindo a **semente efetiva** e um comando pro
 com o arquivo de `--scenario` como você o digitou, `--loop` e `--simulate` quando a execução os
 tinha - e `--repro-out file.json` salva o relatório de reprodução completo com o mesmo comando.
 
+## Assistentes de IA (MCP)
+
+Um app de assistente de IA neste computador pode planejar um teste com você, verificar quais
+programas usam a rede, rodar um teste em um programa e ler o que ele mudou. Funciona com Claude
+Desktop, Claude Code, Codex e o app de desktop do ChatGPT, Copilot no VS Code, Gemini CLI, Grok
+Build, Kimi Code, Qwen Code e outros apps compatíveis com MCP. Fica **desligado até você ligar**, e
+nada escuta na rede: o próprio app do assistente inicia o programa (`--mcp`) e conversa com ele
+pela entrada e saída padrão.
+
+**Configuração.** Abra **Settings > AI assistants**, escolha o seu app em **AI assistant app** e
+copie o texto de configuração que aparece embaixo. O texto diz onde ele vai - no Claude Code é um
+comando para rodar em um terminal, na maioria dos outros apps são algumas linhas para adicionar a
+um arquivo de configurações. Depois ligue os interruptores:
+
+- **Allow AI assistants to read and plan** - o assistente vê o status e as configurações do
+  programa, quais programas usam a rede com seus endereços e portas, como estão as conexões deles,
+  seus adaptadores de rede e configurações de proxy (sem senhas) e se uma porta está livre. Ele
+  pode planejar um teste com você, mas não iniciar um.
+- **Also allow them to run tests and network checks** - o assistente também pode iniciar e parar
+  testes que deixam lento ou bloqueiam o tráfego de um programa, um endereço ou uma porta que ele
+  nomear, e rodar Ping, Port scan e NAT and STUN da aba Tools. Um teste sempre precisa de um alvo.
+  Um teste que também deixaria lento o próprio app do assistente não começa, a menos que você diga
+  ao assistente que ele pode. Este interruptor só funciona enquanto o primeiro está ligado.
+
+**Onde os testes dele rodam.** Enquanto a janela está aberta, os testes do assistente rodam nela:
+você vê cada um, e STOP o encerra. Se você mudar um desses testes e apertar Apply changes, ele vira
+o seu teste, e o assistente não pode mais mudá-lo nem pará-lo. Com a janela fechada, um teste real
+no Windows precisa que o app do assistente rode como administrador, e no Linux o sistema pode pedir
+a sua senha antes de cada teste. Um teste simulado não precisa de nenhum dos dois.
+
+**Sem direitos de administrador (ou root no Linux)** algumas verificações veem menos. Programas de
+outras contas aparecem sem nome. No Windows, o Port scan mostra uma porta UDP fechada como sem
+resposta, e o TCP health não funciona. Alguns sistemas Linux não deixam uma pessoa enviar ping. O
+assistente fica sabendo quais desses limites valem no seu computador, para planejar em volta deles
+ou dizer a você o que mudar.
+
+**Parar.** Desligar um interruptor, ou fechar o app do assistente, para em até um segundo os testes
+e verificações que ele iniciou. Uma verificação longa, como a varredura de muitas portas, continua
+em segundo plano depois dos primeiros 20 segundos: o assistente pede o resultado mais tarde, ou a
+para.
+
+**O que sai do seu computador.** O que o programa diz ao assistente - resultados de testes, nomes de
+programas, endereços - vai para o serviço de IA que o app do assistente usa. O NAT and STUN não
+repassa ao assistente o endereço público desta rede. Enquanto os dois interruptores estão ligados,
+qualquer programa rodando na sua conta de usuário pode pedir um teste à janela aberta do mesmo
+jeito, então desligue-os quando não estiver usando um assistente.
+
 ## Colunas de Connections
 
 Dezoito colunas, todas ordenáveis ao clicar no cabeçalho, e cada uma com a mesma explicação em uma
@@ -1985,7 +2035,7 @@ direitos que decorrem delas.
 
 O Bean Network Tester **não envia nada por conta própria**. Não tem telemetria, nem verificação de
 atualizações, nem serviços externos. A ferramenta captura o tráfego de rede no seu computador - e
-esses dados **nunca saem dele**. Só quatro coisas saem, e só quando você pede. Uma é uma página
+esses dados **nunca saem dele**. Só cinco coisas saem, e só quando você pede. Uma é uma página
 aberta no seu navegador - a página de apoio ou a página do projeto no GitHub - quando você mesmo
 clica no botão correspondente. Outra são as solicitações de eco da ferramenta **Ping** da aba Tools,
 que vão só para o endereço que você digita, de Ping a Stop. A terceira é o que a ferramenta
@@ -1994,7 +2044,11 @@ você digita e pequenos pacotes de teste para o próprio endereço público dest
 conexão TCP ou um datagrama UDP para cada porta que você escolhe, e uma segunda vez para uma porta
 sem resposta que é consultada de novo, no endereço que você digita, de Scan até o fim ou Stop. Se
 você digitar um nome em vez de um endereço, o Windows o consulta primeiro, como para qualquer
-programa.
+programa. A quinta é um app de assistente de IA, se você adicionar um e ligar os interruptores
+dele em **Settings > AI assistants**: o que o Bean Network Tester diz a ele (resultados de testes,
+nomes de programas, endereços) vai para o serviço de IA que esse app usa, e as verificações de rede
+que ele pedir vão para onde ele pedir. O endereço público desta rede não é repassado a ele. Mais em
+[Assistentes de IA (MCP)](#assistentes-de-ia-mcp).
 
 ## Uma observação sobre o SmartScreen e o antivírus
 

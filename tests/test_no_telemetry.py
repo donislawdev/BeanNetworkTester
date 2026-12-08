@@ -1398,13 +1398,16 @@ def what_goes_out():
             found += [(f"{name}, {part}", text, language)
                       for part, text in _readme_parts(lines,
                                                       languages[language]["app.tabs.tools"])]
-    with open(os.path.join(ROOT, "THIRD-PARTY-NOTICES.md"), encoding="utf-8") as handle:
-        notices = handle.read()
-    at = notices.find("## Telemetry")
-    if at >= 0:
-        end = notices.find("\n## ", at + 1)
-        found.append(("THIRD-PARTY-NOTICES.md, Telemetry",
-                      notices[at:end if end > 0 else None], "en"))
+    # SECURITY.md joined on 2026-12-08: its Scope went on naming two tools and a Start
+    # button for a month after Port scan came and NAT and STUN's button became Check.
+    for name, heading in (("THIRD-PARTY-NOTICES.md", "## Telemetry"),
+                          ("SECURITY.md", "## Scope")):
+        with open(os.path.join(ROOT, name), encoding="utf-8") as handle:
+            text = handle.read()
+        at = text.find(heading)
+        if at >= 0:
+            end = text.find("\n## ", at + 1)
+            found.append((f"{name}, {heading[3:]}", text[at:end if end > 0 else None], "en"))
     report = legal.cli_report()
     found.append(("--license", report[report.find("Telemetry:"):], "en"))
     for code, strings in languages.items():
@@ -1427,10 +1430,10 @@ def test_every_sentence_about_what_goes_out_names_every_tool_that_sends():
     found = what_goes_out()
     readmes = [name for name in os.listdir(ROOT)
                if name.startswith("README") and name.endswith(".md")]
-    # Two per README, the notices, --license and one per window language: fewer means
-    # a sentence was not found, and a check over nothing passes everything.
+    # Two per README, the notices, SECURITY.md, --license and one per window language:
+    # fewer means a sentence was not found, and a check over nothing passes everything.
     check("every sentence about what goes out was found",
-          len(found) == 2 * len(readmes) + 2 + len(languages) and all(t for _w, t, _l in found),
+          len(found) == 2 * len(readmes) + 3 + len(languages) and all(t for _w, t, _l in found),
           f"({[(where, len(text)) for where, text, _l in found]})")
     missing = {}
     for where, text, language in found:
@@ -1458,6 +1461,39 @@ def test_a_sentence_that_leaves_a_sending_tool_out_is_caught():
           parts.get("Tools entry") == "\n".join(readme[1:3]), f"({parts})")
     check("and a Tools entry that names Ping alone is caught",
           unnamed(parts.get("Tools entry", ""), names) == ["nat"])
+
+
+def names_the_assistant(text, strings):
+    """Whether ``text`` names the way out through an AI assistant app: by the Settings
+    group the person turns it on in (``prefs.group_assistants``), in the language of
+    ``strings``. Line breaks count as spaces, as in ``unnamed``."""
+    return strings["prefs.group_assistants"] in " ".join(text.split())
+
+
+def test_every_sentence_about_what_goes_out_names_the_assistant_path():
+    """An AI assistant app the person adds is a way out too: what this program tells it
+    goes to the AI service it uses, and the checks it asks for go where it asks (K6,
+    2026-12-08). Every place that lists what leaves the computer says so, or it promises
+    less than the program does. The README's Tools entry is left out: it is about that
+    tab, and the assistant has its own section."""
+    languages = _languages()
+    silent = [where for where, text, language in what_goes_out()
+              if not where.endswith("Tools entry")
+              and not names_the_assistant(text, languages[language])]
+    check("each of them names the AI assistant path", not silent,
+          f"(say there what goes to an assistant app, and name the Settings group: {silent})")
+
+
+def test_a_sentence_that_leaves_the_assistant_out_is_caught():
+    """The canary for the check above: the promise as it stood before K6."""
+    english = _languages()["en"]
+    check("the four-thing promise is caught",
+          not names_the_assistant("Four things go out: a page, Ping, NAT and STUN and "
+                                  "Port scan.", english))
+    check("the Settings group wrapped across two lines still counts",
+          names_the_assistant("turn on its switches in Settings > AI\n  assistants", english))
+    check("an English promise does not pass for a Polish one",
+          not names_the_assistant("Settings > AI assistants", _languages()["pl"]))
 
 
 def test_the_tools_tab_check_sees_each_way_out():

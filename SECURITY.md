@@ -83,11 +83,23 @@ kernel-mode driver (WinDivert)** to do so. Running it interrupts connectivity on
 machine by design - that is the tool working, not a vulnerability. Issues in the driver
 itself belong upstream: https://github.com/basil00/WinDivert.
 
-The program has **no telemetry** and sends nothing on its own. Two tools on the Tools tab send,
-and only while the user runs them: Ping sends echo requests to the address the user types, and
-NAT and STUN, when the user presses Start, sends a few STUN and TURN requests to the two servers
-in its boxes and small test packets to the public address the STUN server reports for this
-network.
+The program has **no telemetry** and sends nothing on its own. Three tools on the Tools tab send,
+and only while the user runs them: Ping sends echo requests to the address the user types, NAT
+and STUN, when the user presses Check, sends a few STUN and TURN requests to the two servers in
+its boxes and small test packets to the public address the STUN server reports for this network,
+and Port scan sends a TCP connection or a UDP datagram to each port the user chooses on the
+address the user types. One more way out is an AI assistant app, if the user adds one and turns
+on its switches in Settings > AI assistants: what the program tells it goes to the AI service that
+app uses, and the same three checks it asks for go where it asks.
+
+**AI assistants (MCP).** With `--mcp`, an assistant app on the same computer starts the program
+and talks to it over standard input and output. Nothing listens on the network, and every request
+is refused until the user turns on the switches in Settings > AI assistants. While the window is
+open and both switches are on, the window offers the assistant a local channel for its tests - a
+named pipe on Windows, a Unix socket on Linux - open to the user's own account only. While it is
+offered, any program running under that account can ask for a test the same way. That is by
+design: such a program could start the tool itself. The NAT and STUN check does not pass this
+network's public address on to the assistant.
 
 NAT and STUN is also the program's only use of TLS: its TURN rows over TLS connect to the TURN
 server in its box, with Python's default context (the server's certificate checked against the
@@ -98,7 +110,9 @@ package uses the system's OpenSSL, which the distribution updates.
 
 Reports that are in scope include, for example: a way to make the tool affect traffic
 it was not told to target, a crash that corrupts a user's files (profiles, config,
-CSV), or unsafe handling of the files it reads and writes.
+CSV), or unsafe handling of the files it reads and writes. For AI assistants: reaching the
+assistant channel from another account or over the network, starting a test or a network check
+while the switches are off, or the public address reaching the assistant.
 
 ## Where you install it matters
 

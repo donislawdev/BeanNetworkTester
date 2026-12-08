@@ -67,6 +67,8 @@ der es braucht, dass es existiert.
 - **Befehlszeilenmodus** - skriptfähig für CI, mit Exit-Codes und JSON-Ausgabe.
 - **In Tests** - eine pytest-Fixture und eine Playwright-Test-Fixture verlangsamen das echte
   Netzwerk für einen Test, gezielt auf einen Server.
+- **Mit Ihrem KI-Assistenten** - Claude, Codex, Copilot in VS Code und andere Assistenten-Apps
+  können mit Ihnen einen Test planen und ausführen, sobald Sie das in Settings einschalten.
 - **Netzwerkwerkzeuge im selben Fenster** - ein Dauer-Ping mit Diagramm, Jitter und
   Paketverlust, ein Portscanner für TCP und UDP, eine NAT- und TURN-Prüfung für Anrufe, jeder
   Socket dieses Computers mit dem Programm, das ihn hält, eine Prüfung, welche lokalen Ports frei
@@ -92,6 +94,7 @@ der es braucht, dass es existiert.
 - [Statistik (was die Zähler bedeuten)](#statistik-was-die-zähler-bedeuten)
 - [Konfigurationsdatei](#konfigurationsdatei)
 - [Befehlszeilenmodus (CLI)](#befehlszeilenmodus-cli)
+- [KI-Assistenten (MCP)](#ki-assistenten-mcp)
 - [Spalten der Verbindungen](#spalten-der-verbindungen)
 - [CSV-Exporte](#csv-exporte)
 - [Format der Szenario-Datei](#format-der-szenario-datei)
@@ -1245,6 +1248,55 @@ Reproduzieren - mit der `--scenario`-Datei so, wie Sie sie eingegeben haben, mit
 `--simulate`, wenn der Lauf sie hatte -, und `--repro-out file.json` speichert den vollständigen
 Reproduktionsbericht mit demselben Befehl.
 
+## KI-Assistenten (MCP)
+
+Eine KI-Assistenten-App auf diesem Computer kann mit Ihnen einen Test planen, prüfen, welche
+Programme das Netzwerk nutzen, einen Test auf ein Programm ausführen und lesen, was er verändert
+hat. Das geht mit Claude Desktop, Claude Code, Codex und der ChatGPT-Desktop-App, Copilot in
+VS Code, Gemini CLI, Grok Build, Kimi Code, Qwen Code und anderen Apps, die MCP unterstützen. Es
+ist **aus, bis Sie es einschalten**, und nichts lauscht im Netzwerk: Die Assistenten-App startet
+das Programm selbst (`--mcp`) und spricht mit ihm über Standardein- und -ausgabe.
+
+**Einrichten.** Öffnen Sie **Settings > AI assistants**, wählen Sie Ihre App unter
+**AI assistant app** und kopieren Sie den Einrichtungstext darunter. Der Text sagt, wohin er
+gehört - für Claude Code ist es ein Befehl, den Sie in einem Terminal ausführen, für die meisten
+anderen Apps sind es einige Zeilen für eine Einstellungsdatei. Schalten Sie dann die Schalter ein:
+
+- **Allow AI assistants to read and plan** - der Assistent sieht Status und Einstellungen des
+  Programms, welche Programme das Netzwerk nutzen, mit ihren Adressen und Ports, wie es ihren
+  Verbindungen geht, Ihre Netzwerkadapter und Proxy-Einstellungen (ohne Passwörter) und ob ein
+  Port frei ist. Er kann mit Ihnen einen Test planen, aber keinen starten.
+- **Also allow them to run tests and network checks** - der Assistent kann außerdem Tests starten
+  und stoppen, die den Verkehr eines Programms, einer Adresse oder eines Ports verlangsamen oder
+  blockieren, den er nennt, und Ping, Port scan und NAT and STUN vom Tab Tools ausführen. Ein Test
+  braucht immer ein Ziel. Ein Test, der auch die Assistenten-App selbst verlangsamen würde, startet
+  nur, wenn Sie dem Assistenten sagen, dass er das darf. Dieser Schalter wirkt nur, solange der
+  erste an ist.
+
+**Wo seine Tests laufen.** Solange das Fenster offen ist, laufen die Tests des Assistenten darin:
+Sie sehen jeden, und STOP beendet ihn. Ändern Sie einen solchen Test und drücken Apply changes,
+wird er Ihr Test, und der Assistent kann ihn nicht mehr ändern oder stoppen. Bei geschlossenem
+Fenster braucht ein echter Test unter Windows die Assistenten-App mit Administratorrechten, und
+unter Linux fragt das System eventuell vor jedem Test nach Ihrem Passwort. Ein simulierter Test
+braucht beides nicht.
+
+**Ohne Administratorrechte (oder root unter Linux)** sehen manche Prüfungen weniger. Programme
+anderer Konten erscheinen ohne Namen. Unter Windows zeigt Port scan einen geschlossenen UDP-Port
+als keine Antwort, und TCP health funktioniert nicht. Manche Linux-Systeme lassen eine Person
+keinen Ping senden. Der Assistent erfährt, was davon auf Ihrem Computer gilt, damit er darum herum
+planen oder Ihnen sagen kann, was Sie ändern müssen.
+
+**Stoppen.** Ein ausgeschalteter Schalter oder das Beenden der Assistenten-App stoppt binnen einer
+Sekunde die Tests und Prüfungen, die sie gestartet hat. Eine lange Prüfung, etwa ein Scan vieler
+Ports, läuft nach den ersten 20 Sekunden im Hintergrund weiter: Der Assistent fragt später nach
+ihrem Ergebnis oder stoppt sie.
+
+**Was Ihren Computer verlässt.** Was das Programm dem Assistenten sagt - Testergebnisse,
+Programmnamen, Adressen -, geht an den KI-Dienst, den die Assistenten-App nutzt. NAT and STUN gibt
+die öffentliche Adresse dieses Netzwerks nicht an den Assistenten weiter. Solange beide Schalter an
+sind, kann jedes Programm, das unter Ihrem Benutzerkonto läuft, das offene Fenster auf dieselbe
+Weise um einen Test bitten - schalten Sie sie also aus, wenn Sie keinen Assistenten nutzen.
+
 ## Spalten der Verbindungen
 
 Achtzehn Spalten, alle per Klick auf die Kopfzeile sortierbar, und jede mit derselben Erklärung als
@@ -2064,7 +2116,7 @@ Projekts schränkt die Rechte ein, die sich aus ihnen ergeben.
 
 Bean Network Tester **sendet nichts von sich aus**. Es hat keine Telemetrie, keine Update-Prüfungen
 und keine externen Dienste. Das Werkzeug erfasst Netzwerkverkehr auf Ihrem Computer - und diese
-Daten **verlassen ihn nie**. Vier Dinge gehen nur hinaus, wenn Sie darum bitten. Das eine ist eine
+Daten **verlassen ihn nie**. Fünf Dinge gehen nur hinaus, wenn Sie darum bitten. Das eine ist eine
 Seite, die in Ihrem Browser geöffnet wird - die Unterstützungsseite oder die Seite des Projekts auf
 GitHub -, wenn Sie selbst auf die entsprechende Schaltfläche klicken. Das zweite sind die
 Echo-Anfragen des Werkzeugs **Ping** auf dem Tab Tools, die nur an die Adresse gehen, die Sie
@@ -2074,7 +2126,12 @@ Testpakete an die eigene öffentliche Adresse dieses Netzwerks. Das vierte ist d
 **Port scan** auf demselben Tab: eine TCP-Verbindung oder ein UDP-Datagramm an jeden Port, den
 Sie wählen, und noch einmal an einen Port, der keine Antwort gab und erneut gefragt wird, unter
 der Adresse, die Sie eingeben, von Scan bis zum Ende oder Stop. Wenn Sie statt einer Adresse einen
-Namen eingeben, schlägt Windows ihn zuerst nach, wie für jedes Programm.
+Namen eingeben, schlägt Windows ihn zuerst nach, wie für jedes Programm. Das fünfte ist eine
+KI-Assistenten-App, wenn Sie eine hinzufügen und ihre Schalter unter **Settings > AI assistants**
+einschalten: Was Bean Network Tester ihr sagt (Testergebnisse, Programmnamen, Adressen), geht an
+den KI-Dienst, den diese App nutzt, und die Netzwerkprüfungen, um die sie bittet, gehen dorthin,
+wohin sie sagt. Die öffentliche Adresse dieses Netzwerks wird ihr nicht weitergegeben. Mehr unter
+[KI-Assistenten (MCP)](#ki-assistenten-mcp).
 
 ## Ein Hinweis zu SmartScreen und Antivirenprogrammen
 

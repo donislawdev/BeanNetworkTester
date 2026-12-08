@@ -333,7 +333,7 @@ artwork is bundled: the interface uses the fonts already installed on the system
 
 None. Bean Network Tester does not phone home. It contains no analytics, no crash
 reporting service, no update check and nothing that sends on its own: the traffic it
-captures on your own machine never leaves the machine. Four things go out only when
+captures on your own machine never leaves the machine. Five things go out only when
 you ask for them. One is a page opened in **your** browser - the support page
 (`https://donislawdev.com/support/`) or the project's page on GitHub
 (`https://github.com/donislawdev/BeanNetworkTester`) - when you click the button for
@@ -344,4 +344,8 @@ you type and small test packets to this network's own public address. The fourth
 the **Port scan** tool on the same tab: a TCP connection or a UDP datagram to each
 port you choose, and once more to a port that gave no answer and is asked again, on
 the address you type, from Scan to the end or Stop. A name you type is looked up
-first, as for any program.
+first, as for any program. The fifth is an AI assistant app, if you add one and turn
+on its switches in **Settings > AI assistants**: what Bean Network Tester tells it
+(test results, program names, addresses) goes to the AI service that app uses, and
+the network checks it asks for go where it asks. This network's public address is not
+passed on to it.
