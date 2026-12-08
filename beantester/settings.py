@@ -667,7 +667,7 @@ def settings_the_filter_leaves_out(s):
             for (sentence, missing), keys in groups.items()]
 
 
-def _say_what_the_filter_leaves_out(s, log):
+def say_what_the_filter_leaves_out(s, log):
     """``settings_the_filter_leaves_out`` through ``log``, one line per entry.
 
     Said, never refused, like every other line ``apply_settings`` says: refusing
@@ -903,7 +903,7 @@ def apply_settings(engine, s, log=lambda *_: None, live=None):
     # the RST builder in core.py - so with the loopback filter nothing is download.
     if g("filter") == "loopback" and _depends_on_direction(g):
         log(T("log.loopback_all_upload"))
-    _say_what_the_filter_leaves_out(s, log)
+    say_what_the_filter_leaves_out(s, log)
     block_ip = setting_expression("block_ip", g("block_ip"))
     block_port = setting_expression("block_port", g("block_port"))
     block = None                                # None = leave the block alone

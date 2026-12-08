@@ -124,7 +124,7 @@ def test_profiles_are_written_atomically_and_validated():
 def test_a_profile_from_before_the_wider_scope_loads_with_field_defaults():
     """Old files carry seven keys and no ``buffer`` - and 0 there means UNBOUNDED.
 
-    ``_clean`` used to fill a missing key with a blanket zero, which was correct
+    ``presets.profile_values`` used to fill a missing key with a blanket zero, which was correct
     only while every profile field defaulted to zero. ``buffer`` defaults to
     1000 ms, so that fill would have turned every profile written before the
     scope widened into a runaway token bucket (``BeanCore.decide`` step 11) the

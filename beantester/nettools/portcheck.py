@@ -53,7 +53,7 @@ import sys
 import time
 from typing import NamedTuple
 
-from .. import crashlog
+from .. import crashlog, winenv
 from ..matchers import KIND_INT, PORT_BOUNDS, parse_matcher
 from . import Refused, adapters, sockets
 
@@ -203,6 +203,30 @@ def planned(matcher, protocols, families):
         return len(ports(matcher)[0]) * len(protocols) * len(families)
     except Refused:
         return 0
+
+
+def audit_question(matcher, protocols, families):
+    """``(binds, audited)`` when a check of these ports must ask the person first,
+    ``None`` when it may simply run.
+
+    Where Windows writes every bind to its Security log (``winenv.binds_audited``),
+    a check of more than ``AUDIT_ASK_BINDS`` binds pushes older entries out of it.
+    ``audited`` is True there, or None when Windows will not say (no administrator
+    rights): the computers that log every connection by policy are the ones whose
+    users have none. The window asks the person (``gui/toolbox/portcheck.py``); an
+    assistant cannot consent for them, so ``mcp/machine.py`` refuses such a check.
+    Asked in this order so the cheap answers come first: the system, the policy,
+    and only then the ports listed (up to 100 ms).
+    """
+    if not WINDOWS:
+        return None
+    audited = winenv.binds_audited()
+    if audited is False:
+        return None
+    binds = planned(matcher, protocols, families)
+    if binds <= AUDIT_ASK_BINDS:
+        return None
+    return binds, audited
 
 
 def probe(proto, family, port):

@@ -22,7 +22,7 @@ it, and the gap was not theoretical:
 The invariants below are what those three have in common: **a broken user file
 may cost you your settings, never your program.**
 
-``profiles.json`` is the format that already got this right - ``ProfileStore._clean``
+``profiles.json`` is the format that already got this right - ``presets.profile_values``
 validates every entry, drops what it cannot use and says so - and it is the shape
 the others now follow.
 """

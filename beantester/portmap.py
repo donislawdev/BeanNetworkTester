@@ -652,6 +652,20 @@ def process_names():
     return {pid: entry[0] for pid, entry in _process_table().items()}
 
 
+def process_table():
+    """``{pid: (name, ppid, created)}`` for every process, from ONE snapshot,
+    touching no cache.
+
+    ``process_names`` with each process's parent: the running programs as an
+    assistant is shown them (``mcp/machine.py``), and the tree it finds its own
+    app in (``mcp/selfcut.py``). A ppid is only the number the parent had, and a
+    freed number may belong to a newer process by now: ``created`` (seconds since
+    the epoch, None where the fast snapshot carries none) lets a reader see a
+    "parent" that started after its child, as ``PortTable.ancestors`` does.
+    """
+    return dict(_process_table())
+
+
 def _psutil_process_table():
     """``{pid: (name, ppid, created)}`` for every process (the slow, portable path)."""
     try:

@@ -239,7 +239,9 @@ def speed_text(bps):
     return f"{bps} bit/s"
 
 
-def _speed(row):
+def speed(row):
+    """The link speed as the report says it: one figure, or receive / transmit when
+    the two differ; "" when the system gave neither."""
     receive, transmit = speed_text(row.receive_bps), speed_text(row.transmit_bps)
     if receive == transmit:
         return receive
@@ -286,7 +288,7 @@ def details(adapter):
     out.append(Detail("dhcp", Words("tools.adapters.item.dhcp"),
                       Words("tools.adapters.value.yes" if row.dhcp else "tools.adapters.value.no")))
     optional = (("dhcp_server", row.dhcp_server), ("dns_suffix", row.dns_suffix),
-                ("mac", row.mac), ("mtu", str(row.mtu)), ("speed", _speed(row)),
+                ("mac", row.mac), ("mtu", str(row.mtu)), ("speed", speed(row)),
                 ("metric_v4", "" if row.ipv4_metric is None else str(row.ipv4_metric)),
                 ("metric_v6", "" if row.ipv6_metric is None else str(row.ipv6_metric)))
     out += [Detail(name, Words(f"tools.adapters.item.{name}"), value)
@@ -297,7 +299,9 @@ def details(adapter):
 
 
 # -- the report ---------------------------------------------------------------------- #
-def _slug(table, number):
+def slug(table, number):
+    """A number from the system as the report's English word for it (``STATUS``,
+    ``KINDS``, ``ORIGINS``, ``DAD``); the number itself when it has none."""
     return table.get(number, str(number)).replace("_", " ")
 
 
@@ -305,29 +309,30 @@ def adapter_lines(adapter):
     """One adapter as the report writes it - program text, English."""
     row = adapter.row
     lines = [f"{row.name} ({row.description})" if row.description else row.name,
-             f"  status: {_slug(STATUS, row.status)}, type: {_slug(KINDS, row.kind)} "
+             f"  status: {slug(STATUS, row.status)}, type: {slug(KINDS, row.kind)} "
              f"({row.kind}), internet: "
              + (", ".join(f"IPv{v}" for v in adapter.internet) or "no")]
     for address in row.addresses:
-        note = _slug(ORIGINS, address.origin)
+        note = slug(ORIGINS, address.origin)
         if address.dad != PREFERRED:
-            note += ", " + _slug(DAD, address.dad)
+            note += ", " + slug(DAD, address.dad)
         lines.append(f"  IPv{address.version}: {address_text(address)} ({note})")
     lines += [f"  gateway: {gateway}" for gateway in row.gateways]
-    lines += [f"  DNS: {server}" + _dns_note(row, server) for server in row.dns_servers]
+    lines += [f"  DNS: {server}" + dns_note(row, server) for server in row.dns_servers]
     dhcp = "on" + (f", server {row.dhcp_server}" if row.dhcp_server else "") if row.dhcp else "off"
     lines.append(f"  DHCP: {dhcp}")
     if row.dns_suffix:
         lines.append(f"  DNS suffix: {row.dns_suffix}")
     if row.mac:
         lines.append(f"  MAC: {row.mac}")
-    lines.append(f"  MTU: {row.mtu}" + (f", speed: {_speed(row)}" if _speed(row) else ""))
+    lines.append(f"  MTU: {row.mtu}" + (f", speed: {speed(row)}" if speed(row) else ""))
     metric = " / ".join("-" if m is None else str(m) for m in (row.ipv4_metric, row.ipv6_metric))
     lines.append(f"  metric: {metric}, index: {row.if_index} / {row.ipv6_index or '-'}")
     return lines
 
 
-def _dns_note(row, server):
+def dns_note(row, server):
+    """What the report says after a DNS server that is not an ordinary one."""
     if _bare(server) in PLACEHOLDER_DNS:
         return " (Windows placeholder)"
     if server in row.stub_dns:

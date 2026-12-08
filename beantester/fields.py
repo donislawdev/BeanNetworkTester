@@ -111,7 +111,7 @@ class Field(NamedTuple):
     # act on: traits from ``filters`` (TCP, UDP, PORTS, INBOUND, OUTBOUND, NETWORK),
     # ALL of them. Taken from the gate in decide() that reads the field, like
     # ``impairs``, never from its name. A filter that leaves one out is said at
-    # apply (``settings._say_what_the_filter_leaves_out``): "SYN drop" with the UDP
+    # apply (``settings.say_what_the_filter_leaves_out``): "SYN drop" with the UDP
     # filter changes no packet, and silence there reads as a broken tool.
     needs: Tuple[str, ...] = ()
 
@@ -325,7 +325,7 @@ FIELD_DEFS = (
     Field("dst_ip", EXPR, "fields.ip", "destination", expr_kind=KIND_IP,
           width=26, tip="tips.dest", span=True, cli="dst-ip", narrows=True),
     # needs PORTS only while the expression turns a portless packet away - "443"
-    # does, "!53" does not (settings._say_what_the_filter_leaves_out asks the
+    # does, "!53" does not (settings.say_what_the_filter_leaves_out asks the
     # matcher, as step 2 does). Same for block_port below, in step 2c.
     Field("dst_port", EXPR, "fields.port", "destination", expr_kind=KIND_INT,
           bounds=PORT_BOUNDS, width=18, tip="tips.dest", span=True, cli="dst-port",

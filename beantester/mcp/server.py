@@ -1,7 +1,7 @@
 """Which request goes where: the reader loop, the workers, cancelling, the limits.
 
 One thread reads. Cheap requests (``server/discover``, ``tools/list``, ``ping``,
-``initialize``) are answered on that thread, in order. A tool call runs on a
+``initialize``, the prompts) are answered on that thread, in order. A tool call runs on a
 worker thread of its own, so a long call never holds up a ping or a cancel; at
 most ``MAX_CALLS`` run at once. Workers are daemon threads on purpose: when the
 client closes our standard input the process must end, and a worker still
@@ -25,8 +25,8 @@ import time
 import traceback
 from typing import Callable, Dict, List, NoReturn, Optional
 
-from .. import appinfo, crashlog, exitcodes
-from . import gate, protocol, tools, wire
+from .. import appinfo, crashlog, exitcodes, i18n
+from . import catalogue, gate, protocol, tools, wire
 from .protocol import RpcError
 
 MAX_CALLS = 4            # tool calls running at once
@@ -37,6 +37,7 @@ BURST = 30.0
 DRAIN_SECONDS = 1.0      # at the end of input, how long running calls get to answer
 LOG_LINES = 1000         # audit lines that may wait for a client reading its log slowly
 LOG_FLUSH_SECONDS = 0.2  # at the end, how long the waiting lines get to be written
+PROGRESS_GAP = 0.5       # seconds between two progress notifications of one request
 
 _LOG_PREFIX = "bean-mcp"
 
@@ -126,6 +127,44 @@ class AuditLog:
         except queue.Full:
             return False
         return done.wait(timeout)
+
+
+class _Progress:
+    """``notifications/progress`` for one request that asked for them.
+
+    At most one every ``PROGRESS_GAP`` seconds, the value always rising, and none
+    once the answer is on its way (``finish``) - the three rules of the
+    specification's "Progress" page. A tool calls it as often as it likes.
+    """
+
+    def __init__(self, send: Callable[[dict], None], token: protocol.RequestId,
+                 clock: Callable[[], float]):
+        self._send = send
+        self._token = token
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._sent_at: Optional[float] = None
+        self._value: Optional[float] = None
+        self._done = False
+
+    def __call__(self, done: float, total: Optional[float] = None, message: str = "") -> None:
+        with self._lock:
+            now = self._clock()
+            if self._done or (self._value is not None and done <= self._value):
+                return
+            if self._sent_at is not None and now - self._sent_at < PROGRESS_GAP:
+                return
+            self._sent_at, self._value = now, done
+            params: dict = {"progressToken": self._token, "progress": done}
+            if total is not None:
+                params["total"] = total
+            if message:
+                params["message"] = message
+            self._send({"jsonrpc": "2.0", "method": "notifications/progress", "params": params})
+
+    def finish(self) -> None:
+        with self._lock:
+            self._done = True
 
 
 class Server:
@@ -314,30 +353,32 @@ class Server:
                 self._log(f"legacy protocol {version}")
             self._legacy = version
             result = {"protocolVersion": version, "capabilities": self._capabilities(),
-                      "serverInfo": self.server_info, "instructions": tools.INSTRUCTIONS}
+                      "serverInfo": self.server_info, "instructions": catalogue.INSTRUCTIONS}
         elif method == "server/discover":
             result = {"supportedVersions": list(protocol.SUPPORTED),
                       "capabilities": self._capabilities(),
-                      "instructions": tools.INSTRUCTIONS}
-        elif method == "tools/list":
+                      "instructions": catalogue.INSTRUCTIONS}
+        elif method in _LISTS:
             if params.get("cursor") is not None:
-                raise RpcError(protocol.INVALID_PARAMS, "this server sends every tool in one "
-                               "answer, so there is no cursor to continue from")
-            result = {"tools": tools.listing()}
+                raise RpcError(protocol.INVALID_PARAMS, "this server sends the whole list "
+                               "in one answer, so there is no cursor to continue from")
+            result = _LISTS[method]()
+        elif method == "prompts/get":
+            result = _prompt(params)
         elif method == "tools/call":
             self._call(request_id, version, params, levels)
             return
         else:
             raise RpcError(protocol.METHOD_NOT_FOUND,
                            f"this server has no method {tools.clean_text(method, 60)!r}")
-        cacheable = method in ("server/discover", "tools/list")
+        cacheable = method == "server/discover" or method in _LISTS
         self._log(f"{method}: answered")
         self._send(protocol.answer(request_id, protocol.complete(
             result, version, self.server_info, cacheable=cacheable)))
 
     @staticmethod
     def _capabilities() -> dict:
-        return {"tools": {"listChanged": False}}
+        return {"tools": {"listChanged": False}, "prompts": {"listChanged": False}}
 
     def _refuse_off(self, levels: gate.Levels) -> NoReturn:
         """Every request while "read and plan" is off: an error naming the switch."""
@@ -355,11 +396,11 @@ class Server:
     # -- tool calls ------------------------------------------------------ #
     def _call(self, request_id, version: str, params: dict, levels: gate.Levels) -> None:
         name = params.get("name")
-        if not isinstance(name, str) or name not in tools.BY_NAME:
+        if not isinstance(name, str) or name not in catalogue.BY_NAME:
             raise RpcError(protocol.INVALID_PARAMS,
                            f"there is no tool {tools.clean_text(name, 60)!r}; "
                            "tools/list names every tool")
-        tool = tools.BY_NAME[name]
+        tool = catalogue.BY_NAME[name]
         arguments = params.get("arguments", {})
         if arguments is None:
             arguments = {}
@@ -372,16 +413,25 @@ class Server:
             self._send(protocol.answer(request_id, protocol.complete(
                 tools.failed(problem), version, self.server_info)))
             return
+        arguments = tools.whole_numbers(tool.input_schema, arguments)
         with self._lock:
             if len(self._calls) >= MAX_CALLS:
                 raise RpcError(protocol.BUSY, f"{MAX_CALLS} tool calls are already running: "
                                "wait for one to finish")
             cancelled = threading.Event()
             self._calls[request_id] = cancelled
-        call = tools.Call(levels, cancelled, self._client)
+        call = tools.Call(levels, cancelled, self._client, self._progress_for(params))
         worker = threading.Thread(target=self._run_call, name=f"mcp-{name}", daemon=True,
                                   args=(request_id, version, tool, arguments, call))
         worker.start()
+
+    def _progress_for(self, params: dict) -> tools.Progress:
+        """The request's progress reporter: a real one when it carries a token."""
+        meta = params.get(protocol.META)
+        token = meta.get("progressToken") if isinstance(meta, dict) else None
+        if not protocol.is_id(token):
+            return tools.no_progress
+        return _Progress(self._send, token, self._clock)
 
     def _run_call(self, request_id, version: str, tool: tools.Tool,
                   arguments: dict, call: tools.Call) -> None:
@@ -409,6 +459,9 @@ class Server:
             error = RpcError(protocol.INTERNAL_ERROR, f"the tool {tool.name} failed inside "
                              "Bean Network Tester; the server's log says why")
         took = int((self._clock() - started) * 1000)
+        finish = getattr(call.progress, "finish", None)
+        if finish is not None:
+            finish()                    # no progress once the answer is on its way
         if call.cancelled.is_set():
             self._log(f"tools/call {tool.name}: cancelled, nothing sent ({took} ms)")
             return
@@ -419,6 +472,28 @@ class Server:
         self._log(f"tools/call {tool.name}: {outcome} ({took} ms)")
         self._send(protocol.answer(request_id, protocol.complete(
             result, version, self.server_info)))
+
+
+def _prompt(params: dict) -> dict:
+    """``prompts/get``: the template filled in, or -32602 saying what is wrong."""
+    name = params.get("name")
+    arguments = params.get("arguments") or {}
+    if not isinstance(name, str) or name not in catalogue.PROMPTS_BY_NAME:
+        raise RpcError(protocol.INVALID_PARAMS, f"there is no prompt "
+                       f"{tools.clean_text(name, 60)!r}; prompts/list names every prompt")
+    if not isinstance(arguments, dict):
+        raise RpcError(protocol.INVALID_PARAMS, "prompt arguments must be an object")
+    try:
+        return catalogue.render(name, arguments)
+    except ValueError as exc:
+        raise RpcError(protocol.INVALID_PARAMS, str(exc)) from None
+
+
+# The lists a client asks for, each sent whole: none is long enough to page.
+_LISTS: Dict[str, Callable[[], dict]] = {
+    "tools/list": lambda: {"tools": catalogue.listing()},
+    "prompts/list": lambda: {"prompts": catalogue.prompt_listing()},
+}
 
 
 def _stop_on_signal(signum, frame):
@@ -432,6 +507,9 @@ def serve() -> int:
     except OSError as exc:
         _stderr_log(f"cannot start: the standard input and output are not usable ({exc})")
         return exitcodes.RUNTIME
+    # What the program says to the model is the command line's English
+    # (convention 3): the product's own messages read the process's language.
+    i18n.set_language(tools.LANGUAGE)
     if hasattr(signal, "SIGTERM"):
         # A client that stops us with SIGTERM gets the same clean end as end of
         # input: the close hooks run, so the sessions this assistant started stop.

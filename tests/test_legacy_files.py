@@ -10,7 +10,7 @@ they just installed.
 
 The on-disk formats are named FROZEN contracts in the project notes (profile,
 config file, scenario, `*_ui.json`, CSV). Nothing was holding an old file against
-a new reader, and this is not a hypothetical class - `ProfileStore._clean`
+a new reader, and this is not a hypothetical class - `presets.profile_values`
 carries a fix for exactly it: profiles written before `buffer` entered the
 profile scope would have been zero-filled, and 0 there means an UNBOUNDED queue,
 so the fill would have turned an old profile into the runaway token bucket the
@@ -309,7 +309,7 @@ _ASYMMETRIC_PAIRS = (("loss", "loss_up"), ("corrupt", "corrupt_up"),
 def test_a_profile_written_before_asymmetry_still_means_what_it_meant():
     """🔴 The migration this feature could have broken in SILENCE.
 
-    A profile file names only the keys it carries, and `ProfileStore._clean`
+    A profile file names only the keys it carries, and `presets.profile_values`
     fills every key it does not mention with that field's default. So a profile
     written before asymmetry existed loads without any error whatever the design
     is - the question was never whether it LOADS, it is what it then MEANS.
@@ -372,7 +372,7 @@ def test_a_profile_written_before_asymmetry_still_means_what_it_meant():
 
 
 def test_the_switch_survives_a_profile_round_trip():
-    """`asym` is the first BOOL in the profile scope, and `_clean` floats
+    """`asym` is the first BOOL in the profile scope, and `profile_values` floats
     everything it stores. A switch that came back as 0.0 and was then read as
     False would turn every saved asymmetric profile symmetric on reload - the
     values would all be there, and the link would be the wrong one."""

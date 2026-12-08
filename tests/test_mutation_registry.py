@@ -57,9 +57,9 @@ MUTATIONS = [
         # zero on `buffer` means an UNBOUNDED queue.
         "label": "upgrade: an absent profile field zero-fills instead of "
                  "taking its own default",
-        "file": "beantester/gui/profiles.py",
-        "old": "                raw = PRESET_DEFAULTS[key]",
-        "new": "                raw = 0",
+        "file": "beantester/presets.py",
+        "old": "            raw = PRESET_DEFAULTS[key]",
+        "new": "            raw = 0",
         "test": "test_a_profile_from_every_release_still_loads_with_its_own_defaults",
     },
     {
@@ -13540,6 +13540,25 @@ MUTATIONS = [
         "old": "        if problem is None and tool.level == gate.ACT and not levels.act:\n",
         "new": "        if False:\n",
         "test": "test_a_level_two_tool_with_its_switch_off_is_an_error_result",
+    },
+    {
+        # Rule 16 (b), the person's data: what a tool returns goes to the assistant's AI
+        # service, and a hardware address identifies the computer wherever it goes.
+        "label": "mcp list_adapters: the MAC address leaves the computer",
+        "file": "beantester/mcp/machine.py",
+        "old": "        \"mtu\": row.mtu,\n",
+        "new": "        \"mtu\": row.mtu, \"mac\": row.mac,\n",
+        "test": "test_the_adapters_go_out_without_their_mac_and_dns_suffix",
+    },
+    {
+        # Rule 16 (b), the person's system: where Windows will not say whether it logs
+        # every bind, a large check would push the person's Security log entries out
+        # unasked - the window asks first, an assistant is refused.
+        "label": "port check: an unknown audit policy counts as not logging",
+        "file": "beantester/nettools/portcheck.py",
+        "old": "    if audited is False:\n        return None\n",
+        "new": "    if not audited:\n        return None\n",
+        "test": "test_a_large_port_check_is_refused_where_windows_may_log_every_bind",
     },
 ]
 
