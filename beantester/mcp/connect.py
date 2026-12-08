@@ -123,8 +123,15 @@ def snippet(client_id: str, argv: Sequence[str], platform: str = sys.platform) -
                           f"command = {_toml_string(command)}",
                           "args = [" + ", ".join(_toml_string(arg) for arg in args) + "]"])
     if client_id == CLAUDE_CODE:
-        return command_line(["claude", "mcp", "add", "--transport", "stdio", "--scope", "user",
-                             NAME, "--"], platform) + " " + command_line(argv, platform)
+        # Quoted on Windows: PowerShell takes a bare -- as its own end-of-parameters
+        # mark on the way into a SCRIPT, so through npm's claude.ps1 it never reached
+        # claude, which then refused --mcp (measured 2026-12-08, PowerShell 7.7 and
+        # 5.1). Quoted, it is a plain word to PowerShell and cmd alike, and both
+        # claude.exe and node unquote it.
+        end = '"--"' if platform == "win32" else "--"
+        return " ".join([command_line(["claude", "mcp", "add", "--transport", "stdio",
+                                       "--scope", "user", NAME], platform),
+                         end, command_line(argv, platform)])
     if client_id == OTHER:
         # The two fields nearly every app's form asks for, by the names they use.
         return f"command: {command}\nargs: {command_line(args, platform)}"

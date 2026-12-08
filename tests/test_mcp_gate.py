@@ -150,6 +150,18 @@ def test_the_claude_code_command_splits_back_into_the_same_words():
     check("the command after --", words[8:] == ["--"] + ARGV, f"({words})")
 
 
+def test_the_claude_code_command_quotes_its_double_dash_on_windows():
+    """PowerShell eats a bare -- on its way into npm's claude.ps1, and claude then
+    refuses --mcp as its own option (measured 2026-12-08; the probe that runs the text
+    through PowerShell 7, 5.1, cmd, npm's shims and claude.exe is in internal_tools/
+    sondy/2026-12-08-mcp-k6/). Quoted, every one of them passes it on."""
+    exe = "C:\\Program Files\\Bean\\BeanNetworkTester.exe"
+    line = connect.snippet(connect.CLAUDE_CODE, [exe, "--mcp"], "win32")
+    check("a quoted -- between the name and the command",
+          f'{connect.NAME} "--" "{exe}" --mcp' in line, f"({line!r})")
+    check("no bare -- left for PowerShell to take", " -- " not in line, f"({line!r})")
+
+
 @pytest.mark.parametrize("word, written", [
     ("C:\\Tools\\BeanNetworkTester.exe", "C:\\Tools\\BeanNetworkTester.exe"),
     ("C:\\Program Files\\Bean\\BeanNetworkTester.exe",
