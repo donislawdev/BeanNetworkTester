@@ -1438,8 +1438,8 @@ MUTATIONS = [
     {
         "label": "scenario: the file is read only after the capture is open again",
         "file": "beantester/cli.py",
-        "old": "    scen = _read_scenario(cfg[\"scenario\"], log) if cfg[\"scenario\"] else None",
-        "new": "    scen = None",
+        "old": "    if scen is None and cfg[\"scenario\"]:\n        scen = _read_scenario(",
+        "new": "    if False:\n        scen = _read_scenario(",
         "test": "test_a_broken_scenario_never_opens_the_capture",
     },
     {
@@ -3113,9 +3113,9 @@ MUTATIONS = [
         # reported urllib, http, http.client and ssl the moment the line ran.
         "label": "telemetry: a client imported under a computed name at runtime",
         "file": "beantester/cli.py",
-        "old": '    """Run the CLI. Returns the process exit code (see ``exitcodes``)."""',
-        "new": '    """Run the CLI. Returns the process exit code (see ``exitcodes``)."""\n'
-               "    __import__('url' + 'lib.request')",
+        "old": "    args = build_arg_parser().parse_args(argv)\n",
+        "new": "    args = build_arg_parser().parse_args(argv)\n"
+               "    __import__('url' + 'lib.request')\n",
         "test": "test_a_real_run_raises_no_network_audit_event",
     },
     {
@@ -13493,7 +13493,7 @@ MUTATIONS = [
         # closing its input, and a test runner that dies relies on the same close. A
         # watch that never fires leaves the network slowed until --duration.
         "label": "stdin stop: a closed standard input does not end the session",
-        "file": "beantester/cli.py",
+        "file": "beantester/clicontrol.py",
         "old": "            crashlog.note(exc, \"cli.stdin\")\n        self.closed.set()\n",
         "new": "            crashlog.note(exc, \"cli.stdin\")\n",
         "test": "test_closing_stdin_ends_the_run_at_once_as_a_normal_end",
@@ -13559,6 +13559,33 @@ MUTATIONS = [
         "old": "    if audited is False:\n        return None\n",
         "new": "    if not audited:\n        return None\n",
         "test": "test_a_large_port_check_is_refused_where_windows_may_log_every_bind",
+    },
+    {
+        # Rule 16 (b), the person's network: a test an assistant starts without a
+        # target changes every connection on the computer, the person's own included.
+        "label": "mcp start_session: a real test starts without a target",
+        "file": "beantester/mcp/act.py",
+        "old": "    return (unaimed, None) if unaimed else _self_cut(states, allow)\n",
+        "new": "    return _self_cut(states, allow)\n",
+        "test": "test_a_real_test_without_a_target_is_refused_and_nothing_starts",
+    },
+    {
+        # Rule 16 (b), the person's network: a target that catches the assistant's own
+        # app cuts the assistant off from the person mid-test.
+        "label": "mcp start_session: a target that catches the assistant app starts",
+        "file": "beantester/mcp/act.py",
+        "old": "        if answer[\"assistant\"][\"caught\"] and not allow:\n",
+        "new": "        if False:\n",
+        "test": "test_a_target_that_would_catch_the_assistant_is_refused",
+    },
+    {
+        # Rule 16 (b), the person's consent: "run tests" off in the window is their
+        # emergency stop, and it needs nothing from the assistant to work.
+        "label": "mcp sessions: turning off run tests leaves a test running",
+        "file": "beantester/mcp/sessions.py",
+        "old": "            elif levels.act:\n",
+        "new": "            elif True:\n",
+        "test": "test_turning_off_run_tests_stops_every_session",
     },
 ]
 

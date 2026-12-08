@@ -54,14 +54,40 @@ SETTINGS_SCHEMA = {
     "additionalProperties": False,
 }
 
+# A scenario as check_scenario and start_session take it: its steps on a timeline.
+SCENARIO_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "steps": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": scenario.MAX_STEPS,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "at": {"type": "number", "minimum": 0},
+                    "settings": SETTINGS_SCHEMA,
+                    "action": {"type": "string", "enum": list(scenario.ACTIONS)},
+                    "duration": {"type": "number", "minimum": 0},
+                },
+                "required": ["at"],
+                "additionalProperties": False,
+            },
+        },
+        "loop": {"type": "boolean"},
+    },
+    "required": ["steps"],
+    "additionalProperties": False,
+}
 
-def _changed(s: Dict[str, Any]) -> dict:
+
+def changed(s: Dict[str, Any]) -> dict:
     """The settings a session reads that differ from their defaults."""
     return {f.key: s[f.key] for f in ENGINE_FIELDS
             if f.key in s and s[f.key] != DEFAULT_SETTINGS[f.key]}
 
 
-def _preview(s: Dict[str, Any]) -> str:
+def plain_summary(s: Dict[str, Any]) -> str:
     return summary.settings_summary(s, LANGUAGE, PREVIEW)
 
 
@@ -72,8 +98,8 @@ def _list_presets(arguments: Dict[str, Any], call: Call) -> dict:
     for key in presets.PRESETS:
         s = dict(DEFAULT_SETTINGS)
         s.update(presets.preset_to_settings(key))
-        rows.append({"name": english(key), "id": key, "summary": _preview(s),
-                     "settings": _changed(s)})
+        rows.append({"name": english(key), "id": key, "summary": plain_summary(s),
+                     "settings": changed(s)})
     return ok({"presets": rows})
 
 
@@ -104,10 +130,12 @@ def _list_settings(arguments: Dict[str, Any], call: Call) -> dict:
     return ok({"settings": [_setting_row(f) for f in ENGINE_FIELDS]})
 
 
-def _settings_from(arguments: Dict[str, Any]):
+def settings_from(arguments: Dict[str, Any], base=None):
     """``(settings, problems)``: the preset, then each setting on top of it, every
-    problem at once - a model that fixes one per call needs a call per problem."""
-    s = dict(DEFAULT_SETTINGS)
+    problem at once - a model that fixes one per call needs a call per problem.
+    ``base``: what they go on top of (a running session's settings); the defaults
+    when None."""
+    s = dict(DEFAULT_SETTINGS if base is None else base)
     problems = []
     name = arguments.get("preset")
     if name:
@@ -146,16 +174,16 @@ def warnings_for(s: Dict[str, Any]) -> list:
 
 
 def _explain_settings(arguments: Dict[str, Any], call: Call) -> dict:
-    s, problems = _settings_from(arguments)
+    s, problems = settings_from(arguments)
     if problems:
         return ok({"valid": False, "problems": problems})
     return ok({
         "valid": True,
-        "summary": _preview(s),
+        "summary": plain_summary(s),
         "has_target": settings.targeting_is_set(s),
         "warnings": warnings_for(s),
         "command": repro.settings_to_cli_string(s),
-        "settings": _changed(s),
+        "settings": changed(s),
     })
 
 
@@ -167,7 +195,7 @@ def _timeline(scen: scenario.Scenario) -> dict:
         at = float(step["at"])
         entry: Dict[str, Any] = {"at": at}
         if "settings" in step:
-            entry["summary"] = _preview(scen.settings_at(at))
+            entry["summary"] = plain_summary(scen.settings_at(at))
         if "action" in step:
             entry["action"] = step["action"]
             entry["action_seconds"] = step.get("duration")
@@ -221,7 +249,7 @@ def _list_profiles(arguments: Dict[str, Any], call: Call) -> dict:
             continue
         s = dict(DEFAULT_SETTINGS)
         s.update(presets.preset_to_settings(stored))
-        rows.append({"name": str(name), "summary": _preview(s), "settings": _changed(s)})
+        rows.append({"name": str(name), "summary": plain_summary(s), "settings": changed(s)})
     out: Dict[str, Any] = {"profiles": rows[:PROFILE_LIMIT],
                            "complete": len(rows) <= PROFILE_LIMIT}
     if skipped:
@@ -322,33 +350,7 @@ TOOLS = (
         ),
         input_schema={
             "type": "object",
-            "properties": {
-                "scenario": {
-                    "type": "object",
-                    "properties": {
-                        "steps": {
-                            "type": "array",
-                            "minItems": 1,
-                            "maxItems": scenario.MAX_STEPS,
-                            "items": {
-                                "type": "object",
-                                "properties": {
-                                    "at": {"type": "number", "minimum": 0},
-                                    "settings": SETTINGS_SCHEMA,
-                                    "action": {"type": "string",
-                                               "enum": list(scenario.ACTIONS)},
-                                    "duration": {"type": "number", "minimum": 0},
-                                },
-                                "required": ["at"],
-                                "additionalProperties": False,
-                            },
-                        },
-                        "loop": {"type": "boolean"},
-                    },
-                    "required": ["steps"],
-                    "additionalProperties": False,
-                },
-            },
+            "properties": {"scenario": SCENARIO_SCHEMA},
             "required": ["scenario"],
             "additionalProperties": False,
         },

@@ -176,8 +176,15 @@ def armed_global_impairments(s):
     return tuple(armed)
 
 
-def targeting_is_set(s):
+# The targets an AI assistant's session must name at least one of: a program, an
+# address or a port (owner's decision 2026-12-07; ``mcp/act.py``).
+AIMING_KEYS = ("target", "dst_ip", "dst_port")
+
+
+def targeting_is_set(s, keys=None):
     """True when a targeting field names at least one thing to hit.
+
+    ``keys``: the fields asked, ``fields.NARROWING_KEYS`` when None.
 
     Not a truth test on the fields, and not a truth test on the POSITIVE terms
     either - both readings have been wrong here, in opposite directions:
@@ -199,7 +206,7 @@ def targeting_is_set(s):
     """
     expressions = {key: (kind, field, bounds)
                    for key, kind, field, bounds in MATCH_FIELDS}
-    for key in F.NARROWING_KEYS:
+    for key in (F.NARROWING_KEYS if keys is None else keys):
         value = s.get(key, DEFAULT_SETTINGS[key])
         if key not in expressions:
             # a narrowing field that is not an expression (the parts of a call): on
@@ -1032,6 +1039,15 @@ def load_config_file(path):
         # A settings file that is a JSON ARRAY is not exotic: it is what anything
         # writing one-entry-per-line produces.
         raise ValueError(f"expected a JSON object, got {type(data).__name__}")
+    return settings_from_object(data)
+
+
+def settings_from_object(data):
+    """The settings a config object describes, on top of the defaults: the rule of
+    a ``--config`` file, for one that never was a file (an AI assistant's session
+    hands its settings over a pipe, ``clicontrol.py``). ``ValueError`` names the
+    first problem.
+    """
     # A name this build does not know used to be dropped in silence, which is the
     # worst of the three possible answers: `{"loss": 10, "latancy": 300}` loaded
     # clean, --dry-run called the file valid, and the run went out with latency 0.

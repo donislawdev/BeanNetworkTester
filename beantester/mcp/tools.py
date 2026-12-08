@@ -80,6 +80,9 @@ class Call(NamedTuple):
     # ``progress(done, total=None, message="")``: tells the client how far a long
     # call is, when it asked to be told (``server._Progress``); otherwise does nothing.
     progress: Progress = no_progress
+    # The connection's tests (``sessions.Registry``): what the Level 2 tools start,
+    # watch and stop. None outside a server (a test that calls a handler alone).
+    sessions: Any = None
 
 
 Handler = Callable[[Dict[str, Any], Call], dict]

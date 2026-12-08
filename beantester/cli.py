@@ -16,7 +16,6 @@ import _thread
 import argparse
 import json
 import math
-import os
 import re
 import sys
 import threading
@@ -25,7 +24,7 @@ import time
 from . import appinfo, capture_backend, clilog, desktop, driver, exitcodes, linuxenv, winenv
 from .appinfo import command_name, program_name, version_line
 from .clilog import CliLog
-from . import crashlog, mcp, person_helper
+from . import clicontrol, crashlog, mcp, person_helper
 from .engine import BeanEngine
 from .fields import BOOL, FIELD_DEFS, SECONDS
 from .filters import CLI_FILTERS
@@ -406,8 +405,11 @@ def _add_output_and_ci_arguments(p):
                          ".sys file without a reboot) and exit")
 
 
-def config_from_args(args):
+def config_from_args(args, base=None):
     """Build ``(settings, control)`` from: defaults < file < preset < flags.
+
+    ``base``: settings that take the defaults' place (``--mcp-session``'s, which
+    arrive on standard input instead of in a file).
 
     Forces the CLI language to English first (convention 3): every message this
     function can raise - a bad expression, an out-of-range value, a broken
@@ -417,7 +419,7 @@ def config_from_args(args):
     from .i18n import set_language
     set_language("en")
 
-    s = dict(DEFAULT_SETTINGS)
+    s = dict(DEFAULT_SETTINGS if base is None else base)
     if args.config:
         # Surface a bad config file as a clear CLI error (English, since
         # run_cli sets the language to "en"), never a raw traceback.
@@ -622,42 +624,6 @@ def _emit_start(log, engine, cfg):
         log.data(dict(event="start", version=appinfo.__version__,
                       seed=engine.effective_seed(), simulate=bool(cfg["simulate"]),
                       duration_s=cfg["duration"]), "")
-
-
-class _StdinWatch:
-    """``--stop-on-stdin-close``: the session ends when its standard input closes.
-
-    The one stop every language can send. Node on Windows can only kill
-    (TerminateProcess: the traffic comes back, but no summary is written), and
-    Ctrl+Break reaches only a process that shares a console with the sender. It is
-    also the dead man's switch a test helper needs: when the program that started
-    the run dies, its end of the pipe closes with it, and the run ends at the next
-    pass of the report loop instead of at ``--duration``.
-
-    Only the END of the input matters. Whatever is written is read and dropped, so
-    a parent that writes by mistake cannot fill the pipe and block on it.
-    """
-
-    def __init__(self, stream):
-        try:
-            self._fd = stream.fileno()
-        except (AttributeError, OSError, ValueError) as exc:
-            # None (a windowed run), or a stream with no descriptor behind it
-            # (io.UnsupportedOperation is both an OSError and a ValueError).
-            raise ValueError("--stop-on-stdin-close needs a standard input, "
-                             "and this run has none") from exc
-        self.closed = threading.Event()
-
-    def start(self):
-        threading.Thread(target=self._read, name="stdin-watch", daemon=True).start()
-
-    def _read(self):
-        try:
-            while os.read(self._fd, 4096):
-                pass
-        except OSError as exc:      # a pipe that broke rather than closed: gone too
-            crashlog.note(exc, "cli.stdin")
-        self.closed.set()
 
 
 # What the log calls each signal. Ctrl+Break arrives as SIGBREAK, and calling it
@@ -1012,6 +978,9 @@ def _report_loop(engine, cfg, log, sleep, clock, t0):
             verdict = _say_target_change(engine, log, verdict)
         if deadline is not None and now >= deadline - 1e-9:
             return "duration"
+        control = cfg.get("control")
+        if control is not None:             # --mcp-session: the assistant's commands
+            control.serve(engine, cfg, log, _targeting_state)
         ended = _ended_without_the_clock(engine, cfg, log)
         if ended:
             return ended
@@ -1120,7 +1089,7 @@ def _open_session(cfg, log, engine):
 
     if cfg.get("stop_on_stdin_close"):
         try:
-            cfg["stdin_watch"] = _StdinWatch(cfg.get("stdin"))
+            cfg["stdin_watch"] = clicontrol.StdinWatch(cfg.get("stdin"))
         except ValueError as e:
             _fail(exitcodes.USAGE, str(e))
         cfg["stdin_watch"].start()
@@ -1154,7 +1123,10 @@ def _open_session(cfg, log, engine):
     # old order proved it: the run opened the divert, printed "Start.", impaired
     # traffic and only then said the file was broken. Failures from RUNNING the
     # scenario still land below, where the session can report them properly.
-    scen = _read_scenario(cfg["scenario"], log) if cfg["scenario"] else None
+    # A session an AI assistant started brings its scenario as content, never a path.
+    scen = cfg.get("scenario_object")
+    if scen is None and cfg["scenario"]:
+        scen = _read_scenario(cfg["scenario"], log)
 
     try:
         log.debug("opening the divert...")
@@ -1394,16 +1366,34 @@ def _report_session(engine, cfg, log, clock, code, stop_reason, t0):
         lines += [f"Session seed: {eff}", f"Reproduce: {repro}"]
     lines.append(f"Finished: {exitcodes.name_of(code).lower()} "
                  f"(exit {code}, reason={stop_reason}).")
+    if cfg.get("control") is not None:
+        cfg["control"].finish(engine, cfg, log, conns)
     _emit_summary(log, record, lines)
     return code
 
 
-def _run_command(args, log, sleep, clock, engine, stdin=None):
+def _control_config(args, log, stdin):
+    """``--mcp-session``'s configuration: the settings and the scenario from the
+    first line on standard input, which goes on carrying the commands
+    (``clicontrol.py``)."""
+    try:
+        channel, base, scen = clicontrol.open_request(args, stdin)
+    except clicontrol.Refused as e:
+        _fail(e.code, str(e))
+    cfg = config_from_args(args, base=base)
+    for warning in scen.warnings if scen is not None else ():
+        log.warn(warning)
+    cfg.update(control=channel, stdin_watch=channel, scenario_object=scen)
+    return cfg
+
+
+def _run_command(args, log, sleep, clock, engine, stdin=None, control=False):
     """Do what the command line asked for; returns the exit code.
 
     Split out of ``run_cli`` so that one ``try`` there can close the signal gate
     before ``run_cli`` reports anything. Fails through ``_fail``, like the rest
-    of the CLI. ``stdin`` is what ``--stop-on-stdin-close`` watches.
+    of the CLI. ``stdin`` is what ``--stop-on-stdin-close`` watches. ``control``:
+    the run is a session an AI assistant started (``--mcp-session``).
     """
     # --gui reaching the CLI runner means it was combined with something else:
     # main() sends a bare --gui straight to the GUI. It used to be accepted and
@@ -1422,6 +1412,8 @@ def _run_command(args, log, sleep, clock, engine, stdin=None):
               f"{mcp.FLAG} cannot be combined with other options: an AI assistant app "
               f"starts this program with {mcp.FLAG} alone and sends everything else "
               "as requests.")
+    if control:
+        return _run_session(_control_config(args, log, stdin), log, sleep, clock, engine)
     if args.license:
         return _run_license(log)
     if args.install_desktop or args.remove_desktop:
@@ -1483,8 +1475,11 @@ def _run_command(args, log, sleep, clock, engine, stdin=None):
 
 
 def run_cli(argv=None, sleep=time.sleep, clock=time.monotonic, engine=None,
-            out=None, err=None, stdin=None):
-    """Run the CLI. Returns the process exit code (see ``exitcodes``)."""
+            out=None, err=None, stdin=None, control=False):
+    """Run the CLI. Returns the process exit code (see ``exitcodes``).
+
+    ``control``: a session for an AI assistant (``--mcp-session``, ``clicontrol``):
+    its settings and commands arrive on ``stdin`` and every answer is NDJSON."""
     # ``stdin``: the stream --stop-on-stdin-close watches - the process's own
     # standard input unless a caller hands in another one.
     # CLI is always English (regardless of the system language).
@@ -1492,8 +1487,15 @@ def run_cli(argv=None, sleep=time.sleep, clock=time.monotonic, engine=None,
     set_language("en")
 
     args = build_arg_parser().parse_args(argv)
+    if control:
+        args.format = clilog.JSON
+        if err is None and hasattr(sys.stderr, "reconfigure"):
+            # The server reads these lines as UTF-8, whatever the console's code page.
+            sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     log = CliLog(level=clilog.level_from_args(args.quiet, args.verbose, args.log_level),
-                 fmt=args.format, log_file=args.log_file, samples=not args.quiet,
+                 # A session for an assistant refuses --log-file: nothing opens it first.
+                 fmt=args.format, log_file=None if control else args.log_file,
+                 samples=not args.quiet,
                  out=out, err=err)
     previous_signals = {}
     try:
@@ -1502,7 +1504,7 @@ def run_cli(argv=None, sleep=time.sleep, clock=time.monotonic, engine=None,
             # were installed escaped as a traceback, or was dropped (see above).
             _install_signal_handlers(previous_signals)
             return _run_command(args, log, sleep, clock, engine,
-                                sys.stdin if stdin is None else stdin)
+                                sys.stdin if stdin is None else stdin, control)
         finally:
             # Closed HERE, before any handler below reports and before anything
             # is released. A signal that lands on the way out - CPython runs a
@@ -1670,6 +1672,8 @@ def main(argv=None):
         return mcp.main()
     if argv == [person_helper.FLAG]:              # the window's helper, as the person
         return person_helper.main()
+    if argv[:1] == [clicontrol.FLAG]:             # a session an AI assistant started
+        return run_cli(argv[1:], control=True)
     if not argv or (len(argv) == 1 and argv[0] == "--gui"):
         return _run_gui(argv, relaunched)
     return run_cli(argv)

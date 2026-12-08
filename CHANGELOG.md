@@ -7,13 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Added
 
-- **AI assistants (MCP), off unless you turn them on.** An AI assistant app on this computer
-  can start Bean Network Tester with `--mcp`. Settings > AI assistants has two switches. The
-  first lets assistants check test plans, see which programs use the network and whether a
-  port is free, and warn when a test would cut them off from you. The second also lets them
-  run tests and network checks. Below is the setup text for Claude, ChatGPT and Codex,
-  Gemini CLI, Grok Build, Kimi Code, Qwen Code, VS Code or any other app. Nothing listens on
-  the network.
+- **AI assistants (MCP), off unless you turn them on.** An AI assistant app can start Bean
+  Network Tester with `--mcp`. Settings > AI assistants has two switches and setup text. The first lets assistants plan tests and see which programs use the network.
+  The second lets them run tests and network checks, aimed at a program, address or port,
+  never at their own app unless you agree. Turning a switch off or closing the app stops its
+  tests. Real tests need administrator rights on Windows, and Linux may ask for your
+  password. Nothing listens on the network.
 - **Start and stop a session from a game or any other program.** Settings > Shortcuts from any
   program turns on shortcuts that work while another program is in front: START / STOP, the
   session window, and three that switch to a profile you pick. Each needs two of `Ctrl`, `Alt`

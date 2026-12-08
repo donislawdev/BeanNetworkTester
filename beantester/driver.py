@@ -512,6 +512,14 @@ def _another_instance_holds_the_driver():
     return False
 
 
+def in_use_elsewhere():
+    """Is a session of another instance - the window, the command line, a test
+    helper - using the capture driver now? Read-only, and accurate only in a process
+    that opened no divert itself: the MCP server, which starts its sessions as
+    child processes and asks before each one."""
+    return _another_instance_holds_the_driver()
+
+
 _STAND_DOWN = ("Another instance is still using the WinDivert driver - "
                "leaving it loaded for them.")
 

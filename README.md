@@ -2085,6 +2085,8 @@ beantester/              the implementation package
   cli.py                 argument parser, CLI mode and the GUI/CLI dispatcher
   exitcodes.py           EXIT CODES - the CLI/CI-CD contract (single source of truth)
   clilog.py              CLI output: log on stderr ([bean]), data on stdout (text/NDJSON)
+  clicontrol.py          a run steered over standard input: --stop-on-stdin-close ends it
+                         there, and a test an AI assistant starts gets its settings there
   winenv.py              Windows: admin, elevation (UAC), console detach, DPI
   linuxenv.py            Linux: the window asks for root through polkit (pkexec)
   desktop.py             Linux package: its entry in the desktop's applications menu
@@ -2132,7 +2134,8 @@ beantester/              the implementation package
   nettools/              the logic behind the Tools tab, one module per tool - no tkinter,
                          so it is tested without a window
   mcp/                   --mcp: AI assistant apps over MCP, on standard input and output
-                         only - the protocol, the tools, and the two switches it obeys
+                         only - the protocol, the tools, the tests they start and the two
+                         switches it obeys
   gui/                   the tkinter interface
     app.py               window composition, state, start/stop, dirty-state
     logview.py           the log box: its queue, its line buffer and its widget

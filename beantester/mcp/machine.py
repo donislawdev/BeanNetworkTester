@@ -31,7 +31,7 @@ PORT_CHECK_SECONDS = 30.0    # a port check answers by then, with what it checke
 PROGRESS_EVERY_S = 0.5
 
 
-def _name(value: Any) -> str:
+def name_of(value: Any) -> str:
     """A name another program chose, short enough to be one (``ok`` cleans it)."""
     text = str(value or "")
     return text if len(text) <= NAME_LIMIT else text[:NAME_LIMIT - 3] + "..."
@@ -71,9 +71,9 @@ def socket_row(s: sockets.Socket) -> dict:
     if s.pid is not None:
         row["pid"] = s.pid
     if s.proc:
-        row["program"] = _name(s.proc)
+        row["program"] = name_of(s.proc)
     if s.service:
-        row["service"] = _name(s.service)
+        row["service"] = name_of(s.service)
     return row
 
 
@@ -103,8 +103,8 @@ def _adapter(adapter: adapters.Adapter) -> dict:
     """One adapter. No MAC address and no DNS suffix: see the module's note."""
     row = adapter.row
     out: Dict[str, Any] = {
-        "name": _name(row.name),
-        "description": _name(row.description),
+        "name": name_of(row.name),
+        "description": name_of(row.description),
         "status": adapters.slug(adapters.STATUS, row.status),
         "type": adapters.slug(adapters.KINDS, row.kind),
         "internet": [f"IPv{v}" for v in adapter.internet],
@@ -182,7 +182,7 @@ def _port_row(row: portcheck.Row) -> dict:
         "protocol": row.proto, "ip_version": row.family, "verdict": row.verdict,
     }
     if row.owners:
-        out["programs"] = [{"pid": pid, "name": _name(name)} for pid, name in row.owners]
+        out["programs"] = [{"pid": pid, "name": name_of(name)} for pid, name in row.owners]
     if row.listens:
         out["listens_on"] = list(row.listens)
     return out
@@ -260,11 +260,11 @@ def _list_processes(arguments: Dict[str, Any], call: Call) -> dict:
     limit = arguments.get("limit", DEFAULT_ROWS)
     rows = []
     for pid, (name, parent, _born) in chosen[:limit]:
-        row: Dict[str, Any] = {"pid": pid, "name": _name(name)}
+        row: Dict[str, Any] = {"pid": pid, "name": name_of(name)}
         if parent:
             row["parent_pid"] = parent
             if parent in table:
-                row["parent"] = _name(table[parent][0])
+                row["parent"] = name_of(table[parent][0])
         if held is not None:
             row["sockets"] = held.get(pid, 0)
         rows.append(row)
@@ -277,7 +277,7 @@ def _caught_programs(rows: list) -> list:
     for s in rows:
         if s.pid is None:
             continue
-        entry = programs.setdefault(s.pid, {"pid": s.pid, "name": _name(s.proc),
+        entry = programs.setdefault(s.pid, {"pid": s.pid, "name": name_of(s.proc),
                                             "connections": 0, "listening": 0})
         entry["connections" if s.remote_ip else "listening"] += 1
     return sorted(programs.values(), key=lambda p: (str(p["name"]).lower(), p["pid"]))
@@ -308,7 +308,7 @@ def preview(target: str, dst_ip: str, dst_port: str, me: Optional[int] = None) -
         "sockets_caught": len(caught),
         "assistant": {
             "app": None if family.app is None else {"pid": family.app[0],
-                                                    "name": _name(family.app[1])},
+                                                    "name": name_of(family.app[1])},
             "processes": len(family.pids),
             "caught": bool(own),
             "sockets": [socket_row(x) for x in own[:DEFAULT_ROWS]],

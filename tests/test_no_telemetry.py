@@ -172,6 +172,9 @@ ALLOWED_IMPORTS = {
     ("beantester/person_helper.py", "subprocess"):
         "Linux: this same program as the person beside a root window, and the "
         "system's sound player for the tones (below)",
+    ("beantester/mcp/sessions.py", "subprocess"):
+        "the tests an AI assistant starts: this same program as a command-line "
+        "session, and Linux's `sudo -n true` (below)",
 }
 
 # The exceptions, each with the reason it exists. A call on one of these modules
@@ -852,6 +855,16 @@ SPAWN_ALLOWED = {
     ("beantester/person_helper.py", "subprocess.run"):
         "Linux, when tones are on: pw-play, paplay or aplay from PATH (the first one "
         "found) with one WAV file the helper just wrote, a 5 s limit, no shell",
+    ("beantester/mcp/sessions.py", "subprocess.Popen"):
+        "once per test an AI assistant starts, with both switches on in Settings: THIS "
+        "program with --mcp-session (and --simulate), directly, or on Linux through "
+        "`sudo -n` or pkexec. A fixed argv - the assistant's settings arrive on the "
+        "child's stdin, never as arguments - three pipes to the server, no shell. The "
+        "child is the command-line session a person can start; it opens no connection",
+    ("beantester/mcp/sessions.py", "subprocess.run"):
+        "Linux, before a real test the server cannot run as root: `sudo -n true` from "
+        "PATH - may sudo start this program without a password? A fixed argv, every "
+        "stream to nothing, a 10 s limit, no shell; sudo reads its own policy files",
 }
 
 

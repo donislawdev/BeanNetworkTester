@@ -26,7 +26,7 @@ import traceback
 from typing import Callable, Dict, List, NoReturn, Optional
 
 from .. import appinfo, crashlog, exitcodes, i18n
-from . import catalogue, gate, protocol, tools, wire
+from . import catalogue, gate, protocol, sessions, tools, wire
 from .protocol import RpcError
 
 MAX_CALLS = 4            # tool calls running at once
@@ -189,6 +189,8 @@ class Server:
         # Run once when the connection ends, newest first. The sessions an
         # assistant starts register their stop here, so they end with it.
         self.on_close: List[Callable[[], None]] = []
+        self.sessions = sessions.Registry(read_levels=read_levels, log=log)
+        self.on_close.append(self.sessions.close)
         self.server_info = {"name": appinfo.TOOL_ID, "title": appinfo.APP_NAME,
                             "version": appinfo.__version__}
 
@@ -420,7 +422,8 @@ class Server:
                                "wait for one to finish")
             cancelled = threading.Event()
             self._calls[request_id] = cancelled
-        call = tools.Call(levels, cancelled, self._client, self._progress_for(params))
+        call = tools.Call(levels, cancelled, self._client, self._progress_for(params),
+                          self.sessions)
         worker = threading.Thread(target=self._run_call, name=f"mcp-{name}", daemon=True,
                                   args=(request_id, version, tool, arguments, call))
         worker.start()

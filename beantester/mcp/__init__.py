@@ -33,6 +33,11 @@ in the tests instead of being inherited from it.
   ports and programs.
 * ``selfcut.py``  - the assistant's own app among the programs, so a test does
   not cut the assistant off.
+* ``act.py``      - run tests: start, watch, change and stop one, and the rules
+  checked before each start and change (a target; not the assistant's own app).
+* ``sessions.py`` - the tests themselves: each one this program again as a
+  command-line session (``clicontrol.py``), with its settings on standard input,
+  stopped when the connection ends or the person turns "run tests" off.
 """
 
 FLAG = "--mcp"
