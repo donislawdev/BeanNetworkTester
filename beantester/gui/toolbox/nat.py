@@ -49,12 +49,6 @@ def help_keys() -> tuple[str, ...]:
     """The "?" sheet: what the tool shows, what each row means, what it cannot see."""
     return ("tools.nat.help_body", "tools.nat.help_rows", "tools.nat.help_limits")
 
-# The servers a first Start asks (the owner's choice, 2026-11-09): Cloudflare lists
-# its STUN server for use without an account, and its TURN server answers Binding
-# on a second address and port, which the mapping test needs.
-DEFAULT_STUN = "stun.cloudflare.com:3478"
-DEFAULT_TURN = "turn.cloudflare.com"
-
 # Which session line, by what the connection log says of this run's flows.
 SESSION_NONE = "tools.nat.session.none"
 
@@ -208,9 +202,9 @@ class NatPanel:
 
         bar = ttk.Frame(self.frame)
         bar.pack(fill="x", padx=space("page"), pady=(space("row"), 0))
-        self.stun, self.stun_entry = self._server(bar, "tools.nat.stun", "stun", DEFAULT_STUN,
+        self.stun, self.stun_entry = self._server(bar, "tools.nat.stun", "stun", nat.DEFAULT_STUN,
                                                   "tips.tools_nat_stun")
-        self.turn, self.turn_entry = self._server(bar, "tools.nat.turn", "turn", DEFAULT_TURN,
+        self.turn, self.turn_entry = self._server(bar, "tools.nat.turn", "turn", nat.DEFAULT_TURN,
                                                   "tips.tools_nat_turn")
         self.start_btn = self._button(bar, "tools.nat.start", "tips.tools_nat_start",
                                       self._start_or_stop)

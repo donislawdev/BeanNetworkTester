@@ -500,6 +500,21 @@ def test_the_exit_path_stands_down_for_an_instance_that_started_meanwhile(monkey
           driver.driver_used() is False)
 
 
+def test_an_assistants_cleanup_stands_down_for_another_instance(monkeypatch):
+    """An AI assistant's clean_up_driver (``yield_to_others``) is asked by a model, not
+    by the person at the keyboard who can see what else runs: an instance that took
+    the driver after its first look keeps it, as on the way out."""
+    stopped = _exit_path_stand_ins(monkeypatch, {"WinDivert": "running"}, other=True)
+    lines = driver.cleanup_driver(yield_to_others=True)
+    check("the other instance keeps its driver", stopped == [], f"({stopped})")
+    check("and the answer says why", lines == [driver._STAND_DOWN], f"({lines})")
+
+    stopped = _exit_path_stand_ins(monkeypatch, {"WinDivert": "running"})
+    lines = driver.cleanup_driver(yield_to_others=True)
+    check("canary: with nobody else on it, it cleans up", stopped == ["WinDivert"],
+          f"({lines}, {stopped})")
+
+
 class _MarkerKernel:
     """kernel32's mutex calls. ``others`` are the marker names another process
     holds right now; ``open`` is every handle handed out and not closed yet."""

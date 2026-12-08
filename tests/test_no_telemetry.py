@@ -1311,6 +1311,32 @@ def test_the_promise_names_exactly_the_tools_that_send():
                   bool(english.get(f"tools.{tool.id}.sends")), "(tools.<id>.sends missing)")
 
 
+# What an AI assistant can make send (``--mcp``): the same tools, no other way out.
+# The MCP modules open no socket of their own - the scanner above covers them like
+# every shipped file - so an assistant's ping, port scan or NAT check is the Tools
+# tab's code, reached through these tools. Each sends only with the stronger switch
+# on (run_tests, ``gate.ACT``), and each says so to the client (``openWorldHint``).
+# MCP tool -> the Tools tab tool whose code it runs.
+MCP_SENDING = {"ping": "ping", "port_scan": "portscan", "nat_check": "nat"}
+
+
+def test_an_assistant_sends_only_through_the_tools_that_send():
+    from beantester.gui.toolbox import TOOLS
+    from beantester.mcp import catalogue, gate
+    marked = {tool.name for tool in catalogue.TOOLS if tool.open_world}
+    check("the MCP tools marked as reaching the network are exactly the sending ones",
+          marked == set(MCP_SENDING), f"(marked {sorted(marked)})")
+    sending = {tool.id for tool in TOOLS if tool.sends}
+    check("they are the Tools tab's sending tools, all of them and no other",
+          set(MCP_SENDING.values()) == sending,
+          f"(MCP {sorted(MCP_SENDING.values())}, tab {sorted(sending)})")
+    for name in MCP_SENDING:
+        tool = catalogue.BY_NAME[name]
+        check(f"{name} needs run_tests, the stronger switch", tool.level == gate.ACT,
+              f"({tool.level})")
+        check(f"{name} is not read-only to the client", not tool.read_only)
+
+
 # Every OTHER sentence that says what leaves the computer. #321 reworded the promise
 # above and SECURITY.md for NAT and STUN, and five places went on naming Ping alone -
 # the README's privacy section said "Two things go out" while there were three (found

@@ -40,7 +40,7 @@ import time
 from typing import Any, Callable, Deque, Dict, List, NamedTuple, Optional, Tuple
 
 from .. import capture_backend, clicontrol, crashlog, linuxenv, winenv
-from . import gate
+from . import gate, jobs
 from .tools import clean_text
 
 STARTING, RUNNING, ENDED = "starting", "running", "ended"
@@ -444,7 +444,8 @@ class Session(Tracked):
 
 
 class Registry:
-    """The sessions of one assistant connection (one ``Server``), both kinds.
+    """The sessions of one assistant connection (one ``Server``), both kinds, and its
+    checks that run in the background (``jobs``), which the same switch watcher stops.
 
     ``window`` is this connection's link to the open window (``window.WindowLink``),
     or None where there is none: it starts the window's sessions, and it closes
@@ -470,6 +471,11 @@ class Registry:
         self._closed = False
         self._starting = False
         self._watching = False
+        # The checks this connection runs in the background (ping, scans): the same
+        # watcher stops them when a switch goes off, and they end with the connection.
+        self.jobs = jobs.Jobs(log, clock, on_start=self._watch_switches)
+        self._mark: Optional[Tuple[int, str, str]] = None
+        self._marked: Optional[Tracked] = None
 
     def get(self, sid: Optional[str]) -> Tracked:
         """The session ``sid`` names; without one, the newest. ``KeyError`` when none."""
@@ -513,15 +519,39 @@ class Registry:
         with self._lock:
             self._sessions[session.id] = session
             self._forget_old()
-            watch = not self._watching
-            self._watching = True
             closed = self._closed
         place = "simulated" if session.simulate else session.how
         self._log(f"session {session.id} started ({place})")
-        if watch:
-            threading.Thread(target=self._watch, name="mcp-switch-watch", daemon=True).start()
+        self._watch_switches()
         if closed:                      # the connection closed while it was launched
             session.stop("the assistant closed the connection")
+
+    def _watch_switches(self) -> None:
+        """Start the switch watcher unless it runs: a session or a job began."""
+        with self._lock:
+            if self._watching:
+                return
+            self._watching = True
+        threading.Thread(target=self._watch, name="mcp-switch-watch", daemon=True).start()
+
+    # -- the moments a ping is cut at --------------------------------------------- #
+    def note_mark(self, kind: str, session: Tracked, words: str) -> None:
+        """This connection's test started (START) or was changed (CHANGE): a moment
+        the ping tool cuts its run at, as the Tools tab's Ping cuts at the engine's
+        ``session_mark``. ``words`` say what the test does from then on."""
+        with self._lock:
+            number = self._mark[0] + 1 if self._mark else 1
+            self._mark, self._marked = (number, kind, words), session
+
+    def mark(self) -> Optional[Tuple[int, str, str]]:
+        """``(number, kind, words)`` of the last such moment, None before the first.
+        A test that has ended since is a STOP, noticed here: a ping asks before each
+        request and at each answer, which is when it matters."""
+        with self._lock:
+            if (self._mark is not None and self._mark[1] != "STOP"
+                    and self._marked is not None and not self._marked.alive):
+                self._mark = (self._mark[0] + 1, "STOP", "")
+            return self._mark
 
     def start(self, settings: dict, scenario: Any, simulate: bool, how: str) -> Session:
         """Start a session; ``RuntimeError`` naming why it could not."""
@@ -592,18 +622,28 @@ class Registry:
         with self._lock:
             self._closed = True
         self.stop_all("the assistant closed the connection")
+        self.jobs.close()
         if self.window is not None:
             self.window.close()
 
+    def _busy(self) -> bool:
+        with self._lock:
+            sessions = any(s.alive for s in self._sessions.values())
+        return sessions or self.jobs.running()
+
     def _watch(self) -> None:
-        """While a session lives: the person's switches, once a second."""
+        """While a session or a job lives: the person's switches, once a second."""
         unreadable_since: Optional[float] = None
         while True:
             time.sleep(self._watch_every)
-            with self._lock:
-                if not any(s.alive for s in self._sessions.values()):
+            if not self._busy():
+                with self._lock:
                     self._watching = False
-                    return
+                # A job started between the look and the flag found it still set and
+                # started no watcher: look once more, now that the next start will.
+                if self._busy():
+                    self._watch_switches()
+                return
             levels = self._read_levels()
             if levels.problem:
                 if unreadable_since is None:
@@ -614,8 +654,16 @@ class Registry:
             elif levels.act:
                 unreadable_since = None
                 continue
-            else:
+            elif levels.read:
                 reason = ("the person turned off running tests in Bean Network Tester's "
                           "Settings")
-            self._log(f"stopping every session: {reason}")
+                self._log(f"stopping every session and network check: {reason}")
+                self.stop_all(reason)
+                self.jobs.stop_level(gate.ACT, reason)
+                continue
+            else:
+                reason = ("the person turned off AI assistants in Bean Network Tester's "
+                          "Settings")
+            self._log(f"stopping every session and check: {reason}")
             self.stop_all(reason)
+            self.jobs.stop_level(None, reason)

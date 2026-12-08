@@ -541,7 +541,7 @@ _STAND_DOWN = ("Another instance is still using the WinDivert driver - "
 _UNLOADED_AT_RESTART = "Restarting Windows unloads a driver that could not be stopped."
 
 
-def cleanup_driver(release_own=False, opens_seen=None, on_exit=False):
+def cleanup_driver(release_own=False, opens_seen=None, on_exit=False, yield_to_others=False):
     """Stop and remove every leftover WinDivert service. Returns report lines.
 
     ``release_own`` is for a caller that may itself hold the use marker: the Tools
@@ -569,12 +569,17 @@ def cleanup_driver(release_own=False, opens_seen=None, on_exit=False):
     P2-23). An instance that starts after the second look is still not seen:
     nothing machine-wide orders the two. The explicit cleanups - ``--cleanup-driver``
     and the Tools tab - keep every known name and the warning.
+
+    ``yield_to_others`` is an AI assistant's (``mcp/network.py``): it keeps every known
+    name, but stands down instead of warning, like ``on_exit``. A person who typed
+    ``--cleanup-driver`` chose to stop a session they may know of; an assistant cannot
+    know whose session that is, and must never end one by accident.
     """
     with _CLAIM:
-        return _cleanup_claimed(release_own, opens_seen, on_exit)
+        return _cleanup_claimed(release_own, opens_seen, on_exit, yield_to_others)
 
 
-def _cleanup_claimed(release_own, opens_seen, on_exit):
+def _cleanup_claimed(release_own, opens_seen, on_exit, yield_to_others=False):
     lines = []
     if not is_windows():
         return [capture_backend.current().CLEANUP_LINE]
@@ -592,7 +597,7 @@ def _cleanup_claimed(release_own, opens_seen, on_exit):
         return ["No WinDivert driver service is installed - nothing to clean up."]
     someone_else = (_drop_use_marker() if release_own
                     else _another_instance_holds_the_driver())
-    if someone_else and on_exit:
+    if someone_else and (on_exit or yield_to_others):
         return [_STAND_DOWN]
     if someone_else:
         # Said, not obeyed: this function is also `--cleanup-driver`, which is a

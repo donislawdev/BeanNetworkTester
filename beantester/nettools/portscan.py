@@ -286,6 +286,7 @@ class Progress(portcheck.Progress):
     def __init__(self):
         super().__init__()
         self.opened = 0
+        self.found = []         # (proto, port) of each open port, in the order found
         self.again = 0          # ports in the second round now; 0 in the first
         self.started = None     # the scan's clock at the start
 
@@ -705,12 +706,12 @@ def _round(net, proto, ports, pace, progress, clock, before=()):
         timeout = _timeout(waiting, queue, pace, pacer, clock)
         for port, answer in net.answers(proto, timeout):
             if waiting.pop(port, None) is not None:
-                _got(heard, progress, port, answer)
+                _got(heard, progress, (proto, port), answer)
         now = clock()
         for port, asked in list(waiting.items()):
             if now - asked >= pace.wait_s:
                 del waiting[port]
-                _got(heard, progress, port, net.give_up(proto, port))
+                _got(heard, progress, (proto, port), net.give_up(proto, port))
     # The round's last answers can be the ones that make it: nothing is left to start
     # or wait for then, and the next protocol would go to a computer that is not there.
     return heard.by_port, "gave_up" if _not_there(heard) else "done"
@@ -732,7 +733,7 @@ def _start_some(net, state, pace, progress, timing):
         if answer is None:
             waiting[port] = now
         else:
-            _got(heard, progress, port, answer)
+            _got(heard, progress, (proto, port), answer)
         now = clock()
 
 
@@ -763,11 +764,15 @@ class _Heard:
         self.states[answer.state] += 1
 
 
-def _got(heard, progress, port, answer):
-    heard.add(port, answer)
+def _got(heard, progress, at, answer):
+    """One port's answer (``at`` = (proto, port)): kept for its round and counted for
+    the progress - an open one named there too, so a scan read while it runs (an AI
+    assistant's, ``mcp/network.py``) shows what it has found so far."""
+    heard.add(at[1], answer)
     progress.made += 1
     if answer.state == OPEN:
         progress.opened += 1
+        progress.found.append(at)
 
 
 def _not_there(heard):

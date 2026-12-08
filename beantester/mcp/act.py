@@ -250,6 +250,7 @@ def _started(session: sessions.Tracked, s: dict, scen: Optional[scenario.Scenari
              caught: Optional[dict], call: Call) -> dict:
     """Wait for a test that began to run, and say what it does."""
     simulate = session.simulate
+    call.sessions.note_mark("START", session, plan.plain_summary(s))
     session.wait_started(sessions.START_WAIT_S, call.cancelled,
                          lambda t: call.progress(t, sessions.START_WAIT_S,
                                                  "waiting for the test to start"))
@@ -349,6 +350,7 @@ def _update(arguments: Dict[str, Any], call: Call) -> dict:
     except ValueError as exc:
         return failed(f"Not changed: {exc}")
     session.settings = dict(s)
+    call.sessions.note_mark("CHANGE", session, plan.plain_summary(s))
     return ok({"session": session.id, "summary": plan.plain_summary(s),
                "settings": plan.changed(s), "warnings": plan.warnings_for(s)})
 

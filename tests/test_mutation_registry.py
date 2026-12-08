@@ -3975,8 +3975,8 @@ MUTATIONS = [
         # A START pressed during the cleanup opens its handle while the driver stops.
         "label": "driver: a window's cleanup runs outside the claim",
         "file": "beantester/driver.py",
-        "old": "    with _CLAIM:\n        return _cleanup_claimed(release_own, opens_seen, on_exit)",
-        "new": "    if True:\n        return _cleanup_claimed(release_own, opens_seen, on_exit)",
+        "old": "    with _CLAIM:\n        return _cleanup_claimed(release_own, opens_seen, on_exit, yield_to_others)",
+        "new": "    if True:\n        return _cleanup_claimed(release_own, opens_seen, on_exit, yield_to_others)",
         "test": "test_a_window_cleanup_and_a_start_hold_one_claim",
     },
     {
@@ -4076,7 +4076,7 @@ MUTATIONS = [
     {
         "label": "driver: the exit path warns about a new instance and stops its driver",
         "file": "beantester/driver.py",
-        "old": "    if someone_else and on_exit:\n        return [_STAND_DOWN]\n",
+        "old": "    if someone_else and (on_exit or yield_to_others):\n        return [_STAND_DOWN]\n",
         "new": "",
         "test": "test_the_exit_path_stands_down_for_an_instance_that_started_meanwhile",
     },
@@ -13586,6 +13586,34 @@ MUTATIONS = [
         "old": "            elif levels.act:\n",
         "new": "            elif True:\n",
         "test": "test_turning_off_run_tests_stops_every_session",
+    },
+    # -- AI assistants' network checks (K5) ----------------------------------------------
+    {
+        # Rule 16 (b), the person's data: what a tool returns goes to the assistant's AI
+        # service, and this network's public address tells where the person is.
+        "label": "mcp nat_check: this network's public address leaves the computer",
+        "file": "beantester/mcp/network.py",
+        "old": "nat.words(hide_public(row, hidden), \"en\")",
+        "new": "nat.words(row, \"en\")",
+        "test": "test_the_public_address_never_reaches_the_assistant",
+    },
+    {
+        # Rule 16 (b), the person's network and consent: a check that sends packets to
+        # another computer runs only while the person allows running tests.
+        "label": "mcp network tools: a check that sends needs only the read switch",
+        "file": "beantester/mcp/network.py",
+        "old": "output_schema=None, level=gate.ACT, handler=handler, read_only=False,",
+        "new": "output_schema=None, level=gate.READ, handler=handler, read_only=False,",
+        "test": "test_an_assistant_sends_only_through_the_tools_that_send",
+    },
+    {
+        # Rule 16 (b), the person's consent: "run tests" off stops a ping or a scan an
+        # assistant left running, as it stops a test.
+        "label": "mcp sessions: turning off run tests leaves a network check running",
+        "file": "beantester/mcp/sessions.py",
+        "old": "                self.jobs.stop_level(gate.ACT, reason)\n",
+        "new": "                pass\n",
+        "test": "test_turning_a_switch_off_stops_the_checks_it_allowed",
     },
     # -- the window channel for AI assistants (K4): who may reach the window ----------
     {
