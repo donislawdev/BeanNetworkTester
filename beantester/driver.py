@@ -513,11 +513,23 @@ def _another_instance_holds_the_driver():
 
 
 def in_use_elsewhere():
-    """Is a session of another instance - the window, the command line, a test
-    helper - using the capture driver now? Read-only, and accurate only in a process
-    that opened no divert itself: the MCP server, which starts its sessions as
-    child processes and asks before each one."""
+    """Has another instance - the window, the command line, a test helper - opened
+    the capture driver, and is it still open? Read-only, and accurate only in a
+    process that opened no divert itself: the MCP server, which starts its sessions
+    as child processes and asks before each one.
+
+    NOT "a test runs there now": the use marker is held from the first real open
+    until that instance exits (the marker block above), so a window that ran a
+    test an hour ago and sits idle answers True too. A caller that can ask the
+    window itself (``mcp/act.py``, over the window channel) does."""
     return _another_instance_holds_the_driver()
+
+
+def opened_here():
+    """Has THIS process opened the capture driver since it started? Its use marker
+    says so (held until exit). The window tells an AI assistant this, so the
+    assistant can tell the window's own marker from another instance's."""
+    return _USE_MARKER[0] is not None
 
 
 _STAND_DOWN = ("Another instance is still using the WinDivert driver - "

@@ -34,17 +34,20 @@ import threading
 from typing import Any, Callable, Optional, Tuple
 
 from . import crashlog, exitcodes, scenario
+from .localchannel.common import LINE_LIMIT, START_LIMIT, Lines
 from .repro import build_repro_report
-from .settings import NOT_APPLIED_LIVE, apply_settings, settings_from_object, validate_settings
+from .settings import apply_settings, fixed_while_running, settings_from_object, validate_settings
 
 FLAG = "--mcp-session"
 
 FIRST_LINE_SECONDS = 60.0          # the server writes it at once; this only ends a wait for none
-FIRST_LINE_LIMIT = 4 * 1024 * 1024  # a scenario of 1000 steps is well under it
-LINE_LIMIT = 64 * 1024             # a command; the longest is an "apply" with every setting
+# The same limits as the window channel's (``localchannel.common``): the first line
+# is a start with its scenario, every later one a command.
+FIRST_LINE_LIMIT = START_LIMIT
 CONNECTIONS_LIMIT = 500
 RESET_SECONDS = (0.5, 30.0)
 ENDED = "the session has ended"
+TAKEN_AT_START = "these settings are taken only when a session starts: "
 
 # Command-line options this mode refuses: the ones that name a file (nothing an
 # assistant asked for may become a path, read or written by a process that may hold
@@ -52,9 +55,6 @@ ENDED = "the session has ended"
 REFUSED = ("config", "scenario", "save_config", "repro_out", "log_file", "print_config",
            "dry_run", "doctor", "cleanup_driver", "license", "install_desktop",
            "remove_desktop", "preset")
-
-# The destination a narrowed capture took at START: the driver's filter holds it.
-DESTINATION = ("dst_ip", "dst_port")
 
 
 class StdinWatch:
@@ -169,7 +169,7 @@ class Channel:
         self._first: "queue.Queue[object]" = queue.Queue(maxsize=1)
         self._commands: "queue.SimpleQueue[dict]" = queue.SimpleQueue()
         self._waiting_first = True      # the reader thread's own state
-        self._skipping = False
+        self._lines = Lines(FIRST_LINE_LIMIT)
 
     def start(self) -> None:
         threading.Thread(target=self._read, name="mcp-session-input", daemon=True).start()
@@ -186,12 +186,10 @@ class Channel:
 
     # -- the reader thread ----------------------------------------------------- #
     def _read(self) -> None:
-        buffer = bytearray()
         try:
             for chunk in iter(lambda: os.read(self._fd, 65536), b""):
-                buffer += chunk
-                self._lines(buffer)
-                self._bound(buffer)
+                for line in self._lines.feed(chunk):
+                    self._line(line)
         except OSError as exc:      # a pipe that broke rather than closed: gone too
             crashlog.note(exc, "clicontrol.read")
         finally:
@@ -199,33 +197,19 @@ class Channel:
                 self._first.put(NoRequest("standard input closed before the settings came"))
             self.closed.set()
 
-    def _lines(self, buffer: bytearray) -> None:
-        """Hand on every whole line in ``buffer``, and cut it out."""
-        while True:
-            end = buffer.find(b"\n")
-            if end < 0:
-                return
-            line = bytes(buffer[:end])
-            del buffer[:end + 1]
-            if self._skipping:          # the rest of a line that was too long
-                self._skipping = False
-            elif self._waiting_first:
-                self._waiting_first = False
-                self._deliver_first(line)
-            else:
+    def _line(self, line: object) -> None:
+        """One whole line, or ``TOO_LONG`` for one dropped (``Lines``): what the other
+        end writes cannot grow this process without end."""
+        if not self._waiting_first:
+            if isinstance(line, bytes):     # a command too long is dropped unanswered
                 self._command(line)
-
-    def _bound(self, buffer: bytearray) -> None:
-        """A line past its limit is dropped, and the rest of it skipped when it comes:
-        what the other end writes cannot grow this process without end."""
-        limit = FIRST_LINE_LIMIT if self._waiting_first else LINE_LIMIT
-        if len(buffer) <= limit:
             return
-        del buffer[:]
-        self._skipping = True
-        if self._waiting_first:
-            self._waiting_first = False
-            self._first.put(NoRequest(f"the first line is longer than {limit} bytes"))
+        self._waiting_first = False
+        self._lines.limit = LINE_LIMIT
+        if isinstance(line, bytes):
+            self._deliver_first(line)
+        else:
+            self._first.put(NoRequest(f"the first line is longer than {FIRST_LINE_LIMIT} bytes"))
 
     def _deliver_first(self, line: bytes) -> None:
         try:
@@ -290,23 +274,46 @@ def _run(command: dict, engine, cfg: dict, log, targeting) -> dict:
     if op is _NOT_A_COMMAND:
         raise ValueError("a command is one JSON object on one line")
     if op == "status":
-        return _status(engine, targeting)
+        return status_of(engine, targeting)
     if op == "apply":
         return _apply(command.get("settings"), engine, cfg, log)
     if op == "reset":
-        return _reset(command.get("seconds"), engine)
+        return reset(command.get("seconds"), engine)
     if op == "report":
         return {"report": build_repro_report(engine, cfg["settings"])}
     if op == "connections":
-        limit = command.get("limit", 100)
-        if not isinstance(limit, int) or isinstance(limit, bool) \
-                or not 1 <= limit <= CONNECTIONS_LIMIT:
-            raise ValueError(f"limit must be a whole number from 1 to {CONNECTIONS_LIMIT}")
-        return {"connections": engine.connections_snapshot(limit=limit)}
+        return {"connections": engine.connections_snapshot(limit=connections_limit(command))}
     raise ValueError(f"no such command: {str(op)[:40]!r}")
 
 
-def _status(engine, targeting) -> dict:
+# -- what the window's AI assistant link answers too (``gui/assistant_link.py``) -- #
+
+def targeting_state(engine) -> Optional[Tuple[bool, str]]:
+    """``(matched, description)`` of the live process target, or ``None``.
+
+    ``matched`` is a plain bool on the live ``ProcessTargeting`` - no lock, no
+    syscall, no socket table - so the report loop can afford to ask on every
+    pass. ``getattr`` because ``run_cli(engine=...)`` is a public seam and an
+    injected engine need not carry targeting at all.
+    """
+    getter = getattr(engine, "targeting", None)
+    targeting = getter() if callable(getter) else None
+    if targeting is None:
+        return None
+    return bool(targeting.matched), targeting.describe()
+
+
+def connections_limit(command: dict) -> int:
+    """A command's ``limit`` of connections; ``ValueError`` when it is not one."""
+    limit = command.get("limit", 100)
+    if not isinstance(limit, int) or isinstance(limit, bool) \
+            or not 1 <= limit <= CONNECTIONS_LIMIT:
+        raise ValueError(f"limit must be a whole number from 1 to {CONNECTIONS_LIMIT}")
+    return limit
+
+
+def status_of(engine, targeting=targeting_state) -> dict:
+    """What a running session does now: counters, time left, the target's verdict."""
     state = targeting(engine)
     finished = getattr(engine, "scenario_finished", None)
     return {"running": bool(engine.is_running()), "time_left": engine.time_left(),
@@ -321,14 +328,9 @@ def _apply(data, engine, cfg: dict, log) -> dict:
         raise ValueError("settings must be an object")
     s = settings_from_object(data)
     validate_settings(s, "en")
-    fixed = list(NOT_APPLIED_LIVE)
-    if engine.capture_narrowed():
-        fixed += DESTINATION
-    now = cfg["settings"]
-    changed = sorted(key for key in fixed if s.get(key) != now.get(key))
+    changed = fixed_while_running(s, cfg["settings"], engine.capture_narrowed())
     if changed:
-        raise ValueError("these settings are taken only when a session starts: "
-                         + ", ".join(changed))
+        raise ValueError(TAKEN_AT_START + ", ".join(changed))
     if cfg.get("simulate"):
         s["target"] = ""                # as at the start: a simulated run has no programs
     if not engine.rebase_scenario(s, log.info):
@@ -337,7 +339,7 @@ def _apply(data, engine, cfg: dict, log) -> dict:
     return {}
 
 
-def _reset(seconds, engine) -> dict:
+def reset(seconds, engine) -> dict:
     low, high = RESET_SECONDS
     if not isinstance(seconds, (int, float)) or isinstance(seconds, bool) \
             or not low <= seconds <= high:

@@ -23,10 +23,10 @@ import sys
 import threading
 import time
 import traceback
-from typing import Callable, Dict, List, NoReturn, Optional
+from typing import Any, Callable, Dict, List, NoReturn, Optional
 
-from .. import appinfo, crashlog, exitcodes, i18n
-from . import catalogue, gate, protocol, sessions, tools, wire
+from .. import appinfo, crashlog, exitcodes, i18n, localchannel
+from . import catalogue, gate, protocol, sessions, tools, window, wire
 from .protocol import RpcError
 
 MAX_CALLS = 4            # tool calls running at once
@@ -173,7 +173,11 @@ class Server:
     def __init__(self, link: wire.Wire,
                  read_levels: Callable[[], gate.Levels] = gate.read_levels,
                  clock: Callable[[], float] = time.monotonic,
-                 log: Callable[[str], None] = _stderr_log):
+                 log: Callable[[str], None] = _stderr_log,
+                 window_link: Any = None):
+        """``window_link``: the connection to the open window (``window.WindowLink``);
+        None - every test's default - reaches no window, so no test can start one
+        in a window that happens to be open on the machine running it."""
         self._wire = link
         self._read_levels = read_levels
         self._clock = clock
@@ -189,7 +193,8 @@ class Server:
         # Run once when the connection ends, newest first. The sessions an
         # assistant starts register their stop here, so they end with it.
         self.on_close: List[Callable[[], None]] = []
-        self.sessions = sessions.Registry(read_levels=read_levels, log=log)
+        self.sessions = sessions.Registry(read_levels=read_levels, log=log,
+                                          window=window_link)
         self.on_close.append(self.sessions.close)
         self.server_info = {"name": appinfo.TOOL_ID, "title": appinfo.APP_NAME,
                             "version": appinfo.__version__}
@@ -518,7 +523,8 @@ def serve() -> int:
         # input: the close hooks run, so the sessions this assistant started stop.
         signal.signal(signal.SIGTERM, _stop_on_signal)
     log = AuditLog()
-    server = Server(wire.Wire(reader, writer), log=log)
+    server = Server(wire.Wire(reader, writer), log=log,
+                    window_link=window.WindowLink() if localchannel.supported() else None)
     try:
         return server.run()
     except KeyboardInterrupt:

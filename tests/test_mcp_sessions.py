@@ -532,7 +532,7 @@ def test_a_simulated_test_needs_no_target_no_check_and_no_driver(act_env):
 def test_another_test_on_this_computer_refuses_a_real_one(act_env):
     act_env.in_use = True
     _out, result = run_tool(act_env.registry, "start_session", {"settings": TARGET})
-    check("refused", "another test of Bean Network Tester" in _error(result), f"({result})")
+    check("refused", act.DRIVER_ELSEWHERE in _error(result), f"({result})")
     check("no process was started", act_env.children == [])
 
 

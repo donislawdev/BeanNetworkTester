@@ -106,6 +106,18 @@ def copy_command(app):
         app.log(f"{T('log.not_copied')}: {e}")
 
 
+def scenario_label(name, scenario):
+    """The scenario line of the Control page: its name, steps and length."""
+    return (f"{T('log.scenario')}: {name} ({len(scenario.steps)} {T('log.steps')}, "
+            f"{scenario.duration:.0f}s)")
+
+
+def use_scenario(app, scenario, label):
+    """``scenario`` (None for none) is the one START plays, shown as ``label``."""
+    app._scenario, app._scenario_name = scenario, label
+    app._update_scenario_label()
+
+
 def read_scenario(path, log):
     """Load a scenario picked in the file dialog, named the way a command names it.
 

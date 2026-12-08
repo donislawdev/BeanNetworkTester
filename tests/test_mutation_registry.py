@@ -13587,6 +13587,30 @@ MUTATIONS = [
         "new": "            elif True:\n",
         "test": "test_turning_off_run_tests_stops_every_session",
     },
+    # -- the window channel for AI assistants (K4): who may reach the window ----------
+    {
+        # The "simpler" descriptor, and why it is not: localchannel/windows.py's docstring.
+        "label": "window channel: this account gets generic read and write on the pipe",
+        "file": "beantester/localchannel/windows.py",
+        "old": "(A;;0x{USER_RIGHTS:08x};;;{sid})",
+        "new": "(A;;GRGW;;;{sid})",
+        "test": "test_windows_this_account_gets_the_single_rights_and_never_a_new_instance",
+    },
+    {
+        "label": "window channel: the client takes a pipe served by another process",
+        "file": "beantester/localchannel/windows.py",
+        "old": "ctypes.byref(pid)) or pid.value != server_pid:\n",
+        "new": "ctypes.byref(pid)):\n",
+        "test": "test_windows_a_pipe_served_by_another_process_is_refused",
+    },
+    {
+        # The MCP server checks the target too; the window must not trust it to.
+        "label": "window channel: the window starts an assistant's test without a target",
+        "file": "beantester/gui/assistant_link.py",
+        "old": "    where = first_unaimed(every_state(s, scen))\n    if where:\n",
+        "new": "    where = first_unaimed(every_state(s, scen))\n    if False:\n",
+        "test": "test_a_start_is_refused_without_a_target_rights_or_the_switch",
+    },
 ]
 
 # The runner's own check: a patch that cannot compile must be reported as BROKEN, not

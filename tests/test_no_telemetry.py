@@ -161,6 +161,8 @@ ALLOWED_IMPORTS = {
         "Ping on Linux: the ICMP socket an echo request goes through (below)",
     ("beantester/netlink.py", "socket"):
         "Linux: the netlink socket to this machine's kernel - sock_diag and rtnetlink (below)",
+    ("beantester/localchannel/linux.py", "socket"):
+        "Linux: the open window's channel for AI assistant apps, a unix socket (below)",
     ("beantester/gui/links.py", "webbrowser"):
         "the page buttons (support page, GitHub page), opened on a click",
     ("beantester/winenv.py", "subprocess"):
@@ -252,6 +254,13 @@ ALLOWED_CALLS = {
         "WIRE_FUNCTIONS. rtnetlink: the lists of adapters, addresses and routes, and a "
         "route lookup (what `ip route get` asks), all answered from the kernel's tables. "
         "Opened per request and closed before it returns",
+    ("beantester/localchannel/linux.py", "socket", "socket"):
+        "Linux: the open window's channel for AI assistant apps - a unix socket "
+        "(AF_UNIX) in a folder of this machine, which reaches no network; the kernel "
+        "names the process at its other end (SO_PEERCRED)",
+    ("beantester/localchannel/linux.py", "socket", "socketpair"):
+        "Linux: the window channel's wake-up pair, a unix socket pair inside this one "
+        "process",
     ("beantester/gui/links.py", "webbrowser", "open_new_tab"):
         "opens the support page or the project's GitHub page in the user's browser, "
         "only when they click its button (header or About window)",

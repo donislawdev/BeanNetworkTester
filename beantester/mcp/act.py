@@ -9,17 +9,22 @@ or changes - not left to the model, and not to the words it reads:
   because a step can change the target;
 * it does not catch the assistant's own app: ``machine.preview``, the answer
   preview_target gives, refuses it unless the call says ``allow_self_impact``;
-* one test at a time: one per connection, and on Windows none while the window,
-  the command line or a test helper runs one (the driver's use marker).
+* one test at a time: one per connection, and on Windows none while another copy
+  of the program that has used the capture driver may run one (its use marker -
+  which a window that tested earlier holds too, so the window is asked itself).
 
-A simulated test (synthetic traffic, nothing on the network) needs none of them.
-The sessions themselves - the child processes, how they stop - are ``sessions.py``.
+A test runs in one of two places (``place``): in the open window, which runs it
+through its own form and START so the person sees it (``window.py``, and
+``gui/assistant_link.py`` on the window's side), or in the background, as a child
+process (``sessions.py``). Without ``place``: the window when it answers.
+
+A simulated test (synthetic traffic, nothing on the network) needs none of the
+rules, and runs in the background only.
 """
 from typing import Any, Dict, List, Optional, Tuple
 
-from .. import driver, exitcodes, repro, scenario, settings
+from .. import driver, exitcodes, localchannel, repro, scenario, settings
 from ..nettools import sockets
-from ..settings import NOT_APPLIED_LIVE
 from . import gate, machine, plan, sessions
 from .tools import Call, Tool, failed, ok
 
@@ -29,9 +34,22 @@ DEFAULT_EVENTS = 200
 REPORT_EVENTS = 100            # the newest events a report keeps
 PROGRAMS_SHOWN = 20
 ERROR_EVENTS = 12              # the last log lines a failed start quotes
+WINDOW, BACKGROUND = "window", "background"
 
-# Set when the capture narrows to the destination: the driver's filter then holds it.
-NARROWED_FIXED = ("dst_ip", "dst_port")
+DRIVER_ELSEWHERE = (
+    "Not started: another copy of Bean Network Tester that has used the capture driver "
+    "is still open (the window, the command line or a test helper), and a test there "
+    "may be running. Two tests on the same traffic add up; ask the person to stop it, "
+    "or to close that copy.")
+DRIVER_NOT_WINDOW = (
+    "Not started: a copy of Bean Network Tester other than the window has used the "
+    "capture driver and is still open (the command line or a test helper), and a test "
+    "there may be running. Two tests on the same traffic add up; ask the person to stop "
+    "it, or to close that copy.")
+DRIVER_AND_WINDOW = (
+    "Not started in the background: the Bean Network Tester window is open and has used "
+    "the capture driver, so a test may run there. Run this test in the window "
+    "(place: window), or ask the person.")
 
 _TARGET_RULE = (
     "A test needs a target: 'target' (a program or process id), 'dst_ip' or "
@@ -41,23 +59,9 @@ _TARGET_RULE = (
 
 # -- the rules ------------------------------------------------------------------- #
 
-def _states(base: dict, scen: Optional[scenario.Scenario]) -> List[Tuple[str, dict]]:
-    """Every set of settings the test will run with: the start, then each step of
-    the scenario on top of it (the runner rebuilds from the start each cycle, so a
-    loop visits no other)."""
-    states = [("the settings", base)]
-    if scen is not None:
-        for at in sorted({float(step.get("at", 0)) for step in scen.steps
-                          if "settings" in step}):
-            states.append((f"the scenario step at {at:g} s", scen.settings_at(at, base)))
-    return states
-
-
 def _unaimed(states: List[Tuple[str, dict]]) -> Optional[str]:
-    for label, s in states:
-        if not settings.targeting_is_set(s, settings.AIMING_KEYS):
-            return f"Not started: {label} name no target. {_TARGET_RULE}"
-    return None
+    where = scenario.first_unaimed(states)
+    return f"Not started: {where} name no target. {_TARGET_RULE}" if where else None
 
 
 def _caught_text(answer: dict) -> str:
@@ -98,7 +102,7 @@ def _self_cut(states: List[Tuple[str, dict]], allow: bool) -> Tuple[Optional[str
 
 def _checked(s: dict, scen: Optional[scenario.Scenario], allow: bool
              ) -> Tuple[Optional[str], Optional[dict]]:
-    states = _states(s, scen)
+    states = scenario.every_state(s, scen)
     unaimed = _unaimed(states)
     return (unaimed, None) if unaimed else _self_cut(states, allow)
 
@@ -109,7 +113,7 @@ def _nonzero(counters: dict) -> dict:
     return {key: value for key, value in counters.items() if value}
 
 
-def _describe(session: sessions.Session) -> Dict[str, Any]:
+def _describe(session: sessions.Tracked) -> Dict[str, Any]:
     out: Dict[str, Any] = {
         "session": session.id,
         "state": session.state,
@@ -134,10 +138,12 @@ def _describe(session: sessions.Session) -> Dict[str, Any]:
                              "command": summary.get("repro_command")}
     elif session.state == sessions.STARTING and session.how == sessions.PKEXEC:
         out["waiting_for"] = "the person to confirm in the system's password dialog"
+    elif session.state == sessions.STARTING and session.how == sessions.WINDOW:
+        out["waiting_for"] = "the window to start it"
     return out
 
 
-def _last_events(session: sessions.Session) -> List[str]:
+def _last_events(session: sessions.Tracked) -> List[str]:
     lines, _newest, _more = session.events_since(0, sessions.EVENT_LINES)
     return [line for _n, line in lines[-ERROR_EVENTS:]]
 
@@ -154,7 +160,7 @@ def _flow(row: dict) -> dict:
             "in_scope_packets": row.get("scoped_packets")}
 
 
-def _session(arguments: Dict[str, Any], call: Call) -> sessions.Session:
+def _session(arguments: Dict[str, Any], call: Call) -> sessions.Tracked:
     """The session the arguments name (the newest when none); ``KeyError`` saying why."""
     return call.sessions.get(arguments.get("session"))
 
@@ -178,6 +184,10 @@ def _start(arguments: Dict[str, Any], call: Call) -> dict:
             problems.append(f"scenario: {exc}")
     if problems:
         return failed("Not started. Fix these first:\n- " + "\n- ".join(problems))
+    place = arguments.get("place")
+    if simulate and place == WINDOW:
+        return failed("Not started: the window runs real tests only. A simulated test runs "
+                      "in the background: leave out place, or set it to 'background'.")
     caught: Optional[dict] = None
     if not simulate:
         refusal, caught = _checked(s, scen, allow)
@@ -189,10 +199,22 @@ def _start(arguments: Dict[str, Any], call: Call) -> dict:
         return failed(f"Not started: session {running.id} is still {running.state}. One "
                       "test at a time: stop it with stop_session, or change it with "
                       "update_session.")
+    window, unreachable = (None, "") if simulate else _window_state(registry)
+    if not simulate and _in_window(place, window):
+        if window is None:
+            return failed(f"Not started: the window cannot be reached ({unreachable}).")
+        if driver.in_use_elsewhere() and not window.get("driver_opened"):
+            return failed(DRIVER_NOT_WINDOW)
+        try:
+            session = registry.start_window(s, content)
+        except RuntimeError as exc:
+            return failed(f"Not started: {exc}")
+        except ValueError as exc:
+            return failed(f"Not started in the window: {exc}.")
+        return _started(session, s, scen, caught, call)
     if not simulate and driver.in_use_elsewhere():
-        return failed("Not started: another test of Bean Network Tester is running on "
-                      "this computer (the window, the command line or a test helper). "
-                      "Two tests on the same traffic add up; ask the person to stop it.")
+        return failed(DRIVER_AND_WINDOW if window is not None and window.get("driver_opened")
+                      else DRIVER_ELSEWHERE)
     where = sessions.rights(simulate)
     if not where.how:
         return failed(f"Not started: {where.why}")
@@ -200,6 +222,34 @@ def _start(arguments: Dict[str, Any], call: Call) -> dict:
         session = registry.start(s, content, simulate, where.how)
     except RuntimeError as exc:
         return failed(f"Not started: {exc}")
+    return _started(session, s, scen, caught, call)
+
+
+def _in_window(place: Optional[str], window: Optional[dict]) -> bool:
+    """Run a real test in the window? When asked to; when not asked, when the window
+    answers - and can run it, or the background cannot either (the window's refusal
+    then says why). A window busy with another test is no reason to go to the
+    background: two tests on the same traffic add up, so its refusal stands."""
+    if place is not None:
+        return place == WINDOW
+    return window is not None and (bool(window.get("can_run_tests"))
+                                   or not sessions.rights(False).how)
+
+
+def _window_state(registry: sessions.Registry) -> Tuple[Optional[dict], str]:
+    """``(the window's answer, "")``, or ``(None, why it cannot be reached)``."""
+    if registry.window is None:
+        return None, "this system has no window channel"
+    try:
+        return registry.window.state(), ""
+    except localchannel.Unreachable as exc:
+        return None, str(exc)
+
+
+def _started(session: sessions.Tracked, s: dict, scen: Optional[scenario.Scenario],
+             caught: Optional[dict], call: Call) -> dict:
+    """Wait for a test that began to run, and say what it does."""
+    simulate = session.simulate
     session.wait_started(sessions.START_WAIT_S, call.cancelled,
                          lambda t: call.progress(t, sessions.START_WAIT_S,
                                                  "waiting for the test to start"))
@@ -222,6 +272,9 @@ def _start(arguments: Dict[str, Any], call: Call) -> dict:
         "The test runs: session_status shows what it does, stop_session ends it."
         if session.state == sessions.RUNNING else
         "Still starting: session_status says when it runs, stop_session cancels it.")
+    if session.how == sessions.WINDOW:
+        out["note"] += (" It runs in the Bean Network Tester window: the person sees it "
+                        "there, and their STOP ends it.")
     if not simulate and s.get("target"):
         # Measured for the command line and here alike: a new process is matched by
         # name from its first connection, which therefore goes through.
@@ -279,9 +332,8 @@ def _update(arguments: Dict[str, Any], call: Call) -> dict:
     s, problems = plan.settings_from(arguments, base=session.settings)
     if problems:
         return failed("Not changed. Fix these first:\n- " + "\n- ".join(problems))
-    fixed = list(NOT_APPLIED_LIVE) + (list(NARROWED_FIXED)
-                                      if session.settings.get("narrow_filter") else [])
-    moved = sorted(key for key in fixed if s.get(key) != session.settings.get(key))
+    moved = settings.fixed_while_running(s, session.settings,
+                                         bool(session.settings.get("narrow_filter")))
     if moved:
         return failed("Not changed: a test takes these only when it starts: "
                       f"{', '.join(moved)}. Stop it and start a new one.")
@@ -366,6 +418,20 @@ def _report(arguments: Dict[str, Any], call: Call) -> dict:
     return ok({"session": session.id, "state": session.state, "report": cut})
 
 
+def _window_status(arguments: Dict[str, Any], call: Call) -> dict:
+    window, unreachable = _window_state(call.sessions)
+    if window is None:
+        return ok({"open": False, "why": unreachable})
+    out: Dict[str, Any] = {"open": True, "runs_tests": bool(window.get("can_run_tests"))}
+    test = window.get("test")
+    if test:
+        out["test"] = {"whose": test.get("whose"), "state": test.get("state"),
+                       "summary": plan.plain_summary(test.get("settings") or {})}
+    else:
+        out["test"] = None
+    return ok(out)
+
+
 # -- the catalogue entries ---------------------------------------------------- #
 
 _SESSION = {"type": "string", "maxLength": 20}
@@ -393,15 +459,27 @@ TOOLS = (
         "needs a target (target, dst_ip or dst_port); one that would catch the "
         "assistant app you run in is refused - set allow_self_impact only when the "
         "person agrees. Set settings.duration when you can. simulate: true runs on "
-        "made-up traffic and touches nothing. One test at a time; answers within 20 s.",
+        "made-up traffic and touches nothing. place: 'window' runs it in the open Bean "
+        "Network Tester window, where the person sees it and can stop it (no "
+        "administrator rights needed from you); 'background' as a separate process. "
+        "Without place: the window when it answers, else the background. One test at a "
+        "time; answers within 20 s.",
         {"type": "object",
          "properties": {"preset": {"type": "string", "maxLength": plan.NAME_LIMIT},
                         "settings": plan.SETTINGS_SCHEMA,
                         "scenario": plan.SCENARIO_SCHEMA,
                         "simulate": {"type": "boolean"},
+                        "place": {"type": "string", "enum": [WINDOW, BACKGROUND]},
                         "allow_self_impact": {"type": "boolean"}},
          "additionalProperties": False},
         _start, read_only=False, destructive=True, idempotent=False),
+    _tool(
+        "window_status", "The window's test",
+        "Whether the Bean Network Tester window is open and can run your tests, and the "
+        "test in it now, if any: whose (yours, another assistant app's, the person's), "
+        "its state and a plain summary. It only reads: the person's test stays theirs.",
+        {"type": "object", "properties": {}, "additionalProperties": False},
+        _window_status),
     _tool(
         "session_status", "How a test is going",
         "A test's state (starting, running, ended), how long it has run and has left, "

@@ -817,6 +817,21 @@ def _batch(engine):
 # carrying one is warned about when the file loads (external review P3-12).
 NOT_APPLIED_LIVE = tuple(f.key for f in FIELD_DEFS if f.start_only or f.ui_only)
 
+# The destination a narrowed capture took at START: the driver's filter holds it.
+NARROWED_DESTINATION = ("dst_ip", "dst_port")
+
+
+def fixed_while_running(new, now, narrowed=False):
+    """The keys of ``new`` that differ from ``now`` and that a running session cannot
+    take, sorted; empty when all of the change can apply live.
+
+    The start-only keys, and the destination when the capture was narrowed to it
+    (``narrowed``): one rule for every caller that changes a session it did not
+    start - the command line's ``--mcp-session``, the window's AI assistant link
+    and the MCP server, which checks it before it asks either."""
+    fixed = NOT_APPLIED_LIVE + (NARROWED_DESTINATION if narrowed else ())
+    return sorted(key for key in fixed if new.get(key) != now.get(key))
+
 
 def _compiled_payload(g, log):
     """The two payload-size matchers, compiled before the batch opens, or ``None``.

@@ -2134,8 +2134,11 @@ beantester/              the implementation package
   nettools/              the logic behind the Tools tab, one module per tool - no tkinter,
                          so it is tested without a window
   mcp/                   --mcp: AI assistant apps over MCP, on standard input and output
-                         only - the protocol, the tools, the tests they start and the two
-                         switches it obeys
+                         only - the protocol, the tools, the tests they start (in the
+                         background or in the open window) and the two switches it obeys
+  localchannel/          how an assistant's --mcp reaches the OPEN window: a named pipe
+                         (Windows) or a unix socket (Linux) only this account can open -
+                         nothing on the network
   gui/                   the tkinter interface
     app.py               window composition, state, start/stop, dirty-state
     logview.py           the log box: its queue, its line buffer and its widget
@@ -2152,6 +2155,8 @@ beantester/              the implementation package
     global_shortcuts.py  what a shortcut pressed in another program does, and when it is on
     global_rows.py       the Settings card of those shortcuts and what the system said
     assistant_rows.py    the Settings card of AI assistants: two switches and the setup text
+    assistant_link.py    the window's side of that channel: an assistant's test runs through
+                         the window's own form and START, and the person's STOP ends it
     session_feedback.py  the session's clock beside START, the floating window and the tones
     overlay.py           the small always-on-top window: state, time left, STOP
     sound.py             plays the tones off the window's thread (Linux: via person_helper)
@@ -2173,7 +2178,8 @@ beantester/              the implementation package
     session_repro.py     what the session ran with: the repro report and "Copy CLI command"
     profile_actions.py   the profile picker: what it lists and shows, save, delete
     summary_strip.py     the sentence(s) in the strip under the title
-    banners.py           the red lines under that strip: rights, dropped packets, reach
+    banners.py           the red lines under that strip: rights, dropped packets, reach,
+                         a test an AI assistant started
     applied.py           what "Apply changes" compares the form with (a pure helper)
     theme.py  chart.py  tooltip.py  profiles.py  icon.py  labels.py
 lang/                    translations (en, pl, zh)

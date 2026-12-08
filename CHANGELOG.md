@@ -7,12 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Added
 
-- **AI assistants (MCP), off unless you turn them on.** An AI assistant app can start Bean
-  Network Tester with `--mcp`. Settings > AI assistants has two switches and setup text. The first lets assistants plan tests and see which programs use the network.
-  The second lets them run tests and network checks, aimed at a program, address or port,
-  never at their own app unless you agree. Turning a switch off or closing the app stops its
-  tests. Real tests need administrator rights on Windows, and Linux may ask for your
-  password. Nothing listens on the network.
+- **AI assistants (MCP), off unless you turn them on.** Assistant apps start Bean Network
+  Tester with `--mcp`. Settings > AI assistants has two switches. The first lets them plan
+  tests and list programs using the network. The second lets them run tests and network
+  checks, aimed at a program, address or port, never at their own app unless you agree. With
+  the window open, their tests run in it and STOP ends them. Otherwise Windows needs the
+  assistant app to run as administrator. Turning a switch off or quitting the assistant
+  stops its tests. Nothing listens on the network.
 - **Start and stop a session from a game or any other program.** Settings > Shortcuts from any
   program turns on shortcuts that work while another program is in front: START / STOP, the
   session window, and three that switch to a profile you pick. Each needs two of `Ctrl`, `Alt`

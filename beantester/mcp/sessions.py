@@ -22,7 +22,10 @@ session only simulates; on Linux otherwise through ``sudo -n`` when that needs n
 password, else through pkexec, whose dialog the person answers for each session.
 On Windows a server without administrator rights starts no real session: UAC
 cannot hand a pipe to the program it starts, and the window is the way in for
-that case.
+that case - a session of ``window.py``, which the open window runs. Both kinds
+share ``Tracked`` (state, waiting, numbered events), so the tools of ``act.py``
+work on either, and the ``Registry`` keeps both: one test at a time per
+connection, whichever place it runs in.
 """
 import collections
 import json
@@ -42,6 +45,7 @@ from .tools import clean_text
 
 STARTING, RUNNING, ENDED = "starting", "running", "ended"
 DIRECT, SUDO, PKEXEC = "direct", "sudo", "pkexec"
+WINDOW = "window"           # the open window runs it (``window.py``)
 
 START_WAIT_S = 20.0        # a start answers by then (Codex ends a call at 60 s)
 STOP_WAIT_S = 10.0         # a stop waits this long for the summary, then kills
@@ -68,10 +72,11 @@ class Rights(NamedTuple):
     why: str        # for "": why not, said to the model
 
 
-NOT_ELEVATED = ("This assistant app was not started as administrator, and a test "
-                "needs administrator rights on Windows. Ask the person to start the "
-                "test in the Bean Network Tester window, or to start the assistant app "
-                "as administrator. simulate: true works without them.")
+NOT_ELEVATED = ("This assistant app was not started as administrator, and a test in "
+                "the background needs administrator rights on Windows. Ask the person "
+                "to open the Bean Network Tester window, where your tests run while it "
+                "is open, or to start the assistant app as administrator. simulate: true "
+                "works without them.")
 
 
 def _sudo_works(which=shutil.which) -> bool:
@@ -163,11 +168,13 @@ class Gone(Exception):
 _CLOSE = object()       # the writer's last item: close the session's standard input
 
 
-class Session:
-    """One child process and everything it has said."""
+class Tracked:
+    """What is known of one test, wherever it runs: its state, why it ended, its
+    result and its numbered events. ``Session`` (a child process) and
+    ``window.WindowSession`` (the open window) fill it in."""
 
-    def __init__(self, sid: str, process, how: str, settings: dict, scenario: Any,
-                 simulate: bool, log: Callable[[str], None], clock=time.monotonic):
+    def __init__(self, sid: str, how: str, settings: dict, scenario: Any, simulate: bool,
+                 log: Callable[[str], None], clock=time.monotonic):
         self.id = sid
         self.how = how
         self.settings = dict(settings)
@@ -175,14 +182,11 @@ class Session:
         self.simulate = simulate
         self.started_wall = time.strftime("%Y-%m-%d %H:%M:%S")
         self.state = STARTING
-        self.start_record: Optional[dict] = None
-        self.sample: Optional[dict] = None
         self.summary: Optional[dict] = None
         self.report: Optional[dict] = None
         self.exit_code: Optional[int] = None
         self.why_ended = ""
         self.stop_asked = ""
-        self._process = process
         self._log = log
         self._clock = clock
         self._started = clock()
@@ -191,23 +195,6 @@ class Session:
         self.changed = threading.Condition(self._lock)
         self._events: Deque[Tuple[int, str]] = collections.deque(maxlen=EVENT_LINES)
         self._event_count = 0
-        self._answers: Dict[int, Optional[dict]] = {}
-        self._next_command = 0
-        self._outbox: "queue.Queue[object]" = queue.Queue()
-        self._readers: List[threading.Thread] = []
-
-    # -- life ----------------------------------------------------------------- #
-    def begin(self, first_line: dict) -> None:
-        """Start the threads: the writer with the first line in its queue, the two
-        readers, and the one that waits for the end."""
-        self._outbox.put(first_line)
-        for target, name in ((self._write, "in"), (self._read_out, "out"),
-                             (self._read_err, "err")):
-            thread = threading.Thread(target=target, name=f"mcp-{self.id}-{name}", daemon=True)
-            thread.start()
-            if name != "in":
-                self._readers.append(thread)
-        threading.Thread(target=self._wait, name=f"mcp-{self.id}-wait", daemon=True).start()
 
     @property
     def alive(self) -> bool:
@@ -217,27 +204,16 @@ class Session:
         end = self._ended if self._ended is not None else self._clock()
         return round(end - self._started, 1)
 
-    def stop(self, reason: str) -> None:
-        """Ask the session to end: close its input; end it outright while it is still
-        starting. Returns at once - ``wait_ended`` waits."""
-        with self._lock:
-            if self.state == ENDED:
-                return
-            first = not self.stop_asked
-            if first:
-                self.stop_asked = reason
-            starting = self.state == STARTING
-        if first:
-            self.event(f"stopping: {reason}", server=True)
-            self._outbox.put(_CLOSE)
-        if starting:
-            self.kill()
+    # -- what each kind does its own way --------------------------------------- #
+    def stop(self, reason: str) -> None:        # pragma: no cover - each kind has its own
+        raise NotImplementedError
 
-    def kill(self) -> None:
-        try:
-            self._process.kill()
-        except OSError as exc:      # pkexec's program runs as root: the closed pipe ends it
-            crashlog.note(exc, "mcp.session.kill")
+    def kill(self) -> None:                     # pragma: no cover
+        raise NotImplementedError
+
+    def ask(self, op: str, cancelled: Optional[threading.Event] = None,
+            **fields: Any) -> dict:             # pragma: no cover
+        raise NotImplementedError
 
     def wait_ended(self, timeout: float, cancelled: Optional[threading.Event] = None) -> bool:
         deadline = self._clock() + timeout
@@ -260,6 +236,71 @@ class Session:
                     return
                 self.changed.wait(min(left, 0.5))
             tick(self.elapsed())
+
+    def event(self, text: str, server: bool = False) -> None:
+        line = clean_text(hide_home(text), EVENT_LIMIT)
+        if server:
+            line = f"[server] {line}"
+        with self._lock:
+            self._event_count += 1
+            self._events.append((self._event_count, line))
+
+    def events_since(self, since: int, limit: int) -> Tuple[List[Tuple[int, str]], int, bool]:
+        """``(lines after number since, the newest number, more waiting)``."""
+        with self._lock:
+            newer = [(n, line) for n, line in self._events if n > since]
+            newest = self._event_count
+        return newer[:limit], newest, len(newer) > limit
+
+
+class Session(Tracked):
+    """One child process and everything it has said."""
+
+    def __init__(self, sid: str, process, how: str, settings: dict, scenario: Any,
+                 simulate: bool, log: Callable[[str], None], clock=time.monotonic):
+        super().__init__(sid, how, settings, scenario, simulate, log, clock)
+        self.start_record: Optional[dict] = None
+        self.sample: Optional[dict] = None
+        self._process = process
+        self._answers: Dict[int, Optional[dict]] = {}
+        self._next_command = 0
+        self._outbox: "queue.Queue[object]" = queue.Queue()
+        self._readers: List[threading.Thread] = []
+
+    # -- life ----------------------------------------------------------------- #
+    def begin(self, first_line: dict) -> None:
+        """Start the threads: the writer with the first line in its queue, the two
+        readers, and the one that waits for the end."""
+        self._outbox.put(first_line)
+        for target, name in ((self._write, "in"), (self._read_out, "out"),
+                             (self._read_err, "err")):
+            thread = threading.Thread(target=target, name=f"mcp-{self.id}-{name}", daemon=True)
+            thread.start()
+            if name != "in":
+                self._readers.append(thread)
+        threading.Thread(target=self._wait, name=f"mcp-{self.id}-wait", daemon=True).start()
+
+    def stop(self, reason: str) -> None:
+        """Ask the session to end: close its input; end it outright while it is still
+        starting. Returns at once - ``wait_ended`` waits."""
+        with self._lock:
+            if self.state == ENDED:
+                return
+            first = not self.stop_asked
+            if first:
+                self.stop_asked = reason
+            starting = self.state == STARTING
+        if first:
+            self.event(f"stopping: {reason}", server=True)
+            self._outbox.put(_CLOSE)
+        if starting:
+            self.kill()
+
+    def kill(self) -> None:
+        try:
+            self._process.kill()
+        except OSError as exc:      # pkexec's program runs as root: the closed pipe ends it
+            crashlog.note(exc, "mcp.session.kill")
 
     # -- commands ------------------------------------------------------------- #
     def ask(self, op: str, cancelled: Optional[threading.Event] = None, **fields) -> dict:
@@ -297,22 +338,6 @@ class Session:
                     raise Gone(why)
                 self.changed.wait(min(left, 0.2))
             return self._answers[number] or {}
-
-    # -- events --------------------------------------------------------------- #
-    def event(self, text: str, server: bool = False) -> None:
-        line = clean_text(hide_home(text), EVENT_LIMIT)
-        if server:
-            line = f"[server] {line}"
-        with self._lock:
-            self._event_count += 1
-            self._events.append((self._event_count, line))
-
-    def events_since(self, since: int, limit: int) -> Tuple[List[Tuple[int, str]], int, bool]:
-        """``(lines after number since, the newest number, more waiting)``."""
-        with self._lock:
-            newer = [(n, line) for n, line in self._events if n > since]
-            newest = self._event_count
-        return newer[:limit], newest, len(newer) > limit
 
     # -- the threads ---------------------------------------------------------- #
     def _write(self) -> None:
@@ -419,28 +444,34 @@ class Session:
 
 
 class Registry:
-    """The sessions of one assistant connection (one ``Server``)."""
+    """The sessions of one assistant connection (one ``Server``), both kinds.
+
+    ``window`` is this connection's link to the open window (``window.WindowLink``),
+    or None where there is none: it starts the window's sessions, and it closes
+    with the registry, which stops the test this connection runs there."""
 
     def __init__(self, read_levels: Callable[[], gate.Levels] = gate.read_levels,
                  log: Callable[[str], None] = lambda line: None,
                  spawn: Optional[Callable[..., Any]] = None,
                  command: Callable[[bool, str], Tuple[List[str], Dict[str, str]]] = child_command,
                  clock: Callable[[], float] = time.monotonic,
-                 watch_every: float = WATCH_EVERY_S):
+                 watch_every: float = WATCH_EVERY_S, window: Any = None):
         self._read_levels = read_levels
         self._log = log
         self._spawn = spawn
         self._command = command
         self._clock = clock
         self._watch_every = watch_every
-        self._sessions: "collections.OrderedDict[str, Session]" = collections.OrderedDict()
+        self.window = window
+        self._sessions: "collections.OrderedDict[str, Tracked]" = collections.OrderedDict()
         self._next = 0
+        self._next_window = 0
         self._lock = threading.Lock()
         self._closed = False
         self._starting = False
         self._watching = False
 
-    def get(self, sid: Optional[str]) -> Session:
+    def get(self, sid: Optional[str]) -> Tracked:
         """The session ``sid`` names; without one, the newest. ``KeyError`` when none."""
         with self._lock:
             if not sid:
@@ -453,12 +484,19 @@ class Registry:
                                f"(this connection's sessions: {known})")
             return self._sessions[sid]
 
-    def live(self) -> Optional[Session]:
+    def live(self) -> Optional[Tracked]:
+        """The session still starting or running, if any - a window session that
+        ended a moment ago asks the window first, so it is not taken for live."""
         with self._lock:
-            return next((s for s in self._sessions.values() if s.alive), None)
+            running = next((s for s in self._sessions.values() if s.alive), None)
+        refresh = getattr(running, "refresh", None)
+        if running is not None and callable(refresh):
+            refresh()
+            return running if running.alive else None
+        return running
 
-    def start(self, settings: dict, scenario: Any, simulate: bool, how: str) -> Session:
-        """Start a session; ``RuntimeError`` naming why it could not."""
+    def _reserve(self) -> None:
+        """The one start that may begin now; ``RuntimeError`` naming why not."""
         with self._lock:
             if self._closed:
                 raise RuntimeError("the connection is closing")
@@ -470,28 +508,54 @@ class Registry:
             if self._starting:
                 raise RuntimeError("another session is starting this moment")
             self._starting = True
-        try:
-            process = self._launch(simulate, how)
-        finally:
-            with self._lock:
-                self._starting = False
+
+    def _register(self, session: Tracked) -> None:
         with self._lock:
-            self._next += 1
-            sid = f"s{self._next}"
-            session = Session(sid, process, how, settings, scenario, simulate, self._log,
-                              self._clock)
-            self._sessions[sid] = session
+            self._sessions[session.id] = session
             self._forget_old()
             watch = not self._watching
             self._watching = True
             closed = self._closed
-        session.event(f"started ({'simulated' if simulate else how})", server=True)
-        session.begin({"settings": settings, "scenario": scenario})
-        self._log(f"session {sid} started ({'simulated' if simulate else how})")
+        place = "simulated" if session.simulate else session.how
+        self._log(f"session {session.id} started ({place})")
         if watch:
             threading.Thread(target=self._watch, name="mcp-switch-watch", daemon=True).start()
         if closed:                      # the connection closed while it was launched
             session.stop("the assistant closed the connection")
+
+    def start(self, settings: dict, scenario: Any, simulate: bool, how: str) -> Session:
+        """Start a session; ``RuntimeError`` naming why it could not."""
+        self._reserve()
+        try:            # "starting" until it is registered: no second start slips in
+            process = self._launch(simulate, how)
+            with self._lock:
+                self._next += 1
+                sid = f"s{self._next}"
+            session = Session(sid, process, how, settings, scenario, simulate, self._log,
+                              self._clock)
+            session.event(f"started ({'simulated' if simulate else how})", server=True)
+            session.begin({"settings": settings, "scenario": scenario})
+            self._register(session)
+        finally:
+            with self._lock:
+                self._starting = False
+        return session
+
+    def start_window(self, settings: dict, scenario: Any) -> Tracked:
+        """Ask the open window to run a session. ``RuntimeError`` when it cannot be
+        asked, ``ValueError`` with the window's own reason when it refused."""
+        if self.window is None:
+            raise RuntimeError("this server has no window channel")
+        self._reserve()
+        try:
+            with self._lock:
+                self._next_window += 1
+                sid = f"w{self._next_window}"
+            session = self.window.start(sid, settings, scenario, self._log, self._clock)
+            self._register(session)
+        finally:
+            with self._lock:
+                self._starting = False
         return session
 
     def _launch(self, simulate: bool, how: str):
@@ -523,10 +587,13 @@ class Registry:
 
     def close(self) -> None:
         """The connection ends: every session it started stops (without waiting - the
-        closed pipes would end them even if this did nothing)."""
+        closed pipes would end them even if this did nothing, and the window stops
+        the test of a connection that closed)."""
         with self._lock:
             self._closed = True
         self.stop_all("the assistant closed the connection")
+        if self.window is not None:
+            self.window.close()
 
     def _watch(self) -> None:
         """While a session lives: the person's switches, once a second."""

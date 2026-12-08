@@ -864,19 +864,7 @@ def _run_cleanup(log):
 
 
 # -- the session ---------------------------------------------------------------- #
-def _targeting_state(engine):
-    """``(matched, description)`` of the live process target, or ``None``.
-
-    ``matched`` is a plain bool on the live ``ProcessTargeting`` - no lock, no
-    syscall, no socket table - so the report loop can afford to ask on every
-    pass. ``getattr`` because ``run_cli(engine=...)`` is a public seam and an
-    injected engine need not carry targeting at all.
-    """
-    getter = getattr(engine, "targeting", None)
-    targeting = getter() if callable(getter) else None
-    if targeting is None:
-        return None
-    return bool(targeting.matched), targeting.describe()
+_targeting_state = clicontrol.targeting_state
 
 
 def _say_target_change(engine, log, verdict):

@@ -12,7 +12,7 @@ can tell the person exactly what to do.
 import sys
 from typing import Any, Dict, NamedTuple, Tuple
 
-from .. import appinfo, capabilities, i18n
+from .. import appinfo, capabilities, i18n, localchannel
 from . import act, gate, machine, plan, sessions
 from .tools import NO_ARGUMENTS, Call, Tool, clean_text, describe, english, ok
 
@@ -64,11 +64,27 @@ def _tests_here() -> dict:
     return out
 
 
+def _window_here(call: Call) -> dict:
+    """Can the open window run this connection's tests, and why not."""
+    if not call.levels.act:
+        return {"reachable": False, "why": "the window takes tests from AI assistants "
+                                           "only while run_tests is on"}
+    registry = call.sessions
+    if registry is None or registry.window is None:
+        return {"reachable": False, "why": "this system has no window channel"}
+    try:
+        state = registry.window.state()
+    except localchannel.Unreachable as exc:
+        return {"reachable": False, "why": str(exc)}
+    return {"reachable": True, "runs_tests": bool(state.get("can_run_tests"))}
+
+
 def _status(arguments: Dict[str, Any], call: Call) -> dict:
     levels = call.levels
     language = gate.person_language(levels)
     return ok({
         "tests_here": _tests_here(),
+        "window": _window_here(call),
         "version": appinfo.__version__,
         "system": sys.platform,
         "switches": {
@@ -97,7 +113,9 @@ STATUS = Tool(
         "as the person sees it and where to find it, so you can tell them "
         "exactly what to turn on. missing_here lists the features this system "
         "does not have, and why; tests_here whether a real test can start here "
-        "(ready, needs_root, not_here) and why not."
+        "(ready, needs_root, not_here) and why not; window whether the open Bean "
+        "Network Tester window can run your tests (start_session with place: window), "
+        "and why not."
     ),
     input_schema=NO_ARGUMENTS,
     output_schema={
@@ -120,6 +138,13 @@ STATUS = Tool(
                                "why": {"type": "string"}},
                 "required": ["real", "simulated"],
             },
+            "window": {
+                "type": "object",
+                "properties": {"reachable": {"type": "boolean"},
+                               "runs_tests": {"type": "boolean"},
+                               "why": {"type": "string"}},
+                "required": ["reachable"],
+            },
             "missing_here": {
                 "type": "array",
                 "items": {
@@ -130,7 +155,7 @@ STATUS = Tool(
                 },
             },
         },
-        "required": ["version", "system", "switches", "where", "tests_here",
+        "required": ["version", "system", "switches", "where", "tests_here", "window",
                      "missing_here"],
     },
     level=gate.READ,

@@ -156,6 +156,12 @@ def _stop_live_engines():
 atexit.register(_stop_live_engines)
 
 
+class _EventLog(list):
+    """A session's event log, and how many events were cut off its front once it
+    grew past 5000 - what ``events_after`` needs to number each event from START."""
+    cut = 0
+
+
 class _Session:
     """One START..STOP: the flag its workers loop on and the handle they read.
 
@@ -238,7 +244,7 @@ class BeanEngine:
         self._start_wall = None
         self._start_mono = None
         self._filter = ""
-        self._events = []           # event log: (elapsed, iso, kind, text)
+        self._events = _EventLog()  # event log: (elapsed, iso, kind, text)
         self._elock = threading.Lock()
         self._mark = None           # session_mark(): the last event that changed the impairing
         self._scenario_runner = None
@@ -331,13 +337,29 @@ class BeanEngine:
             self._events.append((round(elapsed, 2),
                                  time.strftime("%Y-%m-%d %H:%M:%S"), kind, text))
             if len(self._events) > 5000:
-                self._events = self._events[-4000:]
+                self._events.cut += len(self._events) - 4000
+                del self._events[:-4000]
             if kind in MARK_KINDS:
                 self._mark = ((self._mark[0] + 1) if self._mark else 1, kind, text)
 
     def events_snapshot(self):
         with self._elock:
             return list(self._events)
+
+    def events_after(self, since, limit):
+        """``(events, newest)``: up to ``limit`` events numbered after ``since``, as
+        ``(number, event)``, and the number of the newest one.
+
+        Numbered from 1 at START and never renumbered, so a reader that comes back
+        for what is new (an AI assistant, through the window) gets each event once
+        even after the log is cut at 5000 - its position in the list would shift
+        by the thousand cut off its front."""
+        with self._elock:
+            first = self._events.cut + 1
+            skip = max(0, since + 1 - first)
+            return ([(first + i, event) for i, event
+                     in enumerate(self._events[skip:skip + limit], skip)],
+                    self._events.cut + len(self._events))
 
     def session_mark(self):
         """``(number, kind, text)`` of the last event that changed what the session does
@@ -1118,7 +1140,7 @@ class BeanEngine:
             self._stop_mono = self._stop_wall = None
             self.reset_stats()
             with self._elock:
-                self._events = []
+                self._events = _EventLog()
             self.core.reset_buckets(time.monotonic())
             try:
                 self._duration = max(0.0, float(duration or 0))
