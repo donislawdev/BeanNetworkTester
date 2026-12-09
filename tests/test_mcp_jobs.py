@@ -168,16 +168,27 @@ def test_turning_a_switch_off_stops_the_checks_it_allowed():
         registry.close()
 
 
-def test_switches_that_cannot_be_read_stop_the_checks_after_a_while(monkeypatch):
-    monkeypatch.setattr(sessions, "UNREADABLE_STOP_S", 0.6)
-    levels = {"now": EVERYTHING}
-    registry = _registry(levels=lambda: levels["now"])
+def test_switches_that_cannot_be_read_stop_the_checks_after_a_while():
+    # The full grace (5 s), passed by moving the registry's clock ahead: shrunk to
+    # 0.6 s of real time, a runner that stalled between two reads made "a while"
+    # pass before the first check looked. The clock still runs, as the jobs' own
+    # waits need it to.
+    ahead = {"s": 0.0}
+    levels, reads = {"now": EVERYTHING}, {"n": 0}
+
+    def read():
+        reads["n"] += 1
+        return levels["now"]
+    registry = sessions.Registry(read_levels=read, watch_every=0.05,
+                                 clock=lambda: time.monotonic() + ahead["s"])
     try:
         _start(registry, tool="tcp_health", level=gate.READ)
         job = registry.jobs.all()[0]
         levels["now"] = gate.Levels(False, False, "locked by another program", "")
-        time.sleep(0.2)
-        check("one bad read does not stop a check", job.alive)
+        seen = reads["n"]
+        check("the watcher reads it a few times", wait_until(lambda: reads["n"] >= seen + 3))
+        check("bad reads within the grace do not stop a check", job.alive)
+        ahead["s"] += sessions.UNREADABLE_STOP_S
         check("a file unreadable for a while does", wait_until(lambda: not job.alive))
         check("naming the problem", "locked by another program" in job.why_stopped,
               f"({job.why_stopped})")

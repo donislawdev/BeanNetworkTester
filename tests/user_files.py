@@ -44,6 +44,10 @@ def redirect_to_temp(directory=None):
         os.makedirs(runtime, mode=0o700, exist_ok=True)
         os.chmod(runtime, 0o700)
         os.environ["XDG_RUNTIME_DIR"] = runtime
+        # Root's folder too: a run as root (sudo) offers and looks there, not in
+        # XDG_RUNTIME_DIR.
+        from beantester.localchannel import linux
+        linux.ROOT_DIR = os.path.join(directory, "root-run")
 
     # The stores take their path as a default argument, which is what the App
     # relies on; rebinding the default is what makes an already-imported module

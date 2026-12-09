@@ -1275,10 +1275,12 @@ anderen Apps sind es einige Zeilen für eine Einstellungsdatei. Schalten Sie dan
 
 **Wo seine Tests laufen.** Solange das Fenster offen ist, laufen die Tests des Assistenten darin:
 Sie sehen jeden, und STOP beendet ihn. Ändern Sie einen solchen Test und drücken Apply changes,
-wird er Ihr Test, und der Assistent kann ihn nicht mehr ändern oder stoppen. Bei geschlossenem
-Fenster braucht ein echter Test unter Windows die Assistenten-App mit Administratorrechten, und
-unter Linux fragt das System eventuell vor jedem Test nach Ihrem Passwort. Ein simulierter Test
-braucht beides nicht.
+wird er Ihr Test, und der Assistent kann ihn nicht mehr ändern oder stoppen. Ein simulierter Test
+und einer, den der Assistent im Hintergrund laufen lassen will, läuft dagegen als eigenes
+Programm: Das Fenster zeigt ihn nicht, und sein STOP beendet ihn nicht. Bei geschlossenem Fenster
+braucht ein echter Test unter Windows die Assistenten-App mit Administratorrechten, und unter
+Linux fragt das System eventuell vor jedem Test nach Ihrem Passwort. Ein simulierter Test braucht
+beides nicht.
 
 **Ohne Administratorrechte (oder root unter Linux)** sehen manche Prüfungen weniger. Programme
 anderer Konten erscheinen ohne Namen. Unter Windows zeigt Port scan einen geschlossenen UDP-Port
@@ -1287,9 +1289,10 @@ keinen Ping senden. Der Assistent erfährt, was davon auf Ihrem Computer gilt, d
 planen oder Ihnen sagen kann, was Sie ändern müssen.
 
 **Stoppen.** Ein ausgeschalteter Schalter oder das Beenden der Assistenten-App stoppt binnen einer
-Sekunde die Tests und Prüfungen, die sie gestartet hat. Eine lange Prüfung, etwa ein Scan vieler
-Ports, läuft nach den ersten 20 Sekunden im Hintergrund weiter: Der Assistent fragt später nach
-ihrem Ergebnis oder stoppt sie.
+Sekunde die Tests, die sie gestartet hat. Ihre Prüfungen senden nichts mehr, eine schon gesendete
+Anfrage wartet aber noch auf ihre Antwort. Eine lange Prüfung, etwa ein Scan vieler Ports, läuft
+nach den ersten 20 Sekunden im Hintergrund weiter: Der Assistent fragt später nach ihrem Ergebnis
+oder stoppt sie.
 
 **Was Ihren Computer verlässt.** Was das Programm dem Assistenten sagt - Testergebnisse,
 Programmnamen, Adressen -, geht an den KI-Dienst, den die Assistenten-App nutzt. NAT and STUN gibt
@@ -2123,14 +2126,15 @@ Echo-Anfragen des Werkzeugs **Ping** auf dem Tab Tools, die nur an die Adresse g
 eingeben, von Ping bis Stop. Das dritte ist, was das Werkzeug **NAT and STUN** auf demselben Tab
 sendet, wenn Sie Check drücken: einige Anfragen an die beiden Server, die Sie eingeben, und kleine
 Testpakete an die eigene öffentliche Adresse dieses Netzwerks. Das vierte ist das Werkzeug
-**Port scan** auf demselben Tab: eine TCP-Verbindung oder ein UDP-Datagramm an jeden Port, den
-Sie wählen, und noch einmal an einen Port, der keine Antwort gab und erneut gefragt wird, unter
-der Adresse, die Sie eingeben, von Scan bis zum Ende oder Stop. Wenn Sie statt einer Adresse einen
+**Port scan** auf demselben Tab: eine TCP-Verbindung oder ein UDP-Datagramm an jeden Port, den Sie
+wählen, und noch einmal an einen Port, der keine Antwort gab und erneut gefragt wird, unter der
+Adresse, die Sie eingeben, von Scan bis zum Ende oder Stop. Wenn Sie statt einer Adresse einen
 Namen eingeben, schlägt Windows ihn zuerst nach, wie für jedes Programm. Das fünfte ist eine
-KI-Assistenten-App, wenn Sie eine hinzufügen und ihre Schalter unter **Settings > AI assistants**
-einschalten: Was Bean Network Tester ihr sagt (Testergebnisse, Programmnamen, Adressen), geht an
-den KI-Dienst, den diese App nutzt, und die Netzwerkprüfungen, um die sie bittet, gehen dorthin,
-wohin sie sagt. Die öffentliche Adresse dieses Netzwerks wird ihr nicht weitergegeben. Mehr unter
+KI-Assistenten-App, wenn Sie eine hinzufügen und unter **Settings > AI assistants** den Schalter
+**Allow AI assistants to read and plan** einschalten: Was Bean Network Tester ihr sagt
+(Testergebnisse, Programmnamen, Adressen), geht an den KI-Dienst, den diese App nutzt. Ist auch der
+zweite Schalter an, gehen die Netzwerkprüfungen, um die sie bittet, dorthin, wohin sie sagt. NAT
+and STUN gibt die öffentliche Adresse, die es findet, nicht weiter. Mehr unter
 [KI-Assistenten (MCP)](#ki-assistenten-mcp).
 
 ## Ein Hinweis zu SmartScreen und Antivirenprogrammen

@@ -42,6 +42,8 @@ GATED_ITSELF = {
     "beantester/nettools/portscan.py": "ws2_32 for the scan's TCP sockets, only on Windows (WIN)",
     "beantester/globalkeys/windows.py": "user32 for the shortcuts from any program; only "
                                         "globalkeys.backend() imports it, on win32",
+    "beantester/localchannel/windows.py": "the window channel's named pipe; localchannel "
+                                          "imports it only on win32 (linux.py elsewhere)",
 }
 
 

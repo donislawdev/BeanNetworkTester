@@ -162,7 +162,14 @@ def hide_home(text: str) -> str:
 
 
 class Gone(Exception):
-    """The session ended, or did not answer, before a command came back."""
+    """The session ended, or did not answer, before a command came back.
+
+    ``sent``: the command had gone out and the test still runs - it may have done
+    what was asked, and no answer will say so."""
+
+    def __init__(self, why: str, sent: bool = False) -> None:
+        super().__init__(why)
+        self.sent = sent
 
 
 _CLOSE = object()       # the writer's last item: close the session's standard input
@@ -195,6 +202,9 @@ class Tracked:
         self.changed = threading.Condition(self._lock)
         self._events: Deque[Tuple[int, str]] = collections.deque(maxlen=EVENT_LINES)
         self._event_count = 0
+        # One change at a time: two at once could reach the test in one order and
+        # be kept here in the other, and ``settings`` would no longer be what it runs.
+        self.updating = threading.Lock()
 
     @property
     def alive(self) -> bool:
@@ -335,7 +345,7 @@ class Session(Tracked):
                        else f"the session did not answer within {ANSWER_WAIT_S:g} s"
                        if left <= 0 else "")
                 if why:
-                    raise Gone(why)
+                    raise Gone(why, sent=self.state != ENDED)
                 self.changed.wait(min(left, 0.2))
             return self._answers[number] or {}
 
@@ -418,6 +428,17 @@ class Session(Tracked):
         code = self._process.wait()
         for reader in self._readers:     # what it said before it ended, all of it
             reader.join(2.0)
+        # A session that ended by itself (its duration, its scenario, a fault) was
+        # never stopped: its writer still waited on the queue, holding the input
+        # pipe, the thread and this object for the life of the connection.
+        self._outbox.put(_CLOSE)
+        streams = (self._process.stdout, self._process.stderr)   # begin() reads both
+        for reader, stream in zip(self._readers, streams, strict=True):
+            if not reader.is_alive():   # one still reading holds the stream's own lock
+                try:
+                    stream.close()
+                except (OSError, ValueError) as exc:
+                    crashlog.note(exc, "mcp.session.close")
         with self._lock:
             self.exit_code = code
             self._ended = self._clock()

@@ -1246,10 +1246,12 @@ que se añaden a un archivo de configuración. Después active los interruptores
 
 **Dónde se ejecutan sus pruebas.** Mientras la ventana está abierta, las pruebas del asistente se
 ejecutan en ella: se ve cada una, y STOP la termina. Si cambia una de esas pruebas y pulsa Apply
-changes, pasa a ser su prueba, y el asistente ya no puede cambiarla ni detenerla. Con la ventana
-cerrada, una prueba real en Windows necesita que la aplicación del asistente se ejecute como
-administrador, y en Linux el sistema puede pedir su contraseña antes de cada prueba. Una prueba
-simulada no necesita ninguna de las dos cosas.
+changes, pasa a ser su prueba, y el asistente ya no puede cambiarla ni detenerla. Una prueba
+simulada, y una que el asistente pide ejecutar en segundo plano, se ejecuta en cambio como un
+programa aparte: la ventana no la muestra, y su STOP no la termina. Con la ventana cerrada, una
+prueba real en Windows necesita que la aplicación del asistente se ejecute como administrador, y
+en Linux el sistema puede pedir su contraseña antes de cada prueba. Una prueba simulada no
+necesita ninguna de las dos cosas.
 
 **Sin derechos de administrador (o root en Linux)** algunas comprobaciones ven menos. Los programas
 de otras cuentas aparecen sin nombre. En Windows, Port scan muestra un puerto UDP cerrado como sin
@@ -1258,9 +1260,10 @@ Al asistente se le dice cuáles de estas limitaciones se aplican en su equipo, p
 planificar teniéndolas en cuenta o decirle qué cambiar.
 
 **Detener.** Desactivar un interruptor, o cerrar la aplicación del asistente, detiene en menos de
-un segundo las pruebas y comprobaciones que inició. Una comprobación larga, como un escaneo de
-muchos puertos, sigue en segundo plano pasados los primeros 20 segundos: el asistente pide su
-resultado más tarde o la detiene.
+un segundo las pruebas que inició. Sus comprobaciones ya no envían nada más, aunque una solicitud
+ya enviada sigue esperando su respuesta. Una comprobación larga, como un escaneo de muchos
+puertos, sigue en segundo plano pasados los primeros 20 segundos: el asistente pide su resultado
+más tarde o la detiene.
 
 **Qué sale de su equipo.** Lo que el programa le dice al asistente (resultados de pruebas, nombres
 de programas, direcciones) va al servicio de IA que usa la aplicación del asistente. NAT and STUN
@@ -2071,15 +2074,15 @@ por cuenta propia en el botón correspondiente. Otra son las solicitudes de eco 
 **Ping** de la pestaña Tools, que van solo a la dirección que se escribe, de Ping a Stop. La tercera
 es lo que envía la herramienta **NAT and STUN** de la misma pestaña al pulsar Check: unas pocas
 solicitudes a los dos servidores que se escriben y pequeños paquetes de prueba a la propia dirección
-pública de esta red. La cuarta es la herramienta **Port scan** de la misma pestaña: una conexión
-TCP o un datagrama UDP a cada puerto que se elige, y otra vez a un puerto que no respondió y se
-vuelve a preguntar, en la dirección que se escribe, de Scan hasta el final o Stop. Si se escribe un
-nombre en lugar de una dirección, Windows lo busca primero, como para cualquier programa. La
-quinta es una aplicación de asistente de IA, si se añade una y se activan sus interruptores en
-**Settings > AI assistants**: lo que Bean Network Tester le dice (resultados de pruebas, nombres de
-programas, direcciones) va al servicio de IA que usa esa aplicación, y las comprobaciones de red
-que pide van adonde pide. La dirección pública de esta red no se le pasa. Más en
-[Asistentes de IA (MCP)](#asistentes-de-ia-mcp).
+pública de esta red. La cuarta es la herramienta **Port scan** de la misma pestaña: una conexión TCP
+o un datagrama UDP a cada puerto que se elige, y otra vez a un puerto que no respondió y se vuelve a
+preguntar, en la dirección que se escribe, de Scan hasta el final o Stop. Si se escribe un nombre en
+lugar de una dirección, Windows lo busca primero, como para cualquier programa. La quinta es una
+aplicación de asistente de IA, si se añade una y se activa **Allow AI assistants to read and plan**
+en **Settings > AI assistants**: lo que Bean Network Tester le dice (resultados de pruebas, nombres
+de programas, direcciones) va al servicio de IA que usa esa aplicación. Con el segundo interruptor
+también activado, las comprobaciones de red que pide van adonde pide. NAT and STUN no transmite la
+dirección pública que encuentra. Más en [Asistentes de IA (MCP)](#asistentes-de-ia-mcp).
 
 ## Una nota sobre SmartScreen y el antivirus
 

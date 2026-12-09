@@ -616,7 +616,7 @@ def test_a_tool_that_raises_is_an_internal_error_without_the_details(monkeypatch
 # whole tool list and the prompt templates. Tool text is an instruction to a model (tool poisoning, "rug
 # pull"), so it changes only on purpose: update this digest in the same change and
 # say in the review what the model now reads differently.
-CATALOGUE_SHA256 = "084d6c6c4baf1e9d34c9bab90a812fd8ad9d8daa3e283881d533a6d3c73438d5"
+CATALOGUE_SHA256 = "3e39f68784407b33850dee62a2986f00c075286f8238ec3f00f8cc5f2e0021a0"
 
 
 def _catalogue():
@@ -664,17 +664,36 @@ def test_every_schema_uses_only_keywords_the_checker_implements():
                 check(f"{tool.name}: keywords the checker knows", not unknown, f"({unknown})")
 
 
+def _unbounded(part):
+    """What ``part`` leaves open, as words; "" when it is closed and bounded. A type
+    may be a list (``["string", "integer"]``): each type it names counts."""
+    kinds = part.get("type")
+    kinds = set(kinds) if isinstance(kinds, list) else {kinds}
+    if "object" in kinds and part.get("additionalProperties") is not False:
+        return "fields beyond the listed ones"
+    if "string" in kinds and "enum" not in part and "maxLength" not in part:
+        return "text without a length limit"
+    if "array" in kinds and "maxItems" not in part:
+        return "a list without a size limit"
+    return ""
+
+
 def test_every_input_schema_is_closed_and_bounded():
     for tool in catalogue.TOOLS:
         check(f"{tool.name}: input is an object", tool.input_schema.get("type") == "object")
         for part in _schemas(tool.input_schema):
-            if part.get("type") == "object":
-                check(f"{tool.name}: no fields beyond the listed ones",
-                      part.get("additionalProperties") is False, f"({part})")
-            if part.get("type") == "string" and "enum" not in part:
-                check(f"{tool.name}: text has a length limit", "maxLength" in part, f"({part})")
-            if part.get("type") == "array":
-                check(f"{tool.name}: a list has a size limit", "maxItems" in part, f"({part})")
+            check(f"{tool.name}: closed and bounded", not _unbounded(part),
+                  f"({_unbounded(part)}: {part})")
+
+
+def test_the_bound_check_sees_a_type_given_as_a_list():
+    # The canary: text that may also be a number was read as "not text" and passed
+    # with no length limit at all.
+    check("text or number, unbounded", _unbounded({"type": ["string", "integer"]}))
+    check("bounded", not _unbounded({"type": ["string", "integer"], "maxLength": 5}))
+    check("a plain unbounded text", _unbounded({"type": "string"}))
+    check("an open object", _unbounded({"type": "object"}))
+    check("a list without a size", _unbounded({"type": ["array", "null"]}))
 
 
 def test_every_tool_names_a_switch_and_has_a_title():

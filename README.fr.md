@@ -1281,8 +1281,10 @@ interrupteurs :
 
 **Où ses tests s'exécutent.** Tant que la fenêtre est ouverte, les tests de l'assistant s'y
 exécutent : vous voyez chacun d'eux, et STOP l'arrête. Si vous modifiez un tel test et appuyez sur
-Apply changes, il devient votre test, et l'assistant ne peut plus le modifier ni l'arrêter.
-Fenêtre fermée, un vrai test sous Windows exige que l'application d'assistant tourne en tant
+Apply changes, il devient votre test, et l'assistant ne peut plus le modifier ni l'arrêter. Un
+test simulé, et un test que l'assistant demande de lancer en arrière-plan, tourne au contraire
+comme un programme à part : la fenêtre ne l'affiche pas, et son STOP ne l'arrête pas. Fenêtre
+fermée, un vrai test sous Windows exige que l'application d'assistant tourne en tant
 qu'administrateur, et sous Linux le système peut demander votre mot de passe avant chaque test. Un
 test simulé n'a besoin ni de l'un ni de l'autre.
 
@@ -1293,9 +1295,10 @@ une personne envoyer un ping. L'assistant apprend lesquelles de ces limites s'ap
 ordinateur, pour planifier en conséquence ou vous dire quoi changer.
 
 **Arrêter.** Désactiver un interrupteur, ou quitter l'application d'assistant, arrête en moins
-d'une seconde les tests et les vérifications qu'elle a lancés. Une vérification longue, comme
-l'analyse de nombreux ports, continue en arrière-plan après les 20 premières secondes : l'assistant
-en demande le résultat plus tard, ou l'arrête.
+d'une seconde les tests qu'elle a lancés. Ses vérifications n'envoient plus rien, mais une requête
+déjà envoyée attend encore sa réponse. Une vérification longue, comme l'analyse de nombreux ports,
+continue en arrière-plan après les 20 premières secondes : l'assistant en demande le résultat plus
+tard, ou l'arrête.
 
 **Ce qui quitte votre ordinateur.** Ce que le programme dit à l'assistant - résultats de tests, noms
 de programmes, adresses - va au service d'IA qu'utilise l'application d'assistant. NAT and STUN ne
@@ -2121,15 +2124,15 @@ de l'outil **Ping** de l'onglet Tools, qui ne vont qu'à l'adresse que vous sais
 Stop. La troisième est ce que l'outil **NAT and STUN** du même onglet envoie quand vous appuyez sur
 Check : quelques requêtes aux deux serveurs que vous saisissez et de petits paquets de test à la
 propre adresse publique de ce réseau. La quatrième est l'outil **Port scan** du même onglet : une
-connexion TCP ou un datagramme UDP vers chaque port que vous choisissez, et une de plus vers un
-port resté sans réponse et interrogé à nouveau, à l'adresse que vous saisissez, de Scan jusqu'à la
-fin ou à Stop. Si vous saisissez un nom au lieu d'une adresse, Windows le résout d'abord, comme pour
-n'importe quel programme. La cinquième est une application d'assistant IA, si vous en ajoutez une
-et activez ses interrupteurs dans **Settings > AI assistants** : ce que Bean Network Tester lui dit
-(résultats de tests, noms de programmes, adresses) va au service d'IA qu'utilise cette
-application, et les vérifications réseau qu'elle demande vont là où elle le demande. L'adresse
-publique de ce réseau ne lui est pas transmise. Plus de détails dans
-[Assistants IA (MCP)](#assistants-ia-mcp).
+connexion TCP ou un datagramme UDP vers chaque port que vous choisissez, et une de plus vers un port
+resté sans réponse et interrogé à nouveau, à l'adresse que vous saisissez, de Scan jusqu'à la fin ou
+à Stop. Si vous saisissez un nom au lieu d'une adresse, Windows le résout d'abord, comme pour
+n'importe quel programme. La cinquième est une application d'assistant IA, si vous en ajoutez une et
+activez **Allow AI assistants to read and plan** dans **Settings > AI assistants** : ce que Bean
+Network Tester lui dit (résultats de tests, noms de programmes, adresses) va au service d'IA
+qu'utilise cette application. Si le second interrupteur est activé lui aussi, les vérifications
+réseau qu'elle demande vont là où elle le demande. NAT and STUN ne transmet pas l'adresse publique
+qu'il trouve. Plus de détails dans [Assistants IA (MCP)](#assistants-ia-mcp).
 
 ## À propos de SmartScreen et des antivirus
 

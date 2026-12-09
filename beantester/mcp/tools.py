@@ -105,9 +105,12 @@ class Tool(NamedTuple):
 
 
 # The longest text one field of a result may carry. The longest the product
-# itself writes is a command line with every setting in it; a process name or a
-# banner is cut far shorter by the tool that reads it.
-FIELD_LIMIT = 4000
+# itself writes is a command line with every setting in it, each expression at the
+# length the schemas allow, quoted for this system's shell (measured 2026-12-09:
+# 16 777 characters, 27 449 when every expression is full of quotes on Windows;
+# ``test_mcp_plan`` builds it). Cut, it is a command that runs something else. A
+# process name or a banner is cut far shorter by the tool that reads it.
+FIELD_LIMIT = 32000
 
 
 def cleaned(value: Any) -> Any:

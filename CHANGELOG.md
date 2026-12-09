@@ -8,12 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 ### Added
 
 - **AI assistants (MCP), off unless you turn them on.** Two switches in Settings > AI
-  assistants: one lets assistant apps (`--mcp`) plan tests and list programs using the
-  network, the other run tests on a program, address or port (never their own app unless you
-  agree) and Ping, Port scan and NAT and STUN, which keeps your public address from them.
-  With the window open, their tests run in it and STOP ends them; otherwise Windows needs the
-  assistant app to run as administrator. Switching off or quitting the assistant stops what
-  it started. Nothing listens on the network.
+  assistants: one lets assistant apps (`--mcp`) read and plan tests, the other run tests on a
+  program, address or port (never their own app unless you agree) and Ping, Port scan and NAT
+  and STUN, which keeps your public address from them.
+  Their real tests run in the open window, where STOP ends them; otherwise Windows needs the
+  assistant app as administrator. Simulated and background tests run apart. Switching off or
+  quitting the assistant stops what it started. Nothing listens on the network.
 - **Start and stop a session from a game or any other program.** Settings > Shortcuts from any
   program turns on shortcuts that work while another program is in front: START / STOP, the
   session window, and three that switch to a profile you pick. Each needs two of `Ctrl`, `Alt`
@@ -43,6 +43,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Fixed
 
+- **A proxy password with a `;` in it is hidden whole.** The Adapters tool on the Tools tab, and
+  a report with the proxy settings added, showed the user name and the part of the password
+  before the `;`.
 - **The test packages slow a `localhost` server in the browser on Linux too.** A server given as
   `localhost` is now slowed on both of the computer's own addresses, 127.0.0.1 and ::1. On Linux,
   the system often names only 127.0.0.1 for `localhost`. Chromium reaches a server that listens

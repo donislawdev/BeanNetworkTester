@@ -8,6 +8,7 @@ several of these: whatever a tool returns, the assistant app sends to its AI
 service.
 """
 import json
+import os
 import threading
 
 import pytest
@@ -113,7 +114,9 @@ def test_a_system_without_the_adapters_says_why(monkeypatch):
 
 
 def test_the_setup_rows_name_leftover_folders_without_their_path(monkeypatch):
-    folder = "D:\\Profiles\\Someone\\Temp\\_MEI12345"
+    # This system's own kind of path: the tool names a folder by what os.path calls
+    # its last part, and on Linux a backslash is part of a name.
+    folder = os.path.join(os.path.abspath(os.sep), "Profiles", "Someone", "Temp", "_MEI12345")
     monkeypatch.setattr(driver, "doctor", lambda: (False, [
         ("administrator", "fail", "not elevated - a capture session cannot start"),
         ("temp leftovers", "warn", f"{folder}, {folder}9")]))
@@ -210,6 +213,15 @@ def test_a_destination_alone_catches_whoever_talks_to_it(machine_now, monkeypatc
     check("an address range the assistant does not talk to leaves it alone",
           answer["sockets_caught"] == 1 and answer["assistant"]["caught"] is False,
           f"({answer})")
+
+
+def test_the_tool_reads_a_port_number_as_a_test_does(machine_now, monkeypatch):
+    seen = []
+    monkeypatch.setattr(machine, "preview", lambda *a: seen.append(a) or {})
+    for port in (443, 0):
+        call_tool("preview_target", {"target": "game.exe", "dst_port": port})
+    check("443 as its text, and the old 0 as no port", seen == [
+        ("game.exe", "", "443"), ("game.exe", "", "")], f"({seen})")
 
 
 def test_no_target_at_all_is_everything(machine_now, monkeypatch):

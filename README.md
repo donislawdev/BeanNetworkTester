@@ -1576,17 +1576,20 @@ switches:
 
 **Where its tests run.** While the window is open, the assistant's tests run in it: you see each
 one, and STOP ends it. If you change such a test and press Apply changes, it becomes your test,
-and the assistant can no longer change or stop it. With the window closed, a real test on Windows
-needs the assistant app to run as administrator, and on Linux the system may ask for your password
-before each test. A simulated test needs neither.
+and the assistant can no longer change or stop it. A simulated test, and one the assistant asks to
+run in the background, runs as a separate program instead: the window does not show it, and its
+STOP does not end it. With the window closed, a real test on Windows needs the assistant app to
+run as administrator, and on Linux the system may ask for your password before each test. A
+simulated test needs neither.
 
 **Without administrator rights (or root on Linux)** some checks see less. Programs of other
 accounts show without a name. On Windows, Port scan shows a closed UDP port as no answer, and TCP
 health does not work. Some Linux systems do not let a person send a ping. The assistant is told
 which of these apply on your computer, so it can plan around them or tell you what to change.
 
-**Stopping.** Turning a switch off, or quitting the assistant app, stops the tests and checks it
-started within a second. A long check, such as a scan of many ports, keeps running in the
+**Stopping.** Turning a switch off, or quitting the assistant app, stops the tests it started
+within a second. The checks it started send nothing more, although a request already sent still
+waits for its answer. A long check, such as a scan of many ports, keeps running in the
 background after the first 20 seconds: the assistant asks for its result later, or stops it.
 
 **What leaves your computer.** What the program tells the assistant - test results, program names,
@@ -2480,20 +2483,21 @@ rights arising from them.
 ## Privacy: no telemetry
 
 Bean Network Tester **sends nothing on its own**. It has no telemetry, no update checks and no
-external services. The tool captures network traffic on your computer - and that data **never leaves
-it**. Five things go out, and only when you ask for them. One is a page opened in your browser - the
-support page or the project's page on GitHub - when you click the button for it yourself. Another is
-the echo requests of the **Ping** tool on the Tools tab, which go only to the address you type, from
-Ping to Stop. The third is what the **NAT and STUN** tool on the same tab sends when you press Check:
-a few requests to the two servers you type and small test packets to this network's own public
-address. The fourth is the **Port scan** tool on the same tab: a TCP connection or a UDP datagram
-to each port you choose, and once more to a port that gave no answer and is asked again, on the
-address you type, from Scan to the end or Stop. When you type a name instead of an address, Windows
-looks it up first, the way it does for any program. The fifth is an AI assistant app, if you add
-one and turn on its switches in **Settings > AI assistants**: what Bean Network Tester tells it
-(test results, program names, addresses) goes to the AI service that app uses, and the network
-checks it asks for go where it asks. This network's public address is not passed on to it. More
-in [AI assistants (MCP)](#ai-assistants-mcp).
+external services. The tool captures network traffic on your computer - and that data
+**never leaves it**. Five things go out, and only when you ask for them. One is a page opened in your
+browser - the support page or the project's page on GitHub - when you click the button for it
+yourself. Another is the echo requests of the **Ping** tool on the Tools tab, which go only to the
+address you type, from Ping to Stop. The third is what the **NAT and STUN** tool on the same tab
+sends when you press Check: a few requests to the two servers you type and small test packets to this
+network's own public address. The fourth is the **Port scan** tool on the same tab: a TCP connection
+or a UDP datagram to each port you choose, and once more to a port that gave no answer and is asked
+again, on the address you type, from Scan to the end or Stop. When you type a name instead of an
+address, Windows looks it up first, the way it does for any program. The fifth is an AI assistant
+app, if you add one and turn on **Allow AI assistants to read and plan** in
+**Settings > AI assistants**: what Bean Network Tester tells it (test results, program names,
+addresses) goes to the AI service that app uses. With the second switch on too, the network checks it
+asks for go where it asks. NAT and STUN does not pass on the public address it finds. More in
+[AI assistants (MCP)](#ai-assistants-mcp).
 
 ## A note on SmartScreen and antivirus
 

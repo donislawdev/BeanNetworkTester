@@ -72,7 +72,14 @@ class Pinger:
         return self.answers[(self.sent - 1) % len(self.answers)]
 
 
-def test_a_ping_gives_each_answer_and_the_totals(registry, monkeypatch):
+@pytest.fixture
+def pings_go(monkeypatch):
+    """The system lets a ping out: a Linux runner without ICMP rights says it does
+    not, and the tool stops at that before ``ping.send`` is asked."""
+    monkeypatch.setattr(capabilities, "why_not", lambda name: None)
+
+
+def test_a_ping_gives_each_answer_and_the_totals(registry, monkeypatch, pings_go):
     monkeypatch.setattr(ping, "send", Pinger((REPLY, LOST)))
     body, _ = call_tool(registry, "ping", {"address": "192.0.2.10", "count": 4,
                                            "every_s": 0.2})
@@ -96,7 +103,8 @@ class _Test:
     alive = True
 
 
-def test_a_ping_is_cut_where_the_test_started_changed_and_stopped(registry, monkeypatch):
+def test_a_ping_is_cut_where_the_test_started_changed_and_stopped(registry, monkeypatch,
+                                                                  pings_go):
     test = _Test()
 
     def before(n):
@@ -124,7 +132,7 @@ def test_a_ping_is_cut_where_the_test_started_changed_and_stopped(registry, monk
     check("the run counts all", body["pings"]["sent"] == 8)
 
 
-def test_a_ping_that_cannot_go_says_why(registry, monkeypatch):
+def test_a_ping_that_cannot_go_says_why(registry, monkeypatch, pings_go):
     out = call_tool(registry, "ping", {"address": "999.1.1.1"})[1]
     check("a wrong address is refused in words", "999.1.1.1" in _error(out)
           or "address" in _error(out).lower(), f"({out})")
@@ -163,9 +171,9 @@ def test_a_real_scan_of_a_port_opened_here_finds_it_open(registry):
     check("and it is said to be this computer", body.get("own_address") is True)
 
 
-def _slow_scan(open_ports, hold_after):
+def _slow_scan(open_ports, hold_after, holding):
     """A scan of ports 1-2000 that answers at once until ``hold_after`` port checks,
-    then holds until the job is stopped."""
+    then sets ``holding`` and holds until the job is stopped."""
     def scan(plan, progress):
         clock = Clock()
         script = {port: (ps.Answer(ps.OPEN), 0) for port in open_ports}
@@ -174,6 +182,7 @@ def _slow_scan(open_ports, hold_after):
 
         def start(proto, port, wait_s):
             while progress.made >= hold_after and not progress.stopped:
+                holding.set()
                 time.sleep(0.005)
             return original(proto, port, wait_s)
         net.start = start
@@ -182,12 +191,18 @@ def _slow_scan(open_ports, hold_after):
 
 
 def test_a_long_scan_shows_the_open_ports_so_far_and_stops(registry):
+    # Read where the scan holds, not after a guessed time: a slow runner had not
+    # reached the open ports half a second in.
+    holding = threading.Event()
     work = network._Scan(None, None, (ps.TCP,), "open",
                          plan=lambda target, matcher, protocols: a_plan(range(1, 2001)),
-                         scan=_slow_scan({22, 80}, 300))
-    out = jobs.run(_call(registry), "port_scan", gate.ACT, work, work.progress, within=0.5)
-    body = out["structuredContent"]
-    check("still running when the call answers", body["state"] == jobs.RUNNING, f"({body})")
+                         scan=_slow_scan({22, 80}, 300, holding))
+    out = jobs.run(_call(registry), "port_scan", gate.ACT, work, work.progress, within=0.05)
+    first = out["structuredContent"]
+    check("still running when the call answers", first["state"] == jobs.RUNNING, f"({first})")
+    check("the scan reaches the point where it holds", holding.wait(10))
+    body = call_tool(registry, "job_status", {"job": first["job"]})[0]
+    check("job_status reads it running", body["state"] == jobs.RUNNING, f"({body})")
     so_far = body["so_far"]
     check("with the checks made so far", 300 <= so_far["port_checks"] < 2000
           and so_far["of"] == 2000, f"({so_far})")
@@ -269,6 +284,47 @@ def test_another_public_address_is_held_back_too():
     check("a port alone is left as it is", mapping["first"] == "4632")
     public = dict(network.hide_public(rows[0], hidden).args)
     check("the computer's own address stays", public["local"] == "192.0.2.20")
+
+
+def test_the_computers_own_public_address_is_held_back_when_a_nat_gives_another():
+    """A computer with a public address of its own behind a NAT that hands out
+    another one: the address it sends from tells where it is as much."""
+    row = nat.Step("public", nat.OK, "tools.nat.result.address", "tools.nat.detail.port_kept",
+                   (("address", "203.0.113.7"), ("port", 4632), ("local", "1.1.1.1"),
+                    ("local_port", 4632)))
+    hidden = network._public([row])
+    check("both are held back", hidden == {"203.0.113.7", "1.1.1.1"}, f"({hidden})")
+    check("its place says so", dict(network.hide_public(row, hidden).args)["local"]
+          == network.HIDDEN)
+    lan = row._replace(args=(("address", "203.0.113.7"), ("local", "10.0.0.5")))
+    check("canary: an address of the local network stays",
+          network._public([lan]) == {"203.0.113.7"})
+
+
+def test_a_stop_during_the_last_check_still_says_what_it_did_not_check():
+    """The stop comes while the run's LAST job sends: the loop ends as 'done', and
+    the rows that job never gave must still be there as not checked."""
+    run = nat.Run(nat.parse_server("stun.test", "stun"), nat.parse_server("turn.test", "turn"),
+                  FakeNat())
+    work = network._Nat(run)
+    stopped = threading.Event()
+
+    class Job:
+        @property
+        def stopped(self):
+            return stopped.is_set()
+    while run.next < len(run.jobs) - 1:          # every job but the last, whole
+        work.rows.extend(run.step())
+
+    def last_job(wanted=None):
+        run.next += 1                            # the last job is taken...
+        stopped.set()                            # ...and the stop lands inside it
+        return ()
+    run.step = last_job
+    check("the job says stopped", work.run(Job()) is False)
+    check("the run knows it was stopped", run.stopped)
+    left = [row.test for row in run.not_checked()]
+    check("so the last job's rows are 'not checked'", left, f"({left})")
 
 
 def test_a_stopped_nat_check_says_what_it_did_not_check(registry):

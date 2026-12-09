@@ -345,7 +345,7 @@ the **Port scan** tool on the same tab: a TCP connection or a UDP datagram to ea
 port you choose, and once more to a port that gave no answer and is asked again, on
 the address you type, from Scan to the end or Stop. A name you type is looked up
 first, as for any program. The fifth is an AI assistant app, if you add one and turn
-on its switches in **Settings > AI assistants**: what Bean Network Tester tells it
-(test results, program names, addresses) goes to the AI service that app uses, and
-the network checks it asks for go where it asks. This network's public address is not
-passed on to it.
+on **Allow AI assistants to read and plan** in **Settings > AI assistants**: what
+Bean Network Tester tells it (test results, program names, addresses) goes to the AI
+service that app uses. With the second switch on too, the network checks it asks for
+go where it asks. NAT and STUN does not pass on the public address it finds.

@@ -19,14 +19,17 @@ import time
 from typing import Any, Callable, Dict, Optional, Set
 
 from .. import jsonfile, paths
-from .common import VERSION, Connection, Taken, Unavailable, Unreachable, discard
+from .common import VERSION, Claim, Connection, Taken, Unavailable, Unreachable, discard
 
-__all__ = ["VERSION", "Client", "Connection", "Offer", "Taken", "Unavailable",
+__all__ = ["VERSION", "Claim", "Client", "Connection", "Offer", "Taken", "Unavailable",
            "Unreachable", "connect", "supported", "window_file"]
 
 # Windows: where the open window says which pipe is its own. Not one of the files a
 # person would miss (``paths.USER_FILE_NAMES``): it lives as long as the window.
 WINDOW_FILE = "bean_network_tester_window.json"
+# Windows: the lock the window holds while it offers the channel (``Claim``); the
+# file is empty and stays.
+LOCK_FILE = "bean_network_tester_window.lock"
 
 
 def supported() -> bool:
@@ -37,47 +40,58 @@ def window_file() -> str:
     return os.path.join(paths.user_data_dir(), WINDOW_FILE)
 
 
+def lock_file() -> str:
+    return os.path.join(paths.user_data_dir(), LOCK_FILE)
+
+
 class Offer:
-    """The window's open channel. ``Unavailable`` (for the person) when it cannot be."""
+    """The window's open channel. ``Unavailable`` (for the person) when it cannot be,
+    ``Taken`` when another window of this account offers it.
+
+    One window per account offers it: the one that holds the ``Claim``. Held, its
+    file and its pipe are this window's alone, so nothing has to ask the window
+    the file names whether it still answers (on Linux the claim sits beside the
+    socket, ``linux.Listener``)."""
 
     def __init__(self, on_connection: Callable[[Connection], None]) -> None:
         if sys.platform == "win32":
             from . import windows
-            if _window_answers():
-                raise Taken()
-            self._listener: Any = windows.Listener(on_connection)
+            try:
+                paths.make_dirs(paths.user_data_dir())
+            except OSError as exc:
+                raise Unavailable(f"its folder could not be made: {exc.strerror}") from exc
+            self._claim: Optional[Claim] = Claim(lock_file())
+            try:
+                self._listener: Any = windows.Listener(on_connection)
+            except BaseException:
+                self._claim.release()
+                raise
             problem = jsonfile.write_json(window_file(), {"pipe": self._listener.name,
                                                           "pid": os.getpid()})
             if problem:
                 self._listener.close()
+                self._claim.release()
                 raise Unavailable(f"its file could not be written: {problem}")
         elif sys.platform.startswith("linux"):
             from . import linux
+            self._claim = None
             self._listener = linux.Listener(on_connection)
         else:
             raise Unavailable("it exists on Windows and Linux only")
 
     def close(self) -> None:
-        """No new connections; the file goes, unless another window wrote it since."""
+        """No new connections; the file goes, unless another window wrote it since,
+        and then the claim, so the next window finds no file of ours."""
         self._listener.close()
-        if sys.platform != "win32":
+        if self._claim is None:
             return
         try:
             data = jsonfile.load_json(window_file())
         except (OSError, ValueError):
-            return
+            data = None
         if isinstance(data, dict) and data.get("pipe") == self._listener.name:
             discard(window_file())
-
-
-def _window_answers() -> bool:
-    """Does a window that is open now answer at the pipe the file names?"""
-    try:
-        conn = connect(timeout=0.5)
-    except Unreachable:
-        return False
-    conn.close()
-    return True
+        self._claim.release()
 
 
 def connect(timeout: float = 2.0) -> Connection:
@@ -135,6 +149,9 @@ class Client:
         finally:
             with self._cond:
                 self._waiting.discard(number)
+                # An answer that came between the timeout and here, kept by
+                # ``_message`` for a question still waiting: nobody reads it now.
+                self._answers.pop(number, None)
 
     def _answer(self, number: int, timeout: float) -> dict:
         deadline = time.monotonic() + timeout

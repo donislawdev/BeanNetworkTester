@@ -3,6 +3,7 @@ list grammar, which entry may be offered to the Control page, hidden passwords, 
 details and the report. Pure functions over ``proxy.Reading`` - no window, no system."""
 import json
 import os
+import time
 
 from beantester.nettools import proxy
 from beantester.nettools.adapters import Words
@@ -65,6 +66,11 @@ def test_a_password_never_survives_and_the_report_drops_a_query():
             "http://user:p@ss@192.0.2.40:8080", "http://***@192.0.2.40:8080"),
         "an @ in the password, no scheme": ("user:p@ss@192.0.2.40:8080", "***@192.0.2.40:8080"),
         "an = in the password": ("user:pa=ss@192.0.2.40:8080", "***@192.0.2.40:8080"),
+        "a ; in the password, in a URL": (
+            "http://user:pa;ss@192.0.2.40:8080", "http://***@192.0.2.40:8080"),
+        "a ; in the password, no scheme": ("user:pa;ss@192.0.2.40:8080", "***@192.0.2.40:8080"),
+        "a ; in the password of a list's second entry": (
+            "http=192.0.2.10:8080;https=user:pa;ss@h2:2", "http=192.0.2.10:8080;https=***@h2:2"),
         "an IPv6 server": (
             "http://user:secret@[2001:db8::1]:8080", "http://***@[2001:db8::1]:8080"),
         "an @ in a setup script's query is no password": (
@@ -76,6 +82,9 @@ def test_a_password_never_survives_and_the_report_drops_a_query():
     for name, (value, shown) in cases.items():
         got = proxy.masked(value)
         check(name, got == shown, f"({got})")
+    started = time.monotonic()
+    proxy.masked("a;" * 20000)          # every ";" a start: tens of seconds, measured
+    check("a long list is read in one pass", time.monotonic() - started < 2.0)
     report = proxy.for_report("http://u:p@192.0.2.20/proxy.pac?token=abc#frag")
     check("the report: no password, no query, no fragment",
           report == "http://***@192.0.2.20/proxy.pac", f"({report})")
@@ -140,6 +149,16 @@ def test_the_details_say_what_each_setting_is_and_offer_only_addresses():
     check("a variable with no scheme: masked, said so, and still offered",
           bare.value == "***@192.0.2.40:8080" and bare.address == "192.0.2.40"
           and "tools.adapters.proxy.note.masked" in _keys(bare.note), bare)
+    semi = NOTHING._replace(user=UserProxy(False, "", "http=http://user:pa;ss@192.0.2.40:8080;"
+                                                      "https=192.0.2.41:8443", ""))
+    rows_semi = [d for d in proxy.details(semi) if d.key.startswith("server|")]
+    shown = " ".join(str(d.value) for d in rows_semi)
+    check("a ; in a server's password: no part of it on screen, each server a row",
+          "user" not in shown and "pa" not in shown
+          and [d.value for d in rows_semi] == ["http=http://***@192.0.2.40:8080",
+                                               "https=192.0.2.41:8443"], f"({rows_semi})")
+    check("and the list's first server is its host, not a piece of the password",
+          proxy.first_server(semi) == "192.0.2.40", f"({proxy.first_server(semi)})")
     empty = {d.key: d for d in proxy.details(NOTHING)}
     check("nothing set: one row each, saying none", list(empty) ==
           ["detect", "script", "server", "winhttp", "env"], f"({list(empty)})")

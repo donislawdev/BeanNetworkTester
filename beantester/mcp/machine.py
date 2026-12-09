@@ -320,9 +320,12 @@ def preview(target: str, dst_ip: str, dst_port: str, me: Optional[int] = None) -
 
 
 def _preview_target(arguments: Dict[str, Any], call: Call) -> dict:
+    # Read as a test reads them: the port may come as a number (the schema takes it),
+    # and its old 0 means "no port" there, not port 0.
+    target, dst_ip, dst_port = (settings.setting_expression(key, arguments.get(key, ""))
+                                for key in ("target", "dst_ip", "dst_port"))
     try:
-        answer = preview(str(arguments.get("target", "")), str(arguments.get("dst_ip", "")),
-                         str(arguments.get("dst_port", "")))
+        answer = preview(target, dst_ip, dst_port)
     except ValueError as exc:
         return failed(str(exc))
     except sockets.Unreadable as exc:

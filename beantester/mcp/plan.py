@@ -248,7 +248,15 @@ def _list_profiles(arguments: Dict[str, Any], call: Call) -> dict:
             skipped += 1
             continue
         s = dict(DEFAULT_SETTINGS)
-        s.update(presets.preset_to_settings(stored))
+        try:
+            # Each as its field's type: the file holds one number per field, and the
+            # assistant passes these on to start_session, whose schema takes
+            # "asym": true, never 1.0.
+            s.update({key: settings.coerce_field(F.FIELDS[key], value)
+                      for key, value in presets.preset_to_settings(stored).items()})
+        except ValueError:
+            skipped += 1
+            continue
         rows.append({"name": str(name), "summary": plain_summary(s), "settings": changed(s)})
     out: Dict[str, Any] = {"profiles": rows[:PROFILE_LIMIT],
                            "complete": len(rows) <= PROFILE_LIMIT}

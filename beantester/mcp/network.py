@@ -24,6 +24,7 @@ NAT check's results are without this network's public address: it tells where
 the person is, and nothing the assistant can do needs it - the person sees it in
 the window's own NAT and STUN tool.
 """
+import ipaddress
 import threading
 import time
 from typing import Any, Dict, List, Optional
@@ -305,14 +306,25 @@ def _port_scan(arguments: Dict[str, Any], call: Call) -> dict:
 
 # -- NAT and STUN ----------------------------------------------------------------------- #
 
+def _is_global(text: str) -> bool:
+    try:
+        return ipaddress.ip_address(text).is_global
+    except ValueError:
+        return False
+
+
 def _public(rows) -> set:
-    """The public addresses a run's rows carry: the first answer's, and another one
-    a server named for the mapping (``nat._endpoint`` writes it before the port)."""
+    """The public addresses a run's rows carry: the first answer's, the computer's
+    own when it is one too (a computer with a public address of its own, behind a
+    NAT that gives it another), and another one a server named for the mapping
+    (``nat._endpoint`` writes it before the port)."""
     found = set()
     for row in rows:
         args = dict(row.args)
         if row.test == "public" and args.get("address"):
             found.add(str(args["address"]))
+        if row.test == "public" and args.get("local") and _is_global(str(args["local"])):
+            found.add(str(args["local"]))
         if row.test == "mapping":
             ends = (str(args.get(key, "")) for key in ("first", "second", "third"))
             found.update(end.split(" ", 1)[0] for end in ends if " " in end)
@@ -350,6 +362,10 @@ class _Nat:
             found = self.nat.step(wanted)
             with self._lock:
                 self.rows.extend(found)
+        if job.stopped:
+            # A stop during the LAST job ends the loop as "done": stopped here too,
+            # or the rows that job never gave are missing, not "not checked".
+            self.nat.stop()
         return not job.stopped
 
     def progress(self) -> tuple:
@@ -484,8 +500,8 @@ TOOLS = (
         "Windows: unloads a capture driver (WinDivert) that a copy of Bean Network "
         "Tester left loaded, for example after a crash - when check_setup says so and "
         "a test will not start. Never while a test runs anywhere: it stands down then. "
-        "Needs administrator rights; without them it says how the person can do it in "
-        "the window.",
+        "Nothing is removed: the next test loads the driver again. Needs administrator "
+        "rights; without them it says how the person can do it in the window.",
         {"type": "object", "properties": {}, "additionalProperties": False},
         _clean_up_driver, destructive=True, open_world=False),
 )

@@ -285,8 +285,12 @@ class PipeConnection(Connection):
     def _abort(self) -> None:
         _api()[0].SetEvent(self._stop_event)
 
-    def _loop(self) -> None:
+    def _release(self) -> None:
         k, _a = _api()
+        for handle in (self._handle, self._wake_event, self._stop_event):
+            k.CloseHandle(handle)
+
+    def _loop(self) -> None:
         read = _Op(BUFFER)
         try:
             if self._issue_read(read):
@@ -297,17 +301,17 @@ class PipeConnection(Connection):
         finally:
             read.cancel(self._handle)
             read.free()
-            k.CloseHandle(self._handle)
-            k.CloseHandle(self._wake_event)
-            k.CloseHandle(self._stop_event)
+            self._release()
             self._finished()
 
     def _step(self, read: _Op) -> bool:
-        """Wait for a message, a send or the end; False when the connection ends."""
-        which = _wait([read.event, self._wake_event, self._stop_event])
-        if which == 0:
-            return self._finish_read(read) and self._issue_read(read)
+        """Wait for a message, a send or the end; False when the connection ends.
+        The stop is first: of several handles set at once the lowest wins, and a peer
+        that keeps writing must not keep a stop waiting."""
+        which = _wait([self._stop_event, read.event, self._wake_event])
         if which == 1:
+            return self._finish_read(read) and self._issue_read(read)
+        if which == 2:
             _api()[0].ResetEvent(self._wake_event)
             return self._flush()
         return False
@@ -353,7 +357,7 @@ class PipeConnection(Connection):
                 if not ok and ctypes.get_last_error() != ERROR_IO_PENDING:
                     op.pending = False
                     return False
-                if _wait([op.event, self._stop_event]) != 0:
+                if _wait([self._stop_event, op.event]) != 1:      # the stop first, as above
                     op.cancel(self._handle)
                     return False
                 try:
@@ -377,11 +381,17 @@ class Listener:
         self.name = PREFIX + uuid.uuid4().hex
         self._on_connection = on_connection
         self._last: Optional[PipeConnection] = None
+        self._sd = self._waiting = None
         try:
             self._sa, self._sd = _attributes(sddl or descriptor(user_sid()))
             self._waiting = self._create(first=True)
             self._stop_event = _event()
         except OSError as exc:
+            k, _a = _api()          # what was made before the failure: ``close`` never runs
+            if self._waiting is not None:
+                k.CloseHandle(self._waiting)
+            if self._sd is not None:
+                k.LocalFree(self._sd)
             raise Unavailable(f"the pipe could not be made: {exc.strerror}") from exc
         self._thread = threading.Thread(target=self._accept, name="window-channel",
                                         daemon=True)

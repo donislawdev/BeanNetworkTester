@@ -44,28 +44,62 @@ def test_a_line_past_the_limit_is_dropped_once_and_the_next_one_comes():
     check("the next line is whole", lines.feed(b"ok\n") == [b"ok"])
 
 
-def test_the_limit_can_change_between_two_feeds():
-    lines = common.Lines(100)
-    check("long first line", lines.feed(b"a" * 50 + b"\n") == [b"a" * 50])
-    lines.limit = 10
-    check("now it is too long", lines.feed(b"b" * 50) == [common.TOO_LONG])
+def test_the_first_line_has_its_own_limit_even_when_more_come_in_the_same_read():
+    lines = common.Lines(10, first_limit=100)
+    out = lines.feed(b"a" * 50 + b"\n" + b"b" * 50 + b"\nok\n")
+    check("the long first line, the same length after it dropped, the next one whole",
+          out == [b"a" * 50, common.TOO_LONG, b"ok"], f"({out})")
+    dropped = common.Lines(10, first_limit=20)
+    check("a first line past its own limit is dropped too",
+          dropped.feed(b"c" * 30 + b"\nok\n") == [common.TOO_LONG, b"ok"])
+
+
+def test_a_line_at_the_limit_passes_and_one_byte_more_does_not_however_it_is_cut():
+    data = b"x" * 10 + b"\n" + b"y" * 11 + b"\nok\n"
+    for size in range(1, len(data) + 1):
+        lines, out = common.Lines(10), []
+        for at in range(0, len(data), size):
+            out += lines.feed(data[at:at + size])
+        check(f"in pieces of {size}", out == [b"x" * 10, common.TOO_LONG, b"ok"], f"({out})")
+
+
+# -- one window per account ------------------------------------------------------- #
+def test_one_claim_at_a_time_and_the_next_once_it_is_let_go(tmp_path):
+    path = str(tmp_path / "window.lock")
+    first = common.Claim(path)
+    with pytest.raises(localchannel.Taken):
+        common.Claim(path)
+    first.release()
+    first.release()                         # a second release does nothing
+    again = common.Claim(path)              # the canary: free once let go
+    again.release()
+    check("the file stays for the next window", os.path.exists(path))
+
+
+def test_a_claim_where_a_folder_stands_is_unavailable(tmp_path):
+    with pytest.raises(localchannel.Unavailable):
+        common.Claim(str(tmp_path))
 
 
 # -- one connection, without any I/O ---------------------------------------------- #
 class _Quiet(common.Connection):
     """A connection whose thread never runs: what ``send`` and ``_received`` do."""
 
-    def __init__(self):
+    def __init__(self, started=True):
         super().__init__(None)
-        self.woken = self.aborted = 0
+        self.woken = self.aborted = self.released = 0
         self.got = []
         self._on_message = lambda message, problem: self.got.append((message, problem))
+        self._started = started         # as if its loop ran on a thread of its own
 
     def _wake(self):
         self.woken += 1
 
     def _abort(self):
         self.aborted += 1
+
+    def _release(self):
+        self.released += 1
 
 
 def test_a_peer_that_does_not_read_is_dropped_not_grown_without_end(monkeypatch):
@@ -75,6 +109,22 @@ def test_a_peer_that_does_not_read_is_dropped_not_grown_without_end(monkeypatch)
     check("nothing was dropped", conn.aborted == 0)
     check("over the limit: refused", conn.send({"x": "b" * 300}) is False)
     check("and the connection is closed", conn.aborted == 1)
+
+
+def test_a_connection_closed_before_it_started_lets_its_handles_go_at_once():
+    conn = _Quiet(started=False)
+    conn.close()
+    check("its handles went, and it is closed", conn.released == 1 and conn.closed.is_set())
+    conn.close()
+    check("once", conn.released == 1 and conn.aborted == 0)
+    ended = []
+    conn.start(lambda _m, _p: None, lambda: ended.append(True))
+    check("a start after it only says it ended", ended == [True])
+    check("and nothing more is sent", conn.send({"x": 1}) is False)
+    started = _Quiet()
+    started.close()
+    check("canary: a started one is ended by its loop", started.aborted == 1
+          and started.released == 0)
 
 
 def test_what_arrives_is_an_object_or_a_problem():
@@ -193,14 +243,20 @@ def test_windows_the_next_instance_is_there_before_a_connection_is_handed_on():
     # without one, a client that left at once closes the only one and the next client
     # hears "not open". Seen from inside the hand-on, a free instance opens (0); with
     # none, every instance is in use (231).
+    # The descriptor gives this account everything, a second instance included: the
+    # default one lets only an ELEVATED window make one, and this test must not
+    # depend on how it is run (the serial path has its own test below).
     seen = []
+    windows = _windows()
+    every_right = (f"D:P(D;;GA;;;NU)(A;;GA;;;{windows.user_sid()})(A;;GA;;;SY)"
+                   "S:(ML;;NW;;;ME)")
 
     def on_connection(conn):
         if not seen:
             seen.append(_raw_open(listener.name))
         conn.start(lambda _m, _p: None, lambda: None)
 
-    listener = _windows().Listener(on_connection)
+    listener = windows.Listener(on_connection, sddl=every_right)
     try:
         _connect(listener).close()
         check("the hand-on ran", wait_until(lambda: seen, 3.0))
@@ -358,6 +414,33 @@ def test_windows_one_offer_per_account_and_its_file_goes_with_it(monkeypatch, tm
 
 
 @windows_only
+def test_windows_a_window_that_answers_nobody_still_keeps_the_channel(monkeypatch, tmp_path):
+    # A window busy with its one client (no administrator rights), or between two,
+    # answers nobody for a moment. Asked "do you answer?", it looked closed, and the
+    # next window took the file from it. Its claim is what counts now.
+    monkeypatch.setenv("BEAN_DATA_DIR", str(tmp_path))
+    held = common.Claim(localchannel.lock_file())       # a window, with no pipe that answers
+    try:
+        with pytest.raises(localchannel.Taken):
+            localchannel.Offer(_Echo())
+        check("the file was left alone", not os.path.exists(localchannel.window_file()))
+    finally:
+        held.release()
+    canary = localchannel.Offer(_Echo())                # free once that window is gone
+    canary.close()
+
+
+@windows_only
+def test_windows_a_client_closed_before_it_started_lets_the_window_see_it_go():
+    listener, echo = _listener()
+    try:
+        _connect(listener).close()          # never started: its handle must go all the same
+        check("the window saw it go", wait_until(lambda: echo.closed, 3.0))
+    finally:
+        listener.close()
+
+
+@windows_only
 def test_windows_closing_leaves_a_file_another_window_wrote_since(monkeypatch, tmp_path):
     monkeypatch.setenv("BEAN_DATA_DIR", str(tmp_path))
     offer = localchannel.Offer(_Echo())
@@ -374,10 +457,13 @@ linux_only = pytest.mark.skipif(not LINUX or (LINUX and os.geteuid() == 0),
 
 @pytest.fixture
 def runtime_dir(monkeypatch, tmp_path):
+    """The person's runtime folder AND root's, both the test's own: the client tries
+    root's socket first, and a window open as root on this machine must not answer."""
     folder = tmp_path / "run"
     folder.mkdir(mode=0o700)
     os.chmod(folder, 0o700)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(folder))
+    monkeypatch.setattr(_linux(), "ROOT_DIR", str(tmp_path / "root-run"))
     return folder
 
 
@@ -434,13 +520,43 @@ def test_linux_a_live_window_is_never_pushed_aside(runtime_dir):
 
 
 @linux_only
-def test_linux_a_folder_others_can_write_is_refused(runtime_dir):
+def test_linux_a_window_that_answers_nobody_is_not_pushed_aside_either(runtime_dir):
+    # Its socket is there and nobody accepts on it (a window between bind and
+    # listen, or one whose accept is behind): asked "do you answer?", it looked
+    # closed and lost its socket. The claim beside it is what counts now.
     linux = _linux()
-    os.chmod(runtime_dir, 0o777)  # noqa: S103 - the case under test
+    path = linux.own_path(os.getuid())
+    held = common.Claim(linux.lock_path(path))
+    silent = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    silent.bind(path)
+    try:
+        with pytest.raises(localchannel.Taken):
+            linux.Listener(_Echo())
+        check("its socket is left where it is", os.path.exists(path))
+    finally:
+        silent.close()
+        held.release()
+    canary = linux.Listener(_Echo())        # the claim let go: the socket left is cleared
+    canary.close()
+
+
+@linux_only
+def test_linux_a_folder_others_can_write_is_refused(runtime_dir, monkeypatch):
+    # The folder is SEEN as others' to write (its mode as lstat reports it): the
+    # check is the code's, and no folder is ever made writable for everyone.
+    linux = _linux()
+    real = os.lstat
+
+    def lstat(path, *args, **kwargs):
+        st = real(path, *args, **kwargs)
+        if str(path) != str(runtime_dir):
+            return st
+        return os.stat_result((st.st_mode | stat.S_IWOTH,) + tuple(st)[1:])
+    monkeypatch.setattr(os, "lstat", lstat)
     with pytest.raises(localchannel.Unavailable, match="not private"):
         linux.Listener(_Echo())
-    os.chmod(runtime_dir, 0o700)
-    canary = linux.Listener(_Echo())        # the same folder, private again
+    monkeypatch.setattr(os, "lstat", real)
+    canary = linux.Listener(_Echo())        # the same folder, seen as it is
     canary.close()
 
 

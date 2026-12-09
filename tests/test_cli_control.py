@@ -39,14 +39,24 @@ class _Clock:
 
 
 def _pipe(data, close=True):
-    """A readable stream carrying ``data``, and the write end when ``close`` is False."""
+    """A readable stream carrying ``data``, and the write end when ``close`` is False.
+
+    Closed, the data goes in on a thread of its own: a pipe holds a few kilobytes
+    (4 KiB on Windows), and a longer line written before anybody reads would wait
+    for ever."""
     read_end, write_end = os.pipe()
-    if data:
-        os.write(write_end, data)
-    if close:
+    if not close:
+        if data:
+            os.write(write_end, data)
+        return os.fdopen(read_end, "rb"), write_end
+
+    def feed():
+        view = memoryview(data or b"")
+        while view:
+            view = view[os.write(write_end, view):]
         os.close(write_end)
-        write_end = None
-    return os.fdopen(read_end, "rb"), write_end
+    threading.Thread(target=feed, name="test-stdin-feed", daemon=True).start()
+    return os.fdopen(read_end, "rb"), None
 
 
 def _reader_done():
@@ -281,6 +291,41 @@ def test_a_line_that_is_not_a_command_is_answered_and_the_next_one_still_read():
           and "fly" in answers[2]["error"], f"({answers[2]})")
     check("a blank line is not a command", len(answers) == 3, f"({answers})")
     check("the next command still answered", answers[3]["ok"])
+
+
+def test_a_line_nested_past_any_reason_is_not_a_command_and_the_next_one_comes():
+    # json.loads raised RecursionError on it, past the reader's except: the reader
+    # thread ended, and with it every command after.
+    answers = _serve([b"[" * 60000 + b"\n", {"op": "status", "id": 2}])[0]
+    check("refused as not a command", not answers[None]["ok"], f"({answers})")
+    check("and the next command answered", answers[2]["ok"], f"({answers})")
+
+
+def test_a_first_line_nested_past_any_reason_is_refused_at_once():
+    got, out, err = _control(b"[" * 60000 + b"\n")
+    check("a usage error, not a wait for settings that came",
+          got == exitcodes.USAGE and "not JSON" in err, f"({got}, {err[-300:]!r})")
+    check("and nothing started", '"start"' not in out)
+
+
+def test_after_a_long_first_line_the_commands_take_their_own_limit_in_the_same_read(
+        monkeypatch):
+    monkeypatch.setattr(clicontrol, "LINE_LIMIT", 50)
+    first = _line({"settings": {}, "pad": "x" * 100})       # longer than 50: the first
+    long_command = _line({"op": "status", "id": 1, "pad": "y" * 100})
+    stream, _ = _pipe(first + long_command + _line({"op": "status", "id": 2}))
+    channel = clicontrol.Channel(stream)
+    channel.start()
+    try:
+        check("the long first line came", channel.first(5).get("pad") == "x" * 100)
+        check("the end is seen", channel.closed.wait(5))
+        log = _Log()
+        channel.serve(_Engine(), {"settings": dict(AIMED)}, log, lambda _e: None)
+    finally:
+        _reader_done()
+        stream.close()
+    ids = [r["id"] for r in log.records]
+    check("the long command that came in the same read was dropped", ids == [2], f"({ids})")
 
 
 def test_a_command_that_raises_is_an_answer_and_the_session_goes_on():

@@ -133,7 +133,7 @@ class WindowSession(Tracked):
             raise Gone(GONE) from None
         except TimeoutError:
             raise Gone(f"the window did not answer within {ANSWER_WAIT_S:g} s - a dialog "
-                       "may be open there") from None
+                       "may be open there", sent=True) from None
 
     def stop(self, reason: str) -> None:
         """Ask the window to stop it; returns at once - ``wait_ended`` waits."""

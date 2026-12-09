@@ -27,7 +27,6 @@ therefore reads nothing that a process without them could change between our
 write and its read. The commands run on the main thread, between two passes of
 the report loop, which is where the command line already drives the engine.
 """
-import json
 import os
 import queue
 import threading
@@ -35,6 +34,7 @@ from typing import Any, Callable, Optional, Tuple
 
 from . import crashlog, exitcodes, scenario
 from .localchannel.common import LINE_LIMIT, START_LIMIT, Lines
+from .mcp import wire
 from .repro import build_repro_report
 from .settings import apply_settings, fixed_while_running, settings_from_object, validate_settings
 
@@ -169,7 +169,7 @@ class Channel:
         self._first: "queue.Queue[object]" = queue.Queue(maxsize=1)
         self._commands: "queue.SimpleQueue[dict]" = queue.SimpleQueue()
         self._waiting_first = True      # the reader thread's own state
-        self._lines = Lines(FIRST_LINE_LIMIT)
+        self._lines = Lines(LINE_LIMIT, first_limit=FIRST_LINE_LIMIT)
 
     def start(self) -> None:
         threading.Thread(target=self._read, name="mcp-session-input", daemon=True).start()
@@ -205,7 +205,6 @@ class Channel:
                 self._command(line)
             return
         self._waiting_first = False
-        self._lines.limit = LINE_LIMIT
         if isinstance(line, bytes):
             self._deliver_first(line)
         else:
@@ -213,8 +212,11 @@ class Channel:
 
     def _deliver_first(self, line: bytes) -> None:
         try:
-            item: object = json.loads(line.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError) as exc:
+            # The channel's own codec: a line nested a few thousand deep raised
+            # RecursionError from json.loads, past this except, and the session sat
+            # out the whole wait for a first line that had come.
+            item: object = wire.decode(line)
+        except ValueError as exc:
             item = NoRequest(f"the first line is not JSON: {exc}")
         if not isinstance(item, (dict, Exception)):
             item = NoRequest("the first line must be a JSON object")
@@ -224,8 +226,8 @@ class Channel:
         if not line.strip():
             return
         try:
-            command = json.loads(line.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
+            command = wire.decode(line)         # its own codec, as the first line
+        except ValueError:
             command = None
         if not isinstance(command, dict):
             command = {"op": _NOT_A_COMMAND, "id": None}

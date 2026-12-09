@@ -39,7 +39,7 @@ from ..mcp import gate
 from ..repro import build_repro_report, session_command
 from ..scenario import every_state, first_unaimed
 from ..settings import fixed_while_running, validate_settings
-from . import banners, session_repro
+from . import banners, dialogs, session_repro
 
 AREA = "gui.assistant_link"
 POLL_MS = 100
@@ -122,7 +122,11 @@ def start_failed(app, err):
     if link is None or link.owner is None or link.phase != "starting":
         return False
     link.start_error = str(err).strip() or type(err).__name__
-    app.log(T("log.assistant_start_failed", e=link.start_error))
+    # The log is the person's, so it gets what the dialog would have said: the
+    # advice that fits the error first (run as administrator, the driver...), then
+    # the error. The assistant gets the error itself, in its own words.
+    advice = dialogs.start_failure_message(err, app._is_admin)
+    app.log(T("log.assistant_start_failed", e=" ".join(advice.split())))
     return True
 
 
@@ -144,8 +148,9 @@ def card_text(app):
     if link.problem is None:
         return ""
     kind, detail = link.problem
-    return T("prefs.mcp_window_other") if kind == "taken" \
-        else T("prefs.mcp_window_failed", problem=detail)
+    switch = T("prefs.mcp_act")         # off and on again: ``sync`` offers the channel anew
+    return T("prefs.mcp_window_other", switch=switch) if kind == "taken" \
+        else T("prefs.mcp_window_failed", switch=switch, problem=detail)
 
 
 # -- the form: what the assistant's test fills, and what is given back -------------- #
@@ -483,14 +488,20 @@ def _start(link, conn, message):
     link.owner, link.phase, link.saved, link.filled = conn, "starting", before, _form_state(app)
     app.log(T("log.assistant_starting"))
     app._start()
-    if app._transition != "starting":       # it refused before anything began
+    # A start that is quick can also be over here already: ``_start`` polls once
+    # at once, and that poll settles it - running (``settled`` made it "running"),
+    # or failed (``_ended`` kept why, and the status says it). Only a start that
+    # never began leaves the test "starting" with nothing in flight.
+    never_began = (link.owner is conn and link.phase == "starting"
+                   and app._transition is None and not app.running and not link.start_error)
+    if never_began:
         _restore(app, before)
         link._clear_test()
         raise Refused("the window did not start it")
     with crashlog.quiet(AREA):
         winenv.flash_taskbar(app.root)      # the person may be looking elsewhere
     link.show_banner()
-    return {"state": "starting"}
+    return {"state": link.phase or "ended"}    # "ended": it failed at once, status says why
 
 
 def _status(link, conn, _message):

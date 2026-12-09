@@ -10,6 +10,8 @@ client to read would be a window whose STOP button does nothing.
 """
 import collections
 import os
+import stat
+import sys
 import threading
 from typing import Any, Callable, Deque, List, Optional, Tuple, Union
 
@@ -44,14 +46,24 @@ class Lines:
     """Bytes in, whole lines out, none longer than ``limit``.
 
     A line past the limit is dropped and the rest of it skipped when it comes: what
-    the other end writes cannot grow this process without end. ``limit`` may be
-    changed between two feeds (the CLI child takes a longer first line).
+    the other end writes cannot grow this process without end. Each line is held to
+    the limit as it is cut out, so one read that brings several lines holds each of
+    them to it. ``first_limit`` is the first line's own (the CLI child's first line
+    carries the settings and a scenario); every line after it takes ``limit``.
     """
 
-    def __init__(self, limit: int) -> None:
+    def __init__(self, limit: int, first_limit: Optional[int] = None) -> None:
         self.limit = limit
+        self._first_limit = first_limit
         self._buffer = bytearray()
         self._skipping = False
+
+    def _now(self) -> int:
+        return self.limit if self._first_limit is None else self._first_limit
+
+    def _out(self, out: List[Union[bytes, object]], item: Union[bytes, object]) -> None:
+        out.append(item)
+        self._first_limit = None        # the first line is over, whole or dropped
 
     def feed(self, chunk: bytes) -> List[Union[bytes, object]]:
         """The lines ``chunk`` completed, each without its line break; ``TOO_LONG``
@@ -62,18 +74,81 @@ class Lines:
             end = self._buffer.find(b"\n")
             if end < 0:
                 break
-            line = bytes(self._buffer[:end])
-            del self._buffer[:end + 1]
             if self._skipping:          # the rest of a line that was too long
                 self._skipping = False
+            elif end > self._now():
+                self._out(out, TOO_LONG)
             else:
-                out.append(line)
-        if len(self._buffer) > self.limit:
+                self._out(out, bytes(self._buffer[:end]))
+            del self._buffer[:end + 1]
+        if self._skipping:
+            del self._buffer[:]         # all of it belongs to the line being skipped
+        elif len(self._buffer) > self._now():
             del self._buffer[:]
-            if not self._skipping:
-                out.append(TOO_LONG)
+            self._out(out, TOO_LONG)
             self._skipping = True
         return out
+
+
+class Claim:
+    """This account's one window channel, held while a window offers it: an exclusive
+    lock on the file ``path``. ``Taken`` when another window holds it.
+
+    The system drops the lock when the process ends, however it ends, so a window
+    that crashed leaves nothing a later one has to clear, and nothing has to be
+    asked whether it still answers - a window busy with a client, or one between
+    two calls, used to look closed to such a question. The file itself stays:
+    removed, a window that had just opened it would lock a file nobody else finds.
+    The same lock as the helper package's ``_lock.py``, which this package cannot
+    import (two distributions).
+    """
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        flags = (os.O_RDWR | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0)
+                 | getattr(os, "O_BINARY", 0) | getattr(os, "O_CLOEXEC", 0))
+        try:
+            fd = os.open(path, flags, 0o600)
+        except OSError as exc:
+            raise Unavailable(f"its lock file could not be opened: {exc.strerror}") from exc
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise Unavailable(f"something that is not a file is at {path}")
+            if not _lock(fd):
+                raise Taken()
+        except BaseException:
+            os.close(fd)
+            raise
+        self._fd: Optional[int] = fd
+
+    def release(self) -> None:
+        """Let another window have the channel. A second call does nothing."""
+        fd, self._fd = self._fd, None
+        if fd is None:
+            return
+        if sys.platform == "win32":     # Windows drops a lock at close "in time": now, here
+            import msvcrt
+            try:
+                os.lseek(fd, 0, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+            except OSError as exc:
+                crashlog.note(exc, AREA)
+        os.close(fd)                    # on Linux, closing the file drops its lock
+
+
+def _lock(fd: int) -> bool:
+    """Lock ``fd`` for this process alone, without waiting; False when it is held."""
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return False
+    return True
 
 
 def discard(path: str) -> None:
@@ -109,11 +184,20 @@ class Connection:
         self._lines = Lines(START_LIMIT)
         self._on_message: Handler = lambda _m, _p: None
         self._on_closed: Callable[[], None] = lambda: None
+        self._started = False
 
     # -- the owner's side ------------------------------------------------------- #
     def start(self, on_message: Handler, on_closed: Callable[[], None],
               name: str = "local-channel") -> None:
-        self._on_message, self._on_closed = on_message, on_closed
+        """Run the loop. A connection closed before this has nothing to run: its
+        ``on_closed`` is called at once instead."""
+        with self._lock:
+            self._on_message, self._on_closed = on_message, on_closed
+            gone = self.closed.is_set()
+            self._started = not gone
+        if gone:
+            on_closed()
+            return
         threading.Thread(target=self._loop, name=name, daemon=True).start()
 
     def send(self, message: Any) -> bool:
@@ -136,7 +220,17 @@ class Connection:
         return True
 
     def close(self, after_sending: bool = False) -> None:
-        """End the connection: at once, or once every queued message is written."""
+        """End the connection: at once, or once every queued message is written. One
+        that never started has no loop to end it: its handles go here."""
+        with self._lock:
+            unstarted = not self._started
+            first = unstarted and not self.closed.is_set()
+            if first:
+                self.closed.set()       # under the lock: a ``start`` now finds it closed
+        if unstarted:
+            if first:
+                self._release()
+            return
         if after_sending:
             with self._lock:
                 self._close_after_sending = True
@@ -183,4 +277,7 @@ class Connection:
         raise NotImplementedError
 
     def _abort(self) -> None:           # pragma: no cover
+        raise NotImplementedError
+
+    def _release(self) -> None:         # pragma: no cover - the handles, with no loop
         raise NotImplementedError

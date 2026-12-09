@@ -17,6 +17,9 @@ Both ends ask the kernel who is at the other end (``SO_PEERCRED``): the window t
 the person and root only; the assistant takes root and itself only. Connecting to a
 unix socket needs write permission on it, so the 0600 is the first check, this the
 second.
+
+One window per socket path: the one that holds the lock on the file beside it
+(``common.Claim``, made in the same folder, so root's lies in root's folder).
 """
 import os
 import selectors
@@ -28,7 +31,7 @@ import threading
 from typing import Callable, List, Optional, Tuple
 
 from .. import crashlog, paths
-from .common import AREA, Connection, Taken, Unavailable, Unreachable, discard
+from .common import AREA, Claim, Connection, Unavailable, Unreachable, discard
 
 if not sys.platform.startswith("linux"):    # imported there only; mypy reads this too
     raise ImportError("the window channel's Linux side")
@@ -47,6 +50,11 @@ def own_path(uid: int, environ=None) -> str:
     environ = os.environ if environ is None else environ
     runtime = environ.get("XDG_RUNTIME_DIR") or f"/run/user/{uid}"
     return os.path.join(runtime, OWN_NAME)
+
+
+def lock_path(socket_path: str) -> str:
+    """The claim's file, beside the socket, in the same private folder."""
+    return socket_path[:-len(".sock")] + ".lock"
 
 
 def peer(sock: socket.socket) -> Tuple[int, int]:
@@ -74,7 +82,10 @@ def _make_root_dir() -> None:
     except FileExistsError:
         return
     # Root's new folder: nobody else can swap anything in it. The person must pass
-    # through it to reach their socket, so others keep x and nothing else.
+    # through it to reach their socket, so others keep x and nothing else: no read
+    # (they cannot list it) and no write. CodeQL reads any bit for others as "world
+    # readable"; this one is the search right the design needs (the socket in it is
+    # 0600, the person's own).
     os.chmod(ROOT_DIR, 0o711)  # noqa: S103
 
 
@@ -86,6 +97,7 @@ class SocketConnection(Connection):
         self._sock = sock
         self._wake_r, self._wake_w = socket.socketpair()
         self._wake_r.setblocking(False)
+        self._wake_w.setblocking(False)     # a full pair never blocks the Tk thread's send
         self._stopping = False
         self._pending = b""
 
@@ -98,6 +110,10 @@ class SocketConnection(Connection):
     def _abort(self) -> None:
         self._stopping = True
         self._wake()
+
+    def _release(self) -> None:
+        for sock in (self._sock, self._wake_r, self._wake_w):
+            sock.close()
 
     def _loop(self) -> None:
         selector = selectors.DefaultSelector()
@@ -112,8 +128,7 @@ class SocketConnection(Connection):
             crashlog.note(exc, AREA)
         finally:
             selector.close()
-            for sock in (self._sock, self._wake_r, self._wake_w):
-                sock.close()
+            self._release()
             self._finished()
 
     def _step(self, selector) -> bool:
@@ -181,7 +196,15 @@ class Listener:
     def __init__(self, on_connection: Callable[[SocketConnection], None]) -> None:
         self._on_connection = on_connection
         self._allowed, self.name, handed_to = self._place()
-        self._sock = self._bind(self.name, handed_to)
+        # The path is this window's while it holds the claim beside it (``Claim``):
+        # ``Taken`` when another window holds it, and a socket left there is one a
+        # window that ended left behind.
+        self._claim = Claim(lock_path(self.name))
+        try:
+            self._sock = self._bind(self.name, handed_to)
+        except BaseException:
+            self._claim.release()
+            raise
         self._stopping = False
         self._thread = threading.Thread(target=self._accept, name="window-channel",
                                         daemon=True)
@@ -229,23 +252,16 @@ class Listener:
 
     @staticmethod
     def _clear(path: str) -> None:
-        """Remove a socket a window that ended left behind; refuse a live one."""
+        """Remove the socket a window that ended left behind. Called with the claim
+        held, so no window that is open can own it - nothing is asked whether it
+        answers: a busy window, or one between ``bind`` and ``listen``, looked closed."""
         try:
             st = os.lstat(path)
         except FileNotFoundError:
             return
         if not stat.S_ISSOCK(st.st_mode):
             raise Unavailable(f"something that is not a socket is at {path}")
-        probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        try:
-            probe.settimeout(1.0)
-            probe.connect(path)
-        except OSError:
-            os.unlink(path)             # nobody answers: a window that ended left it
-            return
-        finally:
-            probe.close()
-        raise Taken()
+        os.unlink(path)
 
     def _accept(self) -> None:
         while not self._stopping:
@@ -268,10 +284,11 @@ class Listener:
     def close(self) -> None:
         self._stopping = True
         self._thread.join(5)
-        # The name goes while the socket still answers: until then another window
-        # finds it live (``_clear``) and cannot have put its own in its place.
+        # The name goes while the claim is still held: no other window can have put
+        # its own socket in its place.
         discard(self.name)
         self._sock.close()
+        self._claim.release()
 
 
 # -- the assistant's side --------------------------------------------------------- #

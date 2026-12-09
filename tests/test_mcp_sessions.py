@@ -35,7 +35,7 @@ class FakeChild:
     """The session's process, played by a thread over real pipes."""
 
     def __init__(self, starts=True, answers=True, refuse=None, replies=None, err_lines=(),
-                 exit_code=0, exit_before_start=None):
+                 exit_code=0, exit_before_start=None, ends_by_itself=False):
         in_r, in_w = os.pipe()
         out_r, out_w = os.pipe()
         err_r, err_w = os.pipe()
@@ -49,6 +49,7 @@ class FakeChild:
         self.refuse, self.replies = refuse or {}, replies or {}
         self.err_lines, self.exit_code = err_lines, exit_code
         self.exit_before_start = exit_before_start
+        self.ends_by_itself = ends_by_itself      # its duration runs out, nobody stops it
         self.first = None
         self.commands = []
         self.killed = threading.Event()
@@ -73,6 +74,11 @@ class FakeChild:
             return
         if self.starts:
             self._say({"event": "start", "simulate": True})
+        if self.ends_by_itself:
+            self._say({"event": "summary", "stop_reason": "duration", "packets": 3,
+                       "counters": {"seen": 3}})
+            self._end(self.exit_code)
+            return
         for raw in self._in:
             if self.killed.is_set():
                 break
@@ -257,6 +263,27 @@ def test_a_session_gets_its_settings_on_stdin_runs_and_stops_with_its_input():
           f"({session.why_ended})")
     check("the summary and the report were kept", session.summary["packets"] == 12
           and session.report["connections"] == [ROW])
+
+
+def test_a_session_that_ends_by_itself_lets_its_writer_and_its_pipes_go():
+    # Nobody stops a session whose duration ran out: its writer waited on its queue
+    # for the life of the connection, with the input pipe, and the other two stayed
+    # open - one connection that ran tests for hours ran out of handles.
+    registry, children = _registry(ends_by_itself=True)
+    try:
+        session = registry.start(dict(TARGET), None, True, sessions.DIRECT)
+        check("it ended by itself", session.wait_ended(5) and not session.stop_asked)
+        check("for its own reason", session.why_ended == "its duration ran out",
+              f"({session.why_ended})")
+        writer = f"mcp-{session.id}-in"
+        check("its writer ended",
+              _until(lambda: all(t.name != writer for t in threading.enumerate())))
+        child = children[0]
+        check("its three pipes are closed",
+              _until(lambda: child.stdin.closed and child.stdout.closed and child.stderr.closed),
+              f"({child.stdin.closed}, {child.stdout.closed}, {child.stderr.closed})")
+    finally:
+        registry.close()
 
 
 def test_one_session_at_a_time_on_a_connection():
@@ -590,12 +617,70 @@ def test_update_keeps_the_rules_and_sends_the_whole_settings(act_env):
           f"({sent[0]})")
 
 
-def test_a_narrowed_test_keeps_its_destination(act_env):
+def test_a_narrowed_destination_is_the_tests_own_refusal(act_env):
+    # narrow_filter ASKS the driver's filter to take the destination; whether it did
+    # is known to the test alone, which refuses the change itself. Guessed here from
+    # the setting, a change was refused for a filter that never narrowed.
+    act_env.behaviour = {"refuse": {"apply": clicontrol.TAKEN_AT_START + "dst_port"}}
     out, _result = run_tool(act_env.registry, "start_session",
                             {"settings": {"dst_port": "8080", "narrow_filter": True}})
     _out, result = run_tool(act_env.registry, "update_session",
                             {"session": out["session"], "settings": {"dst_port": "9090"}})
-    check("refused", "dst_port" in _error(result), f"({result})")
+    check("refused, in the test's words", "Not changed" in _error(result)
+          and "dst_port" in _error(result), f"({result})")
+    sent = [c for c in act_env.children[0].commands if c["op"] == "apply"]
+    check("the test was asked", len(sent) == 1, f"({sent})")
+
+
+def test_one_change_at_a_time_and_one_without_an_answer_is_not_called_refused(
+        act_env, monkeypatch):
+    monkeypatch.setattr(sessions, "ANSWER_WAIT_S", 1.0)
+    act_env.behaviour = {"answers": False}
+    out, _result = run_tool(act_env.registry, "start_session", {"settings": TARGET})
+    sid = out["session"]
+    child = act_env.children[0]
+    first = {}
+
+    def change():
+        first["result"] = run_tool(act_env.registry, "update_session",
+                                   {"session": sid, "settings": {"loss": 30}})[1]
+    worker = threading.Thread(target=change)
+    worker.start()
+    check("the first change is on its way",
+          _until(lambda: any(c["op"] == "apply" for c in child.commands)))
+    _out, second = run_tool(act_env.registry, "update_session",
+                            {"session": sid, "settings": {"loss": 40}})
+    check("a second one meanwhile is refused", "still on its way" in _error(second),
+          f"({second})")
+    worker.join(5)
+    text = _error(first["result"])
+    check("no answer: the change may have been taken, and that is said",
+          "may run with it now" in text and "Not changed" not in text, f"({text})")
+    applies = [c for c in child.commands if c["op"] == "apply"]
+    check("only the first reached the test", len(applies) == 1, f"({applies})")
+    _out, third = run_tool(act_env.registry, "update_session",
+                           {"session": sid, "settings": {"loss": 40}})
+    check("canary: once the first is done, the next is sent",
+          "still on its way" not in _error(third)
+          and _until(lambda: len([c for c in child.commands if c["op"] == "apply"]) == 2))
+
+
+def test_reading_the_log_in_parts_skips_no_line(act_env):
+    out, _result = run_tool(act_env.registry, "start_session", {"settings": TARGET})
+    sid = out["session"]
+    run_tool(act_env.registry, "reset_connections", {"session": sid, "seconds": 1})
+    part, _result = run_tool(act_env.registry, "session_events", {"session": sid, "limit": 1})
+    check("more is waiting", part["more"] and part["newest"] > part["events"][0]["n"],
+          f"({part})")
+    check("the next read starts after the line given",
+          part["next_since"] == part["events"][0]["n"], f"({part})")
+    rest, _result = run_tool(act_env.registry, "session_events",
+                             {"session": sid, "since": part["next_since"], "limit": 1})
+    check("and gets the line right after it",
+          rest["events"][0]["n"] == part["events"][0]["n"] + 1, f"({rest})")
+    whole, _result = run_tool(act_env.registry, "session_events", {"session": sid})
+    check("read whole, the next read waits for what is new",
+          not whole["more"] and whole["next_since"] == whole["newest"], f"({whole})")
 
 
 def test_status_connections_stop_report_and_events_over_the_stand_in(act_env):

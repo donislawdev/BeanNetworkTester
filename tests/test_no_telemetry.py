@@ -1465,9 +1465,13 @@ def test_a_sentence_that_leaves_a_sending_tool_out_is_caught():
 
 def names_the_assistant(text, strings):
     """Whether ``text`` names the way out through an AI assistant app: by the Settings
-    group the person turns it on in (``prefs.group_assistants``), in the language of
-    ``strings``. Line breaks count as spaces, as in ``unnamed``."""
-    return strings["prefs.group_assistants"] in " ".join(text.split())
+    group the person turns it on in (``prefs.group_assistants``) and by the switch
+    that opens it (``prefs.mcp_read``), in the language of ``strings``. The switch by
+    name, because the first one alone already lets the assistant read: "turn on its
+    switches" read as "both, or nothing goes out" (review of K6, 2026-12-09). Line
+    breaks count as spaces, as in ``unnamed``."""
+    folded = " ".join(text.split())
+    return strings["prefs.group_assistants"] in folded and strings["prefs.mcp_read"] in folded
 
 
 def test_every_sentence_about_what_goes_out_names_the_assistant_path():
@@ -1490,8 +1494,11 @@ def test_a_sentence_that_leaves_the_assistant_out_is_caught():
     check("the four-thing promise is caught",
           not names_the_assistant("Four things go out: a page, Ping, NAT and STUN and "
                                   "Port scan.", english))
-    check("the Settings group wrapped across two lines still counts",
-          names_the_assistant("turn on its switches in Settings > AI\n  assistants", english))
+    check("the promise that said only 'its switches' is caught",
+          not names_the_assistant("turn on its switches in Settings > AI assistants", english))
+    check("the switch and the Settings group wrapped across lines still count",
+          names_the_assistant("turn on Allow AI assistants to read\n  and plan in Settings > AI\n"
+                              "  assistants", english))
     check("an English promise does not pass for a Polish one",
           not names_the_assistant("Settings > AI assistants", _languages()["pl"]))
 

@@ -114,12 +114,17 @@ def test_the_card_says_why_there_is_no_channel():
                 raise localchannel.Unavailable("the pipe could not be made: denied")
         assistant_link.localchannel.Offer = Taken
         assistant_link.sync(app)
-        assert assistant_link.card_text(app) == bnt.T("prefs.mcp_window_other")
+        switch = bnt.T("prefs.mcp_act")
+        text = assistant_link.card_text(app)
+        assert text == bnt.T("prefs.mcp_window_other", switch=switch), text
+        assert switch in text, "it says which switch to turn off and on"
         assistant_link.localchannel.Offer = Broken
         link.offer = None
         link.open()
-        assert assistant_link.card_text(app) == bnt.T(
-            "prefs.mcp_window_failed", problem="the pipe could not be made: denied")
+        text = assistant_link.card_text(app)
+        assert text == bnt.T("prefs.mcp_window_failed", switch=switch,
+                             problem="the pipe could not be made: denied"), text
+        assert switch in text and "denied" in text, text
         app.set_pref(gate.READ, False)
         assistant_link.sync(app)
         assert assistant_link.card_text(app) == "", "nothing to say with a switch off"
@@ -266,6 +271,8 @@ def test_an_assistants_apply_changes_its_test_and_never_what_start_fixed():
         out = ask(conn, "apply", settings=dict(AIM, loss=30))
         assert out["ok"], out
         assert float(form("loss")) == 30 and link.owner is conn, "still the assistant's"
+        assert abs(app.engine.core.loss - 0.30) < 1e-9, ("the running test took it, "
+                                                         f"not only the form: {app.engine.core.loss}")
         assert bnt.T("log.assistant_changed") in logged
         out = ask(conn, "apply", settings=dict(AIM, filter="tcp"))
         assert not out["ok"] and "filter" in out["error"], out
@@ -354,6 +361,47 @@ def test_a_failed_start_of_an_assistant_shows_no_dialog():
         app._start()
         settle()
         assert len(dialog) == 1, dialog
+    """)
+
+
+def test_a_start_that_is_over_before_the_answer_is_not_called_refused():
+    # ``_start`` polls once at once: a quick worker's start is settled inside it. It
+    # was answered "the window did not start it" while it ran, and its form was
+    # taken back from under it.
+    _run("""
+        def at_once(kind, work):
+            app._transition = kind
+            err = None
+            try:
+                work()
+            except BaseException as exc:
+                err = exc
+            app._ui_queue.put((kind, err))
+            app._poll_transition()
+        app._begin_transition = at_once
+
+        conn = connect()
+        out = ask(conn, "start", settings=AIM)
+        assert out["ok"] and out["state"] == "running", out
+        assert app.running and link.owner is conn and link.phase == "running"
+        assert form("target") == "app-under-test.exe", "the form stays the test's"
+        assert ask(conn, "stop")["ok"]
+        settle()
+
+        def refuse(filt, divert=None, duration=0, **kw):
+            raise OSError("the driver refused")
+        app.engine.start = refuse
+        out = ask(conn, "start", settings=AIM)
+        assert out["ok"] and out["state"] == "ended", out
+        out = ask(conn, "status")
+        assert out["state"] == "ended" and "the driver refused" in out["why"], out
+        assert dialog == [], dialog
+
+        # The canary: a start the window refuses before anything begins is refused.
+        app._start = lambda: None
+        out = ask(conn, "start", settings=AIM)
+        assert not out["ok"] and "did not start" in out["error"], out
+        assert link.owner is None
     """)
 
 

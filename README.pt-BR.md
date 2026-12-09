@@ -1225,9 +1225,11 @@ um arquivo de configurações. Depois ligue os interruptores:
 
 **Onde os testes dele rodam.** Enquanto a janela está aberta, os testes do assistente rodam nela:
 você vê cada um, e STOP o encerra. Se você mudar um desses testes e apertar Apply changes, ele vira
-o seu teste, e o assistente não pode mais mudá-lo nem pará-lo. Com a janela fechada, um teste real
-no Windows precisa que o app do assistente rode como administrador, e no Linux o sistema pode pedir
-a sua senha antes de cada teste. Um teste simulado não precisa de nenhum dos dois.
+o seu teste, e o assistente não pode mais mudá-lo nem pará-lo. Um teste simulado, e um que o
+assistente pede para rodar em segundo plano, roda em vez disso como um programa à parte: a janela
+não o mostra, e o STOP dela não o encerra. Com a janela fechada, um teste real no Windows precisa
+que o app do assistente rode como administrador, e no Linux o sistema pode pedir a sua senha antes
+de cada teste. Um teste simulado não precisa de nenhum dos dois.
 
 **Sem direitos de administrador (ou root no Linux)** algumas verificações veem menos. Programas de
 outras contas aparecem sem nome. No Windows, o Port scan mostra uma porta UDP fechada como sem
@@ -1236,9 +1238,9 @@ assistente fica sabendo quais desses limites valem no seu computador, para plane
 ou dizer a você o que mudar.
 
 **Parar.** Desligar um interruptor, ou fechar o app do assistente, para em até um segundo os testes
-e verificações que ele iniciou. Uma verificação longa, como a varredura de muitas portas, continua
-em segundo plano depois dos primeiros 20 segundos: o assistente pede o resultado mais tarde, ou a
-para.
+que ele iniciou. As verificações dele não enviam mais nada, mas uma solicitação já enviada ainda
+espera a resposta. Uma verificação longa, como a varredura de muitas portas, continua em segundo
+plano depois dos primeiros 20 segundos: o assistente pede o resultado mais tarde, ou a para.
 
 **O que sai do seu computador.** O que o programa diz ao assistente - resultados de testes, nomes de
 programas, endereços - vai para o serviço de IA que o app do assistente usa. O NAT and STUN não
@@ -2033,22 +2035,18 @@ direitos que decorrem delas.
 
 ## Privacidade: sem telemetria
 
-O Bean Network Tester **não envia nada por conta própria**. Não tem telemetria, nem verificação de
-atualizações, nem serviços externos. A ferramenta captura o tráfego de rede no seu computador - e
-esses dados **nunca saem dele**. Só cinco coisas saem, e só quando você pede. Uma é uma página
-aberta no seu navegador - a página de apoio ou a página do projeto no GitHub - quando você mesmo
-clica no botão correspondente. Outra são as solicitações de eco da ferramenta **Ping** da aba Tools,
-que vão só para o endereço que você digita, de Ping a Stop. A terceira é o que a ferramenta
-**NAT and STUN** da mesma aba envia ao apertar Check: algumas solicitações aos dois servidores que
+O Bean Network Tester **não envia nada por conta própria**. Não tem telemetria, nem verificação de atualizações, nem serviços externos. A
+ferramenta captura o tráfego de rede no seu computador - e esses dados **nunca saem dele**. Só cinco coisas saem, e só quando você pede.
+Uma é uma página aberta no seu navegador - a página de apoio ou a página do projeto no GitHub - quando você mesmo clica no botão
+correspondente. Outra são as solicitações de eco da ferramenta **Ping** da aba Tools, que vão só para o endereço que você digita, de Ping a
+Stop. A terceira é o que a ferramenta **NAT and STUN** da mesma aba envia ao apertar Check: algumas solicitações aos dois servidores que
 você digita e pequenos pacotes de teste para o próprio endereço público desta rede. A quarta é a ferramenta **Port scan** da mesma aba: uma
-conexão TCP ou um datagrama UDP para cada porta que você escolhe, e uma segunda vez para uma porta
-sem resposta que é consultada de novo, no endereço que você digita, de Scan até o fim ou Stop. Se
-você digitar um nome em vez de um endereço, o Windows o consulta primeiro, como para qualquer
-programa. A quinta é um app de assistente de IA, se você adicionar um e ligar os interruptores
-dele em **Settings > AI assistants**: o que o Bean Network Tester diz a ele (resultados de testes,
-nomes de programas, endereços) vai para o serviço de IA que esse app usa, e as verificações de rede
-que ele pedir vão para onde ele pedir. O endereço público desta rede não é repassado a ele. Mais em
-[Assistentes de IA (MCP)](#assistentes-de-ia-mcp).
+conexão TCP ou um datagrama UDP para cada porta que você escolhe, e uma segunda vez para uma porta sem resposta que é consultada de novo,
+no endereço que você digita, de Scan até o fim ou Stop. Se você digitar um nome em vez de um endereço, o Windows o consulta primeiro, como
+para qualquer programa. A quinta é um app de assistente de IA, se você adicionar um e ligar **Allow AI assistants to read and plan** em
+**Settings > AI assistants**: o que o Bean Network Tester diz a ele (resultados de testes, nomes de programas, endereços) vai para o
+serviço de IA que esse app usa. Com o segundo interruptor também ligado, as verificações de rede que ele pedir vão para onde ele pedir. O
+NAT and STUN não repassa o endereço público que encontra. Mais em [Assistentes de IA (MCP)](#assistentes-de-ia-mcp).
 
 ## Uma observação sobre o SmartScreen e o antivírus
 
