@@ -13,10 +13,11 @@ import threading
 
 import pytest
 
-from beantester import capabilities, driver, i18n, portmap, processes, winenv
+from beantester import (capabilities, driver, i18n, portmap, processes, tcpestats, tcprow,
+                        winenv)
 from beantester.adapters import AddressRow, AdapterRow
-from beantester.nettools import adapters, portcheck, sockets
-from beantester.mcp import catalogue, gate, machine, selfcut, tools
+from beantester.nettools import adapters, portcheck, sockets, tcphealth
+from beantester.mcp import catalogue, gate, machine, selfcut, sessions, tools
 from fakes import check
 
 READ_ONLY = gate.Levels(True, False, "", "")
@@ -351,6 +352,92 @@ def test_the_port_check_reports_progress_at_most_twice_a_second():
 def test_a_bad_port_expression_is_an_error_result():
     _, result = call_tool("check_port", {"ports": "http"})
     check("isError", result.get("isError"), f"({result})")
+
+
+# -- TCP health ------------------------------------------------------------------------ #
+
+def _numbers(sent, resent=0, smoothed=40):
+    """A reading as the system's counters give it (``tcpestats``): ms and bytes."""
+    return tcpestats.Reading(tcpestats.OK, tcpestats.Sample(
+        smoothed, smoothed + 5, 20, 90, 6, 300, resent, 0, 0, 0, 1460, sent, 5000))
+
+
+@pytest.fixture
+def health_registry(monkeypatch):
+    """The switch on and the rights there; a registry for the tool's job."""
+    monkeypatch.setattr(capabilities, "why_not", lambda name: None)
+    monkeypatch.setattr(tcphealth, "blocker", lambda: "")
+    registry = sessions.Registry(read_levels=lambda: READ_ONLY, watch_every=0.05)
+    yield registry
+    registry.close()
+
+
+def _health_call(registry):
+    return tools.Call(READ_ONLY, threading.Event(), "t", tools.no_progress, registry)
+
+
+def test_tcp_health_watches_the_matching_connection_and_says_what_it_measured(
+        machine_now, health_registry, monkeypatch):
+    """The whole tool: the socket table chooses, the system's counters are read once a
+    second until the connection ends, and the answer carries what changed since the
+    watch began - the numbers a person reads on the Tools tab."""
+    later = iter([_numbers(2000, resent=40), _numbers(3000, resent=100, smoothed=55),
+                  tcpestats.Reading(tcpestats.ENDED, code=1168)])
+    watched = []
+    monkeypatch.setattr(tcpestats, "watch", lambda c: (watched.append(c), _numbers(1000))[1])
+    monkeypatch.setattr(tcpestats, "read", lambda c, handle=None: next(later))
+    body, result = call_tool("tcp_health", {"search": "game", "seconds": 30},
+                             call=_health_call(health_registry))
+    check("answered, done", not result.get("isError") and body["state"] == "done", f"({body})")
+    check("only the connected row of the program searched for",
+          [(c.remote_ip, c.remote_port) for c in watched] == [("203.0.113.7", 443)],
+          f"({watched})")
+    row = body["connections"][0] if body["connections"] else {}
+    check("who and where", row.get("program") == "game.exe" and row.get("pid") == 100
+          and row.get("remote") == "203.0.113.7:443", f"({row})")
+    check("its state in words, not a key", isinstance(row.get("state"), str)
+          and "tools." not in row["state"], f"({row})")
+    check("the last round trips it had", row.get("round_trip_ms", {}).get("smoothed") == 55,
+          f"({row})")
+    since = row.get("since_watching", {})
+    check("what changed since the FIRST reading, not the previous one",
+          since.get("sent_bytes") == 2000 and since.get("resent_bytes") == 100, f"({since})")
+    check("a reading a cycle, four cycles", body["readings"] == 4, f"({body})")
+
+
+def test_tcp_health_says_why_it_cannot_watch(machine_now, health_registry, monkeypatch):
+    _, nothing = call_tool("tcp_health", {"search": "no-such-program"},
+                           call=_health_call(health_registry))
+    check("nothing matching: said, with the way to list them", nothing.get("isError")
+          and "list_sockets" in nothing["content"][0]["text"], f"({nothing})")
+    monkeypatch.setattr(tcphealth, "blocker", lambda: "tools.tcphealth.needs_admin")
+    _, rights_needed = call_tool("tcp_health", {"search": "game"},
+                                 call=_health_call(health_registry))
+    text = rights_needed["content"][0]["text"]
+    check("no rights: in English, with the ways around it", rights_needed.get("isError")
+          and machine.rights.WAYS_AROUND in text and "tools." not in text, f"({text})")
+
+
+def test_a_tcp_health_watch_ends_when_its_job_stops_and_counts_what_it_left_out():
+    request = tcphealth.Request("game.exe", 100, tcprow.Connection(
+        "192.168.1.5", 50000, "203.0.113.7", 443))
+    cycles = []
+
+    def cycle(pending, watched):
+        cycles.append((len(pending), len(watched)))
+        return tcphealth.Result(tuple((r, r.connection, tcphealth.WATCHING, _numbers(1000))
+                                      for r in pending), {})
+
+    class _Stopped:
+        def pause(self, seconds):
+            return True
+
+    work = machine._Health([request], 60, left_out=3, cycle=cycle)
+    check("a stop ends it after one reading", work.run(_Stopped()) is False
+          and cycles == [(1, 0)], f"({cycles})")
+    check("progress counts readings", work.progress() == (1, None, "readings"))
+    check("the ones over the limit are counted",
+          "3 more connections match" in work.result(0, 10).get("left_out", ""))
 
 
 def test_port_rows_say_who_holds_a_port():
