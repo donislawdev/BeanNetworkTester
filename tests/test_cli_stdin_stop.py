@@ -16,7 +16,8 @@ import time
 import psutil
 
 from beantester import exitcodes
-from beantester.cli import _StdinWatch, run_cli
+from beantester.cli import run_cli
+from beantester.clicontrol import StdinWatch
 from fakes import ROOT, check
 
 LAUNCHER = os.path.join(ROOT, "bean_network_tester.py")
@@ -93,7 +94,7 @@ def test_a_run_that_never_starts_writes_no_start_record():
 def test_the_watch_reads_what_is_written_and_fires_only_on_the_close():
     read_end, write_end = os.pipe()
     with os.fdopen(read_end, "rb") as stream:
-        watch = _StdinWatch(stream)
+        watch = StdinWatch(stream)
         watch.start()
         os.write(write_end, b"x" * 200_000)        # more than a pipe buffer holds
         time.sleep(0.3)

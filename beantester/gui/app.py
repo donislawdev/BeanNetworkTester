@@ -42,7 +42,7 @@ from ..settings import (DEFAULT_SETTINGS, apply_settings, load_config_file,
 from ..summary import settings_summary
 from ..utils import number_string
 from . import crash as gui_crash
-from . import (applied, banners, clipboard, configure, dialogs, keymap, links,
+from . import (applied, assistant_link, banners, clipboard, configure, dialogs, keymap, links,
                profile_actions, session_feedback, session_repro, summary_strip)
 from .profile_actions import DEFAULT_PROFILE
 from .icon import (apply_window_icon, gear_button, show_idle_icon,
@@ -222,6 +222,7 @@ class App:
         root.report_callback_exception = self._on_ui_exception
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         self._reveal()
+        assistant_link.sync(self)       # AI assistants reach this window: gui/assistant_link.py
         self._tick()
 
     def _restore_last_profile(self):
@@ -924,21 +925,17 @@ class App:
         if not path:
             return
         try:
-            self._scenario = session_repro.read_scenario(path, self.log)
-            self.loop_var.set(self._scenario.loop or self.loop_var.get())
-            self._scenario_name = (f"{T('log.scenario')}: {os.path.basename(path)} "
-                                   f"({len(self._scenario.steps)} {T('log.steps')}, "
-                                   f"{self._scenario.duration:.0f}s)")
-            self._update_scenario_label()
+            scen = session_repro.read_scenario(path, self.log)
+            self.loop_var.set(scen.loop or self.loop_var.get())
+            name = session_repro.scenario_label(os.path.basename(path), scen)
+            session_repro.use_scenario(self, scen, name)
             self.log(f"{T('log.scenario_loaded')}: {os.path.basename(path)}")
         except Exception as e:
             dialogs.show_error(self.root, T("log.error"),
                                f"{T('dialogs.scenario_not_loaded')}: {e}")
 
     def clear_scenario(self):
-        self._scenario = None
-        self._scenario_name = ""
-        self._update_scenario_label()
+        session_repro.use_scenario(self, None, "")
         self.log(T("log.scenario_cleared"))
 
     def load_config_file(self):
@@ -992,6 +989,7 @@ class App:
         self._applied_sig = applied.after_apply(self._applied_sig, self._raw_settings())
         self._form_changed = True
         self._refresh_dirty()
+        assistant_link.person_applied(self)     # an AI assistant's test is the person's now
 
     def reset_now_click(self):
         if not self.running:
@@ -1130,9 +1128,10 @@ class App:
             # Which dialog, and what advice, is the dialogs' call (shared with the
             # CLI through the backend's open_failure_hint). `_is_admin` is the same flag
             # that drives the banner above - the one thing this object knows that
-            # the message needs.
-            session_feedback.start_failed(self)
-            dialogs.show_start_failure(self.root, err, self._is_admin)
+            # the message needs. An AI assistant's start: no dialog, its log line says it.
+            if not assistant_link.start_failed(self, err):
+                session_feedback.start_failed(self)
+                dialogs.show_start_failure(self.root, err, self._is_admin)
             self._sync_running_ui()     # button back to START
             return
         if self._closing:
@@ -1188,9 +1187,7 @@ class App:
         the session is over and the watchdog + atexit still release the divert
         (fail-open, convention 20), so there is nothing to undo here.
         """
-        self.running = False
-        self._applied_sig = None
-        self._sync_running_ui()
+        self._on_engine_stopped()
 
     def _begin_transition(self, kind, work):
         """Run a blocking engine call (start/stop) OFF the UI thread.
@@ -1375,6 +1372,7 @@ class App:
         self._refresh_dirty()
         self._refresh_start_enabled()
         session_feedback.sync(self)
+        assistant_link.settled(self)
 
     def on_close(self):
         if self.running and self.pref("confirm_close"):
@@ -1393,6 +1391,7 @@ class App:
             # the Tools tab's runs (Ping, NAT and STUN) send nothing more: their
             # workers would go on until the process ends
             toolbox.stop_sending(self)
+            assistant_link.close(self)      # nor do AI assistants' commands
         with crashlog.quiet("gui.app"):
             # secondary windows persist their geometry on the way out, so they
             # come back where the user left them

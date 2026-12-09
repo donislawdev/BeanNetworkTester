@@ -13,7 +13,8 @@ from .fields import RESET_S
 from .i18n import translate
 from .jsonfile import load_json
 from .paths import shipped_scenario
-from .settings import DEFAULT_SETTINGS, NOT_APPLIED_LIVE, validated_patch
+from .settings import (AIMING_KEYS, DEFAULT_SETTINGS, NOT_APPLIED_LIVE, targeting_is_set,
+                       validated_patch)
 from .validators import parse_bool, parse_number
 
 # The actions a step may carry. ``scenario_runner`` reads THIS tuple rather than
@@ -205,6 +206,41 @@ class Scenario:
             if "action" in step and t0 < at <= t1:
                 out.append((at, step))
         return out
+
+
+def every_state(base, scenario=None):
+    """``[(where, settings)]``: every set of settings a session runs with - the start,
+    then each step of ``scenario`` on top of it. A loop visits no other: the runner
+    rebuilds from the start each cycle. ``where`` names it in English, for an AI
+    assistant's refusal."""
+    states = [("the settings", base)]
+    if scenario is None:
+        return states
+    # One pass, as ``settings_at`` would give each moment: the steps are sorted by
+    # their time (``Scenario.__init__``, stably), so each moment is what came before
+    # it plus its own steps. Asked of ``settings_at`` moment by moment, a scenario of
+    # n steps cost n * n.
+    s = dict(base or DEFAULT_SETTINGS)
+    steps = [step for step in scenario.steps if "settings" in step]
+    for index, step in enumerate(steps):
+        s.update((key, value) for key, value in step["settings"].items()
+                 if key not in NOT_APPLIED_LIVE)
+        at = float(step.get("at", 0))
+        if index + 1 == len(steps) or float(steps[index + 1].get("at", 0)) != at:
+            states.append((f"the scenario step at {at:g} s", dict(s)))
+    return states
+
+
+def first_unaimed(states):
+    """``where`` of the first state that names no target (``AIMING_KEYS``), or None.
+
+    An AI assistant's test names one in every state, because a scenario step can
+    change the target: the MCP server checks it before it starts or changes a test,
+    and the window checks it again, trusting no caller."""
+    for where, s in states:
+        if not targeting_is_set(s, AIMING_KEYS):
+            return where
+    return None
 
 
 def parse_scenario(data):

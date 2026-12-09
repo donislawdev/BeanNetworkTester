@@ -1,6 +1,6 @@
 """The red lines under the summary strip: a session that is not doing what it looks like.
 
-Three of them, on the ROOT (so on every page), each packed only while it has
+Four of them, on the ROOT (so on every page), each packed only while it has
 something to say:
 
 * **rights** - this window cannot capture (not elevated, not root). Known before
@@ -18,11 +18,16 @@ something to say:
   same ``settings.unbounded_impairment``, read from what the session was GIVEN
   (START and "Apply changes", ``session_repro``) - never from the form, where an
   edit nobody applied changes nothing yet.
+* **assistant** - an AI assistant app started the running session through the
+  window channel (``gui/assistant_link.py``, which decides it): the person may not
+  have been looking when it began, and STOP has to be the obvious way out.
 
 Carved out of ``gui/app.py``, which sits on the file-size ratchet, and out of
 ``_build_ui``, which sits on the function one. The labels are App attributes
 (``admin_warning``, ``engine_warning``, ``reach_warning``), declared where
-``_build_ui`` calls ``build``. They are plain labels, not
+``_build_ui`` calls ``build`` - except ``assistant_warning``, made only here and read
+with ``getattr``: the App sits on the class-attribute ratchet too. They are plain
+labels, not
 ``labels.wrapping_label``: their container is the persistent root, where a
 per-label ``<Configure>`` binding would pile up one per rebuild, so the App's single
 root handler wraps them (``wrap``).
@@ -47,7 +52,7 @@ def _label(root):
 
 
 def build(app):
-    """The three banners of a fresh build (a language change rebuilds them all)."""
+    """The four banners of a fresh build (a language change rebuilds them all)."""
     app.admin_warning = None
     if not app._is_admin:
         app.admin_warning = _label(app.root)
@@ -57,6 +62,7 @@ def build(app):
     app.engine_warning = _label(app.root)
     app._shown_engine_warning = None
     app.reach_warning = _label(app.root)
+    app.assistant_warning = _label(app.root)
 
 
 def show(app, label, text):
@@ -78,7 +84,8 @@ def show(app, label, text):
 
 def wrap(app, width):
     """Every banner wraps at ``width`` (the root's own <Configure> handler calls it)."""
-    for banner in (app.admin_warning, app.engine_warning, app.reach_warning):
+    for banner in (app.admin_warning, app.engine_warning, app.reach_warning,
+                   getattr(app, "assistant_warning", None)):
         if banner is not None:
             banner.config(wraplength=width)
 
@@ -88,6 +95,13 @@ def reach_text(running, settings):
     if not running or settings is None or not unbounded_impairment(settings):
         return ""
     return T("warn.global_impairment")
+
+
+def show_assistant(app, text):
+    """Show the assistant banner with ``text``, or take it away ("")."""
+    label = getattr(app, "assistant_warning", None)
+    if label is not None:
+        show(app, label, text)
 
 
 def refresh_reach(app):

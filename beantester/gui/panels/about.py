@@ -42,7 +42,7 @@ class AboutWindow(PanelWindow):
 
     ID = "about"
     TITLE = "windows.about"
-    SIZE = (640, 520)
+    SIZE = (640, 560)
 
     def build(self, body):
         pad = scaled(12)

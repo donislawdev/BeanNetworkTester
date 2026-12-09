@@ -161,6 +161,8 @@ ALLOWED_IMPORTS = {
         "Ping on Linux: the ICMP socket an echo request goes through (below)",
     ("beantester/netlink.py", "socket"):
         "Linux: the netlink socket to this machine's kernel - sock_diag and rtnetlink (below)",
+    ("beantester/localchannel/linux.py", "socket"):
+        "Linux: the open window's channel for AI assistant apps, a unix socket (below)",
     ("beantester/gui/links.py", "webbrowser"):
         "the page buttons (support page, GitHub page), opened on a click",
     ("beantester/winenv.py", "subprocess"):
@@ -172,6 +174,9 @@ ALLOWED_IMPORTS = {
     ("beantester/person_helper.py", "subprocess"):
         "Linux: this same program as the person beside a root window, and the "
         "system's sound player for the tones (below)",
+    ("beantester/mcp/sessions.py", "subprocess"):
+        "the tests an AI assistant starts: this same program as a command-line "
+        "session, and Linux's `sudo -n true` (below)",
 }
 
 # The exceptions, each with the reason it exists. A call on one of these modules
@@ -249,6 +254,13 @@ ALLOWED_CALLS = {
         "WIRE_FUNCTIONS. rtnetlink: the lists of adapters, addresses and routes, and a "
         "route lookup (what `ip route get` asks), all answered from the kernel's tables. "
         "Opened per request and closed before it returns",
+    ("beantester/localchannel/linux.py", "socket", "socket"):
+        "Linux: the open window's channel for AI assistant apps - a unix socket "
+        "(AF_UNIX) in a folder of this machine, which reaches no network; the kernel "
+        "names the process at its other end (SO_PEERCRED)",
+    ("beantester/localchannel/linux.py", "socket", "socketpair"):
+        "Linux: the window channel's wake-up pair, a unix socket pair inside this one "
+        "process",
     ("beantester/gui/links.py", "webbrowser", "open_new_tab"):
         "opens the support page or the project's GitHub page in the user's browser, "
         "only when they click its button (header or About window)",
@@ -852,6 +864,16 @@ SPAWN_ALLOWED = {
     ("beantester/person_helper.py", "subprocess.run"):
         "Linux, when tones are on: pw-play, paplay or aplay from PATH (the first one "
         "found) with one WAV file the helper just wrote, a 5 s limit, no shell",
+    ("beantester/mcp/sessions.py", "subprocess.Popen"):
+        "once per test an AI assistant starts, with both switches on in Settings: THIS "
+        "program with --mcp-session (and --simulate), directly, or on Linux through "
+        "`sudo -n` or pkexec. A fixed argv - the assistant's settings arrive on the "
+        "child's stdin, never as arguments - three pipes to the server, no shell. The "
+        "child is the command-line session a person can start; it opens no connection",
+    ("beantester/mcp/sessions.py", "subprocess.run"):
+        "Linux, before a real test the server cannot run as root: `sudo -n true` from "
+        "PATH - may sudo start this program without a password? A fixed argv, every "
+        "stream to nothing, a 10 s limit, no shell; sudo reads its own policy files",
 }
 
 
@@ -1289,6 +1311,32 @@ def test_the_promise_names_exactly_the_tools_that_send():
                   bool(english.get(f"tools.{tool.id}.sends")), "(tools.<id>.sends missing)")
 
 
+# What an AI assistant can make send (``--mcp``): the same tools, no other way out.
+# The MCP modules open no socket of their own - the scanner above covers them like
+# every shipped file - so an assistant's ping, port scan or NAT check is the Tools
+# tab's code, reached through these tools. Each sends only with the stronger switch
+# on (run_tests, ``gate.ACT``), and each says so to the client (``openWorldHint``).
+# MCP tool -> the Tools tab tool whose code it runs.
+MCP_SENDING = {"ping": "ping", "port_scan": "portscan", "nat_check": "nat"}
+
+
+def test_an_assistant_sends_only_through_the_tools_that_send():
+    from beantester.gui.toolbox import TOOLS
+    from beantester.mcp import catalogue, gate
+    marked = {tool.name for tool in catalogue.TOOLS if tool.open_world}
+    check("the MCP tools marked as reaching the network are exactly the sending ones",
+          marked == set(MCP_SENDING), f"(marked {sorted(marked)})")
+    sending = {tool.id for tool in TOOLS if tool.sends}
+    check("they are the Tools tab's sending tools, all of them and no other",
+          set(MCP_SENDING.values()) == sending,
+          f"(MCP {sorted(MCP_SENDING.values())}, tab {sorted(sending)})")
+    for name in MCP_SENDING:
+        tool = catalogue.BY_NAME[name]
+        check(f"{name} needs run_tests, the stronger switch", tool.level == gate.ACT,
+              f"({tool.level})")
+        check(f"{name} is not read-only to the client", not tool.read_only)
+
+
 # Every OTHER sentence that says what leaves the computer. #321 reworded the promise
 # above and SECURITY.md for NAT and STUN, and five places went on naming Ping alone -
 # the README's privacy section said "Two things go out" while there were three (found
@@ -1350,13 +1398,16 @@ def what_goes_out():
             found += [(f"{name}, {part}", text, language)
                       for part, text in _readme_parts(lines,
                                                       languages[language]["app.tabs.tools"])]
-    with open(os.path.join(ROOT, "THIRD-PARTY-NOTICES.md"), encoding="utf-8") as handle:
-        notices = handle.read()
-    at = notices.find("## Telemetry")
-    if at >= 0:
-        end = notices.find("\n## ", at + 1)
-        found.append(("THIRD-PARTY-NOTICES.md, Telemetry",
-                      notices[at:end if end > 0 else None], "en"))
+    # SECURITY.md joined on 2026-12-08: its Scope went on naming two tools and a Start
+    # button for a month after Port scan came and NAT and STUN's button became Check.
+    for name, heading in (("THIRD-PARTY-NOTICES.md", "## Telemetry"),
+                          ("SECURITY.md", "## Scope")):
+        with open(os.path.join(ROOT, name), encoding="utf-8") as handle:
+            text = handle.read()
+        at = text.find(heading)
+        if at >= 0:
+            end = text.find("\n## ", at + 1)
+            found.append((f"{name}, {heading[3:]}", text[at:end if end > 0 else None], "en"))
     report = legal.cli_report()
     found.append(("--license", report[report.find("Telemetry:"):], "en"))
     for code, strings in languages.items():
@@ -1379,10 +1430,10 @@ def test_every_sentence_about_what_goes_out_names_every_tool_that_sends():
     found = what_goes_out()
     readmes = [name for name in os.listdir(ROOT)
                if name.startswith("README") and name.endswith(".md")]
-    # Two per README, the notices, --license and one per window language: fewer means
-    # a sentence was not found, and a check over nothing passes everything.
+    # Two per README, the notices, SECURITY.md, --license and one per window language:
+    # fewer means a sentence was not found, and a check over nothing passes everything.
     check("every sentence about what goes out was found",
-          len(found) == 2 * len(readmes) + 2 + len(languages) and all(t for _w, t, _l in found),
+          len(found) == 2 * len(readmes) + 3 + len(languages) and all(t for _w, t, _l in found),
           f"({[(where, len(text)) for where, text, _l in found]})")
     missing = {}
     for where, text, language in found:
@@ -1410,6 +1461,46 @@ def test_a_sentence_that_leaves_a_sending_tool_out_is_caught():
           parts.get("Tools entry") == "\n".join(readme[1:3]), f"({parts})")
     check("and a Tools entry that names Ping alone is caught",
           unnamed(parts.get("Tools entry", ""), names) == ["nat"])
+
+
+def names_the_assistant(text, strings):
+    """Whether ``text`` names the way out through an AI assistant app: by the Settings
+    group the person turns it on in (``prefs.group_assistants``) and by the switch
+    that opens it (``prefs.mcp_read``), in the language of ``strings``. The switch by
+    name, because the first one alone already lets the assistant read: "turn on its
+    switches" read as "both, or nothing goes out" (review of K6, 2026-12-09). Line
+    breaks count as spaces, as in ``unnamed``."""
+    folded = " ".join(text.split())
+    return strings["prefs.group_assistants"] in folded and strings["prefs.mcp_read"] in folded
+
+
+def test_every_sentence_about_what_goes_out_names_the_assistant_path():
+    """An AI assistant app the person adds is a way out too: what this program tells it
+    goes to the AI service it uses, and the checks it asks for go where it asks (K6,
+    2026-12-08). Every place that lists what leaves the computer says so, or it promises
+    less than the program does. The README's Tools entry is left out: it is about that
+    tab, and the assistant has its own section."""
+    languages = _languages()
+    silent = [where for where, text, language in what_goes_out()
+              if not where.endswith("Tools entry")
+              and not names_the_assistant(text, languages[language])]
+    check("each of them names the AI assistant path", not silent,
+          f"(say there what goes to an assistant app, and name the Settings group: {silent})")
+
+
+def test_a_sentence_that_leaves_the_assistant_out_is_caught():
+    """The canary for the check above: the promise as it stood before K6."""
+    english = _languages()["en"]
+    check("the four-thing promise is caught",
+          not names_the_assistant("Four things go out: a page, Ping, NAT and STUN and "
+                                  "Port scan.", english))
+    check("the promise that said only 'its switches' is caught",
+          not names_the_assistant("turn on its switches in Settings > AI assistants", english))
+    check("the switch and the Settings group wrapped across lines still count",
+          names_the_assistant("turn on Allow AI assistants to read\n  and plan in Settings > AI\n"
+                              "  assistants", english))
+    check("an English promise does not pass for a Polish one",
+          not names_the_assistant("Settings > AI assistants", _languages()["pl"]))
 
 
 def test_the_tools_tab_check_sees_each_way_out():

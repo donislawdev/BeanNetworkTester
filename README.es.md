@@ -67,6 +67,8 @@ tester que lo necesite.
 - **Modo de línea de comandos** - automatizable para CI, con códigos de salida y salida JSON.
 - **En las pruebas** - un fixture de pytest y un fixture de Playwright Test ralentizan la red
   real durante una prueba, apuntando a un servidor.
+- **Con su asistente de IA** - Claude, Codex, Copilot en VS Code y otras aplicaciones de
+  asistente pueden planificar una prueba con usted y ejecutarla, una vez activado en Settings.
 - **Herramientas de red en la misma ventana** - un ping continuo con gráfico, jitter y pérdida
   de paquetes, un escáner de puertos TCP y UDP, una comprobación de NAT y TURN para llamadas, cada
   socket de este equipo con el programa que lo usa, una comprobación de qué puertos locales están
@@ -92,6 +94,7 @@ tester que lo necesite.
 - [Estadísticas (qué significan los contadores)](#estadísticas-qué-significan-los-contadores)
 - [Archivo de configuración](#archivo-de-configuración)
 - [Modo de línea de comandos (CLI)](#modo-de-línea-de-comandos-cli)
+- [Asistentes de IA (MCP)](#asistentes-de-ia-mcp)
 - [Columnas de Connections](#columnas-de-connections)
 - [Exportaciones a CSV](#exportaciones-a-csv)
 - [Formato del archivo de escenario](#formato-del-archivo-de-escenario)
@@ -1216,6 +1219,58 @@ reproducirla (con el archivo de `--scenario` tal como se escribió, y `--loop` y
 la ejecución los tenía), y `--repro-out file.json` guarda el informe de reproducción completo con el
 mismo comando.
 
+## Asistentes de IA (MCP)
+
+Una aplicación de asistente de IA en este equipo puede planificar una prueba con usted, comprobar
+qué programas usan la red, ejecutar una prueba sobre un programa y leer lo que cambió. Funciona con
+Claude Desktop, Claude Code, Codex y la aplicación de escritorio de ChatGPT, Copilot en VS Code,
+Gemini CLI, Grok Build, Kimi Code, Qwen Code y otras aplicaciones compatibles con MCP. Está
+**desactivado hasta que lo active**, y nada escucha en la red: la propia aplicación del asistente
+inicia el programa (`--mcp`) y habla con él por la entrada y la salida estándar.
+
+**Configuración.** Abra **Settings > AI assistants**, elija su aplicación en **AI assistant app** y
+copie el texto de configuración que aparece debajo. El texto dice dónde va - para Claude Code es un
+comando que se ejecuta en una terminal, para la mayoría de las demás aplicaciones son unas líneas
+que se añaden a un archivo de configuración. Después active los interruptores:
+
+- **Allow AI assistants to read and plan** - el asistente ve el estado y la configuración del
+  programa, qué programas usan la red con sus direcciones y puertos, cómo van sus conexiones, sus
+  adaptadores de red y la configuración del proxy (sin contraseñas) y si un puerto está libre.
+  Puede planificar una prueba con usted, pero no iniciarla.
+- **Also allow them to run tests and network checks** - el asistente también puede iniciar y
+  detener pruebas que ralentizan o bloquean el tráfico de un programa, una dirección o un puerto
+  que nombre, y ejecutar Ping, Port scan y NAT and STUN de la pestaña Tools. Una prueba siempre
+  necesita un objetivo. Una prueba que también ralentizaría la propia aplicación del asistente no
+  se inicia a menos que usted le diga al asistente que puede. Este interruptor solo funciona
+  mientras el primero está activado.
+
+**Dónde se ejecutan sus pruebas.** Mientras la ventana está abierta, las pruebas del asistente se
+ejecutan en ella: se ve cada una, y STOP la termina. Si cambia una de esas pruebas y pulsa Apply
+changes, pasa a ser su prueba, y el asistente ya no puede cambiarla ni detenerla. Una prueba
+simulada, y una que el asistente pide ejecutar en segundo plano, se ejecuta en cambio como un
+programa aparte: la ventana no la muestra, y su STOP no la termina. Con la ventana cerrada, una
+prueba real en Windows necesita que la aplicación del asistente se ejecute como administrador, y
+en Linux el sistema puede pedir su contraseña antes de cada prueba. Una prueba simulada no
+necesita ninguna de las dos cosas.
+
+**Sin derechos de administrador (o root en Linux)** algunas comprobaciones ven menos. Los programas
+de otras cuentas aparecen sin nombre. En Windows, Port scan muestra un puerto UDP cerrado como sin
+respuesta, y TCP health no funciona. Algunos sistemas Linux no dejan que una persona envíe un ping.
+Al asistente se le dice cuáles de estas limitaciones se aplican en su equipo, para que pueda
+planificar teniéndolas en cuenta o decirle qué cambiar.
+
+**Detener.** Desactivar un interruptor, o cerrar la aplicación del asistente, detiene en menos de
+un segundo las pruebas que inició. Sus comprobaciones ya no envían nada más, aunque una solicitud
+ya enviada sigue esperando su respuesta. Una comprobación larga, como un escaneo de muchos
+puertos, sigue en segundo plano pasados los primeros 20 segundos: el asistente pide su resultado
+más tarde o la detiene.
+
+**Qué sale de su equipo.** Lo que el programa le dice al asistente (resultados de pruebas, nombres
+de programas, direcciones) va al servicio de IA que usa la aplicación del asistente. NAT and STUN
+no le pasa al asistente la dirección pública de esta red. Mientras los dos interruptores están
+activados, cualquier programa que se ejecute con su cuenta de usuario puede pedir una prueba a la
+ventana abierta de la misma manera, así que desactívelos cuando no use un asistente.
+
 ## Columnas de Connections
 
 Dieciocho columnas, todas ordenables haciendo clic en el encabezado, y cada una con la misma
@@ -2013,16 +2068,21 @@ la licencia del proyecto restringe los derechos que se derivan de ellas.
 
 Bean Network Tester **no envía nada por su cuenta**. No tiene telemetría, ni comprobación de
 actualizaciones, ni servicios externos. La herramienta captura tráfico de red en su equipo, y esos
-datos **nunca salen de él**. Solo salen cuatro cosas, y solo cuando se piden. Una es una página
+datos **nunca salen de él**. Solo salen cinco cosas, y solo cuando se piden. Una es una página
 abierta en el navegador (la página de apoyo o la página del proyecto en GitHub), cuando se hace clic
 por cuenta propia en el botón correspondiente. Otra son las solicitudes de eco de la herramienta
 **Ping** de la pestaña Tools, que van solo a la dirección que se escribe, de Ping a Stop. La tercera
 es lo que envía la herramienta **NAT and STUN** de la misma pestaña al pulsar Check: unas pocas
 solicitudes a los dos servidores que se escriben y pequeños paquetes de prueba a la propia dirección
-pública de esta red. La cuarta es la herramienta **Port scan** de la misma pestaña: una conexión
-TCP o un datagrama UDP a cada puerto que se elige, y otra vez a un puerto que no respondió y se
-vuelve a preguntar, en la dirección que se escribe, de Scan hasta el final o Stop. Si se escribe un
-nombre en lugar de una dirección, Windows lo busca primero, como para cualquier programa.
+pública de esta red. La cuarta es la herramienta **Port scan** de la misma pestaña: una conexión TCP
+o un datagrama UDP a cada puerto que se elige, y otra vez a un puerto que no respondió y se vuelve a
+preguntar, en la dirección que se escribe, de Scan hasta el final o Stop. Si se escribe un nombre en
+lugar de una dirección, Windows lo busca primero, como para cualquier programa. La quinta es una
+aplicación de asistente de IA, si se añade una y se activa **Allow AI assistants to read and plan**
+en **Settings > AI assistants**: lo que Bean Network Tester le dice (resultados de pruebas, nombres
+de programas, direcciones) va al servicio de IA que usa esa aplicación. Con el segundo interruptor
+también activado, las comprobaciones de red que pide van adonde pide. NAT and STUN no transmite la
+dirección pública que encuentra. Más en [Asistentes de IA (MCP)](#asistentes-de-ia-mcp).
 
 ## Una nota sobre SmartScreen y el antivirus
 

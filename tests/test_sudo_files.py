@@ -282,6 +282,9 @@ CREATES_WITHOUT_HANDING_BACK = {
                                           "hands the temp file back once it is written",
     ("beantester/person_helper.py", "_play"): "a tone's WAV file, made by the helper that "
                                               "already runs AS the person, removed once played",
+    ("beantester/localchannel/linux.py", "_make_root_dir"): "root's own folder for a window "
+                                                             "run as root: the person must not "
+                                                             "own it, or could swap its socket",
 }
 HANDS_BACK = {"hand_back", "make_dirs"}
 _WRITE_MODES = set("wax+")

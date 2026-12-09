@@ -72,6 +72,12 @@ AREA = "nettools.nat"
 OK, WARN, FAIL, SKIPPED = "ok", "warn", "fail", "skipped"
 
 STUN_PORT = 3478
+# The servers a check asks when none is typed: the window's first Start and an AI
+# assistant's nat_check (the owner's choice, 2026-11-09). Cloudflare lists its STUN
+# server for use without an account, and its TURN server answers Binding on a second
+# address and port, which the mapping test needs.
+DEFAULT_STUN = "stun.cloudflare.com:3478"
+DEFAULT_TURN = "turn.cloudflare.com"
 # The second port the mapping asks the TURN server on: Cloudflare's TURN answers
 # Binding on UDP 3478, 443 and 53 (measured 2026-11-09).
 SECOND_PORT = 443

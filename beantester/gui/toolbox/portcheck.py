@@ -18,7 +18,6 @@ import time
 import tkinter as tk
 from tkinter import ttk
 
-from ... import winenv
 from ...i18n import T
 from ...nettools import portcheck
 from .. import csv_export, dialogs
@@ -277,20 +276,14 @@ class PortCheckPanel:
         return "break"
 
     def _audit_allows(self, matcher, protocols, families):
-        """True to go on. On a Windows that writes every bind to its Security log, a
-        check of more than ``portcheck.AUDIT_ASK_BINDS`` asks first: each port it
-        checks is an entry there, and older entries make room for them. A Windows
-        that will not say (no administrator rights) asks too, in words that say it
-        may: the computers that log every connection by policy are the ones whose
-        users have no administrator rights."""
-        if not portcheck.WINDOWS:
+        """True to go on. A check ``portcheck.audit_question`` says must ask first
+        asks the person: each port it checks is an entry in a Security log that
+        Windows writes every bind to, and older entries make room for them. Where
+        Windows will not say (no administrator rights), the words say it may."""
+        asked = portcheck.audit_question(matcher, protocols, families)
+        if asked is None:
             return True
-        audited = winenv.binds_audited()
-        if audited is False:
-            return True
-        binds = portcheck.planned(matcher, protocols, families)
-        if binds <= portcheck.AUDIT_ASK_BINDS:
-            return True
+        binds, audited = asked
         title, body = (("tools.portcheck.audit_title", "tools.portcheck.audit_body")
                        if audited else ("tools.portcheck.audit_title_unknown",
                                         "tools.portcheck.audit_body_unknown"))

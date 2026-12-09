@@ -25,11 +25,18 @@ from .adapters import Detail, Words
 
 # The variables that send a program to a proxy; NO_PROXY lists what goes around it.
 PROXY_VARIABLES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")
-# A user and password: from the start of an entry (the text's start, or ";" or
-# whitespace before it), past an optional "scheme=" and "scheme://", up to the LAST
-# "@" before the host - a password may hold "@" or "=". Groups 1 and 2 stay on screen.
+# A user and password: from the start of an entry, past an optional "scheme=" and
+# "scheme://", up to the LAST "@" before the host - a password may hold "@", "=" or
+# ";". An entry starts at the text's start, after whitespace, or at a ";" that
+# another "scheme=" or "scheme://" follows - only there: read as an end anywhere,
+# "user:pa;ss@host" lost only "ss" and showed the user and half the password. When
+# in doubt more is hidden, never less. The same rule for where an entry starts and
+# where its user and password may run keeps one pass over the text (a ";" that let
+# every ";" start a match read "a;" * 5000 in seconds). Groups 1 and 2 stay on screen.
 _SCHEME = r"[A-Za-z][A-Za-z0-9+.-]*"
-_USERINFO = re.compile(rf"(^|[;\s])((?:{_SCHEME}=)?(?:{_SCHEME}://)?)[^/\s;]*@")
+_NEXT_ENTRY = rf"(?:{_SCHEME}=|{_SCHEME}://)"
+_USERINFO = re.compile(rf"(^|\s|;(?={_NEXT_ENTRY}))((?:{_SCHEME}=)?(?:{_SCHEME}://)?)"
+                       rf"(?:[^/\s;]|;(?!{_NEXT_ENTRY}))*@")
 _SEPARATORS = re.compile(r"[;\s]+")
 
 
@@ -58,6 +65,13 @@ def for_report(value):
 def entries(text):
     """The entries of a proxy or bypass list, each as written."""
     return [part for part in _SEPARATORS.split(text or "") if part]
+
+
+def servers(text):
+    """The entries of a proxy SERVER list, each with its user and password hidden. The
+    password goes first: split at each ";" first, "user:pa;ss@host" came apart in the
+    middle of the password, and its first half, with no "@", was shown as it is."""
+    return entries(masked(text or ""))
 
 
 def host_of(entry):
@@ -132,7 +146,7 @@ def first_server(reading):
     """The first proxy server a program would be sent to, for the list's address column."""
     for text in ((reading.user.server if reading.user else ""),
                  (reading.machine.server if reading.machine else "")):
-        for entry in entries(text):
+        for entry in servers(text):
             return host_of(entry)
     return ""
 
@@ -140,7 +154,7 @@ def first_server(reading):
 # -- the details --------------------------------------------------------------------- #
 def _servers(key, item, text, note):
     out = []
-    for n, entry in enumerate(entries(text)):
+    for n, entry in enumerate(servers(text)):
         address = address_of(entry)
         words = [Words("tools.adapters.proxy.note.goes_here"), *note]
         if not address:

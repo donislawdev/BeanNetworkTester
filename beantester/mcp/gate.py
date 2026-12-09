@@ -27,6 +27,19 @@ class Levels(NamedTuple):
     language: str       # the window's language for messages to the person; "" = detect
 
 
+def reason(exc: Exception) -> str:
+    """Why a file could not be read, without the file's path.
+
+    An ``OSError`` names its file, and the path to the person's files holds their
+    account name - which would reach the AI service with the answer. The system's
+    own words for the error say what went wrong without it. ``jsonfile.load_json``
+    raises ``ValueError`` about the content only, never the path.
+    """
+    if isinstance(exc, OSError):
+        return exc.strerror or type(exc).__name__
+    return str(exc)
+
+
 def read_levels(path: Optional[str] = None) -> Levels:
     """What the person allows right now. Every doubt is "off"."""
     # Imported here: the key format belongs to the preference registry, and the
@@ -38,7 +51,7 @@ def read_levels(path: Optional[str] = None) -> Levels:
     except FileNotFoundError:
         return Levels(False, False, "", "")
     except (OSError, ValueError) as exc:
-        return Levels(False, False, f"the settings file could not be read: {exc}", "")
+        return Levels(False, False, f"the settings file could not be read: {reason(exc)}", "")
     if not isinstance(data, dict):
         return Levels(False, False, "the settings file does not hold an object", "")
     read = data.get(ui_key(READ)) is True
@@ -53,14 +66,22 @@ def label_key(switch: str) -> str:
     return PREFS_BY_KEY[switch].label
 
 
+def person_language(levels: Levels) -> str:
+    """The language words for the PERSON are said in: the window's, or the system's
+    when the window has stored none. Never the process's own: ``server.serve``
+    makes that English, for the words the model reads."""
+    from .. import i18n
+    return levels.language or i18n.detect_language()
+
+
 def refusal(levels: Levels, switch: str) -> str:
-    """The sentence that names the switch to turn on, in the window's language.
+    """The sentence that names the switch to turn on, in the person's language.
 
     For the person as much as for the model: a client shows it when it cannot
     connect, and a model passes it on.
     """
     from .. import i18n
-    lang = levels.language or None
+    lang = person_language(levels)
     return i18n.translate("prefs.mcp_read_off" if switch == READ else "prefs.mcp_act_off", lang,
                           switch=i18n.translate(label_key(switch), lang),
                           where=i18n.translate("prefs.mcp_where_switches", lang))

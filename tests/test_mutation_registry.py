@@ -57,9 +57,9 @@ MUTATIONS = [
         # zero on `buffer` means an UNBOUNDED queue.
         "label": "upgrade: an absent profile field zero-fills instead of "
                  "taking its own default",
-        "file": "beantester/gui/profiles.py",
-        "old": "                raw = PRESET_DEFAULTS[key]",
-        "new": "                raw = 0",
+        "file": "beantester/presets.py",
+        "old": "            raw = PRESET_DEFAULTS[key]",
+        "new": "            raw = 0",
         "test": "test_a_profile_from_every_release_still_loads_with_its_own_defaults",
     },
     {
@@ -1438,8 +1438,8 @@ MUTATIONS = [
     {
         "label": "scenario: the file is read only after the capture is open again",
         "file": "beantester/cli.py",
-        "old": "    scen = _read_scenario(cfg[\"scenario\"], log) if cfg[\"scenario\"] else None",
-        "new": "    scen = None",
+        "old": "    if scen is None and cfg[\"scenario\"]:\n        scen = _read_scenario(",
+        "new": "    if False:\n        scen = _read_scenario(",
         "test": "test_a_broken_scenario_never_opens_the_capture",
     },
     {
@@ -3113,9 +3113,9 @@ MUTATIONS = [
         # reported urllib, http, http.client and ssl the moment the line ran.
         "label": "telemetry: a client imported under a computed name at runtime",
         "file": "beantester/cli.py",
-        "old": '    """Run the CLI. Returns the process exit code (see ``exitcodes``)."""',
-        "new": '    """Run the CLI. Returns the process exit code (see ``exitcodes``)."""\n'
-               "    __import__('url' + 'lib.request')",
+        "old": "    args = build_arg_parser().parse_args(argv)\n",
+        "new": "    args = build_arg_parser().parse_args(argv)\n"
+               "    __import__('url' + 'lib.request')\n",
         "test": "test_a_real_run_raises_no_network_audit_event",
     },
     {
@@ -3975,8 +3975,8 @@ MUTATIONS = [
         # A START pressed during the cleanup opens its handle while the driver stops.
         "label": "driver: a window's cleanup runs outside the claim",
         "file": "beantester/driver.py",
-        "old": "    with _CLAIM:\n        return _cleanup_claimed(release_own, opens_seen, on_exit)",
-        "new": "    if True:\n        return _cleanup_claimed(release_own, opens_seen, on_exit)",
+        "old": "    with _CLAIM:\n        return _cleanup_claimed(release_own, opens_seen, on_exit, yield_to_others)",
+        "new": "    if True:\n        return _cleanup_claimed(release_own, opens_seen, on_exit, yield_to_others)",
         "test": "test_a_window_cleanup_and_a_start_hold_one_claim",
     },
     {
@@ -4076,7 +4076,7 @@ MUTATIONS = [
     {
         "label": "driver: the exit path warns about a new instance and stops its driver",
         "file": "beantester/driver.py",
-        "old": "    if someone_else and on_exit:\n        return [_STAND_DOWN]\n",
+        "old": "    if someone_else and (on_exit or yield_to_others):\n        return [_STAND_DOWN]\n",
         "new": "",
         "test": "test_the_exit_path_stands_down_for_an_instance_that_started_meanwhile",
     },
@@ -8831,16 +8831,30 @@ MUTATIONS = [
     {
         "label": "proxy: a password without scheme:// reaches the screen",
         "file": "beantester/nettools/proxy.py",
-        "old": "_USERINFO = re.compile(rf\"(^|[;\\s])((?:{_SCHEME}=)?(?:{_SCHEME}://)?)[^/\\s;]*@\")\n",
-        "new": "_USERINFO = re.compile(rf\"(^|[;\\s])((?:{_SCHEME}=)?(?:{_SCHEME}://))[^/\\s;]*@\")\n",
+        "old": "_USERINFO = re.compile(rf\"(^|\\s|;(?={_NEXT_ENTRY}))((?:{_SCHEME}=)?(?:{_SCHEME}://)?)\"\n",
+        "new": "_USERINFO = re.compile(rf\"(^|\\s|;(?={_NEXT_ENTRY}))((?:{_SCHEME}=)?(?:{_SCHEME}://))\"\n",
         "test": "test_a_password_never_survives_and_the_report_drops_a_query",
     },
     {
         "label": "proxy: a password holding an @ leaves its tail on screen",
         "file": "beantester/nettools/proxy.py",
-        "old": "_USERINFO = re.compile(rf\"(^|[;\\s])((?:{_SCHEME}=)?(?:{_SCHEME}://)?)[^/\\s;]*@\")\n",
-        "new": "_USERINFO = re.compile(rf\"(^|[;\\s])((?:{_SCHEME}=)?(?:{_SCHEME}://)?)[^/@\\s;]*@\")\n",
+        "old": "                       rf\"(?:[^/\\s;]|;(?!{_NEXT_ENTRY}))*@\")\n",
+        "new": "                       rf\"(?:[^/@\\s;]|;(?!{_NEXT_ENTRY}))*@\")\n",
         "test": "test_a_password_never_survives_and_the_report_drops_a_query",
+    },
+    {
+        "label": "proxy: a password holding a ; leaves its first half on screen",
+        "file": "beantester/nettools/proxy.py",
+        "old": "                       rf\"(?:[^/\\s;]|;(?!{_NEXT_ENTRY}))*@\")\n",
+        "new": "                       rf\"(?:[^/\\s;])*@\")\n",
+        "test": "test_a_password_never_survives_and_the_report_drops_a_query",
+    },
+    {
+        "label": "proxy: a server list is split at a ; in a password before it is hidden",
+        "file": "beantester/nettools/proxy.py",
+        "old": "    return entries(masked(text or \"\"))\n",
+        "new": "    return entries(text or \"\")\n",
+        "test": "test_the_details_say_what_each_setting_is_and_offer_only_addresses",
     },
     {
         "label": "proxy: the report keeps a setup script's query",
@@ -13493,7 +13507,7 @@ MUTATIONS = [
         # closing its input, and a test runner that dies relies on the same close. A
         # watch that never fires leaves the network slowed until --duration.
         "label": "stdin stop: a closed standard input does not end the session",
-        "file": "beantester/cli.py",
+        "file": "beantester/clicontrol.py",
         "old": "            crashlog.note(exc, \"cli.stdin\")\n        self.closed.set()\n",
         "new": "            crashlog.note(exc, \"cli.stdin\")\n",
         "test": "test_closing_stdin_ends_the_run_at_once_as_a_normal_end",
@@ -13540,6 +13554,104 @@ MUTATIONS = [
         "old": "        if problem is None and tool.level == gate.ACT and not levels.act:\n",
         "new": "        if False:\n",
         "test": "test_a_level_two_tool_with_its_switch_off_is_an_error_result",
+    },
+    {
+        # Rule 16 (b), the person's data: what a tool returns goes to the assistant's AI
+        # service, and a hardware address identifies the computer wherever it goes.
+        "label": "mcp list_adapters: the MAC address leaves the computer",
+        "file": "beantester/mcp/machine.py",
+        "old": "        \"mtu\": row.mtu,\n",
+        "new": "        \"mtu\": row.mtu, \"mac\": row.mac,\n",
+        "test": "test_the_adapters_go_out_without_their_mac_and_dns_suffix",
+    },
+    {
+        # Rule 16 (b), the person's system: where Windows will not say whether it logs
+        # every bind, a large check would push the person's Security log entries out
+        # unasked - the window asks first, an assistant is refused.
+        "label": "port check: an unknown audit policy counts as not logging",
+        "file": "beantester/nettools/portcheck.py",
+        "old": "    if audited is False:\n        return None\n",
+        "new": "    if not audited:\n        return None\n",
+        "test": "test_a_large_port_check_is_refused_where_windows_may_log_every_bind",
+    },
+    {
+        # Rule 16 (b), the person's network: a test an assistant starts without a
+        # target changes every connection on the computer, the person's own included.
+        "label": "mcp start_session: a real test starts without a target",
+        "file": "beantester/mcp/act.py",
+        "old": "    return (unaimed, None) if unaimed else _self_cut(states, allow)\n",
+        "new": "    return _self_cut(states, allow)\n",
+        "test": "test_a_real_test_without_a_target_is_refused_and_nothing_starts",
+    },
+    {
+        # Rule 16 (b), the person's network: a target that catches the assistant's own
+        # app cuts the assistant off from the person mid-test.
+        "label": "mcp start_session: a target that catches the assistant app starts",
+        "file": "beantester/mcp/act.py",
+        "old": "        if answer[\"assistant\"][\"caught\"] and not allow:\n",
+        "new": "        if False:\n",
+        "test": "test_a_target_that_would_catch_the_assistant_is_refused",
+    },
+    {
+        # Rule 16 (b), the person's consent: "run tests" off in the window is their
+        # emergency stop, and it needs nothing from the assistant to work.
+        "label": "mcp sessions: turning off run tests leaves a test running",
+        "file": "beantester/mcp/sessions.py",
+        "old": "            elif levels.act:\n",
+        "new": "            elif True:\n",
+        "test": "test_turning_off_run_tests_stops_every_session",
+    },
+    # -- AI assistants' network checks (K5) ----------------------------------------------
+    {
+        # Rule 16 (b), the person's data: what a tool returns goes to the assistant's AI
+        # service, and this network's public address tells where the person is.
+        "label": "mcp nat_check: this network's public address leaves the computer",
+        "file": "beantester/mcp/network.py",
+        "old": "nat.words(hide_public(row, hidden), \"en\")",
+        "new": "nat.words(row, \"en\")",
+        "test": "test_the_public_address_never_reaches_the_assistant",
+    },
+    {
+        # Rule 16 (b), the person's network and consent: a check that sends packets to
+        # another computer runs only while the person allows running tests.
+        "label": "mcp network tools: a check that sends needs only the read switch",
+        "file": "beantester/mcp/network.py",
+        "old": "output_schema=None, level=gate.ACT, handler=handler, read_only=False,",
+        "new": "output_schema=None, level=gate.READ, handler=handler, read_only=False,",
+        "test": "test_an_assistant_sends_only_through_the_tools_that_send",
+    },
+    {
+        # Rule 16 (b), the person's consent: "run tests" off stops a ping or a scan an
+        # assistant left running, as it stops a test.
+        "label": "mcp sessions: turning off run tests leaves a network check running",
+        "file": "beantester/mcp/sessions.py",
+        "old": "                self.jobs.stop_level(gate.ACT, reason)\n",
+        "new": "                pass\n",
+        "test": "test_turning_a_switch_off_stops_the_checks_it_allowed",
+    },
+    # -- the window channel for AI assistants (K4): who may reach the window ----------
+    {
+        # The "simpler" descriptor, and why it is not: localchannel/windows.py's docstring.
+        "label": "window channel: this account gets generic read and write on the pipe",
+        "file": "beantester/localchannel/windows.py",
+        "old": "(A;;0x{USER_RIGHTS:08x};;;{sid})",
+        "new": "(A;;GRGW;;;{sid})",
+        "test": "test_windows_this_account_gets_the_single_rights_and_never_a_new_instance",
+    },
+    {
+        "label": "window channel: the client takes a pipe served by another process",
+        "file": "beantester/localchannel/windows.py",
+        "old": "ctypes.byref(pid)) or pid.value != server_pid:\n",
+        "new": "ctypes.byref(pid)):\n",
+        "test": "test_windows_a_pipe_served_by_another_process_is_refused",
+    },
+    {
+        # The MCP server checks the target too; the window must not trust it to.
+        "label": "window channel: the window starts an assistant's test without a target",
+        "file": "beantester/gui/assistant_link.py",
+        "old": "    where = first_unaimed(every_state(s, scen))\n    if where:\n",
+        "new": "    where = first_unaimed(every_state(s, scen))\n    if False:\n",
+        "test": "test_a_start_is_refused_without_a_target_rights_or_the_switch",
     },
 ]
 

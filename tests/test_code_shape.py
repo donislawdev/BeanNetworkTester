@@ -166,7 +166,7 @@ FUNCTION_CEILING = 104          # beantester/gui/app.py::_build_ui
 # themselves became one, `fields.SECTION_BY_ID`.
 # 963 -> 947 on 2026-12-01 (issue #311): the shortcuts went to `gui/keymap.py` and the
 # gear button to `icon.gear_button`, less the clock and tone hooks that came in.
-FILE_CEILING = 947              # beantester/gui/app.py
+FILE_CEILING = 946              # beantester/gui/app.py
 
 # 🔴 THE SECOND KNOB. A ceiling on the worst single item sees one thing growing
 # to a record and is blind to everything creeping upward together: five files at

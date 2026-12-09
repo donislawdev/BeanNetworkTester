@@ -24,7 +24,20 @@ in the tests instead of being inherited from it.
   metadata (2026-07-28) and the ``initialize`` handshake (2025-11-25, 2025-06-18).
 * ``server.py``   - which request goes where, the workers, cancelling, the rate limit.
 * ``gate.py``     - the two switches, read from the person's window state.
-* ``tools.py``    - what an assistant may call, and every word the model reads.
+* ``catalogue.py`` - what an assistant may call, and every word the model reads:
+  the instructions, the tools, the prompt templates.
+* ``tools.py``    - the machinery every tool shares: the record, the argument
+  check, the results.
+* ``plan.py``     - read and plan: settings, presets, scenarios, profiles, filters.
+* ``machine.py``  - read and plan: this computer's setup, sockets, adapters,
+  ports and programs.
+* ``selfcut.py``  - the assistant's own app among the programs, so a test does
+  not cut the assistant off.
+* ``act.py``      - run tests: start, watch, change and stop one, and the rules
+  checked before each start and change (a target; not the assistant's own app).
+* ``sessions.py`` - the tests themselves: each one this program again as a
+  command-line session (``clicontrol.py``), with its settings on standard input,
+  stopped when the connection ends or the person turns "run tests" off.
 """
 
 FLAG = "--mcp"

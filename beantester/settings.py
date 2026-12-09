@@ -176,8 +176,15 @@ def armed_global_impairments(s):
     return tuple(armed)
 
 
-def targeting_is_set(s):
+# The targets an AI assistant's session must name at least one of: a program, an
+# address or a port (owner's decision 2026-12-07; ``mcp/act.py``).
+AIMING_KEYS = ("target", "dst_ip", "dst_port")
+
+
+def targeting_is_set(s, keys=None):
     """True when a targeting field names at least one thing to hit.
+
+    ``keys``: the fields asked, ``fields.NARROWING_KEYS`` when None.
 
     Not a truth test on the fields, and not a truth test on the POSITIVE terms
     either - both readings have been wrong here, in opposite directions:
@@ -199,7 +206,7 @@ def targeting_is_set(s):
     """
     expressions = {key: (kind, field, bounds)
                    for key, kind, field, bounds in MATCH_FIELDS}
-    for key in F.NARROWING_KEYS:
+    for key in (F.NARROWING_KEYS if keys is None else keys):
         value = s.get(key, DEFAULT_SETTINGS[key])
         if key not in expressions:
             # a narrowing field that is not an expression (the parts of a call): on
@@ -667,7 +674,7 @@ def settings_the_filter_leaves_out(s):
             for (sentence, missing), keys in groups.items()]
 
 
-def _say_what_the_filter_leaves_out(s, log):
+def say_what_the_filter_leaves_out(s, log):
     """``settings_the_filter_leaves_out`` through ``log``, one line per entry.
 
     Said, never refused, like every other line ``apply_settings`` says: refusing
@@ -810,6 +817,21 @@ def _batch(engine):
 # carrying one is warned about when the file loads (external review P3-12).
 NOT_APPLIED_LIVE = tuple(f.key for f in FIELD_DEFS if f.start_only or f.ui_only)
 
+# The destination a narrowed capture took at START: the driver's filter holds it.
+NARROWED_DESTINATION = ("dst_ip", "dst_port")
+
+
+def fixed_while_running(new, now, narrowed=False):
+    """The keys of ``new`` that differ from ``now`` and that a running session cannot
+    take, sorted; empty when all of the change can apply live.
+
+    The start-only keys, and the destination when the capture was narrowed to it
+    (``narrowed``): one rule for every caller that changes a session it did not
+    start - the command line's ``--mcp-session``, the window's AI assistant link
+    and the MCP server, which checks it before it asks either."""
+    fixed = NOT_APPLIED_LIVE + (NARROWED_DESTINATION if narrowed else ())
+    return sorted(key for key in fixed if new.get(key) != now.get(key))
+
 
 def _compiled_payload(g, log):
     """The two payload-size matchers, compiled before the batch opens, or ``None``.
@@ -903,7 +925,7 @@ def apply_settings(engine, s, log=lambda *_: None, live=None):
     # the RST builder in core.py - so with the loopback filter nothing is download.
     if g("filter") == "loopback" and _depends_on_direction(g):
         log(T("log.loopback_all_upload"))
-    _say_what_the_filter_leaves_out(s, log)
+    say_what_the_filter_leaves_out(s, log)
     block_ip = setting_expression("block_ip", g("block_ip"))
     block_port = setting_expression("block_port", g("block_port"))
     block = None                                # None = leave the block alone
@@ -1032,6 +1054,15 @@ def load_config_file(path):
         # A settings file that is a JSON ARRAY is not exotic: it is what anything
         # writing one-entry-per-line produces.
         raise ValueError(f"expected a JSON object, got {type(data).__name__}")
+    return settings_from_object(data)
+
+
+def settings_from_object(data):
+    """The settings a config object describes, on top of the defaults: the rule of
+    a ``--config`` file, for one that never was a file (an AI assistant's session
+    hands its settings over a pipe, ``clicontrol.py``). ``ValueError`` names the
+    first problem.
+    """
     # A name this build does not know used to be dropped in silence, which is the
     # worst of the three possible answers: `{"loss": 10, "latancy": 300}` loaded
     # clean, --dry-run called the file valid, and the run went out with latency 0.

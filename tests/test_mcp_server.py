@@ -1,4 +1,5 @@
-"""``--mcp``'s protocol and server (beantester/mcp/protocol.py, server.py, tools.py).
+"""``--mcp``'s protocol and server (beantester/mcp/protocol.py, server.py, tools.py,
+catalogue.py).
 
 Driven in memory: a ``Wire`` over byte buffers, the switches handed in instead
 of read from a file (``tests/test_mcp_gate.py`` covers the file). The end of
@@ -8,13 +9,17 @@ calls first, so every answer is in the buffer when ``exchange`` returns.
 import hashlib
 import io
 import json
+import os
+import subprocess
+import sys
 import threading
 import time
 
 import pytest
 
-from beantester.mcp import gate, protocol, server, tools, wire
-from fakes import check
+from beantester import i18n, paths
+from beantester.mcp import catalogue, gate, protocol, server, tools, wire
+from fakes import ROOT, check
 
 MODERN = {protocol.META_VERSION: "2026-07-28", protocol.META_CAPABILITIES: {},
           protocol.META_CLIENT: {"name": "test-client", "version": "1"}}
@@ -54,9 +59,9 @@ def test_modern_discover_says_what_the_specification_requires():
     check("resultType", answer["resultType"] == "complete")
     check("cache fields", answer["ttlMs"] == protocol.CACHE_MS
           and answer["cacheScope"] == "private")
-    check("tools capability, never changing", answer["capabilities"] == {
-        "tools": {"listChanged": False}})
-    check("instructions", answer["instructions"] == tools.INSTRUCTIONS)
+    check("tools and prompts, never changing", answer["capabilities"] == {
+        "tools": {"listChanged": False}, "prompts": {"listChanged": False}})
+    check("instructions", answer["instructions"] == catalogue.INSTRUCTIONS)
     info = answer["_meta"][protocol.META_SERVER]
     check("server info", info["name"] == "BeanNetworkTester" and info["version"], f"({info})")
 
@@ -78,7 +83,7 @@ def test_initialize_agrees_on_a_legacy_version(asked, agreed):
     result = found[1]["result"]
     check("the agreed version", result["protocolVersion"] == agreed, f"({result})")
     check("server info and instructions", result["serverInfo"]["name"] == "BeanNetworkTester"
-          and result["instructions"] == tools.INSTRUCTIONS)
+          and result["instructions"] == catalogue.INSTRUCTIONS)
     check("a legacy result has no resultType", "resultType" not in result)
     listed = found[2]["result"]
     check("after initialize, requests need no metadata", "tools" in listed, f"({found[2]})")
@@ -129,7 +134,9 @@ def test_an_unsupported_version_lists_the_supported_ones():
     request(1, "tools/list"),
     request(1, "tools/call", {"name": "get_status", "arguments": {}}),
     request(1, "initialize", {"protocolVersion": "2025-11-25"}, modern=False),
-], ids=["discover", "list", "call", "initialize"])
+    request(1, "prompts/list"),
+    request(1, "prompts/get", {"name": "network_overview"}),
+], ids=["discover", "list", "call", "initialize", "prompts", "prompt"])
 def test_with_read_and_plan_off_every_request_is_refused_naming_the_switch(message):
     error = by_id(exchange([message], levels=OFF)[0])[1]["error"]
     check("TURNED_OFF", error["code"] == protocol.TURNED_OFF, f"({error})")
@@ -168,7 +175,7 @@ def act_tool(monkeypatch):
                                     "additionalProperties": False},
                       output_schema=None, level=gate.ACT, handler=handler,
                       read_only=False, destructive=True, idempotent=False)
-    monkeypatch.setitem(tools.BY_NAME, tool.name, tool)
+    monkeypatch.setitem(catalogue.BY_NAME, tool.name, tool)
     return ran
 
 
@@ -204,7 +211,7 @@ def test_get_status_reports_the_switches_with_their_labels():
           "network checks", f"({data})")
     check("a modern result", result["resultType"] == "complete")
     check("the output fits its own schema",
-          tools.check(tools.BY_NAME["get_status"].output_schema, data, "result") is None)
+          tools.check(catalogue.BY_NAME["get_status"].output_schema, data, "result") is None)
 
 
 def test_arguments_outside_the_schema_are_an_error_result_the_model_can_fix():
@@ -230,9 +237,162 @@ def test_an_unknown_method_is_method_not_found():
     check("-32601", error["code"] == protocol.METHOD_NOT_FOUND, f"({error})")
 
 
-def test_a_cursor_on_tools_list_is_refused():
-    error = by_id(exchange([request(1, "tools/list", {"cursor": "x"})])[0])[1]["error"]
+@pytest.mark.parametrize("method", ["tools/list", "prompts/list"])
+def test_a_cursor_on_a_list_is_refused(method):
+    error = by_id(exchange([request(1, method, {"cursor": "x"})])[0])[1]["error"]
     check("-32602", error["code"] == protocol.INVALID_PARAMS, f"({error})")
+
+
+def test_a_whole_number_sent_as_5_0_reaches_the_tool_as_5(monkeypatch):
+    seen = []
+
+    def handler(arguments, call):
+        seen.append(arguments)
+        return tools.ok({})
+    tool = tools.Tool(name="test_numbers", title="t", description="d", input_schema={
+        "type": "object", "additionalProperties": False, "properties": {
+            "limit": {"type": "integer"}, "share": {"type": "number"},
+            "ports": {"type": "array", "maxItems": 2, "items": {"type": "integer"}}}},
+        output_schema=None, level=gate.READ, handler=handler)
+    monkeypatch.setitem(catalogue.BY_NAME, tool.name, tool)
+    exchange([request(1, "tools/call", {"name": "test_numbers", "arguments": {
+        "limit": 5.0, "share": 0.5, "ports": [80.0, 443]}})])
+    got = seen[0] if seen else {}
+    check("whole numbers as int, a number as it came", got == {
+        "limit": 5, "share": 0.5, "ports": [80, 443]}
+        and type(got["limit"]) is int and type(got["ports"][0]) is int, f"({seen})")
+
+
+# -- prompts ----------------------------------------------------------------- #
+
+def test_prompts_are_listed_in_both_eras():
+    found = by_id(exchange([
+        request(1, "prompts/list"),
+        request(2, "initialize", {"protocolVersion": "2025-11-25"}, modern=False),
+        request(3, "prompts/list", modern=False),
+    ])[0])
+    modern, legacy = found[1]["result"], found[3]["result"]
+    check("every prompt, in order", [p["name"] for p in modern["prompts"]]
+          == [p.name for p in catalogue.PROMPTS], f"({modern})")
+    check("a modern list may be kept like tools/list", modern["ttlMs"] == protocol.CACHE_MS
+          and modern["cacheScope"] == "private", f"({modern})")
+    check("legacy: the same list, no modern fields", legacy["prompts"] == modern["prompts"]
+          and not {"resultType", "ttlMs", "cacheScope"} & set(legacy), f"({legacy})")
+
+
+def _prompt(params):
+    return by_id(exchange([request(1, "prompts/get", params)])[0])[1]
+
+
+def test_a_prompt_comes_back_filled_in():
+    result = _prompt({"name": "plan_app_test", "arguments": {
+        "app": " game.exe ", "network": "LTE / 4G"}})["result"]
+    message = result["messages"][0]
+    text = message["content"]["text"]
+    check("one user message of text", len(result["messages"]) == 1
+          and message["role"] == "user" and message["content"]["type"] == "text", f"({result})")
+    check("the app and the network in it", "game.exe" in text and " (like LTE / 4G)" in text,
+          f"({text})")
+    check("a modern result", result["resultType"] == "complete")
+    without = _prompt({"name": "plan_app_test", "arguments": {"app": "game.exe"}})["result"]
+    check("no network, no '(like'", "(like" not in without["messages"][0]["content"]["text"])
+
+
+def test_a_prompt_argument_is_text_put_in_not_a_template():
+    text = _prompt({"name": "is_port_free", "arguments": {
+        "port": "{port}\u202e{0}"}})["result"]["messages"][0]["content"]["text"]
+    check("braces stay as they came, the bidi override does not", "{port}{0}" in text
+          and "\u202e" not in text, f"({text})")
+
+
+@pytest.mark.parametrize("params, words", [
+    ({"name": "no_such_prompt"}, "there is no prompt 'no_such_prompt'"),
+    ({"name": 5}, "there is no prompt '5'"),
+    ({}, "there is no prompt"),
+    ({"name": "plan_app_test"}, "needs the argument app"),
+    ({"name": "plan_app_test", "arguments": {"app": "   "}}, "needs the argument app"),
+    ({"name": "plan_app_test", "arguments": {"app": 5}}, "the argument app must be text"),
+    ({"name": "plan_app_test", "arguments": {"app": "x", "ap": "y"}},
+     "takes no argument 'ap'"),
+    ({"name": "plan_app_test", "arguments": ["x"]}, "must be an object"),
+])
+def test_a_wrong_prompt_request_is_invalid_params_saying_what_is_wrong(params, words):
+    error = _prompt(params).get("error", {})
+    check("-32602", error.get("code") == protocol.INVALID_PARAMS, f"({error})")
+    check("says what", words in error.get("message", ""), f"({error})")
+
+
+# -- progress ---------------------------------------------------------------- #
+
+class HandClock:
+    """A clock the tool below moves itself."""
+
+    def __init__(self):
+        self.now = 100.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture
+def stepping_tool(monkeypatch):
+    """A tool that reports progress at the clock times it is given."""
+    clock = HandClock()
+    steps = [(0.0, 1), (0.1, 2), (0.6, 3), (0.7, 4), (1.2, 5), (5.0, 2)]
+
+    def handler(arguments, call):
+        for at, done in steps:
+            clock.now = 100.0 + at
+            call.progress(done, 5, "ports checked")
+        return tools.ok({"done": True})
+    tool = tools.Tool(name="test_steps", title="t", description="d",
+                      input_schema={"type": "object"}, output_schema=None,
+                      level=gate.READ, handler=handler)
+    monkeypatch.setitem(catalogue.BY_NAME, tool.name, tool)
+    return clock
+
+
+def _with_token(token):
+    message = request(1, "tools/call", {"name": "test_steps"})
+    message["params"]["_meta"]["progressToken"] = token
+    return message
+
+
+def test_progress_rises_at_most_twice_a_second_and_comes_before_the_answer(stepping_tool):
+    answers, _ = exchange([_with_token("scan-1")], clock=stepping_tool)
+    notes = [a for a in answers if a.get("method") == "notifications/progress"]
+    check("1, 3 and 5: the ones 0.5 s apart; never a value that does not rise",
+          [n["params"]["progress"] for n in notes] == [1, 3, 5], f"({notes})")
+    check("the token, the total and the message", all(
+        n["params"]["progressToken"] == "scan-1" and n["params"]["total"] == 5
+        and n["params"]["message"] == "ports checked" for n in notes), f"({notes})")
+    check("then the answer, last", answers[-1].get("id") == 1 and "result" in answers[-1],
+          f"({answers})")
+
+
+@pytest.mark.parametrize("token", [None, 1.5, True, {"x": 1}])
+def test_no_progress_without_a_token_the_specification_allows(stepping_tool, token):
+    message = _with_token(token)
+    if token is None:
+        del message["params"]["_meta"]["progressToken"]
+    answers, _ = exchange([message], clock=stepping_tool)
+    check("only the answer", [a.get("id") for a in answers] == [1], f"({answers})")
+
+
+def test_canary_an_integer_token_gets_progress(stepping_tool):
+    answers, _ = exchange([_with_token(7)], clock=stepping_tool)
+    check("notifications", any(a.get("method") == "notifications/progress"
+                               for a in answers), f"({answers})")
+
+
+def test_no_progress_once_the_answer_is_on_its_way():
+    sent, clock = [], HandClock()
+    progress = server._Progress(sent.append, "t", clock)
+    progress(1)
+    progress.finish()
+    clock.now += 10
+    progress(2)
+    check("one before, none after", [s["params"]["progress"] for s in sent] == [1], f"({sent})")
 
 
 # -- message shapes ---------------------------------------------------------- #
@@ -306,7 +466,7 @@ def slow_tool(monkeypatch):
     tool = tools.Tool(name="test_slow", title="t", description="d",
                       input_schema={"type": "object"}, output_schema=None,
                       level=gate.READ, handler=handler)
-    monkeypatch.setitem(tools.BY_NAME, tool.name, tool)
+    monkeypatch.setitem(catalogue.BY_NAME, tool.name, tool)
     return release, started
 
 
@@ -441,7 +601,7 @@ def test_a_tool_that_raises_is_an_internal_error_without_the_details(monkeypatch
     tool = tools.Tool(name="test_raises", title="t", description="d",
                       input_schema={"type": "object"}, output_schema=None,
                       level=gate.READ, handler=handler)
-    monkeypatch.setitem(tools.BY_NAME, tool.name, tool)
+    monkeypatch.setitem(catalogue.BY_NAME, tool.name, tool)
     monkeypatch.setattr(server.crashlog, "note", lambda *a, **k: None)
     answers, log = exchange([request(1, "tools/call", {"name": "test_raises"})])
     error = by_id(answers)[1]["error"]
@@ -452,17 +612,34 @@ def test_a_tool_that_raises_is_an_internal_error_without_the_details(monkeypatch
 
 # -- what the model reads ---------------------------------------------------- #
 
-# A digest of everything a model reads from this server: the instructions and the
-# whole tool list. Tool text is an instruction to a model (tool poisoning, "rug
+# A digest of everything a model reads from this server: the instructions, the
+# whole tool list and the prompt templates. Tool text is an instruction to a model (tool poisoning, "rug
 # pull"), so it changes only on purpose: update this digest in the same change and
 # say in the review what the model now reads differently.
-CATALOGUE_SHA256 = "5ffe84868c845f683e33722e9ac9fc0fa01426194b603f498052ad67fcca4e58"
+CATALOGUE_SHA256 = "3e39f68784407b33850dee62a2986f00c075286f8238ec3f00f8cc5f2e0021a0"
 
 
 def _catalogue():
-    text = json.dumps({"instructions": tools.INSTRUCTIONS, "tools": tools.listing()},
+    text = json.dumps({"instructions": catalogue.INSTRUCTIONS, "tools": catalogue.listing(),
+                       "prompts": [(p.title, p.description, p.arguments, p.text)
+                                   for p in catalogue.PROMPTS]},
                       sort_keys=True, ensure_ascii=True)
     return hashlib.sha256(text.encode("ascii")).hexdigest()
+
+
+def test_the_first_lines_of_the_instructions_say_the_rules_on_their_own():
+    """Some clients keep only the start of ``instructions`` (Codex: 512 characters)."""
+    kept = catalogue.INSTRUCTIONS[:catalogue.SUMMARY_CHARS]
+    check("the target rule is in them, whole", "Always name a target" in kept
+          and "Do not start a test the person did not ask for." in kept, f"({kept})")
+
+
+def test_a_result_carries_no_hidden_characters_in_values_or_keys():
+    result = tools.ok({"name\u202e": ["a\x1bb", {"c\u200bd": "e\u2066f"}], "n": 3})
+    check("cleaned throughout", result["structuredContent"] == {
+        "name": ["ab", {"cd": "ef"}], "n": 3}, f"({result})")
+    check("and the text is the same JSON", json.loads(result["content"][0]["text"])
+          == result["structuredContent"])
 
 
 def test_the_catalogue_changes_only_on_purpose():
@@ -480,28 +657,47 @@ def _schemas(schema):
 
 
 def test_every_schema_uses_only_keywords_the_checker_implements():
-    for tool in tools.TOOLS:
+    for tool in catalogue.TOOLS:
         for schema in (tool.input_schema, tool.output_schema or {}):
             for part in _schemas(schema):
                 unknown = set(part) - tools.SCHEMA_KEYWORDS
                 check(f"{tool.name}: keywords the checker knows", not unknown, f"({unknown})")
 
 
+def _unbounded(part):
+    """What ``part`` leaves open, as words; "" when it is closed and bounded. A type
+    may be a list (``["string", "integer"]``): each type it names counts."""
+    kinds = part.get("type")
+    kinds = set(kinds) if isinstance(kinds, list) else {kinds}
+    if "object" in kinds and part.get("additionalProperties") is not False:
+        return "fields beyond the listed ones"
+    if "string" in kinds and "enum" not in part and "maxLength" not in part:
+        return "text without a length limit"
+    if "array" in kinds and "maxItems" not in part:
+        return "a list without a size limit"
+    return ""
+
+
 def test_every_input_schema_is_closed_and_bounded():
-    for tool in tools.TOOLS:
+    for tool in catalogue.TOOLS:
         check(f"{tool.name}: input is an object", tool.input_schema.get("type") == "object")
         for part in _schemas(tool.input_schema):
-            if part.get("type") == "object":
-                check(f"{tool.name}: no fields beyond the listed ones",
-                      part.get("additionalProperties") is False, f"({part})")
-            if part.get("type") == "string" and "enum" not in part:
-                check(f"{tool.name}: text has a length limit", "maxLength" in part, f"({part})")
-            if part.get("type") == "array":
-                check(f"{tool.name}: a list has a size limit", "maxItems" in part, f"({part})")
+            check(f"{tool.name}: closed and bounded", not _unbounded(part),
+                  f"({_unbounded(part)}: {part})")
+
+
+def test_the_bound_check_sees_a_type_given_as_a_list():
+    # The canary: text that may also be a number was read as "not text" and passed
+    # with no length limit at all.
+    check("text or number, unbounded", _unbounded({"type": ["string", "integer"]}))
+    check("bounded", not _unbounded({"type": ["string", "integer"], "maxLength": 5}))
+    check("a plain unbounded text", _unbounded({"type": "string"}))
+    check("an open object", _unbounded({"type": "object"}))
+    check("a list without a size", _unbounded({"type": ["array", "null"]}))
 
 
 def test_every_tool_names_a_switch_and_has_a_title():
-    for tool in tools.TOOLS:
+    for tool in catalogue.TOOLS:
         check(f"{tool.name}: level", tool.level in (gate.READ, gate.ACT))
         check(f"{tool.name}: title and description", tool.title and tool.description)
 
@@ -513,6 +709,7 @@ _SCHEMA = {"type": "object", "additionalProperties": False, "required": ["target
                "mode": {"type": "string", "enum": ["a", "b"]},
                "ports": {"type": "array", "maxItems": 2,
                          "items": {"type": "integer", "minimum": 1, "maximum": 65535}},
+               "port": {"type": ["string", "integer"], "maxLength": 5},
            }}
 
 
@@ -531,6 +728,12 @@ _SCHEMA = {"type": "object", "additionalProperties": False, "required": ["target
     ({"target": "app", "mode": "c"}, "arguments.mode must be one of: a, b"),
     ({"target": "app", "ports": [1, 2, 3]}, "arguments.ports takes at most 2 items"),
     ({"target": "app", "ports": [70000]}, "arguments.ports[0] must be at most 65535"),
+    ({"target": "app", "port": 443}, None),
+    ({"target": "app", "port": "443"}, None),
+    ({"target": "app", "port": 4.5}, "arguments.port must be text or a whole number"),
+    ({"target": "app", "port": "443444"}, "arguments.port is longer than 5 characters"),
+    ({"target": "app", "secnds": 5}, "arguments has no field 'secnds'; did you mean "
+     "'seconds'?"),
 ])
 def test_the_schema_checker(value, problem):
     check(f"check({value!r})", tools.check(_SCHEMA, value) == problem,
@@ -549,3 +752,31 @@ def test_the_schema_checker(value, problem):
 def test_clean_text_drops_what_could_hide_or_steer(raw, cleaned):
     check(f"clean_text({raw!r})", tools.clean_text(raw, 20) == cleaned,
           f"(got {tools.clean_text(raw, 20)!r})")
+
+
+# -- the real program -------------------------------------------------------- #
+
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, "bean_network_tester.py")),
+                    reason="needs the source tree")
+def test_the_model_reads_english_and_the_person_their_own_language(tmp_path):
+    """A person whose window is in Polish: the model still reads the program's words
+    in English, and a label the person will look for in the window is in Polish."""
+    (tmp_path / paths.UI_STATE_NAME).write_text(json.dumps(
+        {"pref." + gate.READ: True, "language": "pl"}), encoding="utf-8")
+    lines = b"".join(wire.encode(m) for m in (
+        request(1, "tools/call", {"name": "test_filter", "arguments": {
+            "field": "dst_port", "expression": "44x3", "value": "443"}}),
+        request(2, "tools/call", {"name": "get_status"}),
+    ))
+    env = dict(os.environ, BEAN_DATA_DIR=str(tmp_path), BEAN_NO_ELEVATE="1")
+    proc = subprocess.run([sys.executable, os.path.join(ROOT, "bean_network_tester.py"),
+                           "--mcp"], input=lines, capture_output=True, timeout=60, env=env,
+                          cwd=str(tmp_path))
+    err = proc.stderr.decode("utf-8", "replace")
+    found = by_id([json.loads(line) for line in proc.stdout.splitlines()])
+    check("both answered", set(found) == {1, 2}, f"({proc.stdout!r}, {err!r})")
+    problem = found[1]["result"]["structuredContent"]["problem"]
+    check("the program's own words, in English", "not a number" in problem, f"({problem!r})")
+    label = found[2]["result"]["structuredContent"]["switches"]["run_tests"]["label"]
+    check("the label the window shows", label == i18n.translate(
+        gate.label_key(gate.ACT), "pl"), f"({label!r})")

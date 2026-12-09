@@ -62,6 +62,8 @@ exists.
 - **Command-line mode** - scriptable for CI, with exit codes and JSON output.
 - **In your tests** - a pytest fixture and a Playwright Test fixture slow the real network
   for one test, aimed at one server.
+- **With your AI assistant** - Claude, Codex, Copilot in VS Code and other assistant apps can
+  plan a test with you and run it, once you turn that on in Settings.
 - **Network tools in the same window** - a continuous ping with a chart, jitter and packet loss,
   a TCP and UDP port scanner, a NAT and TURN check for calls, every socket on this computer with
   the program that holds it, a check of which local ports are free, the health of each TCP
@@ -87,6 +89,7 @@ exists.
 - [Statistics (what the counters mean)](#statistics-what-the-counters-mean)
 - [Configuration file](#configuration-file)
 - [Command-line mode (CLI)](#command-line-mode-cli)
+- [AI assistants (MCP)](#ai-assistants-mcp)
 - [Connections columns](#connections-columns)
 - [CSV exports](#csv-exports)
 - [Scenario file format](#scenario-file-format)
@@ -1547,6 +1550,54 @@ Every CLI run ends by printing the **effective seed** and a ready command to rep
 the `--scenario` file as you typed it, `--loop` and `--simulate` when the run had them - and
 `--repro-out file.json` saves the full reproduction report with the same command.
 
+## AI assistants (MCP)
+
+An AI assistant app on this computer can plan a test with you, check which programs use the
+network, run a test on one program and read what it changed. That works with Claude Desktop,
+Claude Code, Codex and the ChatGPT desktop app, Copilot in VS Code, Gemini CLI, Grok Build, Kimi
+Code, Qwen Code and other apps that support MCP. It is **off until you turn it on**, and nothing
+listens on the network: the assistant app starts the program itself (`--mcp`) and talks to it
+over standard input and output.
+
+**Setting it up.** Open **Settings > AI assistants**, pick your app under **AI assistant app** and
+copy the setup text below it. The text says where it goes - for Claude Code it is one command to
+run in a terminal, for most other apps a few lines to add to a settings file. Then turn on the
+switches:
+
+- **Allow AI assistants to read and plan** - the assistant sees the program's status and settings,
+  which programs use the network with their addresses and ports, how their connections are doing,
+  your network adapters and proxy settings (without passwords) and whether a port is free. It can
+  plan a test with you, but not start one.
+- **Also allow them to run tests and network checks** - the assistant can also start and stop
+  tests that slow down or block the traffic of a program, an address or a port it names, and run
+  Ping, Port scan and NAT and STUN from the Tools tab. A test always needs a target. A test that
+  would also slow down the assistant app itself is not started unless you tell the assistant it
+  may. This switch works only while the first one is on.
+
+**Where its tests run.** While the window is open, the assistant's tests run in it: you see each
+one, and STOP ends it. If you change such a test and press Apply changes, it becomes your test,
+and the assistant can no longer change or stop it. A simulated test, and one the assistant asks to
+run in the background, runs as a separate program instead: the window does not show it, and its
+STOP does not end it. With the window closed, a real test on Windows needs the assistant app to
+run as administrator, and on Linux the system may ask for your password before each test. A
+simulated test needs neither.
+
+**Without administrator rights (or root on Linux)** some checks see less. Programs of other
+accounts show without a name. On Windows, Port scan shows a closed UDP port as no answer, and TCP
+health does not work. Some Linux systems do not let a person send a ping. The assistant is told
+which of these apply on your computer, so it can plan around them or tell you what to change.
+
+**Stopping.** Turning a switch off, or quitting the assistant app, stops the tests it started
+within a second. The checks it started send nothing more, although a request already sent still
+waits for its answer. A long check, such as a scan of many ports, keeps running in the
+background after the first 20 seconds: the assistant asks for its result later, or stops it.
+
+**What leaves your computer.** What the program tells the assistant - test results, program names,
+addresses - goes to the AI service the assistant app uses. NAT and STUN does not pass this
+network's public address on to the assistant. While both switches are on, any program running
+under your user account can ask the open window for a test in the same way, so turn them off when
+you are not using an assistant.
+
 ## Connections columns
 
 Eighteen columns, all sortable by clicking the header, and each with the same explanation as a
@@ -2085,6 +2136,8 @@ beantester/              the implementation package
   cli.py                 argument parser, CLI mode and the GUI/CLI dispatcher
   exitcodes.py           EXIT CODES - the CLI/CI-CD contract (single source of truth)
   clilog.py              CLI output: log on stderr ([bean]), data on stdout (text/NDJSON)
+  clicontrol.py          a run steered over standard input: --stop-on-stdin-close ends it
+                         there, and a test an AI assistant starts gets its settings there
   winenv.py              Windows: admin, elevation (UAC), console detach, DPI
   linuxenv.py            Linux: the window asks for root through polkit (pkexec)
   desktop.py             Linux package: its entry in the desktop's applications menu
@@ -2132,7 +2185,11 @@ beantester/              the implementation package
   nettools/              the logic behind the Tools tab, one module per tool - no tkinter,
                          so it is tested without a window
   mcp/                   --mcp: AI assistant apps over MCP, on standard input and output
-                         only - the protocol, the tools, and the two switches it obeys
+                         only - the protocol, the tools, the tests they start (in the
+                         background or in the open window) and the two switches it obeys
+  localchannel/          how an assistant's --mcp reaches the OPEN window: a named pipe
+                         (Windows) or a unix socket (Linux) only this account can open -
+                         nothing on the network
   gui/                   the tkinter interface
     app.py               window composition, state, start/stop, dirty-state
     logview.py           the log box: its queue, its line buffer and its widget
@@ -2149,6 +2206,8 @@ beantester/              the implementation package
     global_shortcuts.py  what a shortcut pressed in another program does, and when it is on
     global_rows.py       the Settings card of those shortcuts and what the system said
     assistant_rows.py    the Settings card of AI assistants: two switches and the setup text
+    assistant_link.py    the window's side of that channel: an assistant's test runs through
+                         the window's own form and START, and the person's STOP ends it
     session_feedback.py  the session's clock beside START, the floating window and the tones
     overlay.py           the small always-on-top window: state, time left, STOP
     sound.py             plays the tones off the window's thread (Linux: via person_helper)
@@ -2170,7 +2229,8 @@ beantester/              the implementation package
     session_repro.py     what the session ran with: the repro report and "Copy CLI command"
     profile_actions.py   the profile picker: what it lists and shows, save, delete
     summary_strip.py     the sentence(s) in the strip under the title
-    banners.py           the red lines under that strip: rights, dropped packets, reach
+    banners.py           the red lines under that strip: rights, dropped packets, reach,
+                         a test an AI assistant started
     applied.py           what "Apply changes" compares the form with (a pure helper)
     theme.py  chart.py  tooltip.py  profiles.py  icon.py  labels.py
 lang/                    translations (en, pl, zh)
@@ -2423,16 +2483,21 @@ rights arising from them.
 ## Privacy: no telemetry
 
 Bean Network Tester **sends nothing on its own**. It has no telemetry, no update checks and no
-external services. The tool captures network traffic on your computer - and that data **never leaves
-it**. Four things go out, and only when you ask for them. One is a page opened in your browser - the
-support page or the project's page on GitHub - when you click the button for it yourself. Another is
-the echo requests of the **Ping** tool on the Tools tab, which go only to the address you type, from
-Ping to Stop. The third is what the **NAT and STUN** tool on the same tab sends when you press Check:
-a few requests to the two servers you type and small test packets to this network's own public
-address. The fourth is the **Port scan** tool on the same tab: a TCP connection or a UDP datagram
-to each port you choose, and once more to a port that gave no answer and is asked again, on the
-address you type, from Scan to the end or Stop. When you type a name instead of an address, Windows
-looks it up first, the way it does for any program.
+external services. The tool captures network traffic on your computer - and that data
+**never leaves it**. Five things go out, and only when you ask for them. One is a page opened in your
+browser - the support page or the project's page on GitHub - when you click the button for it
+yourself. Another is the echo requests of the **Ping** tool on the Tools tab, which go only to the
+address you type, from Ping to Stop. The third is what the **NAT and STUN** tool on the same tab
+sends when you press Check: a few requests to the two servers you type and small test packets to this
+network's own public address. The fourth is the **Port scan** tool on the same tab: a TCP connection
+or a UDP datagram to each port you choose, and once more to a port that gave no answer and is asked
+again, on the address you type, from Scan to the end or Stop. When you type a name instead of an
+address, Windows looks it up first, the way it does for any program. The fifth is an AI assistant
+app, if you add one and turn on **Allow AI assistants to read and plan** in
+**Settings > AI assistants**: what Bean Network Tester tells it (test results, program names,
+addresses) goes to the AI service that app uses. With the second switch on too, the network checks it
+asks for go where it asks. NAT and STUN does not pass on the public address it finds. More in
+[AI assistants (MCP)](#ai-assistants-mcp).
 
 ## A note on SmartScreen and antivirus
 

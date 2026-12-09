@@ -10,6 +10,10 @@ change the card reads the file back through ``mcp/gate.py``, and when the change
 did not reach it (a write that failed, a broken file that is never saved over)
 the switches go back to what assistant apps see, with a line saying why.
 
+Under them, whether assistant apps can reach THIS window to run their tests in
+it (``gui/assistant_link.py`` opens that channel while both switches are on), and
+when they cannot, why.
+
 Below them, what to add to an assistant app so it can start this program: pick
 the app, copy the text, paste it where the line under it says. The text is built
 by ``mcp/connect.py`` (no tkinter there, so it is tested without a window); this
@@ -20,6 +24,7 @@ from tkinter import ttk
 
 from ..i18n import T
 from ..mcp import connect, gate
+from . import assistant_link
 from .clipboard import copy_confirmed
 from .labels import wrapping_label
 from .prefs import PREFS_BY_KEY, ui_key
@@ -44,9 +49,12 @@ class AssistantRows:
         self.act = self._switch(card, gate.ACT, self._toggle_act)
         # Packed only while a change could not be saved (``_apply``).
         self.unsaved = wrapping_label(card, "", style="Bad.TLabel", pad=CARD_WRAP_PAD)
+        # Packed while both switches are on: can assistant apps reach this window?
+        self.reach = wrapping_label(card, "", style="Hint.TLabel", pad=CARD_WRAP_PAD)
         self.hint = wrapping_label(card, T("prefs.mcp_hint"), style="Hint.TLabel",
                                    pad=CARD_WRAP_PAD)
         self.hint.pack(fill="x", pady=(0, space("row")))
+        self._say(assistant_link.card_text(self.app), self.reach)
 
         row = ttk.Frame(card, style="Card.TFrame")
         row.pack(fill="x", pady=(0, space("tight")))
@@ -139,14 +147,20 @@ class AssistantRows:
             self._say(T("prefs.mcp_not_saved", problem=why))
         else:
             self._say("")
+        # What the switches allow now, the window channel included (a switch turned
+        # off closes it and stops an assistant's test in this window).
+        assistant_link.sync(self.app)
+        self._say(assistant_link.card_text(self.app), self.reach)
 
-    def _say(self, text):
-        """Show the line under the switches, or take it away for ``""``."""
-        self.unsaved.config(text=text)
-        if text and not self.unsaved.winfo_ismapped():
-            self.unsaved.pack(fill="x", pady=(0, space("tight")), before=self.hint)
+    def _say(self, text, label=None):
+        """Show a line under the switches (``unsaved`` unless ``label`` is given), or
+        take it away for ``""``."""
+        label = self.unsaved if label is None else label
+        label.config(text=text)
+        if text and not label.winfo_ismapped():
+            label.pack(fill="x", pady=(0, space("tight")), before=self.hint)
         elif not text:
-            self.unsaved.pack_forget()
+            label.pack_forget()
 
     def refresh(self):
         """Grey the second switch out while the first is off."""

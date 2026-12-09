@@ -600,6 +600,9 @@ def test_every_wrapping_label_wraps_inside_its_own_margins(dpi):
             rows._say("Ctrl+C is already taken: it copies, cuts, pastes or undoes text.")
         # The AI assistants card's line for a switch change that was not saved.
         settings.assistant_rows._say("The change was not saved: disk full.")
+        # ...and its line on whether assistants can run their tests in this window.
+        settings.assistant_rows._say("Another window takes the AI assistants' tests.",
+                                     settings.assistant_rows.reach)
 
         squeezed, unplaced, checked = [], [], 0
         for label, container, pad, where in built:

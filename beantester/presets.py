@@ -344,3 +344,44 @@ def settings_to_preset(s):
     """Settings dict -> the shape a profile/preset is stored in."""
     return {short: s.get(long, DEFAULT_SETTINGS[long])
             for long, short in SETTING_TO_PRESET.items()}
+
+
+def profile_values(values):
+    """One stored profile as one number per profile field; ``None``: not a profile.
+
+    The ONE reading of an entry of the profile file: the window's store
+    (``gui/profiles.ProfileStore``) and the assistants' read-only view of it
+    (``mcp/plan.py``) both take it from here.
+
+    A field the file does not mention falls back to THAT FIELD'S DEFAULT,
+    not to zero. The old blanket zero was right only while every profile
+    field defaulted to zero: ``buffer`` defaults to 1000 ms and 0 means an
+    UNBOUNDED link buffer there, so a zero-fill would have turned every
+    profile written before the scope widened into the runaway token bucket
+    the bounded buffer exists to prevent (``BeanCore.decide`` step 11).
+
+    An explicit ``0`` in the file stays 0 - that is what "no cap on the
+    queue" looks like when the user means it - so absence and zero must not
+    collapse into each other. ``null`` and ``""`` count as absence.
+    """
+    if not isinstance(values, dict):
+        return None
+    out = {}
+    for key in PRESET_TO_SETTING:
+        raw = values.get(key)
+        if raw is None or raw == "":
+            raw = PRESET_DEFAULTS[key]
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            return None
+        # float() accepts "inf" and "nan" - the two values every other door in
+        # this program refuses by name (validators.parse_number, with its own
+        # comment). A stored profile is not a place they can come from honestly:
+        # the form cannot produce one, and since 2026-08-26 neither can the
+        # reader (jsonfile rejects the JSON constants). This is the third lock
+        # on the same door, because this one runs on a file somebody was sent.
+        if value != value or value in (float("inf"), float("-inf")):
+            return None
+        out[key] = value
+    return out

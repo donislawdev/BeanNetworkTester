@@ -67,7 +67,7 @@ class UiStateStore:
         to stop the app from starting at all: a list under ``page`` (unhashable as
         a dict key), a list under ``conn_sort``, a string under ``event_sort``.
         The promise at the top of this module is the exact opposite, so it is now
-        enforced instead of hoped for. Same shape as ``ProfileStore._clean``, which
+        enforced instead of hoped for. Same shape as ``presets.profile_values``, which
         has always done this for the other user file.
 
         Only the TYPE is checked, deliberately. Measured: every wrong VALUE of the

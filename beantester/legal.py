@@ -346,5 +346,10 @@ def cli_report():
               "requests to the two servers you type and small test datagrams to this "
               "network's own public address, when you press Check, and its Port scan "
               "tool connects to the ports you choose on the address you type, from Scan "
-              "to the end or Stop."]
+              "to the end or Stop. If you add an AI assistant app and turn on \"Allow AI "
+              "assistants to read and plan\" in Settings > AI assistants, what this "
+              "program tells it (test results, program names, addresses) goes to the AI "
+              "service that app uses. With the second switch on too, the network checks "
+              "it asks for go where it asks. NAT and STUN does not pass on the public "
+              "address it finds."]
     return "\n".join(lines)

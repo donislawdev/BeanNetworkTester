@@ -981,3 +981,32 @@ def test_the_loopback_filter_says_that_everything_is_upload():
           warning not in lines_for(filter="loopback", loss=10, latency=200))
     check("a download limit on the default filter is silent",
           warning not in lines_for(down=100))
+
+
+def test_every_state_is_each_moment_as_settings_at_gives_it():
+    """``every_state`` walks the steps once; each state must still be what
+    ``settings_at`` gives at that moment - several steps at one moment, steps
+    without settings, and the keys a running session cannot take included."""
+    from beantester.scenario import Scenario, every_state
+    from beantester.settings import DEFAULT_SETTINGS
+    rng = random.Random(20261209)
+    base = dict(DEFAULT_SETTINGS, target="app-under-test.exe", loss=1)
+    keys = ("loss", "latency", "target", "dst_port", "duration")
+    for _round in range(200):
+        steps = []
+        for _n in range(rng.randrange(0, 12)):
+            step = {"at": rng.choice((0, 1, 1, 2.5, 5, 5, 9))}
+            if rng.random() < 0.8:
+                step["settings"] = {key: rng.randrange(100) for key in
+                                    rng.sample(keys, rng.randrange(1, 3))}
+            else:
+                step.update(action="reset_tcp", duration=1)
+            steps.append(step)
+        scen = Scenario(steps)
+        moments = sorted({float(s["at"]) for s in scen.steps if "settings" in s})
+        expected = [("the settings", base)] + [
+            (f"the scenario step at {at:g} s", scen.settings_at(at, base)) for at in moments]
+        got = every_state(base, scen)
+        check(f"round {_round}: the same states, in the same order", got == expected,
+              f"({steps})")
+    check("no scenario: the settings alone", every_state(base) == [("the settings", base)])

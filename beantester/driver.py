@@ -512,6 +512,26 @@ def _another_instance_holds_the_driver():
     return False
 
 
+def in_use_elsewhere():
+    """Has another instance - the window, the command line, a test helper - opened
+    the capture driver, and is it still open? Read-only, and accurate only in a
+    process that opened no divert itself: the MCP server, which starts its sessions
+    as child processes and asks before each one.
+
+    NOT "a test runs there now": the use marker is held from the first real open
+    until that instance exits (the marker block above), so a window that ran a
+    test an hour ago and sits idle answers True too. A caller that can ask the
+    window itself (``mcp/act.py``, over the window channel) does."""
+    return _another_instance_holds_the_driver()
+
+
+def opened_here():
+    """Has THIS process opened the capture driver since it started? Its use marker
+    says so (held until exit). The window tells an AI assistant this, so the
+    assistant can tell the window's own marker from another instance's."""
+    return _USE_MARKER[0] is not None
+
+
 _STAND_DOWN = ("Another instance is still using the WinDivert driver - "
                "leaving it loaded for them.")
 
@@ -521,7 +541,7 @@ _STAND_DOWN = ("Another instance is still using the WinDivert driver - "
 _UNLOADED_AT_RESTART = "Restarting Windows unloads a driver that could not be stopped."
 
 
-def cleanup_driver(release_own=False, opens_seen=None, on_exit=False):
+def cleanup_driver(release_own=False, opens_seen=None, on_exit=False, yield_to_others=False):
     """Stop and remove every leftover WinDivert service. Returns report lines.
 
     ``release_own`` is for a caller that may itself hold the use marker: the Tools
@@ -549,12 +569,17 @@ def cleanup_driver(release_own=False, opens_seen=None, on_exit=False):
     P2-23). An instance that starts after the second look is still not seen:
     nothing machine-wide orders the two. The explicit cleanups - ``--cleanup-driver``
     and the Tools tab - keep every known name and the warning.
+
+    ``yield_to_others`` is an AI assistant's (``mcp/network.py``): it keeps every known
+    name, but stands down instead of warning, like ``on_exit``. A person who typed
+    ``--cleanup-driver`` chose to stop a session they may know of; an assistant cannot
+    know whose session that is, and must never end one by accident.
     """
     with _CLAIM:
-        return _cleanup_claimed(release_own, opens_seen, on_exit)
+        return _cleanup_claimed(release_own, opens_seen, on_exit, yield_to_others)
 
 
-def _cleanup_claimed(release_own, opens_seen, on_exit):
+def _cleanup_claimed(release_own, opens_seen, on_exit, yield_to_others=False):
     lines = []
     if not is_windows():
         return [capture_backend.current().CLEANUP_LINE]
@@ -572,7 +597,7 @@ def _cleanup_claimed(release_own, opens_seen, on_exit):
         return ["No WinDivert driver service is installed - nothing to clean up."]
     someone_else = (_drop_use_marker() if release_own
                     else _another_instance_holds_the_driver())
-    if someone_else and on_exit:
+    if someone_else and (on_exit or yield_to_others):
         return [_STAND_DOWN]
     if someone_else:
         # Said, not obeyed: this function is also `--cleanup-driver`, which is a
