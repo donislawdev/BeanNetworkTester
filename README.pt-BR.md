@@ -193,7 +193,7 @@ deixar lento o tráfego de um contêiner chamado `api` para um endereço:
 
 ```bash
 docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --dst-ip 203.0.113.10 --latency 100 --duration 60
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60
 ```
 
 O mesmo no Docker Compose, ao lado do serviço que ela deixa lento. Sem `--dst-ip` nem
@@ -204,7 +204,7 @@ services:
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.1.0
+    image: ghcr.io/donislawdev/beannetworktester:1.2.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]
@@ -238,7 +238,7 @@ O guia com todas as medições:
 Para conferir uma imagem baixada:
 
 ```bash
-gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.1.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
+gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
 ```
 
 ### Nos testes: pytest e Playwright

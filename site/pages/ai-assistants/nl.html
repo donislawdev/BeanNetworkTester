@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Een MCP-server voor netwerktests met AI-assistenten</h1>
+  <p class="lead">Bean Network Tester is ook een MCP-server. Een AI-assistent-app op uw computer, zoals Claude Desktop, Claude Code, Codex en de desktop-app van ChatGPT, Copilot in VS Code, Gemini CLI, Grok Build, Kimi Code of Qwen Code, kan met u een test met een slecht netwerk plannen, zien welke programma's het netwerk gebruiken, het verkeer van één app vertragen of afsnijden en uitlezen wat er veranderde. Het staat uit tot u het toestaat, en niets luistert op het netwerk: de assistent-app start het programma zelf en praat ermee via standaardinvoer en -uitvoer. Het vraagt versie 1.2.0 of nieuwer, op Windows of Linux.</p>
+</section>
+
+<section>
+  <h2>Wat u kunt vragen</h2>
+  <ul>
+    <li>"Welke programma's op deze computer gebruiken nu het netwerk, en met welke adressen?"</li>
+    <li>"Geef mijn app twee minuten lang 300 ms latentie en 5% pakketverlies, en vertel me dan wat dat met de verbindingen deed."</li>
+    <li>"Sluit mijn app 30 seconden af van de server 192.0.2.10 terwijl ik het opnieuw verbinden test."</li>
+    <li>"Is poort 8080 vrij? Zo niet, welk programma houdt hem bezet?"</li>
+    <li>"Achter wat voor NAT zit dit netwerk, en komen gesprekken erdoor?"</li>
+    <li>"Mijn test start en verandert niets. Waarom?"</li>
+  </ul>
+  <p>De assistent kan het programma opzoeken, de instellingen kiezen, controleren dat de test dat programma raakt en niet de eigen verbinding van de assistent, en u het plan laten zien voordat hij iets start. Daarna leest hij de tellers: hoeveel pakketten vertraagd of weggegooid zijn en hoe de verbindingen van het programma het hielden. De server biedt ook kant-en-klare prompts, bijvoorbeeld om de test van een app te plannen of uit te zoeken waarom een test niet start: apps die MCP-prompts ondersteunen tonen ze in hun menu. Een assistent die in een terminal werkt, kan ook direct de <a href="../opdrachtregel/">opdrachtregel</a> gebruiken.</p>
+</section>
+
+<section>
+  <h2>Instellen in het venster</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Download Bean Network Tester</a> en open het.</li>
+    <li>Open {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} en kies uw app onder <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Druk op <strong>{{app.prefs.mcp_copy}}</strong> en zet de tekst waar hij aangeeft. Voor Claude Code is het één opdracht om in een terminal uit te voeren, voor de meeste andere apps een paar regels in een instellingenbestand. De tekst bevat de map waarin het programma is geïnstalleerd.</li>
+    <li>Zet <strong>{{app.prefs.mcp_read}}</strong> aan. Zet ook <strong>{{app.prefs.mcp_act}}</strong> aan als de assistent ook tests mag uitvoeren.</li>
+  </ol>
+  <p>Begin daarna een nieuw gesprek in de assistent-app en stel uw vraag.</p>
+</section>
+
+<section>
+  <h2>Of start het vanaf PyPI met uvx</h2>
+  <p>Het pakket <code>beannetworktester</code> op PyPI bevat hetzelfde programma, voor Windows x64 en Linux x64 (glibc 2.39 of nieuwer, zoals Ubuntu 24.04). Als u uv hebt, hoeft u verder niets te installeren. In Claude Desktop gaat dit bijvoorbeeld in <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Andere apps nemen dezelfde opdracht en argumenten: <code>uvx beannetworktester --mcp</code>. De schakelaars zet u nog steeds in het venster aan: open het één keer met <code>uvx beannetworktester</code> en ga naar {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. Het programma bewaart de schakelaars waar een geïnstalleerde kopie ze bewaart, dus ze staan in beide aan. De server staat in de officiële MCP Registry als <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>De twee schakelaars</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: de assistent ziet de status en instellingen van het programma, welke programma's het netwerk gebruiken met hun adressen en poorten, hoe hun verbindingen het doen, uw netwerkadapters en proxy-instellingen (zonder wachtwoorden) en of een poort vrij is. Hij kan met u een test plannen, maar er geen starten.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: de assistent kan ook tests starten en stoppen die het verkeer vertragen of blokkeren van een programma, een adres of een poort die hij noemt, en {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} en {{app.tools.nat.tab}} uitvoeren uit het tabblad {{app.app.tabs.tools}}. Een test heeft altijd een doel nodig. Een test die ook de assistent-app zelf zou vertragen, start pas als u de assistent zegt dat het mag. Deze schakelaar werkt alleen zolang de eerste aan staat.</p>
+</section>
+
+<section>
+  <h2>Waar zijn tests draaien, en hoe ze stoppen</h2>
+  <p>Zolang het venster open is, draaien de tests van de assistent erin: u ziet elke test, en <strong>{{app.buttons.stop}}</strong> beëindigt hem. Een gesimuleerde test, en een die de assistent op de achtergrond wil laten draaien, draait in plaats daarvan als apart programma, en <strong>{{app.buttons.stop}}</strong> in het venster beëindigt hem niet. Met het venster dicht heeft een echte test op Windows een assistent-app nodig die als administrator draait, en op Linux kan het systeem voor elke test om uw wachtwoord vragen. Een gesimuleerde test heeft geen van beide nodig.</p>
+  <p>Een schakelaar uitzetten, of de assistent-app afsluiten, stopt binnen een seconde de tests die hij startte. Zijn controles sturen niets meer, al wacht een verzoek dat al verstuurd is nog op zijn antwoord. Zonder administratorrechten (of root op Linux) zien sommige controles minder, en de assistent krijgt te horen welke, zodat hij er rekening mee kan houden of u kan zeggen wat u moet veranderen.</p>
+</section>
+
+<section>
+  <h2>Wat uw computer verlaat</h2>
+  <p>Wat het programma de assistent vertelt, zoals testresultaten, programmanamen en adressen, gaat naar de AI-dienst die de assistent-app gebruikt. {{app.tools.nat.tab}} geeft het publieke adres van dit netwerk niet door aan de assistent. Zolang beide schakelaars aan staan, kan elk programma dat onder uw gebruikersaccount draait het open venster op dezelfde manier om een test vragen, dus zet ze uit als u geen assistent gebruikt.</p>
+</section>

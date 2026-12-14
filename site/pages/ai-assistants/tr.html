@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Yapay zeka asistanlarıyla ağ testi için bir MCP sunucusu</h1>
+  <p class="lead">Bean Network Tester aynı zamanda bir MCP sunucusudur. Bilgisayarınızdaki bir yapay zeka asistanı uygulaması, örneğin Claude Desktop, Claude Code, Codex ve ChatGPT masaüstü uygulaması, VS Code içindeki Copilot, Gemini CLI, Grok Build, Kimi Code veya Qwen Code, sizinle birlikte kötü ağ testi planlayabilir, hangi programların ağı kullandığını görebilir, tek bir uygulamanın trafiğini yavaşlatabilir ya da kesebilir ve neyin değiştiğini okuyabilir. Siz izin verene kadar kapalıdır ve ağda hiçbir şey dinlemez: asistan uygulaması programı kendisi başlatır ve onunla standart giriş ve çıkış üzerinden konuşur. Windows veya Linux üzerinde 1.2.0 ya da daha yeni bir sürüm gerekir.</p>
+</section>
+
+<section>
+  <h2>Ondan neler isteyebilirsiniz</h2>
+  <ul>
+    <li>"Bu bilgisayarda şu anda hangi programlar ağı kullanıyor ve hangi adreslerle?"</li>
+    <li>"Uygulamama iki dakika boyunca 300 ms gecikme ve %5 paket kaybı ver, sonra bunun bağlantılarına ne yaptığını söyle."</li>
+    <li>"Ben yeniden bağlanmayı test ederken uygulamamı 30 saniyeliğine 192.0.2.10 sunucusundan kes."</li>
+    <li>"8080 numaralı port boş mu? Değilse onu hangi program tutuyor?"</li>
+    <li>"Bu ağ ne tür bir NAT'ın arkasında ve aramalar geçer mi?"</li>
+    <li>"Testim başlıyor ama hiçbir şey değişmiyor. Neden?"</li>
+  </ul>
+  <p>Asistan programı bulabilir, ayarları seçebilir, testin asistanın kendi bağlantısını değil o programı yakaladığını kontrol edebilir ve bir şey başlatmadan önce planı size gösterebilir. Ardından sayaçları okur: kaç paketin geciktirildiğini ya da atıldığını ve programın bağlantılarının nasıl dayandığını. Sunucu hazır istemler (prompt) de sunar; örneğin bir uygulamanın testini planlamak ya da bir testin neden başlamadığını bulmak için: MCP istemlerini destekleyen uygulamalar bunları menülerinde gösterir. Terminalde çalışan bir asistan <a href="../komut-satiri/">komut satırını</a> doğrudan da kullanabilir.</p>
+</section>
+
+<section>
+  <h2>Pencerede kurulum</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Bean Network Tester'ı indirin</a> ve açın.</li>
+    <li>{{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} bölümünü açın ve <strong>{{app.prefs.mcp_client}}</strong> altında uygulamanızı seçin.</li>
+    <li><strong>{{app.prefs.mcp_copy}}</strong> düğmesine basın ve metni gösterdiği yere koyun. Claude Code için terminalde çalıştırılacak tek bir komuttur, diğer uygulamaların çoğu için bir ayar dosyasında birkaç satırdır. Metin, programın kurulu olduğu klasörü içerir.</li>
+    <li><strong>{{app.prefs.mcp_read}}</strong> seçeneğini açın. Asistan test de çalıştırabilecekse <strong>{{app.prefs.mcp_act}}</strong> seçeneğini de açın.</li>
+  </ol>
+  <p>Sonra asistan uygulamasında yeni bir sohbet başlatın ve sorun.</p>
+</section>
+
+<section>
+  <h2>Ya da uvx ile PyPI'dan başlatın</h2>
+  <p>PyPI'daki <code>beannetworktester</code> paketi aynı programı taşır; Windows x64 ve Linux x64 (glibc 2.39 veya daha yeni, örneğin Ubuntu 24.04) için. uv yüklüyse başka bir şey kurmanız gerekmez. Örneğin Claude Desktop'ta bu, <code>claude_desktop_config.json</code> dosyasına girer:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Diğer uygulamalar aynı komutu ve argümanları alır: <code>uvx beannetworktester --mcp</code>. Anahtarlar yine pencerede açılır: pencereyi bir kez <code>uvx beannetworktester</code> ile açın ve {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} bölümüne gidin. Program anahtarları kurulu bir kopyanın sakladığı yerde saklar, bu yüzden ikisinde de açık olurlar. Sunucu, resmî MCP Registry'de <code>io.github.donislawdev/beannetworktester</code> adıyla listelenir.</p>
+</section>
+
+<section>
+  <h2>İki anahtar</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: asistan programın durumunu ve ayarlarını, hangi programların ağı hangi adres ve portlarla kullandığını, bağlantılarının nasıl gittiğini, ağ bağdaştırıcılarınızı ve proxy ayarlarınızı (parolalar olmadan) ve bir portun boş olup olmadığını görür. Sizinle bir test planlayabilir ama başlatamaz.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asistan ayrıca adını verdiği bir programın, adresin veya portun trafiğini yavaşlatan ya da engelleyen testleri başlatıp durdurabilir ve {{app.app.tabs.tools}} sekmesindeki {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} ve {{app.tools.nat.tab}} araçlarını çalıştırabilir. Bir testin her zaman bir hedefi olmalıdır. Asistan uygulamasının kendisini de yavaşlatacak bir test, siz asistana izin verdiğinizi söylemedikçe başlamaz. Bu anahtar yalnızca ilki açıkken çalışır.</p>
+</section>
+
+<section>
+  <h2>Testleri nerede çalışır ve nasıl durur</h2>
+  <p>Pencere açıkken asistanın testleri onun içinde çalışır: her birini görürsünüz ve <strong>{{app.buttons.stop}}</strong> onu bitirir. Simüle edilmiş bir test ve asistanın arka planda çalıştırmak istediği bir test ise ayrı bir program olarak çalışır ve penceredeki <strong>{{app.buttons.stop}}</strong> onu bitirmez. Pencere kapalıyken Windows'ta gerçek bir test, asistan uygulamasının yönetici olarak çalışmasını gerektirir; Linux'ta ise sistem her testten önce parolanızı sorabilir. Simüle edilmiş bir test ikisine de ihtiyaç duymaz.</p>
+  <p>Bir anahtarı kapatmak ya da asistan uygulamasından çıkmak, onun başlattığı testleri bir saniye içinde durdurur. Kontrolleri artık hiçbir şey göndermez, ancak zaten gönderilmiş bir istek hâlâ yanıtını bekler. Yönetici hakları (ya da Linux'ta root) olmadan bazı kontroller daha az görür ve asistana hangileri olduğu söylenir; böylece planı buna göre yapabilir ya da size neyi değiştirmeniz gerektiğini söyleyebilir.</p>
+</section>
+
+<section>
+  <h2>Bilgisayarınızdan ne çıkar</h2>
+  <p>Programın asistana söyledikleri, örneğin test sonuçları, program adları ve adresler, asistan uygulamasının kullandığı yapay zeka hizmetine gider. {{app.tools.nat.tab}} bu ağın genel adresini asistana iletmez. İki anahtar da açıkken kullanıcı hesabınız altında çalışan herhangi bir program açık pencereden aynı şekilde test isteyebilir; bu yüzden bir asistan kullanmadığınızda onları kapatın.</p>
+</section>

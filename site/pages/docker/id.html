@@ -7,7 +7,7 @@
   <h2>Memperlambat satu container</h2>
   <p>Jalankan image di samping container yang ingin diuji, di sini bernama <code>api</code>. Image ini butuh tiga capability di luar bawaan Docker, dan tidak butuh <code>--privileged</code>:</p>
 <pre><code>docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
   <p><code>--network container:api</code> memasukkan program ke jaringan container itu. Program ini menjangkau setiap program di jaringan itu, termasuk container lain yang dijalankan di dalamnya dengan cara yang sama, tetapi tidak pernah host atau container yang punya jaringan sendiri. <code>--dst-ip</code> membatasinya ke satu alamat. Tanpa opsi itu, setiap koneksi <code>api</code> melambat. Hasil ukur: pada <code>--latency 100</code>, ping container ke alamat itu naik dari 0,07 ms ke 200,8 ms, karena permintaan dan balasan sama-sama ditunda, sedangkan ping-nya ke alamat lain tetap di bawah 1 ms.</p>
   <p>Semua pengaturan baris perintah berlaku di sini: <code>--loss</code>, <code>--jitter</code>, <code>--down</code> dan <code>--up</code> untuk batas kecepatan, <a href="../baris-perintah/">preset atau satu skenario utuh</a>. <code>--duration</code> mengakhiri sesi, begitu juga <code>docker stop</code>.</p>
 </section>
@@ -19,7 +19,7 @@
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.1.0
+    image: ghcr.io/donislawdev/beannetworktester:1.2.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]</code></pre>
@@ -31,7 +31,7 @@
   <p><code>--target</code> memilih program menurut namanya, seperti di desktop. Untuk melihat proses container lain, image juga butuh daftar prosesnya: <code>--pid container:api</code>.</p>
 <pre><code>docker run --rm --network container:api --pid container:api \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target nginx --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target nginx --latency 100 --duration 60</code></pre>
   <p>Tanpa <code>--pid</code>, program tidak menemukan proses itu dan menyebutkannya di log: <code>Targeting: NO matching process has a connection open - traffic is NOT being impaired.</code> Dalam hal itu tidak ada yang diperlambat.</p>
 </section>
 
@@ -41,7 +41,7 @@
 <pre><code>docker run --rm --network host --pid host \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
   --cap-add SYS_PTRACE --security-opt apparmor=unconfined \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target firefox --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target firefox --latency 100 --duration 60</code></pre>
   <p>Dengan <code>--network host</code>, sesi mengubah lalu lintas host itu sendiri, termasuk sesi ssh Anda, jadi persempit dengan <code>--target</code>, <code>--dst-ip</code>, atau <code>--dst-port</code>, dan perpendek dengan <code>--duration</code>. Hasil ukur di Ubuntu 26.04: permintaan program sasaran naik dari 3 ms ke sekitar 250 ms, sedangkan program lain tetap 11 ms. Di desktop, <a href="../simulasi-jaringan-di-linux/">paket Linux</a> melakukan hal yang sama tanpa Docker.</p>
 </section>
 
@@ -64,7 +64,7 @@
 <section>
   <h2>Image yang tersedia</h2>
   <p>Setiap rilis stabil mulai 1.1.0 menjadi image, dengan tag versinya dan <code>latest</code>. Kandidat rilis tidak mendapat image. Setiap image adalah paket Linux yang dirilis, tanpa perubahan, di atas Ubuntu 24.04, untuk x86_64. Sebelum diunggah, checksum dan asal build paket diperiksa, dan image dijalankan di kernel Linux seperti yang dijelaskan halaman ini. Untuk memeriksa image yang Anda tarik:</p>
-<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.1.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
+<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
 </section>
 
 <section class="closing">

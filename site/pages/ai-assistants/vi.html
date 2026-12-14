@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Máy chủ MCP để kiểm thử mạng cùng trợ lý AI</h1>
+  <p class="lead">Bean Network Tester cũng là một máy chủ MCP. Ứng dụng trợ lý AI trên máy tính của bạn, như Claude Desktop, Claude Code, Codex và ứng dụng ChatGPT cho máy tính, Copilot trong VS Code, Gemini CLI, Grok Build, Kimi Code hoặc Qwen Code, có thể cùng bạn lên kế hoạch kiểm thử mạng kém, xem chương trình nào đang dùng mạng, làm chậm hoặc cắt lưu lượng của một ứng dụng và đọc những gì đã thay đổi. Tính năng này tắt cho đến khi bạn cho phép, và không có gì lắng nghe trên mạng: ứng dụng trợ lý tự khởi động chương trình và nói chuyện với nó qua đầu vào và đầu ra chuẩn. Cần phiên bản 1.2.0 trở lên, trên Windows hoặc Linux.</p>
+</section>
+
+<section>
+  <h2>Bạn có thể nhờ nó những gì</h2>
+  <ul>
+    <li>"Những chương trình nào trên máy này đang dùng mạng, và kết nối tới địa chỉ nào?"</li>
+    <li>"Cho ứng dụng của tôi độ trễ 300 ms và mất 5% gói trong hai phút, rồi cho tôi biết điều đó ảnh hưởng thế nào tới các kết nối của nó."</li>
+    <li>"Cắt ứng dụng của tôi khỏi máy chủ 192.0.2.10 trong 30 giây trong lúc tôi thử kết nối lại."</li>
+    <li>"Cổng 8080 có trống không? Nếu không, chương trình nào đang giữ nó?"</li>
+    <li>"Mạng này nằm sau loại NAT nào, và cuộc gọi có đi qua được không?"</li>
+    <li>"Bài kiểm thử của tôi chạy mà không thay đổi gì. Tại sao?"</li>
+  </ul>
+  <p>Trợ lý có thể tìm chương trình, chọn thiết lập, kiểm tra rằng bài kiểm thử nhắm đúng chương trình đó chứ không phải kết nối của chính trợ lý, và cho bạn xem kế hoạch trước khi khởi động bất cứ thứ gì. Sau đó nó đọc các bộ đếm: bao nhiêu gói bị trì hoãn hoặc bị bỏ và các kết nối của chương trình chịu đựng ra sao. Máy chủ cũng có sẵn các prompt, ví dụ để lên kế hoạch kiểm thử một ứng dụng hoặc tìm hiểu vì sao bài kiểm thử không chạy: các ứng dụng hỗ trợ prompt MCP hiển thị chúng trong menu. Trợ lý làm việc trong terminal cũng có thể dùng trực tiếp <a href="../dong-lenh/">dòng lệnh</a>.</p>
+</section>
+
+<section>
+  <h2>Thiết lập trong cửa sổ</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Tải Bean Network Tester</a> và mở nó.</li>
+    <li>Mở {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} và chọn ứng dụng của bạn ở mục <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Nhấn <strong>{{app.prefs.mcp_copy}}</strong> và đặt đoạn văn bản vào nơi nó chỉ dẫn. Với Claude Code, đó là một lệnh chạy trong terminal; với hầu hết các ứng dụng khác, đó là vài dòng trong một tệp thiết lập. Đoạn văn bản có chứa thư mục cài đặt chương trình.</li>
+    <li>Bật <strong>{{app.prefs.mcp_read}}</strong>. Bật cả <strong>{{app.prefs.mcp_act}}</strong> nếu trợ lý cũng được phép chạy kiểm thử.</li>
+  </ol>
+  <p>Sau đó bắt đầu một cuộc trò chuyện mới trong ứng dụng trợ lý và đặt câu hỏi.</p>
+</section>
+
+<section>
+  <h2>Hoặc khởi động từ PyPI bằng uvx</h2>
+  <p>Gói <code>beannetworktester</code> trên PyPI chứa cùng chương trình đó, cho Windows x64 và Linux x64 (glibc 2.39 trở lên, như Ubuntu 24.04). Nếu bạn đã có uv thì không cần cài thêm gì. Ví dụ trong Claude Desktop, đoạn này được đặt vào <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Các ứng dụng khác nhận cùng lệnh và đối số: <code>uvx beannetworktester --mcp</code>. Các công tắc vẫn được bật trong cửa sổ: mở nó một lần bằng <code>uvx beannetworktester</code> rồi vào {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. Chương trình lưu các công tắc ở cùng chỗ mà bản cài đặt lưu, nên chúng được bật ở cả hai. Máy chủ có trong MCP Registry chính thức với tên <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>Hai công tắc</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: trợ lý thấy trạng thái và thiết lập của chương trình, chương trình nào dùng mạng cùng địa chỉ và cổng của chúng, các kết nối của chúng đang thế nào, các bộ điều hợp mạng và thiết lập proxy của bạn (không kèm mật khẩu), và một cổng có trống hay không. Nó có thể cùng bạn lên kế hoạch kiểm thử nhưng không thể khởi động.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: trợ lý còn có thể bắt đầu và dừng các bài kiểm thử làm chậm hoặc chặn lưu lượng của một chương trình, địa chỉ hoặc cổng mà nó nêu tên, và chạy {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} và {{app.tools.nat.tab}} từ thẻ {{app.app.tabs.tools}}. Một bài kiểm thử luôn cần mục tiêu. Bài kiểm thử nào làm chậm cả chính ứng dụng trợ lý sẽ không được khởi động trừ khi bạn bảo trợ lý là được phép. Công tắc này chỉ có tác dụng khi công tắc thứ nhất đang bật.</p>
+</section>
+
+<section>
+  <h2>Các bài kiểm thử chạy ở đâu và dừng thế nào</h2>
+  <p>Khi cửa sổ đang mở, các bài kiểm thử của trợ lý chạy trong đó: bạn thấy từng bài, và <strong>{{app.buttons.stop}}</strong> kết thúc nó. Bài kiểm thử mô phỏng, và bài mà trợ lý yêu cầu chạy nền, sẽ chạy như một chương trình riêng, và <strong>{{app.buttons.stop}}</strong> của cửa sổ không kết thúc nó. Khi cửa sổ đóng, một bài kiểm thử thật trên Windows cần ứng dụng trợ lý chạy với quyền quản trị viên, còn trên Linux hệ thống có thể hỏi mật khẩu của bạn trước mỗi bài. Bài kiểm thử mô phỏng không cần cả hai.</p>
+  <p>Tắt một công tắc, hoặc thoát ứng dụng trợ lý, sẽ dừng các bài kiểm thử nó đã khởi động trong vòng một giây. Các lần kiểm tra của nó không gửi gì thêm, dù một yêu cầu đã gửi vẫn chờ câu trả lời. Không có quyền quản trị viên (hoặc root trên Linux), một số lần kiểm tra thấy ít hơn, và trợ lý được cho biết đó là những lần nào, để nó tính đến khi lên kế hoạch hoặc nói cho bạn cần đổi gì.</p>
+</section>
+
+<section>
+  <h2>Những gì rời khỏi máy tính của bạn</h2>
+  <p>Những gì chương trình cho trợ lý biết, như kết quả kiểm thử, tên chương trình và địa chỉ, sẽ đi tới dịch vụ AI mà ứng dụng trợ lý dùng. {{app.tools.nat.tab}} không chuyển địa chỉ công khai của mạng này cho trợ lý. Khi cả hai công tắc đang bật, bất kỳ chương trình nào chạy dưới tài khoản người dùng của bạn đều có thể yêu cầu cửa sổ đang mở chạy kiểm thử theo cùng cách, vì vậy hãy tắt chúng khi bạn không dùng trợ lý.</p>
+</section>

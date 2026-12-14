@@ -7,7 +7,7 @@
   <h2>让一个容器变慢</h2>
   <p>在要测试的容器旁边启动镜像，这里的容器名为 <code>api</code>。它在 Docker 默认权限之外还需要三项能力，不需要 <code>--privileged</code>：</p>
 <pre><code>docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
   <p><code>--network container:api</code> 让程序进入那个容器的网络。它会影响这个网络里的每个程序，包括以同样方式在其中启动的其他容器，但不会影响主机，也不会影响拥有自己网络的容器。<code>--dst-ip</code> 把范围缩小到一个地址，不加它则 <code>api</code> 的每个连接都会变慢。实测：在 <code>--latency 100</code> 下，容器 ping 该地址从 0.07 ms 升到 200.8 ms，因为请求和回复都被延迟；它 ping 另一个地址仍低于 1 ms。</p>
   <p>命令行的每个设置在这里都能用：<code>--loss</code>、<code>--jitter</code>、用于限速的 <code>--down</code> 和 <code>--up</code>，以及<a href="../minglinghang/">预设或整个场景</a>。<code>--duration</code> 会结束会话，<code>docker stop</code> 也会。</p>
 </section>
@@ -19,7 +19,7 @@
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.1.0
+    image: ghcr.io/donislawdev/beannetworktester:1.2.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]</code></pre>
@@ -31,7 +31,7 @@
   <p><code>--target</code> 按名称选择程序，和在桌面上一样。要看到另一个容器的进程，镜像还需要它的进程列表：<code>--pid container:api</code>。</p>
 <pre><code>docker run --rm --network container:api --pid container:api \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target nginx --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target nginx --latency 100 --duration 60</code></pre>
   <p>没有 <code>--pid</code> 时，程序找不到这个进程，并在日志中写明：<code>Targeting: NO matching process has a connection open - traffic is NOT being impaired.</code> 这种情况下什么都不会变慢。</p>
 </section>
 
@@ -41,7 +41,7 @@
 <pre><code>docker run --rm --network host --pid host \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
   --cap-add SYS_PTRACE --security-opt apparmor=unconfined \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target firefox --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target firefox --latency 100 --duration 60</code></pre>
   <p>使用 <code>--network host</code> 时，会话会改变主机自身的流量，包括你的 ssh 会话，所以要用 <code>--target</code>、<code>--dst-ip</code> 或 <code>--dst-port</code> 缩小范围，并用 <code>--duration</code> 限制时长。在 Ubuntu 26.04 上实测：目标程序的请求从 3 ms 变成约 250 ms，另一个程序的请求仍为 11 ms。在桌面电脑上，<a href="../linux-ruowang-moni/">Linux 软件包</a>不用 Docker 也能做到同样的事。</p>
 </section>
 
@@ -64,7 +64,7 @@
 <section>
   <h2>有哪些镜像</h2>
   <p>从 1.1.0 起，每个稳定版本都有一个镜像，标签为版本号和 <code>latest</code>。候选版本（RC）没有镜像。每个镜像都是已发布的 Linux 软件包，原样放在 Ubuntu 24.04 上，适用于 x86_64。推送之前，会先检查软件包的校验和与构建来源，并按本页描述的方式在 Linux 内核上运行镜像。检查你拉取的镜像：</p>
-<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.1.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
+<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
 </section>
 
 <section class="closing">

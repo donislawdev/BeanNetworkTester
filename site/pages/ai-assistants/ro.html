@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Un server MCP pentru testarea rețelei împreună cu asistenți AI</h1>
+  <p class="lead">Bean Network Tester este și un server MCP. O aplicație de asistent AI de pe computerul dvs., cum ar fi Claude Desktop, Claude Code, Codex și aplicația desktop ChatGPT, Copilot în VS Code, Gemini CLI, Grok Build, Kimi Code sau Qwen Code, poate planifica împreună cu dvs. un test de rețea proastă, poate vedea ce programe folosesc rețeaua, poate încetini sau tăia traficul unei aplicații și poate citi ce s-a schimbat. Este oprit până când îl permiteți, și nimic nu ascultă în rețea: aplicația asistentului pornește singură programul și vorbește cu el prin intrarea și ieșirea standard. Are nevoie de versiunea 1.2.0 sau mai nouă, pe Windows sau Linux.</p>
+</section>
+
+<section>
+  <h2>Ce îi puteți cere</h2>
+  <ul>
+    <li>„Ce programe de pe acest computer folosesc acum rețeaua și către ce adrese?”</li>
+    <li>„Dă aplicației mele 300 ms latență și 5% pierdere de pachete timp de două minute, apoi spune-mi ce le-a făcut conexiunilor ei.”</li>
+    <li>„Taie aplicația mea de la serverul 192.0.2.10 timp de 30 de secunde, cât testez reconectarea.”</li>
+    <li>„Este liber portul 8080? Dacă nu, ce program îl ocupă?”</li>
+    <li>„În spatele cărui tip de NAT se află această rețea și vor trece apelurile?”</li>
+    <li>„Testul meu pornește și nu schimbă nimic. De ce?”</li>
+  </ul>
+  <p>Asistentul poate căuta programul, alege setările, verifica faptul că testul prinde acel program și nu propria conexiune a asistentului și vă poate arăta planul înainte să pornească ceva. După aceea citește contoarele: câte pachete au fost întârziate sau aruncate și cum au rezistat conexiunile programului. Serverul oferă și prompturi gata făcute, de exemplu pentru a planifica testul unei aplicații sau pentru a afla de ce un test nu pornește: aplicațiile care acceptă prompturi MCP le arată în meniul lor. Un asistent care lucrează într-un terminal poate folosi și direct <a href="../linia-de-comanda/">linia de comandă</a>.</p>
+</section>
+
+<section>
+  <h2>Configurare în fereastră</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Descărcați Bean Network Tester</a> și deschideți-l.</li>
+    <li>Deschideți {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} și alegeți aplicația dvs. la <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Apăsați <strong>{{app.prefs.mcp_copy}}</strong> și puneți textul acolo unde indică. Pentru Claude Code este o comandă de rulat într-un terminal, pentru cele mai multe alte aplicații câteva rânduri într-un fișier de setări. Textul conține folderul în care este instalat programul.</li>
+    <li>Porniți <strong>{{app.prefs.mcp_read}}</strong>. Porniți și <strong>{{app.prefs.mcp_act}}</strong> dacă asistentul are voie să ruleze și teste.</li>
+  </ol>
+  <p>Apoi începeți o conversație nouă în aplicația asistentului și întrebați.</p>
+</section>
+
+<section>
+  <h2>Sau porniți-l din PyPI cu uvx</h2>
+  <p>Pachetul <code>beannetworktester</code> de pe PyPI conține același program, pentru Windows x64 și Linux x64 (glibc 2.39 sau mai nouă, cum ar fi Ubuntu 24.04). Dacă aveți uv, nu mai trebuie instalat nimic. În Claude Desktop, de exemplu, acest text intră în <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Alte aplicații primesc aceeași comandă și aceleași argumente: <code>uvx beannetworktester --mcp</code>. Comutatoarele tot în fereastră se pornesc: deschideți-o o dată cu <code>uvx beannetworktester</code> și mergeți la {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. Programul păstrează comutatoarele acolo unde le păstrează o copie instalată, așa că sunt pornite în ambele. Serverul este listat în registrul oficial MCP Registry ca <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>Cele două comutatoare</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: asistentul vede starea și setările programului, ce programe folosesc rețeaua, cu adresele și porturile lor, cum se descurcă conexiunile lor, adaptoarele de rețea și setările proxy (fără parole) și dacă un port este liber. Poate planifica un test cu dvs., dar nu îl poate porni.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asistentul poate și porni și opri teste care încetinesc sau blochează traficul unui program, al unei adrese sau al unui port pe care îl numește, și poate rula {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} și {{app.tools.nat.tab}} din fila {{app.app.tabs.tools}}. Un test are mereu nevoie de o țintă. Un test care ar încetini și aplicația asistentului nu pornește decât dacă îi spuneți asistentului că are voie. Acest comutator funcționează doar cât timp primul este pornit.</p>
+</section>
+
+<section>
+  <h2>Unde rulează testele lui și cum se opresc</h2>
+  <p>Cât timp fereastra este deschisă, testele asistentului rulează în ea: le vedeți pe fiecare, iar <strong>{{app.buttons.stop}}</strong> îl oprește. Un test simulat și unul pe care asistentul cere să-l ruleze în fundal rulează în schimb ca un program separat, iar <strong>{{app.buttons.stop}}</strong> din fereastră nu îl oprește. Cu fereastra închisă, un test real pe Windows are nevoie ca aplicația asistentului să ruleze ca administrator, iar pe Linux sistemul vă poate cere parola înaintea fiecărui test. Un test simulat nu are nevoie de niciuna.</p>
+  <p>Oprirea unui comutator sau închiderea aplicației asistentului oprește în cel mult o secundă testele pornite de ea. Verificările ei nu mai trimit nimic, deși o cerere deja trimisă încă își așteaptă răspunsul. Fără drepturi de administrator (sau root pe Linux) unele verificări văd mai puțin, iar asistentului i se spune care, ca să țină cont de ele sau să vă spună ce să schimbați.</p>
+</section>
+
+<section>
+  <h2>Ce pleacă de pe computerul dvs.</h2>
+  <p>Ce îi spune programul asistentului, cum ar fi rezultatele testelor, numele programelor și adresele, ajunge la serviciul AI pe care îl folosește aplicația asistentului. {{app.tools.nat.tab}} nu îi transmite asistentului adresa publică a acestei rețele. Cât timp ambele comutatoare sunt pornite, orice program care rulează sub contul dvs. de utilizator poate cere în același fel un test ferestrei deschise, așa că opriți-le când nu folosiți un asistent.</p>
+</section>

@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Ein MCP-Server für Netzwerktests mit KI-Assistenten</h1>
+  <p class="lead">Bean Network Tester ist auch ein MCP-Server. Eine KI-Assistenten-App auf Ihrem Computer, etwa Claude Desktop, Claude Code, Codex und die ChatGPT-Desktop-App, Copilot in VS Code, Gemini CLI, Grok Build, Kimi Code oder Qwen Code, kann mit Ihnen einen Test mit schlechtem Netz planen, sehen, welche Programme das Netzwerk nutzen, den Verkehr einer App verlangsamen oder kappen und auslesen, was sich geändert hat. Es ist aus, bis Sie es erlauben, und nichts lauscht im Netzwerk: Die Assistenten-App startet das Programm selbst und spricht über Standardeingabe und -ausgabe mit ihm. Nötig ist Version 1.2.0 oder neuer, unter Windows oder Linux.</p>
+</section>
+
+<section>
+  <h2>Was Sie fragen können</h2>
+  <ul>
+    <li>„Welche Programme auf diesem Computer nutzen gerade das Netzwerk, und mit welchen Adressen?“</li>
+    <li>„Gib meiner App zwei Minuten lang 300 ms Latenz und 5 % Paketverlust und sag mir dann, was das mit ihren Verbindungen gemacht hat.“</li>
+    <li>„Trenne meine App für 30 Sekunden vom Server 192.0.2.10, während ich den Wiederaufbau der Verbindung teste.“</li>
+    <li>„Ist Port 8080 frei? Wenn nicht, welches Programm belegt ihn?“</li>
+    <li>„Hinter welcher Art von NAT liegt dieses Netz, und kommen Anrufe durch?“</li>
+    <li>„Mein Test startet und ändert nichts. Warum?“</li>
+  </ul>
+  <p>Der Assistent kann das Programm suchen, die Einstellungen wählen, prüfen, dass der Test dieses Programm erfasst und nicht die eigene Verbindung des Assistenten, und Ihnen den Plan zeigen, bevor er etwas startet. Danach liest er die Zähler: wie viele Pakete verzögert oder verworfen wurden und wie sich die Verbindungen des Programms gehalten haben. Der Server bietet auch fertige Prompts an, etwa um den Test einer App zu planen oder herauszufinden, warum ein Test nicht startet: Apps, die MCP-Prompts unterstützen, zeigen sie in ihrem Menü. Ein Assistent, der in einem Terminal arbeitet, kann auch direkt die <a href="../befehlszeile/">Befehlszeile</a> nutzen.</p>
+</section>
+
+<section>
+  <h2>Einrichten im Fenster</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Laden Sie Bean Network Tester herunter</a> und öffnen Sie es.</li>
+    <li>Öffnen Sie {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} und wählen Sie Ihre App unter <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Drücken Sie <strong>{{app.prefs.mcp_copy}}</strong> und fügen Sie den Text dort ein, wo er es angibt. Für Claude Code ist es ein Befehl für das Terminal, für die meisten anderen Apps ein paar Zeilen in einer Einstellungsdatei. Der Text enthält den Ordner, in dem das Programm installiert ist.</li>
+    <li>Schalten Sie <strong>{{app.prefs.mcp_read}}</strong> ein. Schalten Sie auch <strong>{{app.prefs.mcp_act}}</strong> ein, wenn der Assistent auch Tests starten darf.</li>
+  </ol>
+  <p>Beginnen Sie dann in der Assistenten-App eine neue Unterhaltung und fragen Sie.</p>
+</section>
+
+<section>
+  <h2>Oder starten Sie es aus PyPI mit uvx</h2>
+  <p>Das Paket <code>beannetworktester</code> auf PyPI enthält dasselbe Programm, für Windows x64 und Linux x64 (glibc 2.39 oder neuer, etwa Ubuntu 24.04). Wenn Sie uv haben, ist nichts weiter zu installieren. In Claude Desktop zum Beispiel gehört das in <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Andere Apps nehmen denselben Befehl und dieselben Argumente: <code>uvx beannetworktester --mcp</code>. Die Schalter werden trotzdem im Fenster eingeschaltet: Öffnen Sie es einmal mit <code>uvx beannetworktester</code> und gehen Sie zu {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. Das Programm speichert die Schalter dort, wo eine installierte Kopie sie speichert, also sind sie in beiden an. Der Server steht in der offiziellen MCP Registry als <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>Die zwei Schalter</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: Der Assistent sieht Status und Einstellungen des Programms, welche Programme das Netzwerk mit welchen Adressen und Ports nutzen, wie es ihren Verbindungen geht, Ihre Netzwerkadapter und Proxy-Einstellungen (ohne Passwörter) und ob ein Port frei ist. Er kann mit Ihnen einen Test planen, aber keinen starten.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: Der Assistent kann außerdem Tests starten und stoppen, die den Verkehr eines Programms, einer Adresse oder eines Ports verlangsamen oder blockieren, die er nennt, und {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} und {{app.tools.nat.tab}} aus dem Tab {{app.app.tabs.tools}} ausführen. Ein Test braucht immer ein Ziel. Ein Test, der auch die Assistenten-App selbst verlangsamen würde, startet nicht, solange Sie dem Assistenten nicht sagen, dass er darf. Dieser Schalter wirkt nur, solange der erste an ist.</p>
+</section>
+
+<section>
+  <h2>Wo seine Tests laufen und wie sie enden</h2>
+  <p>Solange das Fenster offen ist, laufen die Tests des Assistenten darin: Sie sehen jeden, und <strong>{{app.buttons.stop}}</strong> beendet ihn. Ein simulierter Test und einer, den der Assistent im Hintergrund laufen lassen will, läuft stattdessen als eigenes Programm, und <strong>{{app.buttons.stop}}</strong> im Fenster beendet ihn nicht. Bei geschlossenem Fenster braucht ein echter Test unter Windows eine Assistenten-App, die als Administrator läuft, und unter Linux fragt das System vor jedem Test eventuell nach Ihrem Passwort. Ein simulierter Test braucht beides nicht.</p>
+  <p>Einen Schalter auszuschalten oder die Assistenten-App zu beenden, stoppt die von ihr gestarteten Tests innerhalb einer Sekunde. Ihre Prüfungen senden nichts mehr, eine bereits gesendete Anfrage wartet aber noch auf ihre Antwort. Ohne Administratorrechte (oder root unter Linux) sehen manche Prüfungen weniger, und der Assistent erfährt, welche, damit er sie einplanen oder Ihnen sagen kann, was zu ändern ist.</p>
+</section>
+
+<section>
+  <h2>Was Ihren Computer verlässt</h2>
+  <p>Was das Programm dem Assistenten mitteilt, etwa Testergebnisse, Programmnamen und Adressen, geht an den KI-Dienst, den die Assistenten-App nutzt. {{app.tools.nat.tab}} gibt die öffentliche Adresse dieses Netzes nicht an den Assistenten weiter. Solange beide Schalter an sind, kann jedes Programm unter Ihrem Benutzerkonto das offene Fenster auf dieselbe Weise um einen Test bitten, schalten Sie sie also aus, wenn Sie keinen Assistenten nutzen.</p>
+</section>

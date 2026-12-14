@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>A network testing MCP server for AI assistants</h1>
+  <p class="lead">Bean Network Tester is also an MCP server. An AI assistant app on your computer, such as Claude Desktop, Claude Code, Codex and the ChatGPT desktop app, Copilot in VS Code, Gemini CLI, Grok Build, Kimi Code or Qwen Code, can plan a bad-network test with you, see which programs use the network, slow down or cut the traffic of one app, and read what changed. It is off until you allow it, and nothing listens on the network: the assistant app starts the program itself and talks to it over standard input and output. It needs version 1.2.0 or newer, on Windows or Linux.</p>
+</section>
+
+<section>
+  <h2>What you can ask it</h2>
+  <ul>
+    <li>"Which programs on this computer use the network right now, and to which addresses?"</li>
+    <li>"Give my app 300 ms of latency and 5% packet loss for two minutes, then tell me what it did to its connections."</li>
+    <li>"Cut my app off from the server at 192.0.2.10 for 30 seconds while I test the reconnect."</li>
+    <li>"Is port 8080 free? If it is not, which program holds it?"</li>
+    <li>"What kind of NAT is this network behind, and will calls get through?"</li>
+    <li>"My test starts and changes nothing. Why?"</li>
+  </ul>
+  <p>The assistant can look up the program, pick the settings, check that the test catches that program and not the assistant's own connection, and show you the plan before it starts anything. Afterwards it reads the counters: how many packets were delayed or dropped and how the program's connections did. The server also offers ready prompts, such as planning a test of an app or finding out why a test does not start: apps that support MCP prompts list them in their menu. An assistant that works in a terminal can also run the <a href="../command-line/">command line</a> directly.</p>
+</section>
+
+<section>
+  <h2>Set it up in the window</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Download Bean Network Tester</a> and open it.</li>
+    <li>Open {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} and pick your app under <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Press <strong>{{app.prefs.mcp_copy}}</strong> and put the text where it says. For Claude Code it is one command to run in a terminal, for most other apps a few lines in a settings file. The text holds the folder the program is installed in.</li>
+    <li>Turn on <strong>{{app.prefs.mcp_read}}</strong>. Turn on <strong>{{app.prefs.mcp_act}}</strong> as well if the assistant may also run tests.</li>
+  </ol>
+  <p>Then start a new conversation in the assistant app and ask.</p>
+</section>
+
+<section>
+  <h2>Or start it from PyPI with uvx</h2>
+  <p>The <code>beannetworktester</code> package on PyPI carries the same program, for Windows x64 and Linux x64 (glibc 2.39 or newer, such as Ubuntu 24.04). If you have uv, there is nothing else to install. In Claude Desktop, for example, this goes into <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Other apps take the same command and arguments: <code>uvx beannetworktester --mcp</code>. The switches are still turned on in the window: open it once with <code>uvx beannetworktester</code> and go to {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. The program keeps the switches where an installed copy keeps them, so they are on in both. The server is listed in the official MCP Registry as <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>The two switches</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: the assistant sees the program's status and settings, which programs use the network with their addresses and ports, how their connections are doing, your network adapters and proxy settings (without passwords), and whether a port is free. It can plan a test with you, but not start one.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: the assistant can also start and stop tests that slow down or block the traffic of a program, an address or a port it names, and run {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} and {{app.tools.nat.tab}} from the {{app.app.tabs.tools}} tab. A test always needs a target. A test that would also slow down the assistant app itself is not started unless you tell the assistant it may. This switch works only while the first one is on.</p>
+</section>
+
+<section>
+  <h2>Where its tests run, and how they stop</h2>
+  <p>While the window is open, the assistant's tests run in it: you see each one, and <strong>{{app.buttons.stop}}</strong> ends it. A simulated test, and one the assistant asks to run in the background, runs as a separate program instead, and the window's <strong>{{app.buttons.stop}}</strong> does not end it. With the window closed, a real test on Windows needs the assistant app to run as administrator, and on Linux the system may ask for your password before each test. A simulated test needs neither.</p>
+  <p>Turning a switch off, or quitting the assistant app, stops the tests it started within a second. Its checks send nothing more, although a request already sent still waits for its answer. Without administrator rights (or root on Linux) some checks see less, and the assistant is told which, so it can plan around them or tell you what to change.</p>
+</section>
+
+<section>
+  <h2>What leaves your computer</h2>
+  <p>What the program tells the assistant, such as test results, program names and addresses, goes to the AI service the assistant app uses. {{app.tools.nat.tab}} does not pass this network's public address on to the assistant. While both switches are on, any program running under your user account can ask the open window for a test in the same way, so turn them off when you are not using an assistant.</p>
+</section>

@@ -316,7 +316,10 @@ def test_what_follows_the_image_is_the_programs_own():
         check(f"{doc}: only the program's flags follow the image", not wrong, f"({wrong})")
     check("the pages run the image at all", seen >= 60, f"({seen})")
     readme = _read(os.path.join(ROOT, "README.md"))
-    after = readme.replace(f"{name}:1.1.0 --dst-ip", f"{name}:1.1.0 --cap-add BPF --dst-ip")
+    # Planted after whatever tag the examples pin, so moving them to a new release does
+    # not break the canary.
+    after = re.sub(rf"({re.escape(name)}:\S+) --dst-ip", r"\1 --cap-add BPF --dst-ip",
+                   readme, count=1)
     check("canary: a Docker option after the image is caught",
           _not_the_programs(after, name, known) == ["--cap-add"])
     compose = readme.replace('command: ["--latency"', 'command: ["--privileged", "--latency"')

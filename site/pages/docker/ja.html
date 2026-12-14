@@ -7,7 +7,7 @@
   <h2>1つのコンテナを遅くする</h2>
   <p>テストしたいコンテナ（ここでは <code>api</code>）の隣でイメージを起動します。Docker の既定に加えて3つのケーパビリティが必要で、<code>--privileged</code> は不要です。</p>
 <pre><code>docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
   <p><code>--network container:api</code> でプログラムがそのコンテナのネットワークに入ります。そのネットワーク内のすべてのプログラムに届き、同じ方法でそこに起動したほかのコンテナも含まれますが、ホストや自分のネットワークを持つコンテナには届きません。<code>--dst-ip</code> は対象を1つのアドレスに絞ります。指定しなければ <code>api</code> のすべての接続が遅くなります。実測では、<code>--latency 100</code> でコンテナからそのアドレスへの ping が 0.07 ms から 200.8 ms に増えました。要求と応答の両方が遅れるためです。別のアドレスへの ping は 1 ms 未満のままでした。</p>
   <p>コマンドラインの設定はすべて使えます。<code>--loss</code>、<code>--jitter</code>、速度制限の <code>--down</code> と <code>--up</code>、<a href="../komando-rain/">プリセットやシナリオ全体</a>もです。<code>--duration</code> でセッションが終わり、<code>docker stop</code> でも終わります。</p>
 </section>
@@ -19,7 +19,7 @@
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.1.0
+    image: ghcr.io/donislawdev/beannetworktester:1.2.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]</code></pre>
@@ -31,7 +31,7 @@
   <p><code>--target</code> はデスクトップと同じく、名前でプログラムを選びます。別のコンテナのプロセスを見るには、そのプロセス一覧も必要です：<code>--pid container:api</code>。</p>
 <pre><code>docker run --rm --network container:api --pid container:api \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target nginx --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target nginx --latency 100 --duration 60</code></pre>
   <p><code>--pid</code> がないとプログラムはそのプロセスを見つけられず、ログにこう書きます：<code>Targeting: NO matching process has a connection open - traffic is NOT being impaired.</code> この場合、何も遅くなりません。</p>
 </section>
 
@@ -41,7 +41,7 @@
 <pre><code>docker run --rm --network host --pid host \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
   --cap-add SYS_PTRACE --security-opt apparmor=unconfined \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target firefox --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target firefox --latency 100 --duration 60</code></pre>
   <p><code>--network host</code> ではセッションがホスト自身の通信を変え、ssh のセッションも含まれます。<code>--target</code>、<code>--dst-ip</code>、<code>--dst-port</code> で絞り、<code>--duration</code> で短くしてください。Ubuntu 26.04 での実測では、対象のプログラムのリクエストが 3 ms から約 250 ms になり、別のプログラムは 11 ms のままでした。デスクトップでは <a href="../linux-de-nettowaku-moni/">Linux 版パッケージ</a>が Docker なしで同じことをします。</p>
 </section>
 
@@ -64,7 +64,7 @@
 <section>
   <h2>提供されるイメージ</h2>
   <p>1.1.0 以降の安定版はすべてイメージになり、バージョンと <code>latest</code> のタグが付きます。リリース候補（RC）にはありません。中身は公開された Linux 版パッケージそのままで、Ubuntu 24.04 上、x86_64 向けです。プッシュの前に、パッケージのチェックサムとビルドの来歴を確認し、このページの説明どおりに Linux カーネル上でイメージを動かします。取得したイメージを確認するには：</p>
-<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.1.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
+<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
 </section>
 
 <section class="closing">
