@@ -34,5 +34,8 @@ Source = "https://github.com/donislawdev/BeanNetworkTester"
 Issues = "https://github.com/donislawdev/BeanNetworkTester/issues"
 Changelog = "https://github.com/donislawdev/BeanNetworkTester/blob/master/CHANGELOG.md"
 
+[project.scripts]
+beannetworktester = "beannetworktester._command:main"
+
 [project.entry-points.pytest11]
 beannetworktester = "beannetworktester.pytest_plugin"

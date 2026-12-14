@@ -5,6 +5,7 @@ package try-out (tools/ci_test_helpers.py).
 The image channel's own guards live in tests/test_ci_docker_image.py.
 """
 import ast
+import json
 import os
 import re
 import socket
@@ -90,14 +91,36 @@ def _built_from_the_branch(text):
             and DISPATCH_REF not in _job(text, name)]
 
 
+def _registry_problems(registry):
+    """The MCP Registry job holds an OIDC token too: it may only list what PyPI
+    already took, with a publisher that is the registry's own build."""
+    if not registry:
+        return ["there is no registry job"]
+    problems = []
+    if "pypi-publish" in registry:
+        problems.append("registry can publish to PyPI")
+    if not re.search(r"^    needs: \[which, publish\]$", registry, re.M):
+        problems.append("registry does not wait for the PyPI upload")
+    if "if: needs.which.outputs.publish == 'true'" not in registry:
+        problems.append("registry does not wait for decide's yes")
+    if not re.search(r"MCP_PUBLISHER_SHA256: [0-9a-f]{64}\n", registry) \
+            or 'sha256sum -c' not in registry or "cosign verify-blob" not in registry:
+        problems.append("registry runs a publisher it did not check")
+    if "ci_release_channel.py registry" not in registry:
+        problems.append("registry does not write the entry of this release")
+    return problems
+
+
 def _pypi_problems(text):
     """What would let something reach PyPI without the stable-only answer, the try-out,
     the owner's approval, or with a stored token."""
     problems = _built_from_the_branch(text)
     jobs = re.findall(r"^  ([\w-]+):\n", text.split("\njobs:\n", 1)[-1], re.M)
     for name in jobs:
-        if name != "publish" and re.search(r"id-token: write|pypi-publish", _job(text, name)):
+        if name not in ("publish", "registry") and re.search(r"id-token: write|pypi-publish",
+                                                             _job(text, name)):
             problems.append(f"{name} can publish")
+    problems += _registry_problems(_job(text, "registry"))
     publish = _job(text, "publish")
     if "if: needs.which.outputs.publish == 'true'" not in publish:
         problems.append("publish does not wait for decide's yes")
@@ -127,9 +150,47 @@ def test_only_the_guarded_job_publishes_to_pypi():
         "publish before the try-out": text.replace("needs: [which, try]", "needs: [which, wheels]"),
         "a run by hand that builds the branch": text.replace("          " + DISPATCH_REF + "\n",
                                                              "", 1),
+        "the registry before the upload": text.replace("needs: [which, publish]",
+                                                       "needs: [which, try]"),
+        "an unchecked publisher": text.replace("cosign verify-blob", "echo"),
+        "the registry job also uploading": text.replace(
+            "      - name: publish to the registry\n",
+            "      - uses: pypa/gh-action-pypi-publish@x  # v1\n"
+            "      - name: publish to the registry\n"),
     }
     for what, changed in canaries.items():
         check(f"canary: {what} is caught", _pypi_problems(changed) != [], f"({what})")
+
+
+def test_the_registry_entry_is_the_release_and_names_our_package():
+    """server.json goes to the MCP Registry with the release's version put in. The
+    registry takes it only when the PyPI package's README names the same server, and
+    a version written into server.json by hand would go stale at the next release."""
+    server = json.loads((Path(ROOT) / "server.json").read_text(encoding="utf-8"))
+    readme = (HELPER / "README.md").read_text(encoding="utf-8")
+    entry = channel.registry_entry(server, "1.2.0", readme)
+    check("the release's version, in both places",
+          entry["version"] == "1.2.0" and entry["packages"][0]["version"] == "1.2.0", f"({entry})")
+    check("the package is started as an MCP server",
+          entry["packages"][0]["packageArguments"] == [{"type": "positional", "value": "--mcp"}])
+    check("server.json itself is left as it was", server["version"] == channel.PLACEHOLDER)
+    check("the description fits the registry's 100 characters",
+          0 < len(server["description"]) <= 100, f"({len(server['description'])})")
+    other = dict(server, packages=[dict(server["packages"][0], identifier="someone-else")])
+    canaries = {
+        "no marker in the README": (server, "1.2.0", readme.replace("mcp-name:", "name:")),
+        "another server in the README": (server, "1.2.0", readme.replace(
+            server["name"], server["name"] + "-x")),
+        "a version written by hand": (dict(server, version="1.1.0"), "1.2.0", readme),
+        "a release candidate": (server, "1.2.0-rc.1", readme),
+        "someone else's package": (other, "1.2.0", readme),
+    }
+    for what, (data, version, text) in canaries.items():
+        try:
+            channel.registry_entry(data, version, text)
+        except ValueError:
+            continue
+        pytest.fail(f"canary: {what} was not refused")
 
 
 def test_the_try_out_covers_both_systems_and_the_oldest_python():
@@ -301,6 +362,24 @@ def test_the_install_judge_wants_the_install_and_the_releases_program():
                                     "Bean Network Tester 1.1.0", "1.1.0", False))
     check("canary: another version",
           try_package.judge_install(site, "Bean Network Tester 1.0.0", "1.1.0", False))
+    off = json.dumps({"jsonrpc": "2.0", "id": 1, "error": {
+        "code": -31001, "message": "...", "data": {"switch": "mcp_read"}}}) + "\n"
+    line = "Bean Network Tester 1.2.0\n"
+    check("the command passes the program through, and is off until allowed",
+          try_package.judge_command("/v/bin/beannetworktester", line, line, off) == [])
+    command_canaries = {
+        "no command installed": ("", line, line, off),
+        "the command runs another program": ("/c", line, "Bean Network Tester 1.1.0\n", off),
+        "the program said nothing": ("/c", "", "", off),
+        "it answered with nothing allowed": ("/c", line, line, off.replace(
+            '"error": {"code": -31001, "message": "...", "data": {"switch": "mcp_read"}}',
+            '"result": {}')),
+        "it named another switch": ("/c", line, line, off.replace("mcp_read", "mcp_act")),
+        "a log line before the answer": ("/c", line, line, "starting\n" + off),
+        "no answer at all": ("/c", line, line, ""),
+    }
+    for what, given in command_canaries.items():
+        check(f"canary: {what}", try_package.judge_command(*given), f"({what})")
     pin = "ab" * 32
     check("signed by us", try_package.judge_signature("Valid", pin, pin) == [])
     check("canary: unsigned", try_package.judge_signature("NotSigned", pin, pin))

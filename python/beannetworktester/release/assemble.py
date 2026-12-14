@@ -111,8 +111,15 @@ def metadata(project: dict, version: str, readme: str, licence: str,
 
 
 def entry_points(project: dict) -> bytes:
+    """entry_points.txt: ``[project.scripts]`` as ``console_scripts`` (the commands pip
+    and uv put on PATH), then every ``[project.entry-points]`` group."""
+    groups = dict(project.get("entry-points", {}))
+    if "console_scripts" in groups:
+        fail("commands belong in [project.scripts], not [project.entry-points.console_scripts]")
+    if project.get("scripts"):
+        groups = {"console_scripts": project["scripts"], **groups}
     text = "".join(f"[{group}]\n" + "".join(f"{k} = {v}\n" for k, v in entries.items()) + "\n"
-                   for group, entries in project.get("entry-points", {}).items())
+                   for group, entries in groups.items())
     return text.encode("utf-8")
 
 

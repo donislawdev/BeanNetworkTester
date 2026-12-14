@@ -1,0 +1,31 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.donislawdev/beannetworktester",
+  "title": "Bean Network Tester",
+  "description": "Plan and run bad-network tests: slow down, break or cut one program's traffic.",
+  "repository": {
+    "url": "https://github.com/donislawdev/BeanNetworkTester",
+    "source": "github",
+    "id": "1304930068"
+  },
+  "websiteUrl": "https://beannetworktester.donislawdev.com/",
+  "version": "0.0.0-development",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "registryBaseUrl": "https://pypi.org",
+      "identifier": "beannetworktester",
+      "version": "0.0.0-development",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "--mcp"
+        }
+      ]
+    }
+  ]
+}
