@@ -8,7 +8,7 @@ import string
 import time
 
 from beantester import BeanEngine
-from fakes import LANG_DIR, LANGS, check
+from fakes import LANG_DIR, LANGS, check, repeated_sentences
 
 _FORMATTER = string.Formatter()
 
@@ -188,6 +188,29 @@ def test_no_semicolons_in_ui_text():
                            and any(mark in v for mark in SEMICOLONS))
         check(f"i18n {code}: no semicolons in user-facing text", not offenders,
               f"({offenders[:6]})")
+
+
+def test_no_text_says_the_same_sentence_twice():
+    """A tooltip that repeats a sentence reads as a mistake in every language at
+    once. The canary first: the check must find a repeat with a space between the
+    sentences and one after a full-width stop with none, and must leave distinct
+    sentences, decimals and file names alone - or a clean run below proves nothing."""
+    import json as _json
+    wide = chr(0x3002)
+    check("canary: a repeat after a space is found",
+          repeated_sentences("Turn it on. It runs. Turn it on.") == ["Turn it on."])
+    check("canary: a repeat after a full-width stop is found",
+          repeated_sentences("开启" + wide + "运行" + wide + "开启" + wide) == ["开启" + wide])
+    check("canary: distinct sentences, a decimal and a file name are not repeats",
+          repeated_sentences("Wait 0.5 s. See ci.yml. Wait 0.5 s then.") == [])
+    for code in LANGS:
+        with open(os.path.join(LANG_DIR, f"{code}.json"), encoding="utf-8") as f:
+            data = _json.load(f)
+        data.pop("_meta", None)
+        offenders = sorted((k, repeated_sentences(v)[0][:60]) for k, v in data.items()
+                           if isinstance(v, str) and repeated_sentences(v))
+        check(f"i18n {code}: no text says a sentence twice", not offenders,
+              f"({offenders[:4]})")
 
 
 def test_i18n_coverage():

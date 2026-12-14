@@ -19,7 +19,7 @@ import glob
 import os
 import re
 
-from fakes import ROOT, check
+from fakes import ROOT, check, repeated_sentences
 
 # One README since 2026-09-03 (owner's decision): the Polish translation is gone
 # and the Polish documentation lives on the project website instead. The tuple
@@ -236,6 +236,50 @@ def test_no_semicolons_in_readme_prose():
             if ";" in prose:
                 offenders.append(f"{number}: {prose.strip()[:60]}")
         check(f"{readme}: no semicolons in prose", not offenders,
+              f"({offenders[:4]})")
+
+
+# A line that opens a new block of its own: a list item, a table row or a heading.
+_BLOCK_START = re.compile(r"\s*(?:[-*+] |\d+\. |\||#)")
+
+
+def _prose_blocks(markdown):
+    """Each paragraph, list item, table row and heading of ``markdown`` as one line,
+    fenced code left out. Two list items may say the same thing (two tools that both
+    save a CSV); one paragraph may not."""
+    block, fenced = [], False
+    for line in markdown.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            line = ""
+        if fenced:
+            continue
+        if not line.strip() or _BLOCK_START.match(line):
+            if block:
+                yield " ".join(block)
+            block = []
+        if line.strip():
+            block.append(line.strip())
+    if block:
+        yield " ".join(block)
+
+
+def test_no_readme_paragraph_says_the_same_sentence_twice():
+    """Every README, translations included: a script that rewrote a paragraph and
+    ran twice left its new sentence in twice, and only a reader of that language
+    would have seen it. The canary proves the blocks are cut where markdown cuts
+    them: a wrapped paragraph that repeats itself is caught, and the same sentence
+    in two list items, or inside a code fence, is not."""
+    planted = ("It runs here.\nIt stops.\nIt runs here.\n\n"
+               "- Save CSV writes the rows.\n- Save CSV writes the rows.\n\n"
+               "```\necho a. echo a.\n```\n")
+    found = [repeated_sentences(block) for block in _prose_blocks(planted)]
+    check("canary: only the wrapped paragraph's repeat is found",
+          [hit for hit in found if hit] == [["It runs here."]], f"({found})")
+    for path in sorted(glob.glob(os.path.join(ROOT, "README*.md"))):
+        offenders = [hit[0][:60] for hit in map(repeated_sentences, _prose_blocks(_read(path)))
+                     if hit]
+        check(f"{os.path.basename(path)}: no paragraph says a sentence twice", not offenders,
               f"({offenders[:4]})")
 
 
