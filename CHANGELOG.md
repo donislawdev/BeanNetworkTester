@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
 ### Added
 
 - **AI assistants (MCP), off unless you turn them on.** Two switches in Settings > AI
