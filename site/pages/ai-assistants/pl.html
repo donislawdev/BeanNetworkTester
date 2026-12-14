@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Serwer MCP do testów sieci dla asystentów AI</h1>
+  <p class="lead">Bean Network Tester jest też serwerem MCP. Aplikacja asystenta AI na Twoim komputerze, na przykład Claude Desktop, Claude Code, Codex i aplikacja ChatGPT na komputer, Copilot w VS Code, Gemini CLI, Grok Build, Kimi Code albo Qwen Code, może zaplanować z Tobą test złej sieci, sprawdzić, które programy korzystają z sieci, spowolnić albo odciąć ruch jednej aplikacji i odczytać, co się zmieniło. Jest wyłączony, dopóki na to nie pozwolisz, i nic nie nasłuchuje w sieci: aplikacja asystenta sama uruchamia program i rozmawia z nim przez standardowe wejście i wyjście. Potrzebna jest wersja 1.2.0 lub nowsza, na Windows albo Linuksie.</p>
+</section>
+
+<section>
+  <h2>O co możesz go poprosić</h2>
+  <ul>
+    <li>„Które programy na tym komputerze korzystają teraz z sieci i z jakimi adresami się łączą?”</li>
+    <li>„Daj mojej aplikacji 300 ms opóźnienia i 5% utraty pakietów na dwie minuty, a potem powiedz, co to zrobiło z jej połączeniami.”</li>
+    <li>„Odetnij moją aplikację od serwera 192.0.2.10 na 30 sekund, a ja sprawdzę ponowne łączenie.”</li>
+    <li>„Czy port 8080 jest wolny? Jeśli nie, który program go zajmuje?”</li>
+    <li>„Za jakim NAT-em jest ta sieć i czy rozmowy głosowe przejdą?”</li>
+    <li>„Mój test się uruchamia i nic nie zmienia. Dlaczego?”</li>
+  </ul>
+  <p>Asystent może odszukać program, dobrać ustawienia, sprawdzić, że test łapie ten program, a nie własne połączenie asystenta, i pokazać Ci plan, zanim cokolwiek uruchomi. Potem odczytuje liczniki: ile pakietów opóźniono albo odrzucono i jak radziły sobie połączenia programu. Serwer ma też gotowe polecenia (prompty), na przykład zaplanowanie testu aplikacji albo ustalenie, dlaczego test się nie uruchamia: aplikacje, które obsługują prompty MCP, pokazują je w swoim menu. Asystent, który pracuje w terminalu, może też wprost użyć <a href="../linia-komend/">linii komend</a>.</p>
+</section>
+
+<section>
+  <h2>Ustawienie w oknie programu</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Pobierz Bean Network Tester</a> i otwórz go.</li>
+    <li>Otwórz {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} i wybierz swoją aplikację w polu <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Naciśnij <strong>{{app.prefs.mcp_copy}}</strong> i wklej tekst tam, gdzie wskazuje opis. Dla Claude Code to jedno polecenie do uruchomienia w terminalu, dla większości innych aplikacji kilka linijek w pliku ustawień. Tekst zawiera folder, w którym zainstalowano program.</li>
+    <li>Włącz <strong>{{app.prefs.mcp_read}}</strong>. Włącz też <strong>{{app.prefs.mcp_act}}</strong>, jeśli asystent ma również uruchamiać testy.</li>
+  </ol>
+  <p>Potem zacznij nową rozmowę w aplikacji asystenta i zapytaj.</p>
+</section>
+
+<section>
+  <h2>Albo uruchom go z PyPI przez uvx</h2>
+  <p>Pakiet <code>beannetworktester</code> na PyPI zawiera ten sam program, dla Windows x64 i Linuksa x64 (glibc 2.39 lub nowsza, na przykład Ubuntu 24.04). Jeśli masz uv, nie trzeba instalować niczego więcej. W Claude Desktop, na przykład, trafia to do pliku <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Inne aplikacje przyjmują to samo polecenie i argumenty: <code>uvx beannetworktester --mcp</code>. Przełączniki i tak włącza się w oknie: otwórz je raz poleceniem <code>uvx beannetworktester</code> i przejdź do {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. Program trzyma przełączniki tam, gdzie trzyma je zainstalowana kopia, więc są włączone w obu. Serwer jest w oficjalnym rejestrze MCP (MCP Registry) pod nazwą <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>Dwa przełączniki</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: asystent widzi stan i ustawienia programu, które programy korzystają z sieci wraz z ich adresami i portami, jak radzą sobie ich połączenia, Twoje karty sieciowe i ustawienia proxy (bez haseł) oraz to, czy port jest wolny. Może zaplanować z Tobą test, ale nie może go uruchomić.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asystent może też uruchamiać i zatrzymywać testy, które spowalniają albo blokują ruch programu, adresu lub portu, który wskaże, i uruchamiać {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} oraz {{app.tools.nat.tab}} z karty {{app.app.tabs.tools}}. Test zawsze potrzebuje celu. Test, który spowolniłby też samą aplikację asystenta, nie zostanie uruchomiony, dopóki nie powiesz asystentowi, że wolno. Ten przełącznik działa tylko wtedy, gdy włączony jest pierwszy.</p>
+</section>
+
+<section>
+  <h2>Gdzie działają jego testy i jak się kończą</h2>
+  <p>Gdy okno jest otwarte, testy asystenta działają w nim: widzisz każdy z nich, a <strong>{{app.buttons.stop}}</strong> go kończy. Test symulowany oraz test, który asystent poprosi uruchomić w tle, działa jako osobny program, i <strong>{{app.buttons.stop}}</strong> w oknie go nie kończy. Przy zamkniętym oknie prawdziwy test na Windows wymaga, by aplikacja asystenta działała jako administrator, a na Linuksie system może poprosić o hasło przed każdym testem. Test symulowany nie potrzebuje ani jednego, ani drugiego.</p>
+  <p>Wyłączenie przełącznika albo zamknięcie aplikacji asystenta zatrzymuje uruchomione przez nią testy w ciągu sekundy. Jej sprawdzenia nic więcej nie wysyłają, choć zapytanie już wysłane dalej czeka na odpowiedź. Bez uprawnień administratora (albo roota na Linuksie) niektóre sprawdzenia widzą mniej, a asystent dowiaduje się, które, więc może to uwzględnić w planie albo powiedzieć Ci, co zmienić.</p>
+</section>
+
+<section>
+  <h2>Co wychodzi z Twojego komputera</h2>
+  <p>To, co program mówi asystentowi, na przykład wyniki testów, nazwy programów i adresy, trafia do usługi AI, z której korzysta aplikacja asystenta. {{app.tools.nat.tab}} nie przekazuje asystentowi publicznego adresu tej sieci. Gdy oba przełączniki są włączone, każdy program działający na Twoim koncie użytkownika może w ten sam sposób poprosić otwarte okno o test, więc wyłączaj je, gdy nie korzystasz z asystenta.</p>
+</section>

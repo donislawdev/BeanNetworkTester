@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>和 AI 助理一起做網路測試的 MCP 伺服器</h1>
+  <p class="lead">Bean Network Tester 同時也是一個 MCP 伺服器。你電腦上的 AI 助理應用程式，例如 Claude Desktop、Claude Code、Codex 和 ChatGPT 桌面應用程式、VS Code 中的 Copilot、Gemini CLI、Grok Build、Kimi Code 或 Qwen Code，可以和你一起規劃弱網測試，查看哪些程式在使用網路，讓單一應用程式的流量變慢或中斷，並讀取有什麼變化。在你允許之前它一直是關閉的，而且不在網路上監聽任何東西：助理應用程式自己啟動程式，透過標準輸入和輸出與它溝通。需要 1.2.0 或更新的版本，在 Windows 或 Linux 上執行。</p>
+</section>
+
+<section>
+  <h2>可以請它做什麼</h2>
+  <ul>
+    <li>「這台電腦上現在有哪些程式在使用網路，連到哪些位址？」</li>
+    <li>「給我的應用程式加上 300 毫秒延遲和 5% 封包遺失，持續兩分鐘，然後告訴我這對它的連線有什麼影響。」</li>
+    <li>「在我測試重新連線的時候，把我的應用程式和伺服器 192.0.2.10 斷開 30 秒。」</li>
+    <li>「8080 連接埠是空的嗎？如果不是，是哪個程式占用了它？」</li>
+    <li>「這個網路在哪種 NAT 後面，通話打得通嗎？」</li>
+    <li>「我的測試啟動了，卻什麼都沒變。為什麼？」</li>
+  </ul>
+  <p>助理可以找出程式、挑選設定、確認測試命中的是這個程式而不是助理自己的連線，並在啟動任何東西之前把計畫給你看。之後它會讀取計數器：有多少封包被延遲或丟棄，程式的連線表現如何。伺服器也提供現成的提示詞，例如規劃某個應用程式的測試，或找出測試為什麼不啟動：支援 MCP 提示詞的應用程式會在選單中列出它們。在終端機裡工作的助理也可以直接使用<a href="../minglinglie/">命令列</a>。</p>
+</section>
+
+<section>
+  <h2>在視窗中設定</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">下載 Bean Network Tester</a> 並開啟它。</li>
+    <li>開啟 {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}，在 <strong>{{app.prefs.mcp_client}}</strong> 中選擇你的應用程式。</li>
+    <li>按下 <strong>{{app.prefs.mcp_copy}}</strong>，把文字放到它所說的位置。對 Claude Code 來說是在終端機裡執行的一條指令，對大多數其他應用程式來說是設定檔裡的幾行。這段文字包含程式的安裝資料夾。</li>
+    <li>開啟 <strong>{{app.prefs.mcp_read}}</strong>。如果助理也可以執行測試，再開啟 <strong>{{app.prefs.mcp_act}}</strong>。</li>
+  </ol>
+  <p>然後在助理應用程式中開始新的對話，提出你的問題。</p>
+</section>
+
+<section>
+  <h2>或者用 uvx 從 PyPI 啟動</h2>
+  <p>PyPI 上的 <code>beannetworktester</code> 套件帶有同一個程式，適用於 Windows x64 和 Linux x64（glibc 2.39 或更新，例如 Ubuntu 24.04）。如果你裝了 uv，就不需要再安裝其他東西。例如在 Claude Desktop 中，把下面的內容放進 <code>claude_desktop_config.json</code>：</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>其他應用程式使用相同的指令和參數：<code>uvx beannetworktester --mcp</code>。開關仍然要在視窗中開啟：用 <code>uvx beannetworktester</code> 開啟一次視窗，進入 {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}。程式把開關存放在已安裝副本存放的同一位置，所以兩邊的開關都是開啟的。這個伺服器已列在官方 MCP Registry 中，名稱為 <code>io.github.donislawdev/beannetworktester</code>。</p>
+</section>
+
+<section>
+  <h2>兩個開關</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>：助理能看到程式的狀態和設定、哪些程式在使用網路及其位址和連接埠、它們的連線狀況、你的網路介面卡和 Proxy 設定（不含密碼），以及某個連接埠是否空著。它可以和你一起規劃測試，但不能啟動測試。</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>：助理還可以啟動和停止測試，讓它指定的程式、位址或連接埠的流量變慢或被封鎖，並執行 {{app.app.tabs.tools}} 分頁中的 {{app.tools.ping.tab}}、{{app.tools.portscan.tab}} 和 {{app.tools.nat.tab}}。測試一定需要目標。會讓助理應用程式本身也變慢的測試不會啟動，除非你告訴助理可以。只有第一個開關開啟時，這個開關才有作用。</p>
+</section>
+
+<section>
+  <h2>它的測試在哪裡執行，以及如何停止</h2>
+  <p>視窗開著時，助理的測試在視窗中執行：每個測試你都看得到，按 <strong>{{app.buttons.stop}}</strong> 就會結束它。模擬測試，以及助理要求在背景執行的測試，會以獨立的程式執行，視窗中的 <strong>{{app.buttons.stop}}</strong> 不會結束它們。視窗關閉時，Windows 上的真實測試需要助理應用程式以系統管理員身分執行，而在 Linux 上，系統可能在每次測試前詢問你的密碼。模擬測試兩者都不需要。</p>
+  <p>關閉某個開關，或結束助理應用程式，會在一秒內停止它啟動的測試。它的檢查不再傳送任何東西，不過已經送出的請求仍會等待回應。沒有系統管理員權限（或 Linux 上的 root）時，有些檢查看到的會少一些，助理會被告知是哪些，以便在計畫中考量，或告訴你需要改什麼。</p>
+</section>
+
+<section>
+  <h2>哪些內容會離開你的電腦</h2>
+  <p>程式告訴助理的內容，例如測試結果、程式名稱和位址，會傳送到助理應用程式所使用的 AI 服務。{{app.tools.nat.tab}} 不會把這個網路的公開位址傳給助理。兩個開關都開啟時，以你的使用者帳戶執行的任何程式都可以用同樣的方式要求開著的視窗執行測試，所以不使用助理時請把它們關掉。</p>
+</section>

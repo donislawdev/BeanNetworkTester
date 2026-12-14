@@ -7,7 +7,7 @@
   <h2>Încetinirea unui container</h2>
   <p>Porniți imaginea lângă containerul pe care vreți să-l testați, aici unul numit <code>api</code>. Are nevoie de trei capabilități în plus față de cele implicite ale Docker și nu are nevoie de <code>--privileged</code>:</p>
 <pre><code>docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
   <p><code>--network container:api</code> pune programul în rețeaua acelui container. Ajunge la fiecare program din acea rețea, inclusiv la un alt container pornit în ea în același fel, dar niciodată la gazdă sau la containerele cu rețea proprie. <code>--dst-ip</code> îl restrânge la o adresă. Fără această opțiune, fiecare conexiune a lui <code>api</code> încetinește. Măsurat: la <code>--latency 100</code>, ping-ul containerului spre acea adresă a crescut de la 0,07 ms la 200,8 ms, pentru că sunt întârziate și cererea, și răspunsul, iar ping-ul lui spre altă adresă a rămas sub 1 ms.</p>
   <p>Aici funcționează orice setare a liniei de comandă: <code>--loss</code>, <code>--jitter</code>, <code>--down</code> și <code>--up</code> pentru o limită de viteză, un <a href="../linia-de-comanda/">preset sau un scenariu întreg</a>. Sesiunea se încheie cu <code>--duration</code>, dar și cu <code>docker stop</code>.</p>
 </section>
@@ -19,7 +19,7 @@
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.1.0
+    image: ghcr.io/donislawdev/beannetworktester:1.2.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]</code></pre>
@@ -31,7 +31,7 @@
   <p><code>--target</code> alege un program după nume, ca pe un desktop. Pentru a vedea procesele altui container, imaginea are nevoie și de lista lui de procese: <code>--pid container:api</code>.</p>
 <pre><code>docker run --rm --network container:api --pid container:api \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target nginx --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target nginx --latency 100 --duration 60</code></pre>
   <p>Fără <code>--pid</code>, programul nu găsește acel proces și spune asta în jurnal: <code>Targeting: NO matching process has a connection open - traffic is NOT being impaired.</code> În acest caz nu încetinește nimic.</p>
 </section>
 
@@ -41,7 +41,7 @@
 <pre><code>docker run --rm --network host --pid host \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
   --cap-add SYS_PTRACE --security-opt apparmor=unconfined \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target firefox --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target firefox --latency 100 --duration 60</code></pre>
   <p>Cu <code>--network host</code>, sesiunea schimbă traficul gazdei înseși, inclusiv sesiunea ssh, așa că păstrați-o îngustă cu <code>--target</code>, <code>--dst-ip</code> sau <code>--dst-port</code> și scurtă cu <code>--duration</code>. Măsurat pe Ubuntu 26.04: cererile programului ales au crescut de la 3 ms la aproximativ 250 ms, iar ale altui program au rămas la 11 ms. Pe un desktop, <a href="../simulare-retea-pe-linux/">pachetul pentru Linux</a> face același lucru fără Docker.</p>
 </section>
 
@@ -64,7 +64,7 @@
 <section>
   <h2>Ce imagini există</h2>
   <p>Fiecare versiune stabilă începând cu 1.1.0 este o imagine, etichetată cu versiunea ei și cu <code>latest</code>. Versiunile candidate nu primesc imagine. Fiecare este pachetul pentru Linux publicat, neschimbat, pe Ubuntu 24.04, pentru x86_64. Înainte de publicare se verifică suma de control și proveniența build-ului pachetului, iar imaginea este rulată pe un nucleu Linux așa cum descrie această pagină. Pentru a verifica o imagine descărcată:</p>
-<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.1.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
+<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
 </section>
 
 <section class="closing">

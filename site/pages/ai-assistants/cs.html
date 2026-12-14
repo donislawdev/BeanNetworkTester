@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>MCP server pro testování sítě spolu s AI asistenty</h1>
+  <p class="lead">Bean Network Tester je také MCP server. Aplikace AI asistenta na vašem počítači, například Claude Desktop, Claude Code, Codex a desktopová aplikace ChatGPT, Copilot ve VS Code, Gemini CLI, Grok Build, Kimi Code nebo Qwen Code, s vámi může naplánovat test špatné sítě, zjistit, které programy používají síť, zpomalit nebo přerušit provoz jedné aplikace a přečíst, co se změnilo. Je vypnutý, dokud to nepovolíte, a nic neposlouchá na síti: aplikace asistenta sama spustí program a mluví s ním přes standardní vstup a výstup. Potřebuje verzi 1.2.0 nebo novější, ve Windows nebo v Linuxu.</p>
+</section>
+
+<section>
+  <h2>Na co se ho můžete zeptat</h2>
+  <ul>
+    <li>„Které programy na tomto počítači teď používají síť a s jakými adresami?“</li>
+    <li>„Dej mé aplikaci na dvě minuty 300 ms latence a 5 % ztráty paketů a pak mi řekni, co to udělalo s jejími spojeními.“</li>
+    <li>„Odřízni mou aplikaci od serveru 192.0.2.10 na 30 sekund, než vyzkouším opětovné připojení.“</li>
+    <li>„Je port 8080 volný? Pokud ne, který program ho drží?“</li>
+    <li>„Za jakým typem NAT je tato síť a projdou hovory?“</li>
+    <li>„Můj test se spustí a nic nezmění. Proč?“</li>
+  </ul>
+  <p>Asistent může vyhledat program, zvolit nastavení, ověřit, že test zasáhne ten program, a ne vlastní spojení asistenta, a ukázat vám plán dřív, než cokoli spustí. Potom přečte počítadla: kolik paketů bylo zpožděno nebo zahozeno a jak se držela spojení programu. Server nabízí i hotové prompty, například pro naplánování testu aplikace nebo zjištění, proč se test nespustí: aplikace, které prompty MCP podporují, je ukazují ve své nabídce. Asistent, který pracuje v terminálu, může také přímo použít <a href="../prikazovy-radek/">příkazový řádek</a>.</p>
+</section>
+
+<section>
+  <h2>Nastavení v okně programu</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Stáhněte Bean Network Tester</a> a otevřete ho.</li>
+    <li>Otevřete {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} a vyberte svou aplikaci v poli <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Stiskněte <strong>{{app.prefs.mcp_copy}}</strong> a vložte text tam, kam ukazuje. Pro Claude Code je to jeden příkaz do terminálu, pro většinu ostatních aplikací pár řádků v souboru s nastavením. Text obsahuje složku, do které je program nainstalován.</li>
+    <li>Zapněte <strong>{{app.prefs.mcp_read}}</strong>. Zapněte i <strong>{{app.prefs.mcp_act}}</strong>, pokud asistent smí také spouštět testy.</li>
+  </ol>
+  <p>Pak v aplikaci asistenta začněte novou konverzaci a zeptejte se.</p>
+</section>
+
+<section>
+  <h2>Nebo ho spusťte z PyPI přes uvx</h2>
+  <p>Balíček <code>beannetworktester</code> na PyPI obsahuje stejný program, pro Windows x64 a Linux x64 (glibc 2.39 nebo novější, například Ubuntu 24.04). Pokud máte uv, není třeba instalovat nic dalšího. V Claude Desktop to například patří do <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Ostatní aplikace přijímají stejný příkaz a stejné argumenty: <code>uvx beannetworktester --mcp</code>. Přepínače se i tak zapínají v okně: otevřete ho jednou příkazem <code>uvx beannetworktester</code> a přejděte do {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. Program ukládá přepínače tam, kam je ukládá nainstalovaná kopie, takže jsou zapnuté v obou. Server je v oficiálním registru MCP Registry pod názvem <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>Dva přepínače</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: asistent vidí stav a nastavení programu, které programy používají síť i s jejich adresami a porty, jak se daří jejich spojením, vaše síťové adaptéry a nastavení proxy (bez hesel) a zda je port volný. Může s vámi naplánovat test, ale nemůže ho spustit.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asistent může také spouštět a zastavovat testy, které zpomalují nebo blokují provoz programu, adresy nebo portu, které jmenuje, a spouštět {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} a {{app.tools.nat.tab}} z karty {{app.app.tabs.tools}}. Test vždy potřebuje cíl. Test, který by zpomalil i samotnou aplikaci asistenta, se nespustí, dokud asistentovi neřeknete, že smí. Tento přepínač funguje jen tehdy, když je zapnutý první.</p>
+</section>
+
+<section>
+  <h2>Kde jeho testy běží a jak končí</h2>
+  <p>Když je okno otevřené, testy asistenta běží v něm: vidíte každý z nich a <strong>{{app.buttons.stop}}</strong> ho ukončí. Simulovaný test a test, o jehož spuštění na pozadí asistent požádá, běží místo toho jako samostatný program a <strong>{{app.buttons.stop}}</strong> v okně ho neukončí. Se zavřeným oknem potřebuje skutečný test ve Windows aplikaci asistenta spuštěnou jako správce a v Linuxu se systém může před každým testem ptát na vaše heslo. Simulovaný test nepotřebuje ani jedno.</p>
+  <p>Vypnutí přepínače nebo ukončení aplikace asistenta zastaví do jedné sekundy testy, které spustila. Její kontroly už nic neodesílají, i když už odeslaný požadavek stále čeká na odpověď. Bez práv správce (nebo roota v Linuxu) některé kontroly vidí méně a asistent se dozví které, aby s tím mohl počítat nebo vám říct, co změnit.</p>
+</section>
+
+<section>
+  <h2>Co opouští váš počítač</h2>
+  <p>To, co program asistentovi sdělí, například výsledky testů, názvy programů a adresy, jde do služby AI, kterou aplikace asistenta používá. {{app.tools.nat.tab}} asistentovi nepředává veřejnou adresu této sítě. Dokud jsou oba přepínače zapnuté, může jakýkoli program spuštěný pod vaším uživatelským účtem stejným způsobem požádat otevřené okno o test, proto je vypínejte, když asistenta nepoužíváte.</p>
+</section>

@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>AI 어시스턴트와 함께 쓰는 네트워크 테스트 MCP 서버</h1>
+  <p class="lead">Bean Network Tester는 MCP 서버이기도 합니다. 컴퓨터에 있는 AI 어시스턴트 앱, 예를 들어 Claude Desktop, Claude Code, Codex와 ChatGPT 데스크톱 앱, VS Code의 Copilot, Gemini CLI, Grok Build, Kimi Code, Qwen Code가 나쁜 네트워크 테스트를 함께 계획하고, 어떤 프로그램이 네트워크를 쓰는지 확인하고, 앱 하나의 트래픽을 느리게 하거나 끊고, 무엇이 바뀌었는지 읽을 수 있습니다. 허용하기 전에는 꺼져 있고, 네트워크에서 대기하는 것은 없습니다. 어시스턴트 앱이 직접 프로그램을 실행하고 표준 입력과 출력으로 대화합니다. Windows 또는 Linux에서 1.2.0 이상 버전이 필요합니다.</p>
+</section>
+
+<section>
+  <h2>이렇게 요청할 수 있습니다</h2>
+  <ul>
+    <li>"지금 이 컴퓨터에서 네트워크를 쓰는 프로그램은 무엇이고, 어떤 주소로 연결하고 있어?"</li>
+    <li>"내 앱에 2분 동안 300 ms 지연과 5% 패킷 손실을 주고, 그게 연결에 어떤 영향을 줬는지 알려 줘."</li>
+    <li>"재연결을 테스트하는 동안 내 앱을 서버 192.0.2.10에서 30초 동안 끊어 줘."</li>
+    <li>"8080 포트가 비어 있어? 아니라면 어떤 프로그램이 쓰고 있어?"</li>
+    <li>"이 네트워크는 어떤 종류의 NAT 뒤에 있고, 통화가 연결될까?"</li>
+    <li>"테스트가 시작되는데 아무것도 바뀌지 않아. 왜 그래?"</li>
+  </ul>
+  <p>어시스턴트는 프로그램을 찾고, 설정을 고르고, 테스트가 어시스턴트 자신의 연결이 아니라 그 프로그램을 잡는지 확인하고, 무엇이든 시작하기 전에 계획을 보여 줄 수 있습니다. 그다음 카운터를 읽습니다. 몇 개의 패킷이 지연되거나 버려졌는지, 프로그램의 연결이 어떻게 버텼는지입니다. 서버는 앱 테스트를 계획하거나 테스트가 시작되지 않는 이유를 찾는 것 같은 준비된 프롬프트도 제공합니다. MCP 프롬프트를 지원하는 앱은 메뉴에 이를 보여 줍니다. 터미널에서 일하는 어시스턴트는 <a href="../myeongnyeongjul/">명령줄</a>을 직접 쓸 수도 있습니다.</p>
+</section>
+
+<section>
+  <h2>창에서 설정하기</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Bean Network Tester를 다운로드</a>하고 엽니다.</li>
+    <li>{{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}를 열고 <strong>{{app.prefs.mcp_client}}</strong>에서 사용하는 앱을 고릅니다.</li>
+    <li><strong>{{app.prefs.mcp_copy}}</strong>를 누르고 안내된 곳에 텍스트를 넣습니다. Claude Code는 터미널에서 실행할 명령 하나이고, 다른 대부분의 앱은 설정 파일의 몇 줄입니다. 텍스트에는 프로그램이 설치된 폴더가 들어 있습니다.</li>
+    <li><strong>{{app.prefs.mcp_read}}</strong>를 켭니다. 어시스턴트가 테스트도 실행해도 된다면 <strong>{{app.prefs.mcp_act}}</strong>도 켭니다.</li>
+  </ol>
+  <p>그런 다음 어시스턴트 앱에서 새 대화를 시작하고 물어보세요.</p>
+</section>
+
+<section>
+  <h2>또는 uvx로 PyPI에서 실행하기</h2>
+  <p>PyPI의 <code>beannetworktester</code> 패키지에는 같은 프로그램이 들어 있으며, Windows x64와 Linux x64(glibc 2.39 이상, 예: Ubuntu 24.04)용입니다. uv가 있으면 더 설치할 것이 없습니다. 예를 들어 Claude Desktop에서는 다음 내용을 <code>claude_desktop_config.json</code>에 넣습니다.</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>다른 앱도 같은 명령과 인수를 씁니다: <code>uvx beannetworktester --mcp</code>. 스위치는 여전히 창에서 켭니다. <code>uvx beannetworktester</code>로 창을 한 번 열고 {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}로 가세요. 프로그램은 설치된 복사본이 스위치를 저장하는 곳에 똑같이 저장하므로 양쪽 모두 켜집니다. 이 서버는 공식 MCP Registry에 <code>io.github.donislawdev/beannetworktester</code>로 등록되어 있습니다.</p>
+</section>
+
+<section>
+  <h2>두 개의 스위치</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: 어시스턴트는 프로그램의 상태와 설정, 네트워크를 쓰는 프로그램과 그 주소와 포트, 그 연결의 상태, 네트워크 어댑터와 프록시 설정(비밀번호 제외), 포트가 비어 있는지를 봅니다. 함께 테스트를 계획할 수는 있지만 시작할 수는 없습니다.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: 어시스턴트는 지정한 프로그램, 주소 또는 포트의 트래픽을 느리게 하거나 막는 테스트를 시작하고 멈출 수 있고, {{app.app.tabs.tools}} 탭의 {{app.tools.ping.tab}}, {{app.tools.portscan.tab}}, {{app.tools.nat.tab}}도 실행할 수 있습니다. 테스트에는 항상 대상이 필요합니다. 어시스턴트 앱 자체까지 느리게 할 테스트는 어시스턴트에게 해도 된다고 말하기 전에는 시작되지 않습니다. 이 스위치는 첫 번째 스위치가 켜져 있을 때만 작동합니다.</p>
+</section>
+
+<section>
+  <h2>테스트가 실행되는 곳과 멈추는 방법</h2>
+  <p>창이 열려 있는 동안 어시스턴트의 테스트는 그 창에서 실행됩니다. 하나하나 볼 수 있고 <strong>{{app.buttons.stop}}</strong>을 누르면 끝납니다. 시뮬레이션 테스트와 어시스턴트가 백그라운드에서 실행하도록 요청한 테스트는 별도의 프로그램으로 실행되며, 창의 <strong>{{app.buttons.stop}}</strong>으로는 끝나지 않습니다. 창이 닫혀 있으면 Windows에서 실제 테스트를 하려면 어시스턴트 앱을 관리자 권한으로 실행해야 하고, Linux에서는 테스트마다 시스템이 비밀번호를 물을 수 있습니다. 시뮬레이션 테스트는 둘 다 필요 없습니다.</p>
+  <p>스위치를 끄거나 어시스턴트 앱을 종료하면 그 앱이 시작한 테스트가 1초 안에 멈춥니다. 그 앱의 점검은 더 이상 아무것도 보내지 않지만, 이미 보낸 요청은 여전히 응답을 기다립니다. 관리자 권한(Linux에서는 root)이 없으면 일부 점검은 덜 보게 되며, 어떤 점검인지 어시스턴트에게 알려 주므로 이를 감안해 계획하거나 무엇을 바꿔야 하는지 알려 줄 수 있습니다.</p>
+</section>
+
+<section>
+  <h2>컴퓨터 밖으로 나가는 것</h2>
+  <p>프로그램이 어시스턴트에게 알려 주는 내용, 예를 들어 테스트 결과, 프로그램 이름, 주소는 어시스턴트 앱이 쓰는 AI 서비스로 전송됩니다. {{app.tools.nat.tab}}은 이 네트워크의 공인 주소를 어시스턴트에게 넘기지 않습니다. 두 스위치가 모두 켜져 있는 동안에는 사용자 계정으로 실행되는 어떤 프로그램이든 같은 방식으로 열린 창에 테스트를 요청할 수 있으니, 어시스턴트를 쓰지 않을 때는 꺼 두세요.</p>
+</section>

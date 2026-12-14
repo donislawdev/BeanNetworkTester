@@ -7,7 +7,7 @@
   <h2>إبطاء حاوية واحدة</h2>
   <p>شغّل الصورة بجوار الحاوية التي تريد اختبارها، وهي هنا حاوية اسمها <code>api</code>. تحتاج الصورة إلى ثلاث قدرات إضافة إلى قدرات Docker الافتراضية، ولا تحتاج إلى <code>--privileged</code>:</p>
 <pre><code>docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
   <p>يضع <code>--network container:api</code> البرنامج داخل شبكة تلك الحاوية. وهو يصل إلى كل برنامج في تلك الشبكة، بما في ذلك أي حاوية أخرى شُغّلت فيها بالطريقة نفسها، ولا يصل أبدًا إلى المضيف ولا إلى الحاويات التي لها شبكتها الخاصة. ويحصر <code>--dst-ip</code> التأثير في عنوان واحد. ومن دونه يتباطأ كل اتصال لـ <code>api</code>. القياس: عند <code>--latency 100</code> ارتفع ping الحاوية إلى ذلك العنوان من 0.07 ms إلى 200.8 ms، لأن الطلب والرد يتأخران كلاهما، بينما بقي ping إلى عنوان آخر أقل من 1 ms.</p>
   <p>كل إعداد في سطر الأوامر يعمل هنا: <code>--loss</code> و<code>--jitter</code> و<code>--down</code> و<code>--up</code> لحد السرعة، و<a href="../satr-al-awamir/">إعداد مسبق أو سيناريو كامل</a>. تنتهي الجلسة بـ <code>--duration</code>، وكذلك بـ <code>docker stop</code>.</p>
 </section>
@@ -19,7 +19,7 @@
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.1.0
+    image: ghcr.io/donislawdev/beannetworktester:1.2.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]</code></pre>
@@ -31,7 +31,7 @@
   <p>يختار <code>--target</code> برنامجًا باسمه، كما على سطح المكتب. ولكي ترى الصورة عمليات حاوية أخرى، تحتاج أيضًا إلى قائمة عملياتها: <code>--pid container:api</code>.</p>
 <pre><code>docker run --rm --network container:api --pid container:api \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target nginx --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target nginx --latency 100 --duration 60</code></pre>
   <p>من دون <code>--pid</code> لا يجد البرنامج تلك العملية ويقول ذلك في سجله: <code>Targeting: NO matching process has a connection open - traffic is NOT being impaired.</code> وفي هذه الحالة لا يتباطأ شيء.</p>
 </section>
 
@@ -41,7 +41,7 @@
 <pre><code>docker run --rm --network host --pid host \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
   --cap-add SYS_PTRACE --security-opt apparmor=unconfined \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --target firefox --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --target firefox --latency 100 --duration 60</code></pre>
   <p>مع <code>--network host</code> تغيّر الجلسة حركة المضيف نفسه، بما فيها جلسة ssh الخاصة بك، لذا أبقها ضيقة بـ <code>--target</code> أو <code>--dst-ip</code> أو <code>--dst-port</code>، وقصيرة بـ <code>--duration</code>. القياس على Ubuntu 26.04: ارتفعت طلبات البرنامج المستهدف من 3 ms إلى نحو 250 ms، وبقيت طلبات برنامج آخر عند 11 ms. وعلى سطح المكتب تفعل <a href="../muhakat-alshabaka-ala-linux/">حزمة Linux</a> الشيء نفسه دون Docker.</p>
 </section>
 
@@ -64,7 +64,7 @@
 <section>
   <h2>ما الصور المتوفرة</h2>
   <p>كل إصدار مستقر بدءًا من 1.1.0 هو صورة، موسومة برقم إصدارها وبـ <code>latest</code>. ولا تحصل الإصدارات المرشحة على صورة. كل صورة هي حزمة Linux المنشورة دون تغيير، على Ubuntu 24.04، لمعمارية x86_64. قبل الرفع يُتحقق من المجموع الاختباري للحزمة ومن مصدر بنائها، وتُشغّل الصورة على نواة Linux كما تصف هذه الصفحة. للتحقق من صورة سحبتها:</p>
-<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.1.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
+<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
 </section>
 
 <section class="closing">

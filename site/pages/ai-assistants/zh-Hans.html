@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>与 AI 助手一起做网络测试的 MCP 服务器</h1>
+  <p class="lead">Bean Network Tester 同时也是一个 MCP 服务器。你电脑上的 AI 助手应用，例如 Claude Desktop、Claude Code、Codex 和 ChatGPT 桌面应用、VS Code 中的 Copilot、Gemini CLI、Grok Build、Kimi Code 或 Qwen Code，可以和你一起规划弱网测试，查看哪些程序在使用网络，让单个应用的流量变慢或断开，并读取发生了什么变化。在你允许之前它一直关闭，而且不在网络上监听任何东西：助手应用自己启动程序，通过标准输入和输出与它通信。需要 1.2.0 或更新的版本，运行在 Windows 或 Linux 上。</p>
+</section>
+
+<section>
+  <h2>可以让它做什么</h2>
+  <ul>
+    <li>“这台电脑上现在有哪些程序在使用网络，连接的是哪些地址？”</li>
+    <li>“给我的应用加上 300 毫秒延迟和 5% 丢包，持续两分钟，然后告诉我这对它的连接有什么影响。”</li>
+    <li>“在我测试重连的时候，把我的应用和服务器 192.0.2.10 断开 30 秒。”</li>
+    <li>“8080 端口空闲吗？如果不空闲，是哪个程序占用了它？”</li>
+    <li>“这个网络在哪种 NAT 后面，通话能打通吗？”</li>
+    <li>“我的测试启动了，但什么都没变。为什么？”</li>
+  </ul>
+  <p>助手可以查找程序、选择设置、确认测试命中的是这个程序而不是助手自己的连接，并在启动任何东西之前把计划给你看。之后它会读取计数器：有多少数据包被延迟或丢弃，程序的连接表现如何。服务器还提供现成的提示词，例如规划某个应用的测试，或找出测试为什么不启动：支持 MCP 提示词的应用会在菜单中列出它们。在终端里工作的助手也可以直接使用<a href="../minglinghang/">命令行</a>。</p>
+</section>
+
+<section>
+  <h2>在窗口中设置</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">下载 Bean Network Tester</a> 并打开它。</li>
+    <li>打开 {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}，在 <strong>{{app.prefs.mcp_client}}</strong> 中选择你的应用。</li>
+    <li>按 <strong>{{app.prefs.mcp_copy}}</strong>，把文字放到它所说的位置。对 Claude Code 来说是在终端里运行的一条命令，对大多数其他应用来说是设置文件里的几行。这段文字包含程序的安装文件夹。</li>
+    <li>打开 <strong>{{app.prefs.mcp_read}}</strong>。如果助手也可以运行测试，再打开 <strong>{{app.prefs.mcp_act}}</strong>。</li>
+  </ol>
+  <p>然后在助手应用中开始一个新对话，提出你的问题。</p>
+</section>
+
+<section>
+  <h2>或者用 uvx 从 PyPI 启动</h2>
+  <p>PyPI 上的 <code>beannetworktester</code> 包带有同一个程序，适用于 Windows x64 和 Linux x64（glibc 2.39 或更新，例如 Ubuntu 24.04）。如果你装了 uv，就不需要再安装别的东西。例如在 Claude Desktop 中，把下面的内容放进 <code>claude_desktop_config.json</code>：</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>其他应用使用相同的命令和参数：<code>uvx beannetworktester --mcp</code>。开关仍然要在窗口中打开：用 <code>uvx beannetworktester</code> 打开一次窗口，进入 {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}。程序把开关保存在已安装副本保存它们的同一位置，所以两者中的开关都是打开的。该服务器已列入官方 MCP Registry，名称为 <code>io.github.donislawdev/beannetworktester</code>。</p>
+</section>
+
+<section>
+  <h2>两个开关</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>：助手能看到程序的状态和设置、哪些程序在使用网络及其地址和端口、它们的连接状况、你的网络适配器和代理设置（不含密码），以及某个端口是否空闲。它可以和你一起规划测试，但不能启动测试。</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>：助手还可以启动和停止测试，让它指定的程序、地址或端口的流量变慢或被阻断，并运行 {{app.app.tabs.tools}} 标签页中的 {{app.tools.ping.tab}}、{{app.tools.portscan.tab}} 和 {{app.tools.nat.tab}}。测试总是需要一个目标。会让助手应用本身也变慢的测试不会启动，除非你告诉助手可以。只有第一个开关打开时，这个开关才起作用。</p>
+</section>
+
+<section>
+  <h2>它的测试在哪里运行，以及如何停止</h2>
+  <p>窗口打开时，助手的测试在窗口中运行：每个测试你都能看到，按 <strong>{{app.buttons.stop}}</strong> 就会结束它。模拟测试，以及助手要求在后台运行的测试，会作为单独的程序运行，窗口中的 <strong>{{app.buttons.stop}}</strong> 不会结束它们。窗口关闭时，Windows 上的真实测试需要助手应用以管理员身份运行，而在 Linux 上，系统可能在每次测试前询问你的密码。模拟测试两者都不需要。</p>
+  <p>关闭某个开关，或退出助手应用，会在一秒内停止它启动的测试。它的检查不再发送任何东西，不过已经发出的请求仍会等待回应。没有管理员权限（或 Linux 上的 root）时，有些检查看到的会少一些，助手会被告知是哪些，以便在计划中考虑，或告诉你需要改什么。</p>
+</section>
+
+<section>
+  <h2>哪些内容会离开你的电脑</h2>
+  <p>程序告诉助手的内容，例如测试结果、程序名称和地址，会发送到助手应用所使用的 AI 服务。{{app.tools.nat.tab}} 不会把这个网络的公网地址传给助手。两个开关都打开时，以你的用户账户运行的任何程序都可以用同样的方式请求打开的窗口运行测试，所以不使用助手时请把它们关掉。</p>
+</section>

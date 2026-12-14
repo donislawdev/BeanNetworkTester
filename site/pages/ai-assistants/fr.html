@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Un serveur MCP de test réseau pour les assistants IA</h1>
+  <p class="lead">Bean Network Tester est aussi un serveur MCP. Une application d'assistant IA sur votre ordinateur, comme Claude Desktop, Claude Code, Codex et l'application de bureau ChatGPT, Copilot dans VS Code, Gemini CLI, Grok Build, Kimi Code ou Qwen Code, peut préparer avec vous un test de mauvais réseau, voir quels programmes utilisent le réseau, ralentir ou couper le trafic d'une application et lire ce qui a changé. C'est désactivé tant que vous ne l'autorisez pas, et rien n'écoute sur le réseau : l'application d'assistant lance elle-même le programme et lui parle par l'entrée et la sortie standard. Il faut la version 1.2.0 ou plus récente, sous Windows ou Linux.</p>
+</section>
+
+<section>
+  <h2>Ce que vous pouvez lui demander</h2>
+  <ul>
+    <li>« Quels programmes de cet ordinateur utilisent le réseau en ce moment, et vers quelles adresses ? »</li>
+    <li>« Donne à mon application 300 ms de latence et 5 % de perte de paquets pendant deux minutes, puis dis-moi ce que cela a fait à ses connexions. »</li>
+    <li>« Coupe mon application du serveur 192.0.2.10 pendant 30 secondes, le temps que je teste la reconnexion. »</li>
+    <li>« Le port 8080 est-il libre ? Sinon, quel programme l'occupe ? »</li>
+    <li>« Derrière quel type de NAT se trouve ce réseau, et les appels passeront-ils ? »</li>
+    <li>« Mon test démarre et ne change rien. Pourquoi ? »</li>
+  </ul>
+  <p>L'assistant peut chercher le programme, choisir les réglages, vérifier que le test vise ce programme et non la connexion de l'assistant lui-même, et vous montrer le plan avant de lancer quoi que ce soit. Ensuite, il lit les compteurs : combien de paquets ont été retardés ou rejetés et comment les connexions du programme ont tenu. Le serveur propose aussi des prompts prêts à l'emploi, par exemple pour préparer le test d'une application ou comprendre pourquoi un test ne démarre pas : les applications qui prennent en charge les prompts MCP les affichent dans leur menu. Un assistant qui travaille dans un terminal peut aussi utiliser directement la <a href="../ligne-de-commande/">ligne de commande</a>.</p>
+</section>
+
+<section>
+  <h2>Le configurer dans la fenêtre</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Téléchargez Bean Network Tester</a> et ouvrez-le.</li>
+    <li>Ouvrez {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} et choisissez votre application sous <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Appuyez sur <strong>{{app.prefs.mcp_copy}}</strong> et placez le texte là où il l'indique. Pour Claude Code, c'est une commande à lancer dans un terminal, pour la plupart des autres applications quelques lignes dans un fichier de réglages. Le texte contient le dossier où le programme est installé.</li>
+    <li>Activez <strong>{{app.prefs.mcp_read}}</strong>. Activez aussi <strong>{{app.prefs.mcp_act}}</strong> si l'assistant peut également lancer des tests.</li>
+  </ol>
+  <p>Commencez ensuite une nouvelle conversation dans l'application d'assistant et posez votre question.</p>
+</section>
+
+<section>
+  <h2>Ou lancez-le depuis PyPI avec uvx</h2>
+  <p>Le paquet <code>beannetworktester</code> sur PyPI contient le même programme, pour Windows x64 et Linux x64 (glibc 2.39 ou plus récent, comme Ubuntu 24.04). Si vous avez uv, il n'y a rien d'autre à installer. Dans Claude Desktop, par exemple, ceci va dans <code>claude_desktop_config.json</code> :</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Les autres applications prennent la même commande et les mêmes arguments : <code>uvx beannetworktester --mcp</code>. Les interrupteurs s'activent quand même dans la fenêtre : ouvrez-la une fois avec <code>uvx beannetworktester</code> et allez dans {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. Le programme range les interrupteurs là où une copie installée les range, ils sont donc activés dans les deux. Le serveur figure dans le registre officiel MCP Registry sous le nom <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>Les deux interrupteurs</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong> : l'assistant voit l'état et les réglages du programme, quels programmes utilisent le réseau avec leurs adresses et leurs ports, comment se portent leurs connexions, vos cartes réseau et réglages de proxy (sans mots de passe), et si un port est libre. Il peut préparer un test avec vous, mais pas le lancer.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong> : l'assistant peut aussi lancer et arrêter des tests qui ralentissent ou bloquent le trafic d'un programme, d'une adresse ou d'un port qu'il désigne, et lancer {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} et {{app.tools.nat.tab}} depuis l'onglet {{app.app.tabs.tools}}. Un test a toujours besoin d'une cible. Un test qui ralentirait aussi l'application d'assistant elle-même n'est pas lancé tant que vous ne dites pas à l'assistant qu'il le peut. Cet interrupteur ne fonctionne que si le premier est activé.</p>
+</section>
+
+<section>
+  <h2>Où ses tests tournent, et comment ils s'arrêtent</h2>
+  <p>Quand la fenêtre est ouverte, les tests de l'assistant y tournent : vous voyez chacun d'eux, et <strong>{{app.buttons.stop}}</strong> l'arrête. Un test simulé, et un test que l'assistant demande de faire tourner en arrière-plan, tourne à la place comme un programme séparé, et <strong>{{app.buttons.stop}}</strong> dans la fenêtre ne l'arrête pas. Fenêtre fermée, un vrai test sous Windows demande que l'application d'assistant tourne en administrateur, et sous Linux le système peut demander votre mot de passe avant chaque test. Un test simulé n'a besoin ni de l'un ni de l'autre.</p>
+  <p>Désactiver un interrupteur, ou quitter l'application d'assistant, arrête en moins d'une seconde les tests qu'elle a lancés. Ses vérifications n'envoient plus rien, même si une requête déjà envoyée attend encore sa réponse. Sans droits d'administrateur (ou root sous Linux), certaines vérifications voient moins, et l'assistant apprend lesquelles, pour en tenir compte ou vous dire quoi changer.</p>
+</section>
+
+<section>
+  <h2>Ce qui quitte votre ordinateur</h2>
+  <p>Ce que le programme dit à l'assistant, comme les résultats de test, les noms de programmes et les adresses, part vers le service d'IA qu'utilise l'application d'assistant. {{app.tools.nat.tab}} ne transmet pas à l'assistant l'adresse publique de ce réseau. Tant que les deux interrupteurs sont activés, n'importe quel programme qui tourne sous votre compte utilisateur peut demander un test à la fenêtre ouverte de la même manière : désactivez-les quand vous n'utilisez pas d'assistant.</p>
+</section>

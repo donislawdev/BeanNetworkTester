@@ -234,7 +234,7 @@ the traffic of a container named `api` to one address:
 
 ```bash
 docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.1.0 --dst-ip 203.0.113.10 --latency 100 --duration 60
+  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60
 ```
 
 The same in Docker Compose, next to the service it slows down. With no `--dst-ip` or `--dst-port`,
@@ -245,7 +245,7 @@ services:
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.1.0
+    image: ghcr.io/donislawdev/beannetworktester:1.2.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]
@@ -285,7 +285,7 @@ checked, and is run on a Linux kernel the way this section describes before it i
 an image you pulled:
 
 ```bash
-gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.1.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
+gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
 ```
 
 ### In tests: pytest and Playwright

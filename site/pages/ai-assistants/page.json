@@ -1,0 +1,138 @@
+{
+  "id": "ai-assistants",
+  "order": 63,
+  "languages": {
+    "en": {
+      "slug": "network-testing-mcp-server",
+      "link_text": "AI assistants (MCP)",
+      "title": "Network testing MCP server for AI assistants",
+      "description": "Let Claude, Codex, Copilot or another AI assistant plan and run bad-network tests on one app over MCP: latency, packet loss, outages. Off until you allow it."
+    },
+    "pl": {
+      "slug": "serwer-mcp-do-testow-sieci",
+      "link_text": "Asystenci AI (MCP)",
+      "title": "Serwer MCP do testów sieci dla asystentów AI",
+      "description": "Claude, Codex, Copilot i inni asystenci AI planują i uruchamiają przez MCP testy złej sieci dla jednej aplikacji: opóźnienie, utrata pakietów, przerwy."
+    },
+    "zh-Hans": {
+      "slug": "wangluo-ceshi-mcp-fuwuqi",
+      "link_text": "AI 助手（MCP）",
+      "title": "面向 AI 助手的网络测试 MCP 服务器",
+      "description": "让 Claude、Codex、Copilot 等 AI 助手通过 MCP 为单个应用规划并运行弱网测试：延迟、丢包、断网。在你允许之前保持关闭。"
+    },
+    "ja": {
+      "slug": "nettowaku-tesuto-mcp-saba",
+      "link_text": "AI アシスタント（MCP）",
+      "title": "AI アシスタント向けネットワークテスト MCP サーバー",
+      "description": "Claude、Codex、Copilot などの AI アシスタントが MCP で1つのアプリの悪いネットワークのテストを計画・実行します。許可するまでオフです。"
+    },
+    "de": {
+      "slug": "mcp-server-fuer-netzwerktests",
+      "link_text": "KI-Assistenten (MCP)",
+      "title": "MCP-Server für Netzwerktests mit KI-Assistenten",
+      "description": "Claude, Codex, Copilot oder ein anderer KI-Assistent plant und startet über MCP Tests mit schlechtem Netz für eine App: Latenz, Paketverlust, Ausfälle."
+    },
+    "fr": {
+      "slug": "serveur-mcp-test-reseau",
+      "link_text": "Assistants IA (MCP)",
+      "title": "Serveur MCP de test réseau pour assistants IA",
+      "description": "Claude, Codex, Copilot ou un autre assistant IA prépare et lance par MCP des tests de mauvais réseau sur une app : latence, perte de paquets, coupures."
+    },
+    "es": {
+      "slug": "servidor-mcp-pruebas-de-red",
+      "link_text": "Asistentes de IA (MCP)",
+      "title": "Servidor MCP de pruebas de red para asistentes de IA",
+      "description": "Claude, Codex, Copilot u otro asistente de IA planifica y ejecuta por MCP pruebas de mala red en una app: latencia, pérdida de paquetes, cortes."
+    },
+    "pt-BR": {
+      "slug": "servidor-mcp-testes-de-rede",
+      "link_text": "Assistentes de IA (MCP)",
+      "title": "Servidor MCP de testes de rede para assistentes de IA",
+      "description": "Claude, Codex, Copilot ou outro assistente de IA planeja e roda por MCP testes de rede ruim em um app: latência, perda de pacotes, quedas."
+    },
+    "it": {
+      "slug": "server-mcp-test-di-rete",
+      "link_text": "Assistenti IA (MCP)",
+      "title": "Server MCP per test di rete con assistenti IA",
+      "description": "Claude, Codex, Copilot o un altro assistente IA pianifica e avvia via MCP test di rete scadente su un'app: latenza, perdita di pacchetti, interruzioni."
+    },
+    "id": {
+      "slug": "server-mcp-pengujian-jaringan",
+      "link_text": "Asisten AI (MCP)",
+      "title": "Server MCP untuk pengujian jaringan dengan asisten AI",
+      "description": "Claude, Codex, Copilot, atau asisten AI lain merencanakan dan menjalankan uji jaringan buruk untuk satu aplikasi lewat MCP: latensi, paket hilang, putus."
+    },
+    "ru": {
+      "slug": "mcp-server-dlya-testirovaniya-seti",
+      "link_text": "ИИ-ассистенты (MCP)",
+      "title": "MCP-сервер для тестирования сети с ИИ-ассистентами",
+      "description": "Claude, Codex, Copilot или другой ИИ-ассистент планирует и запускает по MCP тесты плохой сети для одного приложения: задержка, потеря пакетов, обрывы."
+    },
+    "tr": {
+      "slug": "ag-testi-mcp-sunucusu",
+      "link_text": "Yapay zeka asistanları (MCP)",
+      "title": "Yapay zeka asistanları için ağ testi MCP sunucusu",
+      "description": "Claude, Codex, Copilot veya başka bir yapay zeka asistanı, MCP ile tek bir uygulamada kötü ağ testleri planlar ve çalıştırır: gecikme, paket kaybı, kesinti."
+    },
+    "cs": {
+      "slug": "mcp-server-pro-testovani-site",
+      "link_text": "AI asistenti (MCP)",
+      "title": "MCP server pro testování sítě s AI asistenty",
+      "description": "Claude, Codex, Copilot nebo jiný AI asistent přes MCP naplánuje a spustí testy špatné sítě pro jednu aplikaci: latence, ztráta paketů, výpadky."
+    },
+    "vi": {
+      "slug": "may-chu-mcp-kiem-thu-mang",
+      "link_text": "Trợ lý AI (MCP)",
+      "title": "Máy chủ MCP kiểm thử mạng cho trợ lý AI",
+      "description": "Claude, Codex, Copilot hay trợ lý AI khác lập kế hoạch và chạy qua MCP các bài kiểm thử mạng kém cho một ứng dụng: độ trễ, mất gói, mất kết nối."
+    },
+    "hi": {
+      "slug": "network-pareekshan-mcp-server",
+      "link_text": "AI सहायक (MCP)",
+      "title": "AI सहायकों के लिए नेटवर्क टेस्टिंग MCP सर्वर",
+      "description": "Claude, Codex, Copilot या कोई और AI सहायक MCP से एक ऐप पर खराब नेटवर्क के टेस्ट की योजना बनाता और चलाता है: लेटेंसी, पैकेट लॉस, कनेक्शन टूटना।"
+    },
+    "ko": {
+      "slug": "neteuwokeu-teseuteu-mcp-seobeo",
+      "link_text": "AI 어시스턴트(MCP)",
+      "title": "AI 어시스턴트용 네트워크 테스트 MCP 서버",
+      "description": "Claude, Codex, Copilot 등 AI 어시스턴트가 MCP로 앱 하나의 나쁜 네트워크 테스트를 계획하고 실행합니다. 허용하기 전에는 꺼져 있습니다."
+    },
+    "ar": {
+      "slug": "khadim-mcp-li-ikhtibar-alshabaka",
+      "link_text": "مساعدو الذكاء الاصطناعي (MCP)",
+      "title": "خادم MCP لاختبار الشبكة مع مساعدي الذكاء الاصطناعي",
+      "description": "يخطط Claude أو Codex أو Copilot أو أي مساعد ذكاء اصطناعي آخر عبر MCP لاختبارات شبكة سيئة لتطبيق واحد ويشغّلها: تأخير، فقدان حزم، انقطاع."
+    },
+    "ro": {
+      "slug": "server-mcp-testare-retea",
+      "link_text": "Asistenți AI (MCP)",
+      "title": "Server MCP pentru testarea rețelei cu asistenți AI",
+      "description": "Claude, Codex, Copilot sau alt asistent AI planifică și pornește prin MCP teste de rețea proastă pentru o aplicație: latență, pierdere de pachete, căderi."
+    },
+    "nl": {
+      "slug": "mcp-server-voor-netwerktests",
+      "link_text": "AI-assistenten (MCP)",
+      "title": "MCP-server voor netwerktests met AI-assistenten",
+      "description": "Claude, Codex, Copilot of een andere AI-assistent plant en start via MCP tests met een slecht netwerk voor één app: latentie, pakketverlies, uitval."
+    },
+    "zh-Hant": {
+      "slug": "wanglu-ceshi-mcp-fuwuqi",
+      "link_text": "AI 助理（MCP）",
+      "title": "給 AI 助理用的網路測試 MCP 伺服器",
+      "description": "讓 Claude、Codex、Copilot 等 AI 助理透過 MCP 為單一應用程式規劃並執行弱網測試：延遲、封包遺失、斷線。在你允許之前保持關閉。"
+    },
+    "uk": {
+      "slug": "mcp-server-dlya-testuvannya-merezhi",
+      "link_text": "ШІ-асистенти (MCP)",
+      "title": "MCP-сервер для тестування мережі з ШІ-асистентами",
+      "description": "Claude, Codex, Copilot або інший ШІ-асистент планує і запускає через MCP тести поганої мережі для одного застосунку: затримка, втрата пакетів, обриви."
+    },
+    "th": {
+      "slug": "mcp-server-thotsop-khruea-khai",
+      "link_text": "ผู้ช่วย AI (MCP)",
+      "title": "เซิร์ฟเวอร์ MCP สำหรับทดสอบเครือข่ายกับผู้ช่วย AI",
+      "description": "ให้ Claude, Codex, Copilot หรือผู้ช่วย AI อื่นวางแผนและรันการทดสอบเครือข่ายแย่กับแอปเดียวผ่าน MCP: หน่วง แพ็กเก็ตหาย เน็ตหลุด ปิดอยู่จนกว่าคุณจะอนุญาต"
+    }
+  }
+}

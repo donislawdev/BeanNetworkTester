@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Server MCP untuk pengujian jaringan bersama asisten AI</h1>
+  <p class="lead">Bean Network Tester juga merupakan server MCP. Aplikasi asisten AI di komputer Anda, seperti Claude Desktop, Claude Code, Codex dan aplikasi desktop ChatGPT, Copilot di VS Code, Gemini CLI, Grok Build, Kimi Code, atau Qwen Code, dapat merencanakan uji jaringan buruk bersama Anda, melihat program mana yang memakai jaringan, memperlambat atau memutus lalu lintas satu aplikasi, dan membaca apa yang berubah. Fitur ini mati sampai Anda mengizinkannya, dan tidak ada yang mendengarkan di jaringan: aplikasi asisten menjalankan program itu sendiri dan berbicara dengannya lewat input dan output standar. Perlu versi 1.2.0 atau lebih baru, di Windows atau Linux.</p>
+</section>
+
+<section>
+  <h2>Apa yang bisa Anda minta</h2>
+  <ul>
+    <li>"Program apa saja di komputer ini yang sedang memakai jaringan, dan ke alamat mana?"</li>
+    <li>"Beri aplikasi saya latensi 300 ms dan 5% paket hilang selama dua menit, lalu beri tahu apa akibatnya pada koneksinya."</li>
+    <li>"Putuskan aplikasi saya dari server 192.0.2.10 selama 30 detik selagi saya menguji penyambungan ulang."</li>
+    <li>"Apakah port 8080 kosong? Kalau tidak, program mana yang memakainya?"</li>
+    <li>"Jaringan ini berada di balik NAT jenis apa, dan apakah panggilan akan tembus?"</li>
+    <li>"Uji saya berjalan tetapi tidak mengubah apa pun. Kenapa?"</li>
+  </ul>
+  <p>Asisten dapat mencari program itu, memilih pengaturan, memeriksa bahwa uji mengenai program itu dan bukan koneksi asisten sendiri, dan menunjukkan rencananya sebelum menjalankan apa pun. Setelah itu ia membaca penghitung: berapa paket yang ditunda atau dibuang dan bagaimana koneksi program itu bertahan. Server juga menyediakan prompt siap pakai, misalnya untuk merencanakan uji sebuah aplikasi atau mencari tahu mengapa uji tidak berjalan: aplikasi yang mendukung prompt MCP menampilkannya di menunya. Asisten yang bekerja di terminal juga dapat langsung memakai <a href="../baris-perintah/">baris perintah</a>.</p>
+</section>
+
+<section>
+  <h2>Atur di jendela program</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Unduh Bean Network Tester</a> dan buka.</li>
+    <li>Buka {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} dan pilih aplikasi Anda di <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Tekan <strong>{{app.prefs.mcp_copy}}</strong> dan taruh teksnya di tempat yang disebutkan. Untuk Claude Code, itu satu perintah yang dijalankan di terminal; untuk sebagian besar aplikasi lain, beberapa baris di file pengaturan. Teks itu memuat folder tempat program dipasang.</li>
+    <li>Nyalakan <strong>{{app.prefs.mcp_read}}</strong>. Nyalakan juga <strong>{{app.prefs.mcp_act}}</strong> bila asisten juga boleh menjalankan uji.</li>
+  </ol>
+  <p>Lalu mulai percakapan baru di aplikasi asisten dan bertanyalah.</p>
+</section>
+
+<section>
+  <h2>Atau jalankan dari PyPI dengan uvx</h2>
+  <p>Paket <code>beannetworktester</code> di PyPI membawa program yang sama, untuk Windows x64 dan Linux x64 (glibc 2.39 atau lebih baru, seperti Ubuntu 24.04). Bila Anda punya uv, tidak ada lagi yang perlu dipasang. Di Claude Desktop, misalnya, ini masuk ke <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Aplikasi lain memakai perintah dan argumen yang sama: <code>uvx beannetworktester --mcp</code>. Sakelarnya tetap dinyalakan di jendela: buka sekali dengan <code>uvx beannetworktester</code> lalu masuk ke {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. Program menyimpan sakelar di tempat salinan terpasang menyimpannya, jadi keduanya sama-sama menyala. Server ini terdaftar di MCP Registry resmi sebagai <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>Dua sakelar</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: asisten melihat status dan pengaturan program, program mana yang memakai jaringan beserta alamat dan port-nya, bagaimana keadaan koneksinya, adaptor jaringan dan pengaturan proxy Anda (tanpa kata sandi), dan apakah sebuah port kosong. Ia dapat merencanakan uji bersama Anda, tetapi tidak dapat menjalankannya.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asisten juga dapat memulai dan menghentikan uji yang memperlambat atau memblokir lalu lintas program, alamat, atau port yang ia sebutkan, dan menjalankan {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} serta {{app.tools.nat.tab}} dari tab {{app.app.tabs.tools}}. Uji selalu memerlukan sasaran. Uji yang juga akan memperlambat aplikasi asisten itu sendiri tidak dijalankan kecuali Anda bilang kepada asisten bahwa boleh. Sakelar ini hanya bekerja selama sakelar pertama menyala.</p>
+</section>
+
+<section>
+  <h2>Di mana ujinya berjalan, dan bagaimana berhentinya</h2>
+  <p>Selama jendela terbuka, uji asisten berjalan di dalamnya: Anda melihat setiap uji, dan <strong>{{app.buttons.stop}}</strong> mengakhirinya. Uji simulasi, dan uji yang diminta asisten untuk berjalan di latar belakang, berjalan sebagai program terpisah, dan <strong>{{app.buttons.stop}}</strong> di jendela tidak mengakhirinya. Saat jendela tertutup, uji sungguhan di Windows memerlukan aplikasi asisten yang berjalan sebagai administrator, dan di Linux sistem mungkin meminta kata sandi Anda sebelum setiap uji. Uji simulasi tidak memerlukan keduanya.</p>
+  <p>Mematikan sakelar, atau menutup aplikasi asisten, menghentikan uji yang ia mulai dalam satu detik. Pemeriksaannya tidak mengirim apa pun lagi, meskipun permintaan yang sudah terkirim masih menunggu jawabannya. Tanpa hak administrator (atau root di Linux) beberapa pemeriksaan melihat lebih sedikit, dan asisten diberi tahu yang mana, agar ia bisa menyesuaikan rencana atau memberi tahu Anda apa yang perlu diubah.</p>
+</section>
+
+<section>
+  <h2>Apa yang keluar dari komputer Anda</h2>
+  <p>Apa yang disampaikan program kepada asisten, seperti hasil uji, nama program, dan alamat, dikirim ke layanan AI yang dipakai aplikasi asisten. {{app.tools.nat.tab}} tidak meneruskan alamat publik jaringan ini kepada asisten. Selama kedua sakelar menyala, program apa pun yang berjalan di akun pengguna Anda dapat meminta uji kepada jendela yang terbuka dengan cara yang sama, jadi matikan keduanya saat Anda tidak memakai asisten.</p>
+</section>

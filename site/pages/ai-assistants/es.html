@@ -1,0 +1,59 @@
+<section class="hero">
+  <h1>Un servidor MCP de pruebas de red para asistentes de IA</h1>
+  <p class="lead">Bean Network Tester también es un servidor MCP. Una aplicación de asistente de IA en tu ordenador, como Claude Desktop, Claude Code, Codex y la aplicación de escritorio de ChatGPT, Copilot en VS Code, Gemini CLI, Grok Build, Kimi Code o Qwen Code, puede planificar contigo una prueba de mala red, ver qué programas usan la red, ralentizar o cortar el tráfico de una aplicación y leer qué cambió. Está desactivado hasta que lo permitas, y nada escucha en la red: la aplicación del asistente inicia el programa por sí misma y habla con él por la entrada y la salida estándar. Necesita la versión 1.2.0 o posterior, en Windows o Linux.</p>
+</section>
+
+<section>
+  <h2>Qué puedes pedirle</h2>
+  <ul>
+    <li>«¿Qué programas de este ordenador usan la red ahora mismo, y con qué direcciones?»</li>
+    <li>«Dale a mi aplicación 300 ms de latencia y un 5 % de pérdida de paquetes durante dos minutos, y luego dime qué les hizo a sus conexiones.»</li>
+    <li>«Corta mi aplicación del servidor 192.0.2.10 durante 30 segundos mientras pruebo la reconexión.»</li>
+    <li>«¿Está libre el puerto 8080? Si no, ¿qué programa lo ocupa?»</li>
+    <li>«¿Detrás de qué tipo de NAT está esta red, y pasarán las llamadas?»</li>
+    <li>«Mi prueba arranca y no cambia nada. ¿Por qué?»</li>
+  </ul>
+  <p>El asistente puede buscar el programa, elegir los ajustes, comprobar que la prueba atrapa a ese programa y no a la propia conexión del asistente, y mostrarte el plan antes de iniciar nada. Después lee los contadores: cuántos paquetes se retrasaron o descartaron y cómo aguantaron las conexiones del programa. El servidor también ofrece prompts listos, por ejemplo para planificar la prueba de una aplicación o averiguar por qué no arranca una prueba: las aplicaciones que admiten prompts de MCP los muestran en su menú. Un asistente que trabaja en una terminal también puede usar directamente la <a href="../linea-de-comandos/">línea de comandos</a>.</p>
+</section>
+
+<section>
+  <h2>Configurarlo en la ventana</h2>
+  <ol>
+    <li><a href="{{site.download_url}}">Descarga Bean Network Tester</a> y ábrelo.</li>
+    <li>Abre {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}} y elige tu aplicación en <strong>{{app.prefs.mcp_client}}</strong>.</li>
+    <li>Pulsa <strong>{{app.prefs.mcp_copy}}</strong> y pon el texto donde indica. Para Claude Code es un comando para ejecutar en una terminal; para la mayoría de las demás aplicaciones, unas líneas en un archivo de ajustes. El texto incluye la carpeta en la que está instalado el programa.</li>
+    <li>Activa <strong>{{app.prefs.mcp_read}}</strong>. Activa también <strong>{{app.prefs.mcp_act}}</strong> si el asistente también puede ejecutar pruebas.</li>
+  </ol>
+  <p>Después empieza una conversación nueva en la aplicación del asistente y pregunta.</p>
+</section>
+
+<section>
+  <h2>O inícialo desde PyPI con uvx</h2>
+  <p>El paquete <code>beannetworktester</code> de PyPI contiene el mismo programa, para Windows x64 y Linux x64 (glibc 2.39 o posterior, como Ubuntu 24.04). Si tienes uv, no hay nada más que instalar. En Claude Desktop, por ejemplo, esto va en <code>claude_desktop_config.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}</code></pre>
+  <p>Otras aplicaciones aceptan el mismo comando y los mismos argumentos: <code>uvx beannetworktester --mcp</code>. Los interruptores se siguen activando en la ventana: ábrela una vez con <code>uvx beannetworktester</code> y ve a {{app.buttons.settings}} &gt; {{app.prefs.group_assistants}}. El programa guarda los interruptores donde los guarda una copia instalada, así que están activados en ambas. El servidor figura en el registro oficial MCP Registry como <code>io.github.donislawdev/beannetworktester</code>.</p>
+</section>
+
+<section>
+  <h2>Los dos interruptores</h2>
+  <p><strong>{{app.prefs.mcp_read}}</strong>: el asistente ve el estado y los ajustes del programa, qué programas usan la red con sus direcciones y puertos, cómo van sus conexiones, tus adaptadores de red y ajustes de proxy (sin contraseñas) y si un puerto está libre. Puede planificar una prueba contigo, pero no iniciarla.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: el asistente también puede iniciar y detener pruebas que ralentizan o bloquean el tráfico de un programa, una dirección o un puerto que indique, y ejecutar {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} y {{app.tools.nat.tab}} desde la pestaña {{app.app.tabs.tools}}. Una prueba siempre necesita un objetivo. Una prueba que también ralentizaría la propia aplicación del asistente no se inicia a menos que le digas al asistente que puede. Este interruptor solo funciona mientras el primero está activado.</p>
+</section>
+
+<section>
+  <h2>Dónde se ejecutan sus pruebas y cómo terminan</h2>
+  <p>Mientras la ventana está abierta, las pruebas del asistente se ejecutan en ella: ves cada una, y <strong>{{app.buttons.stop}}</strong> la termina. Una prueba simulada, y una que el asistente pide ejecutar en segundo plano, se ejecuta en su lugar como un programa aparte, y <strong>{{app.buttons.stop}}</strong> de la ventana no la termina. Con la ventana cerrada, una prueba real en Windows necesita que la aplicación del asistente se ejecute como administrador, y en Linux el sistema puede pedir tu contraseña antes de cada prueba. Una prueba simulada no necesita ninguna de las dos cosas.</p>
+  <p>Desactivar un interruptor, o cerrar la aplicación del asistente, detiene en menos de un segundo las pruebas que inició. Sus comprobaciones ya no envían nada, aunque una petición ya enviada sigue esperando su respuesta. Sin derechos de administrador (o root en Linux) algunas comprobaciones ven menos, y se le dice al asistente cuáles, para que lo tenga en cuenta o te diga qué cambiar.</p>
+</section>
+
+<section>
+  <h2>Qué sale de tu ordenador</h2>
+  <p>Lo que el programa le dice al asistente, como resultados de pruebas, nombres de programas y direcciones, va al servicio de IA que usa la aplicación del asistente. {{app.tools.nat.tab}} no le pasa al asistente la dirección pública de esta red. Mientras los dos interruptores estén activados, cualquier programa que se ejecute en tu cuenta de usuario puede pedir una prueba a la ventana abierta de la misma forma, así que desactívalos cuando no uses un asistente.</p>
+</section>
