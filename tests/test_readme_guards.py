@@ -239,25 +239,38 @@ def test_no_semicolons_in_readme_prose():
               f"({offenders[:4]})")
 
 
-# A line that opens a new block of its own: a list item, a table row or a heading.
-_BLOCK_START = re.compile(r"\s*(?:[-*+] |\d+\. |\||#)")
+# A line that opens a new block of its own: a list item, a table row or a heading. The
+# group is the marker, which is not part of the block's first sentence.
+_BLOCK_START = re.compile(r"\s*([-*+] |\d+\. |\|\s*|#+ )")
+# A code fence: three or more backticks or tildes (CommonMark).
+_FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)$")
 
 
 def _prose_blocks(markdown):
     """Each paragraph, list item, table row and heading of ``markdown`` as one line,
-    fenced code left out. Two list items may say the same thing (two tools that both
-    save a CSV); one paragraph may not."""
-    block, fenced = [], False
+    without its list, table or heading marker, fenced code left out. Two list items may
+    say the same thing (two tools that both save a CSV); one paragraph may not.
+
+    A fence closes only on the same character, at least as long as the one that opened
+    it, with nothing after it: a ```` fence may show ``` inside."""
+    block, fence = [], ""
     for line in markdown.splitlines():
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-            line = ""
-        if fenced:
+        marker = _FENCE.match(line)
+        if fence:
+            if marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= len(fence) \
+                    and not marker.group(2).strip():
+                fence = ""
             continue
-        if not line.strip() or _BLOCK_START.match(line):
+        if marker:
+            fence = marker.group(1)
+            line = ""
+        start = _BLOCK_START.match(line)
+        if not line.strip() or start:
             if block:
                 yield " ".join(block)
             block = []
+        if start:
+            line = line[start.end():]
         if line.strip():
             block.append(line.strip())
     if block:
@@ -268,14 +281,18 @@ def test_no_readme_paragraph_says_the_same_sentence_twice():
     """Every README, translations included: a script that rewrote a paragraph and
     ran twice left its new sentence in twice, and only a reader of that language
     would have seen it. The canary proves the blocks are cut where markdown cuts
-    them: a wrapped paragraph that repeats itself is caught, and the same sentence
-    in two list items, or inside a code fence, is not."""
+    them: a wrapped paragraph and a list item that repeat themselves are caught (the
+    item's marker is not part of its first sentence), and the same sentence in two
+    list items, or inside a code fence of either kind and any length, is not."""
     planted = ("It runs here.\nIt stops.\nIt runs here.\n\n"
                "- Save CSV writes the rows.\n- Save CSV writes the rows.\n\n"
-               "```\necho a. echo a.\n```\n")
+               "- It waits. It waits.\n\n"
+               "```\necho a. echo a.\n```\n"
+               "````\n```\nshown. shown.\n```\nstill code. still code.\n````\n"
+               "~~~\ntilde. tilde.\n~~~\n")
     found = [repeated_sentences(block) for block in _prose_blocks(planted)]
-    check("canary: only the wrapped paragraph's repeat is found",
-          [hit for hit in found if hit] == [["It runs here."]], f"({found})")
+    check("canary: the paragraph's and the list item's repeats are found, nothing else",
+          [hit for hit in found if hit] == [["It runs here."], ["It waits."]], f"({found})")
     for path in sorted(glob.glob(os.path.join(ROOT, "README*.md"))):
         offenders = [hit[0][:60] for hit in map(repeated_sentences, _prose_blocks(_read(path)))
                      if hit]

@@ -410,48 +410,82 @@ def test_ci_and_release_freeze_the_same_python():
           release == build, f"(release={release} ci-build={build})")
 
 
-def _setup_python_without_latest(text):
-    """Each ``actions/setup-python`` step in ``text`` that does not ask for the newest
-    patch, as ``(line, python-version)``. A step's keys are the lines indented
-    deeper than its ``- uses:`` line, so a long comment between them is no problem."""
-    lines, missing = text.splitlines(), []
+def _workflow_steps(text):
+    """Every ``- key:`` list item of ``text`` as ``(line, keys)``: ``keys`` maps each of
+    the item's own keys to its value, and a key whose value is a block (``with:``) to
+    a dict of that block's keys. Comments and blank lines are left out. A line scan
+    rather than PyYAML, which requirements-dev.txt does not carry."""
+    lines, steps = text.splitlines(), []
     for number, line in enumerate(lines):
-        if not re.match(r"\s*- uses: actions/setup-python@", line):
+        item = re.match(r"(\s*)- ([\w-]+):(.*)$", line)
+        if not item:
             continue
-        depth = len(line) - len(line.lstrip())
-        step = []
+        indent = len(item.group(1)) + 2
+        keys, block = {item.group(2): item.group(3).split(" #")[0].strip()}, None
         for following in lines[number + 1:]:
-            if following.strip() and len(following) - len(following.lstrip()) <= depth:
+            if not following.strip() or following.lstrip().startswith("#"):
+                continue
+            depth = len(following) - len(following.lstrip())
+            if depth < indent or (depth == indent - 2 and following.lstrip().startswith("- ")):
                 break
-            step.append(following.strip())
-        if "check-latest: true" not in " ".join(s.split("#")[0] for s in step):
-            version = next((s for s in step if s.startswith("python-version:")), "?")
-            missing.append((number + 1, version))
-    return missing
+            pair = re.match(r"\s*([\w-]+):(.*)$", following)
+            if pair and depth == indent:
+                value = pair.group(2).split(" #")[0].strip()
+                keys[pair.group(1)] = value
+                block = pair.group(1) if not value else None
+                if block:
+                    keys[block] = {}
+            elif pair and block and depth == indent + 2:
+                keys[block][pair.group(1)] = pair.group(2).split(" #")[0].strip()
+        steps.append((number + 1, keys))
+    return steps
+
+
+def _setup_python_without_latest(text):
+    """Each ``actions/setup-python`` step in ``text`` whose ``with:`` does not set
+    ``check-latest: true``, as ``(line, python-version)``, and how many such steps
+    there are. Only the step's own ``with.check-latest`` counts: the same words in a
+    comment, an environment value or another step do not."""
+    missing, found = [], 0
+    for number, keys in _workflow_steps(text):
+        if not keys.get("uses", "").startswith("actions/setup-python@"):
+            continue
+        found += 1
+        given = keys.get("with") if isinstance(keys.get("with"), dict) else {}
+        if given.get("check-latest") != "true":
+            missing.append((number, given.get("python-version", "?")))
+    return missing, found
 
 
 def test_every_workflow_takes_the_newest_python_patch():
     """Without ``check-latest`` setup-python takes whatever patch the runner image
     has cached, so one job tests an older Python than the build ships with
     (measured 2026-12-09: the Linux capture job on 3.15.2 while every other job and
-    the release build took 3.15.3). The canary: a step without the flag is found,
-    a commented-out flag does not count, and a step with it passes."""
+    the release build took 3.15.3). The canaries: a commented-out flag, a flag set to
+    false while an environment value says ``check-latest: true``, and a named step
+    without the flag are each found; a step with the flag, after a comment, passes."""
     planted = ("      - uses: actions/setup-python@abc  # v7\n        with:\n"
                "          python-version: \"3.15\"\n          # check-latest: true\n"
                "      - uses: actions/setup-python@abc  # v7\n        with:\n"
                "          # why this one is pinned\n          python-version: \"3.14\"\n"
-               "          check-latest: true  # newest 3.14.x\n")
-    check("canary: only the step without the flag is reported",
-          _setup_python_without_latest(planted) == [(1, 'python-version: "3.15"')],
-          f"({_setup_python_without_latest(planted)})")
+               "          check-latest: true  # newest 3.14.x\n"
+               "      - uses: actions/setup-python@abc\n        env:\n"
+               "          NOTE: \"check-latest: true\"\n        with:\n"
+               "          python-version: \"3.13\"\n          check-latest: false\n"
+               "      - name: the newest Python\n        uses: actions/setup-python@abc\n"
+               "        with:\n          python-version: \"3.12\"\n"
+               "      - name: something else\n        run: echo check-latest: true\n")
+    missing, found = _setup_python_without_latest(planted)
+    check("canary: the commented, false and named steps are reported, nothing else",
+          missing == [(1, '"3.15"'), (10, '"3.13"'), (16, '"3.12"')] and found == 4,
+          f"({missing}, {found})")
     steps = 0
     for path in sorted(glob.glob(os.path.join(ROOT, ".github", "**", "*.yml"), recursive=True)):
-        text = open(path, encoding="utf-8").read()
-        steps += len(re.findall(r"- uses: actions/setup-python@", text))
-        missing = _setup_python_without_latest(text)
+        missing, found = _setup_python_without_latest(open(path, encoding="utf-8").read())
+        steps += found
         check(f"{os.path.relpath(path, ROOT)}: every setup-python takes the newest patch",
               not missing, f"({missing})")
-    check("the scan found the setup-python steps at all", steps >= 10, f"({steps})")
+    check("the scan found the setup-python steps at all", steps >= 18, f"({steps})")
 
 
 def test_both_workflows_install_the_same_pinned_builder():
