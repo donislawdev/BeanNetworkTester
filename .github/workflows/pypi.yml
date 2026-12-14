@@ -92,6 +92,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
+          check-latest: true  # newest 3.15.x, not the runner image's cached one
 
       - name: the release's archives, checked before they are opened
         uses: ./.github/actions/release-archives
@@ -138,6 +139,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+          check-latest: true  # the newest patch of each, not the runner image's cached one
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:

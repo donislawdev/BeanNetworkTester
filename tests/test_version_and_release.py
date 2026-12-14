@@ -4,6 +4,7 @@ These guard the things that are easy to get subtly wrong at release time and
 impossible to notice by looking: a version number that drifted between two files,
 a licence that did not make it into the tree, a VERSION.txt in the wrong shape.
 """
+import glob
 import os
 import re
 import subprocess
@@ -407,6 +408,50 @@ def test_ci_and_release_freeze_the_same_python():
     check("release.yml freezes exactly one Python", len(release) == 1, f"({release})")
     check("ci.yml's build job and release.yml freeze the SAME Python",
           release == build, f"(release={release} ci-build={build})")
+
+
+def _setup_python_without_latest(text):
+    """Each ``actions/setup-python`` step in ``text`` that does not ask for the newest
+    patch, as ``(line, python-version)``. A step's keys are the lines indented
+    deeper than its ``- uses:`` line, so a long comment between them is no problem."""
+    lines, missing = text.splitlines(), []
+    for number, line in enumerate(lines):
+        if not re.match(r"\s*- uses: actions/setup-python@", line):
+            continue
+        depth = len(line) - len(line.lstrip())
+        step = []
+        for following in lines[number + 1:]:
+            if following.strip() and len(following) - len(following.lstrip()) <= depth:
+                break
+            step.append(following.strip())
+        if "check-latest: true" not in " ".join(s.split("#")[0] for s in step):
+            version = next((s for s in step if s.startswith("python-version:")), "?")
+            missing.append((number + 1, version))
+    return missing
+
+
+def test_every_workflow_takes_the_newest_python_patch():
+    """Without ``check-latest`` setup-python takes whatever patch the runner image
+    has cached, so one job tests an older Python than the build ships with
+    (measured 2026-12-09: the Linux capture job on 3.15.2 while every other job and
+    the release build took 3.15.3). The canary: a step without the flag is found,
+    a commented-out flag does not count, and a step with it passes."""
+    planted = ("      - uses: actions/setup-python@abc  # v7\n        with:\n"
+               "          python-version: \"3.15\"\n          # check-latest: true\n"
+               "      - uses: actions/setup-python@abc  # v7\n        with:\n"
+               "          # why this one is pinned\n          python-version: \"3.14\"\n"
+               "          check-latest: true  # newest 3.14.x\n")
+    check("canary: only the step without the flag is reported",
+          _setup_python_without_latest(planted) == [(1, 'python-version: "3.15"')],
+          f"({_setup_python_without_latest(planted)})")
+    steps = 0
+    for path in sorted(glob.glob(os.path.join(ROOT, ".github", "**", "*.yml"), recursive=True)):
+        text = open(path, encoding="utf-8").read()
+        steps += len(re.findall(r"- uses: actions/setup-python@", text))
+        missing = _setup_python_without_latest(text)
+        check(f"{os.path.relpath(path, ROOT)}: every setup-python takes the newest patch",
+              not missing, f"({missing})")
+    check("the scan found the setup-python steps at all", steps >= 10, f"({steps})")
 
 
 def test_both_workflows_install_the_same_pinned_builder():
