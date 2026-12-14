@@ -14,7 +14,10 @@ release's tarballs:
 
 ``install`` says the package was installed (not loaded from the checkout), that its
 program is the release's (``--version``) and, on Windows, that it is signed with the
-project's certificate. ``session`` serves two local web servers and runs a real test
+project's certificate. It also runs the ``beannetworktester`` command pip put next to
+the environment's Python: it must say the program's own ``--version``, and
+``beannetworktester --mcp`` with nothing allowed must refuse an AI assistant app's
+first message, naming the switch to turn on. ``session`` serves two local web servers and runs a real test
 through the fixture: the server it aims at is slowed, the other one is not, and the
 session stops with a summary. ``--playwright`` (always for npm) adds a page loaded in
 Chromium. The servers are ``localhost`` and listen on IPv4 and IPv6 alike, as the README
@@ -32,6 +35,7 @@ import http.server
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -62,6 +66,37 @@ def judge_install(location: str, version_line: str, version: str, from_checkout:
     if not from_checkout and version_line.strip() != f"Bean Network Tester {core}":
         failures.append(f"the packaged program says {version_line.strip()!r}, not version "
                         f"{core}")
+    return failures
+
+
+# An AI assistant app's first message (MCP initialize), as the apps send it.
+INITIALIZE = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                         "params": {"protocolVersion": "2025-06-18", "capabilities": {},
+                                    "clientInfo": {"name": "ci-try", "version": "0"}}}) + "\n"
+
+
+def judge_command(found: str, direct: str, via: str, answer: str):
+    """``found`` is the ``beannetworktester`` command's path ("" when pip put none),
+    ``direct`` and ``via`` the program's ``--version`` run on its own and through the
+    command, ``answer`` what ``beannetworktester --mcp`` wrote back to INITIALIZE with an
+    empty data folder, where both AI assistant switches are off."""
+    if not found:
+        return ["pip put no beannetworktester command next to the environment's Python"]
+    failures = []
+    if not direct.strip() or via.strip() != direct.strip():
+        failures.append(f"`beannetworktester --version` said {via.strip()!r}, the program "
+                        f"itself {direct.strip()!r}")
+    try:
+        reply = json.loads((answer.splitlines() or [""])[0])
+    except ValueError:
+        reply = {}
+    error = reply.get("error") if isinstance(reply, dict) else None
+    error = error if isinstance(error, dict) else {}
+    data = error.get("data")
+    if not (isinstance(data, dict) and reply.get("id") == 1 and error.get("code") == -31001
+            and data.get("switch") == "mcp_read"):
+        failures.append("`beannetworktester --mcp` with nothing allowed did not refuse the "
+                        f"first message naming the switch to turn on: {answer[:300]!r}")
     return failures
 
 
@@ -146,8 +181,27 @@ def install(version: str, repo: Path) -> list[str]:
     failures = judge_install(beannetworktester.__file__, version_line, version, from_checkout)
     if sys.platform == "win32" and not from_checkout:
         failures += judge_signature(*_signature(command[0]), _codesign_pin(repo))
+    failures += _try_command(command)
     print(f"package: {beannetworktester.__file__}\nprogram: {command}\n{version_line.strip()}")
     return failures
+
+
+def _try_command(command: list[str]) -> list[str]:
+    found = shutil.which("beannetworktester", path=os.path.dirname(sys.executable)) or ""
+    if not found:
+        return judge_command("", "", "", "")
+
+    def run(argv, **extra):
+        return subprocess.run(argv, capture_output=True, text=True, timeout=180,  # noqa: S603
+                              check=False, **extra).stdout
+
+    with tempfile.TemporaryDirectory() as empty:
+        env = dict(os.environ, BEAN_DATA_DIR=empty)
+        direct = run([*command, "--version"], env=env)
+        via = run([found, "--version"], env=env)
+        answer = run([found, "--mcp"], input=INITIALIZE, env=env)
+    print(f"command: {found}\n{answer.strip()[:300]}")
+    return judge_command(found, direct, via, answer)
 
 
 # --- session ---------------------------------------------------------------------- #

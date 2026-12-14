@@ -1,5 +1,6 @@
 """Shared test doubles and helpers (no Windows / WinDivert required)."""
 import os
+import re
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -51,6 +52,29 @@ def wait_until(predicate, timeout=5.0, interval=0.005):
             return True
         time.sleep(interval)
     return bool(predicate())
+
+
+# A sentence ends at . ! or ? followed by white space, or at a full-width stop,
+# which Chinese and Japanese follow with no space. A dot inside a name, a number or
+# an address ("ci.yml", "0.5") ends nothing. Full-width stops are built with chr()
+# so no editor turns an escape into the character itself.
+_WIDE_STOPS = chr(0x3002) + chr(0xFF01) + chr(0xFF1F)
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|(?<=[" + _WIDE_STOPS + "])")
+
+
+def repeated_sentences(text):
+    """The sentences ``text`` says more than once, in the order they come back.
+
+    For the guards that keep one text from saying the same thing twice: a script
+    that rewrites a paragraph and runs a second time leaves the new sentence in
+    twice, every language reads it, and no test that looks for words notices."""
+    seen, again = set(), []
+    for sentence in (part.strip() for part in _SENTENCE_END.split(text)):
+        if sentence in seen:
+            again.append(sentence)
+        elif sentence:
+            seen.add(sentence)
+    return again
 
 
 def forget_the_driver_state():

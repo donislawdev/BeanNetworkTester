@@ -92,6 +92,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
+          check-latest: true  # newest 3.15.x, not the runner image's cached one
 
       - name: the release's archives, checked before they are opened
         uses: ./.github/actions/release-archives
@@ -138,6 +139,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+          check-latest: true  # the newest patch of each, not the runner image's cached one
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -215,3 +217,78 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
           packages-dir: dist/
+
+  registry:
+    # The official MCP Registry lists the package's `beannetworktester --mcp` for
+    # assistant apps (server.json in the repository root). It takes the entry only
+    # once the version is on PyPI and its README carries the `mcp-name:` line, and it
+    # trusts this repository's OIDC token for the io.github.donislawdev namespace, so
+    # no token is stored anywhere. It runs after the owner approved the PyPI upload.
+    name: list the release in the MCP Registry
+    needs: [which, publish]
+    if: needs.which.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      # A version changes only here, together with its digest. The registry's own
+      # publishing guide asks for a pinned release, verified with its Sigstore bundle.
+      MCP_PUBLISHER_VERSION: v1.8.31
+      MCP_PUBLISHER_SHA256: ad97f2a32da996c6844e8c3d2b93973a6b1970cb5353cf902c94f7283877c88f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_dispatch' && needs.which.outputs.tag || '' }}
+
+      - name: the registry entry of this release
+        env:
+          VERSION: ${{ needs.which.outputs.version }}
+        run: |
+          python3 tools/ci_release_channel.py registry --version "$VERSION" \
+            --server server.json --readme python/beannetworktester/README.md \
+            --out "$RUNNER_TEMP/server.json"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+
+      - name: the publisher, as the registry's release workflow built it
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" \
+            "$base/$archive.sigstore.json"
+          echo "$MCP_PUBLISHER_SHA256  $archive" | sha256sum -c -
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar -xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: wait until PyPI shows the version
+        env:
+          VERSION: ${{ needs.which.outputs.version }}
+        # The upload is done when the job before ends; PyPI's JSON can lag it by a
+        # few minutes. Login comes after, so the wait does not use up the token.
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent --show-error --output /dev/null \
+                "https://pypi.org/pypi/beannetworktester/$VERSION/json"; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::beannetworktester $VERSION is not on PyPI after 10 minutes"
+          exit 1
+
+      # --skip-existing: a rerun after a lost answer passes when the registry already
+      # holds this very entry, and still fails when the entry differs.
+      - name: publish to the registry
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing "$RUNNER_TEMP/server.json"

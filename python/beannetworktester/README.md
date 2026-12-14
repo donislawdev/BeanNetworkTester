@@ -241,6 +241,44 @@ The parts worth reading:
 - `BEANNETWORKTESTER_PROGRAM` in the environment points at another copy of the program, such as
   one installed with WinGet, or `bean_network_tester.py` from a checkout.
 
+## The program on its own, and AI assistants
+
+The package also installs a `beannetworktester` command. It starts the program the package
+carries, with the arguments you give it:
+
+```
+beannetworktester            # opens the program's window
+beannetworktester --help     # the program's own options
+```
+
+With [uv](https://docs.astral.sh/uv/) there is nothing to install first: `uvx beannetworktester`.
+
+**AI assistants (MCP).** `beannetworktester --mcp` lets an AI assistant app, such as Claude
+Desktop, Claude Code, Codex or Copilot in VS Code, plan a test with you and run it. The app
+starts the command itself and talks to it over standard input and output. Nothing listens on the
+network. In Claude Desktop, for example, it goes into `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "bean-network-tester": {
+      "command": "uvx",
+      "args": ["beannetworktester", "--mcp"]
+    }
+  }
+}
+```
+
+The assistant can do nothing until you allow it in the program's window. Open the window with
+`uvx beannetworktester`, go to **Settings > AI assistants** and turn on **Allow AI assistants to
+read and plan**. Turn on **Also allow them to run tests and network checks** as well if the
+assistant may also run them. The program keeps these switches where an installed Bean Network
+Tester keeps them, so switches turned on in one window are on in the other too. What the
+assistant sees and may do with each switch: [AI assistants
+(MCP)](https://github.com/donislawdev/BeanNetworkTester#ai-assistants-mcp).
+
+<!-- mcp-name: io.github.donislawdev/beannetworktester -->
+
 ## License
 
 The package's own code, the part your tests import, is under the Mozilla Public License 2.0

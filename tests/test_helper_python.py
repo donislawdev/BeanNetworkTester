@@ -92,6 +92,57 @@ def test_the_packaged_program_and_every_way_it_can_be_missing(tmp_path):
     check("Linux finds its program", ask("linux", "x86_64") == [str(folder / "BeanNetworkTester")])
 
 
+# --- the beannetworktester command ------------------------------------------------- #
+
+# The command as pip and uv install it: a console script calling _command.main.
+COMMAND = [sys.executable, "-c", "import sys; sys.path.insert(0, sys.argv.pop(1)); "
+           "from beannetworktester._command import main; sys.exit(main())",
+           str(HELPER / "src")]
+# A stand-in program: it says what it was given and ends with its own exit code.
+ECHO_PROGRAM = textwrap.dedent("""\
+    import json, sys
+    data = sys.stdin.buffer.read()
+    sys.stdout.write(json.dumps({"argv": sys.argv[1:], "stdin": data.decode("utf-8")}))
+    sys.stdout.flush()
+    sys.exit(7)
+    """)
+
+
+def _command(tmp_path, *args, program=None, stdin=b""):
+    env = {key: value for key, value in os.environ.items() if key != _program.PROGRAM_ENV}
+    if program is not None:
+        env[_program.PROGRAM_ENV] = str(program)
+    return subprocess.run([*COMMAND, *args], input=stdin, capture_output=True, env=env,  # noqa: S603
+                          timeout=60, cwd=tmp_path, check=False)
+
+
+def test_the_command_hands_its_arguments_input_and_exit_code_to_the_program(tmp_path):
+    """``beannetworktester --mcp`` is an assistant app talking to the program: every
+    argument, every byte of input and output and the exit code pass through as they
+    are, or the app talks to something else."""
+    program = tmp_path / "echo.py"
+    program.write_text(ECHO_PROGRAM, encoding="utf-8")
+    message = '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n'
+    done = _command(tmp_path, "--mcp", "two words", program=program,
+                    stdin=message.encode("utf-8"))
+    said = json.loads(done.stdout.decode("utf-8") or "{}")
+    check("the program got the arguments as given", said.get("argv") == ["--mcp", "two words"],
+          f"({said}, stderr {done.stderr[-300:]!r})")
+    check("and the input, byte for byte", said.get("stdin") == message, f"({said})")
+    check("its exit code is the command's", done.returncode == 7, f"({done.returncode})")
+    check("the command added nothing to the output", done.stderr == b"", f"({done.stderr!r})")
+
+
+def test_the_command_says_why_there_is_no_program_and_fails(tmp_path):
+    done = _command(tmp_path, "--version", program=tmp_path / "missing.exe")
+    text = done.stderr.decode("utf-8", "replace")
+    check("one sentence of the package's, no traceback",
+          text.startswith("beannetworktester: ") and _program.PROGRAM_ENV in text
+          and "Traceback" not in text, f"({text!r})")
+    check("it fails", done.returncode == 1, f"({done.returncode})")
+    check("and starts nothing", done.stdout == b"", f"({done.stdout!r})")
+
+
 def test_rights_are_asked_before_anything_starts(monkeypatch):
     check("simulate needs no rights", _program.rights_prefix(simulate=True) == [])
     monkeypatch.setattr(_program, "_is_admin", lambda: False)
@@ -625,8 +676,12 @@ def test_the_release_makes_three_wheels_with_the_program_inside(tmp_path):
             if with_program:
                 check(f"{wheel.name}: the program is under the GPL",
                       b"GNU GENERAL PUBLIC LICENSE" in z.read(licences + "program/LICENSE")[:200])
-            check("the pytest plugin is registered", "beannetworktester.pytest_plugin" in
-                  z.read("beannetworktester-1.1.0.dist-info/entry_points.txt").decode())
+            entries = z.read("beannetworktester-1.1.0.dist-info/entry_points.txt").decode()
+            check("the pytest plugin is registered", "beannetworktester.pytest_plugin" in entries)
+            check("the command is registered, as pip and uv read it",
+                  "[console_scripts]\nbeannetworktester = beannetworktester._command:main\n"
+                  in entries, f"({entries!r})")
+            check("the command's code is in", "beannetworktester/_command.py" in listing)
             check("the helper's code is in", "beannetworktester/_session.py" in listing)
             if "linux" in wheel.name:
                 info = z.getinfo("beannetworktester/program/BeanNetworkTester/BeanNetworkTester")

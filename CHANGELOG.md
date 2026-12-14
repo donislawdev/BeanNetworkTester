@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
 ### Added
 
 - **AI assistants (MCP), off unless you turn them on.** Two switches in Settings > AI
@@ -14,6 +16,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   Their real tests run in the open window, where STOP ends them; otherwise Windows needs the
   assistant app as administrator. Simulated and background tests run apart. Switching off or
   quitting the assistant stops what it started. Nothing listens on the network.
+- **Start the program from the Python package.** `pip install beannetworktester` now also
+  installs a `beannetworktester` command, which starts the program the package carries:
+  `beannetworktester` opens its window, `beannetworktester --mcp` serves an AI assistant app.
+  With uv, `uvx beannetworktester --mcp` needs no install first. The program is also listed in
+  the official MCP Registry, where assistant apps can find it.
 - **Start and stop a session from a game or any other program.** Settings > Shortcuts from any
   program turns on shortcuts that work while another program is in front: START / STOP, the
   session window, and three that switch to a profile you pick. Each needs two of `Ctrl`, `Alt`

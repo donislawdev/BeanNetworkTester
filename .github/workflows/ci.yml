@@ -163,8 +163,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
-          # 🔴 The one job still on 3.14, and on purpose (2026-10-26): semgrep's
-          # wheels name each Python they are for, and 1.182.1 - the newest - stops
+          # 🔴 The one job still on 3.14, and on purpose: semgrep's wheels name each
+          # Python they are for, and 1.188.0 - the newest, read 2026-12-14 - stops
           # at py314. On 3.15 pip would fall back to the source distribution and
           # try to build the engine. This job scans the source and ships nothing,
           # so its interpreter is not the program's. Move it to 3.15 with the first
@@ -656,6 +656,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
+          check-latest: true  # newest 3.15.x, not the runner image's cached one
       - name: Runtime dependencies (hash-pinned)
         run: pip install --require-hashes -r requirements.txt
       - name: The kernel the capture runs on
