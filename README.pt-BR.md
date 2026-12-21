@@ -1060,7 +1060,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | porcentagem de pacotes TCP SYN descartados |
 | `--max-size` | B | "buraco negro de MTU" - descarta pacotes maiores que N bytes (0 = desligado) |
 | `--nat-timeout` | s | depois de N s de silêncio, o mapeamento do NAT "desaparece" (0 = desligado) |
-| `--nat-filter` `--nat-filter-any-port` | - | deixar entrar só respostas, como um roteador doméstico: o UDP vindo de onde este computador não enviou primeiro e as conexões TCP que ele não abriu são descartados (contados como "NAT filtered"). Com `--nat-filter-any-port`, qualquer porta de um endereço para o qual este computador enviou pode responder. Aponte com `--dst-ip` |
+| `--nat-filter` `--nat-filter-any-port` | - | deixar entrar só respostas, como um roteador doméstico: o UDP vindo de onde este computador não enviou primeiro e as conexões TCP que ele não abriu são descartados (contados como "NAT filtered"). Com `--nat-filter-any-port` junto (sozinho, não muda nada), qualquer porta de um endereço para o qual este computador enviou pode responder. Aponte com `--dst-ip` |
 | `--rst-prob` `--rst-cooldown` | % / s | porcentagem de conexões derrubadas com RST e por quanto tempo a derrubada é mantida |
 | `--flap-period` `--flap-down` | s / % | queda cíclica do link: com que frequência e por qual fração do período |
 | `--rate-schedule` | - | vazão variável: `"time:download:upload,..."` em KB/s, em laço. Tempo acima de 0 e no máximo 86400 s, velocidades de 0 (sem limite) a 10000000 |
@@ -1071,7 +1071,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--ipv4-only` `--ipv6-only` | - | degrada apenas uma família de endereços. A outra continua fluindo intacta - isso mira a ferramenta, não bloqueia um protocolo. Funciona também com `--dst-ip` vazio, que significa todos os endereços. As duas flags juntas se excluem, nada é degradado, e o log avisa |
 | `--lan-mode` | - | modo LAN: corta a internet (endereços públicos), mantém a rede local |
 | `--internet-only` | - | o espelho: corta a rede local (10.x, 172.16-31.x, 192.168.x, link-local, CGNAT), mantém a internet. O loopback continua funcionando. Cuidado: o DNS perguntado ao seu roteador é tráfego local, então a internet pode parar de funcionar junto |
-| `--narrow-filter` | - | empurra `--dst-ip`/`--dst-port` para dentro do filtro do WinDivert, para que o driver nunca entregue tráfego que não poderia ser degradado (bem mais rápido em altas taxas de pacotes). Apenas no START. Enquanto está ligada, as estatísticas e as conexões cobrem somente o tráfego restrito |
+| `--narrow-filter` | - | empurra `--dst-ip`/`--dst-port` para dentro do filtro do WinDivert, para que o driver nunca entregue tráfego que não poderia ser degradado (bem mais rápido em altas taxas de pacotes). Apenas no START. Enquanto está ligada, as estatísticas e as conexões cobrem somente o tráfego restrito. Com `--nat-filter-any-port`, a restrição é por endereço, não por porta |
 
 **Direcionamento** (as três aceitam a [sintaxe de filtros](#sintaxe-de-filtros-processo--ip--porta)
 completa: listas, faixas, `!`, `>`, `<`, `>=`, `<=`, curingas, `re:`, e `--dst-ip` também aceita CIDR)
@@ -1493,7 +1493,8 @@ Todos repetem em laço, exceto `upload-drop-midway.json`, então você pode inic
 testar uma chamada entre este computador e outro. Uma chamada tem vários caminhos pela rede:
 direto pela rede local, pelo roteador (STUN) e por um relay (TURN). O cenário os bloqueia um a um -
 primeiro os endereços do outro computador, depois o endereço público desta rede e depois o servidor
-TURN - e o último passo abre tudo de novo. Só o endereço do outro computador é obrigatório, e cada
+TURN -, abre esses endereços de novo e termina um passo depois, para que você tenha tempo de ver se
+a chamada volta. Só o endereço do outro computador é obrigatório, e cada
 passo dura 60 segundos, a menos que você escolha outro tempo (de 5 a 3600). A janela preenche o que
 a página Connections e a ferramenta NAT and STUN já viram, e avisa quando um endereço é o roteador
 deste computador, porque bloquear o roteador também bloqueia o que este computador pede a ele, como

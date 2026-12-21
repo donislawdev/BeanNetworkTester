@@ -29,8 +29,10 @@ from .utils import canonical_ip, clock_duration
 # (RFC 7675's consent freshness), and the program needs time to find the next one.
 HOLD_DEFAULT = 60
 HOLD_BOUNDS = (5, 3600)
-# Addresses one field takes: a computer has an IPv4 address and a few IPv6 ones.
-MAX_ADDRESSES = 32
+# Addresses one field takes: a computer has an IPv4 address and a few IPv6 ones. Three
+# full fields of the longest IPv6 addresses still make a block of fewer than 2000
+# characters, the most a setting may hold in an AI assistant's call (mcp/plan.py).
+MAX_ADDRESSES = 16
 
 # The three fields, as the window labels them and the errors name them.
 PEER, PUBLIC, RELAY = "ladder.peer", "ladder.public", "ladder.turn"
@@ -52,11 +54,33 @@ class LadderError(ValueError):
 
 
 class Rung(NamedTuple):
-    """One step of the ladder: from ``at`` seconds, ``blocked`` addresses are cut,
-    and ``says`` (an i18n key) tells what that leaves the call."""
+    """One step of the ladder: from ``at`` seconds, ``blocked`` addresses are cut.
+    ``says`` (an i18n key) tells what the step does, and ``left`` (another, or "") what
+    that leaves the call."""
     at: float
     blocked: Tuple[str, ...]
     says: str
+    left: str = ""
+
+
+def sentence(rung: Rung, lang=None) -> str:
+    """What ``rung`` does and leaves, for the window (its language) or in ``lang``."""
+    if not rung.left:
+        return translate(rung.says, lang)
+    return translate(rung.says, lang, left=translate(rung.left, lang))
+
+
+# What is left of the ways past the local network: (the router's, a relay's) -> the key.
+_LEFT = {(True, True): "ladder.left_both", (True, False): "ladder.left_router",
+         (False, True): "ladder.left_relay", (False, False): "ladder.left_none"}
+
+
+def _left(blocked, public, turn) -> str:
+    """The key for what ``blocked`` leaves. By the addresses, not by the step: one
+    address can be in two fields (a TURN server on the other computer, or behind this
+    network's own address). A way whose field is empty is never blocked."""
+    router, relay = (not way or not set(way) <= set(blocked) for way in (public, turn))
+    return _LEFT[router, relay]
 
 
 def addresses(text, field) -> List[str]:
@@ -96,7 +120,7 @@ def hold_seconds(value) -> float:
 
 
 def rungs(peer, public="", turn="", hold=HOLD_DEFAULT) -> List[Rung]:
-    """The ladder for these addresses, one rung per ``hold`` seconds.
+    """The ladder for these addresses, one rung per ``hold`` seconds, and its end.
 
     A field left empty is a rung left out - the next one comes ``hold`` later, not
     after a pause - and an address already blocked by an earlier rung adds nothing,
@@ -106,18 +130,20 @@ def rungs(peer, public="", turn="", hold=HOLD_DEFAULT) -> List[Rung]:
     others = addresses(peer, PEER)
     if not others:
         raise LadderError("errors.ladder_no_peer", PEER)
-    blocked = list(others)
-    steps = [Rung(0.0, (), "ladder.rung_open"), Rung(seconds, tuple(blocked), "ladder.rung_peer")]
-    own = [a for a in addresses(public, PUBLIC) if a not in blocked]
-    if own:
-        blocked += own
-        steps.append(Rung(seconds * len(steps), tuple(blocked), "ladder.rung_public"))
-    relays = [a for a in addresses(turn, RELAY) if a not in blocked]
-    if relays:
-        blocked += relays
-        steps.append(Rung(seconds * len(steps), tuple(blocked),
-                          "ladder.rung_turn_last" if own else "ladder.rung_turn_router"))
+    own, relays = addresses(public, PUBLIC), addresses(turn, RELAY)
+    steps = [Rung(0.0, (), "ladder.rung_open")]
+    blocked: List[str] = []
+    for way, says in ((others, "ladder.rung_peer"), (own, "ladder.rung_public"),
+                      (relays, "ladder.rung_turn")):
+        new = [a for a in way if a not in blocked]
+        if new:
+            blocked += new
+            steps.append(Rung(seconds * len(steps), tuple(blocked), says,
+                              _left(blocked, own, relays)))
     steps.append(Rung(seconds * len(steps), (), "ladder.rung_reopen"))
+    # On the command line a session ends with its scenario: without a step after the
+    # reopening it would be over at once, before the call could be seen coming back.
+    steps.append(Rung(seconds * len(steps), (), "ladder.rung_end"))
     return steps
 
 
@@ -130,7 +156,7 @@ def scenario(steps: Sequence[Rung]) -> dict:
 
 def lines(steps: Sequence[Rung], lang=None) -> List[str]:
     """``["1:00  The other computer blocked: ..."]``, one per rung, for a preview."""
-    return [f"{clock_duration(rung.at)}  {translate(rung.says, lang)}" for rung in steps]
+    return [f"{clock_duration(rung.at)}  {sentence(rung, lang)}" for rung in steps]
 
 
 def suggestions(rows, public=None) -> Tuple[str, str, str]:

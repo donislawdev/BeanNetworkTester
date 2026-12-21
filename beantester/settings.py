@@ -615,6 +615,20 @@ def _destination_is_frozen(engine, dst_ip, dst_port):
             or str(getattr(core, "dst_port", "")) != str(dst_port))
 
 
+def _say_any_port_comes_too_late(engine, g, log):
+    """Any port, switched on while the driver hands over the targeted ports only
+    (``filters.narrowing_port`` is asked at START): what this computer sends to the
+    other ports stays unseen, so an answer that should come in is dropped. Said once,
+    when it is switched on; ``getattr`` for the reason ``_destination_is_frozen`` gives."""
+    if not (g("nat_filter") and g("nat_filter_any_port")):
+        return
+    if not (getattr(engine, "is_running", lambda: False)()
+            and getattr(engine, "capture_narrowed_to_port", lambda: False)()):
+        return
+    if not (engine.core.nat_filter and not engine.core.nat_filter_port):
+        log(T("log.any_port_too_late", option=T("fields.nat_filter_any_port")))
+
+
 # The clamp line and the gap line, once per direction that has a loss of its own:
 # the download (both ways with asymmetry off), then the upload.
 _BURST_LINES_DOWN = ("log.loss_burst_clamped", "log.loss_burst_gap")
@@ -638,7 +652,7 @@ def _depends_on_direction(g):
                 or str(g("target") or "").strip())
 
 
-def _sees_what_goes_out(g):
+def sees_what_goes_out(g):
     """Does the traffic filter hand over what this computer SENDS? NAT filtering
     learns from it where answers may come from, so with "Inbound only" it would know
     of no sending at all and drop every UDP packet coming in - DNS answers included -
@@ -939,6 +953,7 @@ def apply_settings(engine, s, log=lambda *_: None, live=None):
     if g("filter") == "loopback" and _depends_on_direction(g):
         log(T("log.loopback_all_upload"))
     say_what_the_filter_leaves_out(s, log)
+    _say_any_port_comes_too_late(engine, g, log)
     block_ip = setting_expression("block_ip", g("block_ip"))
     block_port = setting_expression("block_port", g("block_port"))
     block = None                                # None = leave the block alone
@@ -985,7 +1000,7 @@ def apply_settings(engine, s, log=lambda *_: None, live=None):
         engine.set_advanced(g("syn_drop"), g("max_size"))
         engine.set_spike(g("spike_prob"), g("spike_ms"))
         engine.set_nat(g("nat_timeout"))
-        engine.set_nat_filter(bool(g("nat_filter")) and _sees_what_goes_out(g),
+        engine.set_nat_filter(bool(g("nat_filter")) and sees_what_goes_out(g),
                               bool(g("nat_filter_any_port")))
         engine.set_rst(g("rst_prob"), g("rst_cooldown"))
         engine.set_flap(g("flap_period") > 0, g("flap_period"), g("flap_down"),

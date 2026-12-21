@@ -25,17 +25,42 @@ def blocked_by(block_ip, address):
     return decision.drop and decision.reason == "block"
 
 
-def test_each_rung_blocks_one_more_way_and_the_last_opens_everything():
+def test_each_rung_blocks_one_more_way_then_all_open_for_as_long():
     steps = ladder.rungs(f"{PEER}, {PEER6}", PUBLIC, RELAY, 30)
-    check("five rungs, 30 s apart", [r.at for r in steps] == [0, 30, 60, 90, 120],
-          f"({steps})")
+    check("five rungs of 30 s and the end, so the open one lasts as long as the others",
+          [r.at for r in steps] == [0, 30, 60, 90, 120, 150], f"({steps})")
+    played = parse_scenario(ladder.scenario(steps))
+    check("a session that ends with its scenario stays open for one step",
+          played.duration - 120 == 30, f"({played.duration})")
     check("each rung blocks what the one before did, and one more way",
           [r.blocked for r in steps] == [(), (PEER, PEER6), (PEER, PEER6, PUBLIC),
-                                          (PEER, PEER6, PUBLIC, RELAY), ()])
+                                          (PEER, PEER6, PUBLIC, RELAY), (), ()])
     check("each rung says what it leaves",
-          [r.says for r in steps] == ["ladder.rung_open", "ladder.rung_peer",
-                                      "ladder.rung_public", "ladder.rung_turn_last",
-                                      "ladder.rung_reopen"])
+          [(r.says, r.left) for r in steps]
+          == [("ladder.rung_open", ""), ("ladder.rung_peer", "ladder.left_both"),
+              ("ladder.rung_public", "ladder.left_relay"),
+              ("ladder.rung_turn", "ladder.left_none"), ("ladder.rung_reopen", ""),
+              ("ladder.rung_end", "")])
+
+
+def test_what_a_step_leaves_follows_the_addresses_not_the_fields():
+    """One address can be in two fields: a TURN server on the other computer, or one
+    behind this network's own address. The step that blocks it takes both ways away."""
+    for (public, turn), want in (
+            ((PEER, RELAY), ["left_relay", "left_none"]),       # the peer IS the public one
+            ((PUBLIC, PEER), ["left_router", "left_none"]),     # the relay is on the peer
+            ((PUBLIC, PUBLIC), ["left_both", "left_none"]),     # ...or behind our address
+            ((PUBLIC, f"{PUBLIC}, {RELAY}"), ["left_both", "left_relay", "left_none"]),
+            ((PUBLIC, ""), ["left_both", "left_relay"]),
+            (("", RELAY), ["left_both", "left_router"])):
+        got = [r.left for r in ladder.rungs(PEER, public, turn) if r.left]
+        check(f"public {public!r}, TURN {turn!r}", got == [f"ladder.{w}" for w in want],
+              f"({got})")
+    for lang in ("en", "pl", "zh"):
+        said = ladder.lines(ladder.rungs(PEER, PUBLIC, RELAY), lang)
+        check(f"{lang}: every step reads as a whole sentence",
+              len(said) == 6 and not any("{" in line or "ladder." in line for line in said),
+              f"({said})")
 
 
 def test_a_field_left_empty_is_a_rung_left_out_without_a_pause():
@@ -43,13 +68,15 @@ def test_a_field_left_empty_is_a_rung_left_out_without_a_pause():
     check("no public address: the relay comes next, and leaves the router's way",
           [(r.at, r.says) for r in without_public]
           == [(0, "ladder.rung_open"), (60, "ladder.rung_peer"),
-              (120, "ladder.rung_turn_router"), (180, "ladder.rung_reopen")])
-    check("the other computer alone: open, blocked, open again",
+              (120, "ladder.rung_turn"), (180, "ladder.rung_reopen"),
+              (240, "ladder.rung_end")])
+    check("the other computer alone: open, blocked, open again, the end",
           [r.says for r in ladder.rungs(PEER)]
-          == ["ladder.rung_open", "ladder.rung_peer", "ladder.rung_reopen"])
+          == ["ladder.rung_open", "ladder.rung_peer", "ladder.rung_reopen",
+              "ladder.rung_end"])
     same = ladder.rungs(PEER, PEER, f"{RELAY}, {PEER}")
     check("an address an earlier rung blocked adds no rung and no duplicate",
-          [r.blocked for r in same] == [(), (PEER,), (PEER, RELAY), ()], f"({same})")
+          [r.blocked for r in same] == [(), (PEER,), (PEER, RELAY), (), ()], f"({same})")
 
 
 def test_the_saved_scenario_loads_and_blocks_exactly_the_addresses_it_names():
@@ -191,13 +218,11 @@ def test_the_window_previews_refuses_warns_saves_and_uses_the_ladder():
         assert focus is accept and default is accept, "filled in: the keyboard starts on Save"
         assert len(preview) == 1, fake_tk.texts(body)
         preview = preview[0]
-        assert preview.kw["text"].count("\\n") == 2, preview.kw["text"]
+        assert preview.kw["text"].count("\\n") == 3, preview.kw["text"]
         assert "disabled" not in accept.states
 
         def type_into(entry, text):
-            entry.kw["textvariable"].set(text)
-            for handler in entry.bindings["<KeyRelease>"]:
-                handler(None)
+            entry.kw["textvariable"].set(text)      # no key: what a mouse paste does
 
         type_into(entries[0], "10.0.0.0/8")
         assert preview.kw.get("style") == "Status.Bad.TLabel", preview.kw
@@ -216,15 +241,45 @@ def test_the_window_previews_refuses_warns_saves_and_uses_the_ladder():
         accept.invoke()
         assert closed == [target], closed
         steps = load_scenario_file(target).steps
-        assert [s["at"] for s in steps] == [0, 45, 90], steps
+        assert [s["at"] for s in steps] == [0, 45, 90, 135], steps
         assert json.load(open(target, encoding="utf-8"))["steps"][1]["settings"] == \\
             {"block_ip": "192.168.1.20"}
 
         d.modal = lambda parent, title, build: target       # "Save and use..." answered
         L.open_ladder(app)
-        assert app._scenario is not None and len(app._scenario.steps) == 3
+        assert app._scenario is not None and len(app._scenario.steps) == 4
         assert "ladder.json" in app._scenario_name, app._scenario_name
         print("ladder-window-ok")
+    ''', lang="en")
+
+
+def test_a_session_that_began_behind_the_window_keeps_its_own_scenario():
+    """A global shortcut or an AI assistant can start one while the ladder window or the
+    file dialog is open: the page must not name a scenario the session does not play."""
+    run_gui('''
+        import beantester.gui.dialogs as d
+        from beantester import ladder, paths
+        from beantester.jsonfile import write_json
+        from beantester.gui import app as app_module
+        from beantester.gui import ladder_dialog as L
+
+        target = os.path.join(paths.user_data_dir(), "ladder.json")
+        write_json(target, ladder.scenario(ladder.rungs("192.168.1.20")))
+        d.modal = lambda parent, title, build: target
+        app_module.filedialog.askopenfilename = lambda **kw: target
+        said = []
+        d.show_error = lambda parent, title, text: said.append(text)
+        for road in (lambda: L.open_ladder(app), app.load_scenario):
+            for running, transition in ((True, None), (False, "starting")):
+                app.running, app._transition = running, transition
+                road()
+                assert app._scenario is None and not app._scenario_name, app._scenario_name
+                assert "ladder.json" in said[-1] and "Load scenario..." in said[-1], said
+            app.running, app._transition = False, None
+        assert len(said) == 4 and os.path.exists(target), said
+        app.load_scenario()
+        assert len(said) == 4 and len(app._scenario.steps) == 4, "stopped: it is taken"
+        print("kept-ok")
     ''', lang="en")
 
 

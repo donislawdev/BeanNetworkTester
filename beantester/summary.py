@@ -1,7 +1,8 @@
 """Human-readable, translated one-line summary of the active impairments."""
 from .core import burst_loss_params
 from .i18n import translate
-from .settings import DEFAULT_SETTINGS, parse_schedule, setting_expression
+from .settings import (DEFAULT_SETTINGS, parse_schedule, sees_what_goes_out,
+                       setting_expression)
 from .utils import number_string
 from .validators import number_or_zero
 
@@ -67,10 +68,11 @@ CALL_PARTS = (("call_checks", "summary.call_checks"),
 
 
 def _nat_filter_part(g, tr):
-    """NAT filtering and how strict it is, or nothing with it off. The any-port switch
-    is its parameter, so alone it says nothing; a function of its own for the reason
-    ``_upload_parts`` gives."""
-    if not g("nat_filter"):
+    """NAT filtering and how strict it is, or nothing with it off - by the switch, or by
+    a traffic filter that hides what goes out, as ``apply_settings`` has it. The any-port
+    switch is its parameter, so alone it says nothing; a function of its own for the
+    reason ``_upload_parts`` gives."""
+    if not g("nat_filter") or not sees_what_goes_out(g):
         return []
     return [tr("summary.nat_filter_any_port" if g("nat_filter_any_port")
                else "summary.nat_filter")]

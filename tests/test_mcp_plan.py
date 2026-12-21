@@ -12,7 +12,7 @@ import threading
 
 import pytest
 
-from beantester import fields, i18n, paths, presets, repro
+from beantester import fields, i18n, ladder, paths, presets, repro
 from beantester.settings import DEFAULT_SETTINGS
 from beantester.gui.profiles import ProfileStore
 from beantester.mcp import catalogue, gate, plan, tools
@@ -145,11 +145,19 @@ def test_the_path_ladder_comes_back_as_a_scenario_check_scenario_takes():
     check("its steps in plain English, each with what it blocks",
           [(s["at"], s["blocked"]) for s in data["steps"]]
           == [(0.0, []), (45.0, ["192.168.1.20", "fd00::20"]),
-              (90.0, ["192.168.1.20", "fd00::20", "203.0.113.5"]), (135.0, [])]
+              (90.0, ["192.168.1.20", "fd00::20", "203.0.113.5"]), (135.0, []),
+              (180.0, [])]
           and data["steps"][2]["leaves"].startswith("This network's public address"),
           f"({data['steps']})")
     checked, _ = call_tool("check_scenario", {"scenario": data["scenario"]})
     check("check_scenario takes the scenario as it is", checked["valid"], f"({checked})")
+    full = {field: ", ".join(f"2001:db8:{net}:1111:2222:3333:4444:{n:04x}"
+                             for n in range(0x1000, 0x1000 + ladder.MAX_ADDRESSES))
+            for net, field in (("aaaa", "peer"), ("bbbb", "public"), ("cccc", "turn"))}
+    data, _ = call_tool("path_ladder", full)
+    checked, _ = call_tool("check_scenario", {"scenario": data["scenario"]})
+    check("three full fields of the longest addresses are taken too", checked["valid"],
+          f"({checked})")
     refused, _ = call_tool("path_ladder", {"peer": "10.0.0.0/8"})
     check("a network is refused, in English, naming the field",
           refused["valid"] is False and refused["problem"].startswith("The other computer"),

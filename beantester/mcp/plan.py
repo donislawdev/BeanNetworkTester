@@ -222,7 +222,7 @@ def _path_ladder(arguments: Dict[str, Any], call: Call) -> dict:
         return ok({"valid": False, "problem": exc.text(LANGUAGE)})
     return ok({"valid": True, "scenario": ladder.scenario(steps),
                "steps": [{"at": rung.at, "blocked": list(rung.blocked),
-                          "leaves": english(rung.says)} for rung in steps]})
+                          "leaves": ladder.sentence(rung, LANGUAGE)} for rung in steps]})
 
 
 def _list_scenarios(arguments: Dict[str, Any], call: Call) -> dict:
@@ -386,7 +386,8 @@ TOOLS = (
             "uses ICE) moves between its ways through the network: it blocks the "
             "other computer's addresses on this network, then this network's public "
             "address (the way through the router, STUN), then the TURN server, one "
-            "step every seconds_per_step, and finally opens everything again. "
+            "step every seconds_per_step, then opens these addresses again and ends "
+            "one step later, so there is time to see the call come back. "
             "peer is required, public and turn are optional: single IP addresses "
             "separated by commas, never networks or patterns. Each step sets only "
             "block_ip. start_session takes the scenario as it is, and needs a "

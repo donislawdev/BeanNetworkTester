@@ -1111,7 +1111,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | pourcentage de paquets TCP SYN abandonnés |
 | `--max-size` | B | "trou noir MTU" - abandonne les paquets plus grands que N octets (0 = désactivé) |
 | `--nat-timeout` | s | après N s de silence, la correspondance NAT "disparaît" (0 = désactivé) |
-| `--nat-filter` `--nat-filter-any-port` | - | ne laisser entrer que les réponses, comme un routeur domestique : l'UDP venant d'où cet ordinateur n'a pas d'abord envoyé et les connexions TCP qu'il n'a pas ouvertes sont abandonnés (comptés comme "NAT filtered"). Avec `--nat-filter-any-port`, tout port d'une adresse vers laquelle cet ordinateur a envoyé peut répondre. À viser avec `--dst-ip` |
+| `--nat-filter` `--nat-filter-any-port` | - | ne laisser entrer que les réponses, comme un routeur domestique : l'UDP venant d'où cet ordinateur n'a pas d'abord envoyé et les connexions TCP qu'il n'a pas ouvertes sont abandonnés (comptés comme "NAT filtered"). Avec `--nat-filter-any-port` en plus (seul, il ne change rien), tout port d'une adresse vers laquelle cet ordinateur a envoyé peut répondre. À viser avec `--dst-ip` |
 | `--rst-prob` `--rst-cooldown` | % / s | pourcentage de connexions coupées par RST et durée pendant laquelle la coupure est maintenue |
 | `--flap-period` `--flap-down` | s / % | coupure cyclique de la liaison : à quelle fréquence et sur quelle fraction de la période |
 | `--rate-schedule` | - | débit variable : `"time:download:upload,..."` en KB/s, en boucle. Durée supérieure à 0 et d'au plus 86400 s, débits de 0 (pas de limite) à 10000000 |
@@ -1122,7 +1122,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--ipv4-only` `--ipv6-only` | - | ne dégrade qu'une seule famille d'adresses. L'autre continue de circuler sans être touchée - cela vise l'outil, cela ne bloque pas un protocole. Fonctionne aussi avec `--dst-ip` vide, c'est-à-dire toutes les adresses. Les deux options à la fois s'excluent mutuellement, rien n'est dégradé, et le journal le dit |
 | `--lan-mode` | - | mode LAN : coupe Internet (adresses publiques), conserve le réseau local |
 | `--internet-only` | - | son miroir : coupe le réseau local (10.x, 172.16-31.x, 192.168.x, lien local, CGNAT), conserve Internet. Le bouclage continue de fonctionner. Attention : le DNS demandé à votre routeur est du trafic local, Internet peut donc cesser de fonctionner avec lui |
-| `--narrow-filter` | - | pousse `--dst-ip`/`--dst-port` dans le filtre WinDivert pour que le pilote ne remette jamais du trafic qui ne pourrait pas être dégradé (bien plus rapide à débit de paquets élevé). Uniquement au START. Tant qu'il est actif, les statistiques et les connexions ne couvrent que le trafic restreint |
+| `--narrow-filter` | - | pousse `--dst-ip`/`--dst-port` dans le filtre WinDivert pour que le pilote ne remette jamais du trafic qui ne pourrait pas être dégradé (bien plus rapide à débit de paquets élevé). Uniquement au START. Tant qu'il est actif, les statistiques et les connexions ne couvrent que le trafic restreint. Avec `--nat-filter-any-port`, la restriction porte sur l'adresse, pas sur le port |
 
 **Ciblage** (les trois acceptent la [syntaxe de filtre](#syntaxe-des-filtres-processus--ip--port)
 complète : listes, plages, `!`, `>`, `<`, `>=`, `<=`, caractères génériques, `re:`, et `--dst-ip`
@@ -1556,7 +1556,8 @@ Tous bouclent, sauf `upload-drop-midway.json`, vous pouvez donc en lancer un et 
 tester un appel entre cet ordinateur et un autre. Un appel a plusieurs chemins à travers le réseau :
 directement par le réseau local, par le routeur (STUN) et par un relais (TURN). Le scénario les
 bloque un à un - d'abord les adresses de l'autre ordinateur, puis l'adresse publique de ce réseau,
-puis le serveur TURN - et sa dernière étape rouvre tout. Seule l'adresse de l'autre ordinateur est
+puis le serveur TURN -, rouvre ensuite ces adresses et se termine une étape plus tard, pour que
+vous ayez le temps de voir si l'appel revient. Seule l'adresse de l'autre ordinateur est
 obligatoire, et chaque étape dure 60 secondes sauf si vous choisissez une autre durée (5 à 3600). La
 fenêtre remplit ce que la page Connections et l'outil NAT and STUN ont déjà vu, et prévient quand
 une adresse est le routeur de cet ordinateur, car bloquer le routeur bloque aussi ce que cet

@@ -443,7 +443,7 @@ FIELD_DEFS = (
     # needs PORTS and INBOUND: step 3 drops only what comes in, keyed by its ports.
     # OUTBOUND too: it learns from what goes out where answers may come from, and
     # with "Inbound only" apply_settings switches it off rather than drop every
-    # UDP answer (settings._sees_what_goes_out). NETWORK: loopback is spared.
+    # UDP answer (settings.sees_what_goes_out). NETWORK: loopback is spared.
     Field("nat_filter", BOOL, "fields.nat_filter", "advanced",
           tip="tips.nat_filter", cli="nat-filter", impairs=IMPAIRS_ALL,
           needs=(PORTS, INBOUND, OUTBOUND, NETWORK)),

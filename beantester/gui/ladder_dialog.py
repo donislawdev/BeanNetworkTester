@@ -169,10 +169,10 @@ def _build(app, win, body, close, filled):
         else:
             warning.pack_forget()
 
-    # On every key, as the other typed fields of the window are (gui/form.py, the
-    # connection search, the Tools tab): the steps are a few lines to rebuild.
-    for entry in (*entries, hold):
-        entry.bind("<KeyRelease>", refresh, add="+")
+    # On every change of a value, not on a key: text pasted with the mouse sends none
+    # (the middle button on Linux), and the file has to hold what the fields show.
+    for value in values.values():
+        value.trace_add("write", refresh)
     refresh()
     _watch_routers(app, win, routers, refresh)
     focus = entries[0] if not values["peer"].get() else accept

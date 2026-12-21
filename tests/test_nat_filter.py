@@ -7,9 +7,11 @@ walk ``damage.DROP_BY_REASON``.
 """
 import random
 
-from beantester import BeanCore, BeanEngine
+from beantester import BeanCore, BeanEngine, filters, i18n
 from beantester.flow_table import FlowTable
+from beantester.matchers import KIND_INT, PORT_BOUNDS, parse_matcher
 from beantester.settings import DEFAULT_SETTINGS, apply_settings
+from beantester.summary import settings_summary
 from fakes import check
 from test_ice import HOME, udp4
 
@@ -39,8 +41,9 @@ def arrive(core, t=1.0, local=LOCAL, remote=PEER, port=3478, tcp=False, syn=Fals
 
 
 def verdict(decision):
-    """``None`` for a packet that passed, else the reason it was dropped."""
-    return decision.reason if decision.drop else None
+    """``None`` for a packet that passed, else why it was dropped - never ``None`` for a
+    dropped one, or a drop without a reason would read as an answer let in."""
+    return (decision.reason or "dropped, no reason") if decision.drop else None
 
 
 # After one UDP packet out, LOCAL -> PEER:3478: what may come back, per variant.
@@ -191,3 +194,59 @@ def test_a_filter_that_hides_what_goes_out_switches_it_off():
         if want:
             check(f"filter {filt}: the any-port variant arrives",
                   core.nat_filter_port is False)
+        said = settings_summary(dict(DEFAULT_SETTINGS, filter=filt, nat_filter=True), "en")
+        check(f"filter {filt}: the summary says so only when it is on",
+              ("NAT filtering" in said) is want, f"({said})")
+
+
+def test_a_capture_is_not_narrowed_to_a_port_that_any_port_has_to_look_past():
+    """Sent to port 3479, answered from 3478: with the driver handing over 3478 alone the
+    sending is never seen, and the answer the switch promises to let in is dropped."""
+    port = parse_matcher("3478", KIND_INT, bounds=PORT_BOUNDS)
+    for on, any_port, want in ((False, False, port), (True, False, port),
+                               (False, True, port), (True, True, None)):
+        check(f"NAT filtering {on}, any port {any_port}",
+              filters.narrowing_port(port, on, any_port) is want)
+    check("a pattern the driver cannot take narrows nothing",
+          filters.can_narrow(port) and not filters.can_narrow(None) and not
+          filters.can_narrow(parse_matcher("re:^34", KIND_INT, bounds=PORT_BOUNDS)))
+    asked = []
+    engine = BeanEngine()
+    check("nothing is narrowed before a start", not engine.capture_narrowed_to_port())
+    apply_settings(engine, dict(DEFAULT_SETTINGS, dst_ip=PEER, dst_port="3478",
+                                nat_filter=True, nat_filter_any_port=True),
+                   log=lambda *_: None)
+
+    class Asked(Exception):
+        pass
+
+    def narrowed(base, ip, port):
+        asked.append((ip, port))
+        raise Asked
+    before, filters.narrowed_filter = filters.narrowed_filter, narrowed
+    try:
+        engine.start("true", narrow=True)
+    except Asked:
+        pass
+    finally:
+        filters.narrowed_filter = before
+    check("START narrows to the address and leaves the port out",
+          len(asked) == 1 and asked[0][0] is not None and asked[0][1] is None, f"({asked})")
+
+
+def test_any_port_switched_on_too_late_is_said_once():
+    """The driver's filter is set when the capture opens: a session narrowed to a port
+    cannot learn from the other ports, so the log says what the switch cannot do yet."""
+    any_port = dict(DEFAULT_SETTINGS, dst_port="3478", nat_filter=True,
+                    nat_filter_any_port=True)
+    for running, by_port, want in ((True, True, 1), (True, False, 0), (False, True, 0)):
+        said = []
+        engine = BeanEngine()
+        apply_settings(engine, dict(any_port, nat_filter_any_port=False), log=said.append)
+        engine.is_running = lambda running=running: running
+        engine._narrowed = filters.BY_PORT if by_port else filters.BY_ADDRESS
+        for _ in range(2):              # the second one changes nothing: no second line
+            apply_settings(engine, any_port, log=said.append)
+        told = [line for line in said if i18n.T("fields.nat_filter_any_port") in line]
+        check(f"running {running}, narrowed to a port {by_port}", len(told) == want,
+              f"({said})")

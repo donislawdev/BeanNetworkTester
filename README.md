@@ -1399,7 +1399,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | percentage of dropped TCP SYN packets |
 | `--max-size` | B | "MTU black hole" - drop packets larger than N bytes (0 = off) |
 | `--nat-timeout` | s | after N s of silence the NAT mapping "disappears" (0 = off) |
-| `--nat-filter` `--nat-filter-any-port` | - | let in only answers, as a home router does: UDP from where this computer has not sent first and TCP connections it did not open are dropped (counted as "NAT filtered"). With `--nat-filter-any-port` every port of an address this computer sent to may answer. Aim it with `--dst-ip` |
+| `--nat-filter` `--nat-filter-any-port` | - | let in only answers, as a home router does: UDP from where this computer has not sent first and TCP connections it did not open are dropped (counted as "NAT filtered"). With `--nat-filter-any-port` added (alone it changes nothing), every port of an address this computer sent to may answer. Aim it with `--dst-ip` |
 | `--rst-prob` `--rst-cooldown` | % / s | percentage of connections torn with RST and how long the tear-down is held |
 | `--flap-period` `--flap-down` | s / % | cyclic link outage: how often and for what fraction of the period |
 | `--flap-hold` | - | an outage holds the packets that arrive during it and delivers them when it ends, in order, instead of dropping them. Latency is added after the wait, and a speed limit spreads the burst out |
@@ -1413,7 +1413,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--payload-udp` `--payload-tcp` | B | impair only packets that carry this many bytes of data (the payload, without headers), in the [filter syntax](#filter-syntax-process--ip--port): `--payload-udp 64-1472`, `--payload-tcp "!0"`. One of them alone leaves the other protocol untouched. See **Payload size targeting** in [All options explained](#all-options-explained) |
 | `--lan-mode` | - | LAN mode: cut off the internet (public addresses), keep the local network |
 | `--internet-only` | - | the mirror: cut off the local network (10.x, 172.16-31.x, 192.168.x, link-local, CGNAT), keep the internet. Loopback keeps working. Careful: DNS asked of your router is local traffic, so the internet can stop working with it |
-| `--narrow-filter` | - | push `--dst-ip`/`--dst-port` into the WinDivert filter so the driver never hands over traffic that could not be impaired (much faster at high packet rates). START-time only. While it is on, statistics and connections cover the narrowed traffic only |
+| `--narrow-filter` | - | push `--dst-ip`/`--dst-port` into the WinDivert filter so the driver never hands over traffic that could not be impaired (much faster at high packet rates). START-time only. While it is on, statistics and connections cover the narrowed traffic only. With `--nat-filter-any-port` it narrows by address, not by port |
 
 **Targeting** (all three accept the full [filter syntax](#filter-syntax-process--ip--port): lists,
 ranges, `!`, `>`, `<`, `>=`, `<=`, wildcards, `re:`, and `--dst-ip` additionally CIDR)
@@ -1900,8 +1900,8 @@ All of them loop except `upload-drop-midway.json`, so you can start one and leav
 call between this computer and another one. A call has several ways through the network: straight
 across the local network, through the router (STUN) and through a relay (TURN). The scenario blocks
 them one at a time - first the other computer's addresses, then this network's public address,
-then the TURN server - and its last step opens everything again. Only the other computer's address
-is required, and each step lasts 60 seconds unless you choose another time (5 to 3600). The window
+then the TURN server - then opens these addresses again and ends one step later, so you have time
+to see the call come back. Only the other computer's address is required, and each step lasts 60 seconds unless you choose another time (5 to 3600). The window
 fills in what the Connections page and the NAT and STUN tool have already seen, and it warns when
 an address is this computer's router, because blocking the router also blocks what this computer
 asks it, such as names (DNS). Start the call, start the session and watch whether the call moves

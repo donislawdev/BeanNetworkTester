@@ -1105,7 +1105,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | Prozentsatz der verworfenen TCP-SYN-Pakete |
 | `--max-size` | B | "MTU black hole" - Pakete verwerfen, die größer als N Bytes sind (0 = aus) |
 | `--nat-timeout` | s | nach N s Stille „verschwindet“ die NAT-Zuordnung (0 = aus) |
-| `--nat-filter` `--nat-filter-any-port` | - | nur Antworten hereinlassen, wie ein Heimrouter: UDP von dort, wohin dieser Computer nicht zuerst gesendet hat, und TCP-Verbindungen, die er nicht selbst aufgebaut hat, werden verworfen (gezählt als "NAT filtered"). Mit `--nat-filter-any-port` darf jeder Port einer Adresse antworten, an die dieser Computer gesendet hat. Mit `--dst-ip` ausrichten |
+| `--nat-filter` `--nat-filter-any-port` | - | nur Antworten hereinlassen, wie ein Heimrouter: UDP von dort, wohin dieser Computer nicht zuerst gesendet hat, und TCP-Verbindungen, die er nicht selbst aufgebaut hat, werden verworfen (gezählt als "NAT filtered"). Zusammen mit `--nat-filter-any-port` (allein bewirkt es nichts) darf jeder Port einer Adresse antworten, an die dieser Computer gesendet hat. Mit `--dst-ip` ausrichten |
 | `--rst-prob` `--rst-cooldown` | % / s | Prozentsatz der mit RST gekappten Verbindungen und wie lange das Kappen gehalten wird |
 | `--flap-period` `--flap-down` | s / % | zyklischer Ausfall der Verbindung: wie oft und für welchen Anteil der Periode |
 | `--rate-schedule` | - | wechselnder Durchsatz: `"time:download:upload,..."` in KB/s, in einer Schleife. Zeit über 0 und höchstens 86400 s, Geschwindigkeiten 0 (kein Limit) bis 10000000 |
@@ -1116,7 +1116,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--ipv4-only` `--ipv6-only` | - | nur eine Adressfamilie stören. Die andere fließt unberührt weiter - das richtet das Werkzeug aus, es sperrt kein Protokoll. Funktioniert auch bei leerem `--dst-ip`, was alle Adressen bedeutet. Beide Flags zugleich schließen einander aus, nichts wird gestört, und das Protokoll sagt es |
 | `--lan-mode` | - | LAN-Modus: das Internet (öffentliche Adressen) abschneiden, das lokale Netzwerk behalten |
 | `--internet-only` | - | das Gegenstück: das lokale Netzwerk abschneiden (10.x, 172.16-31.x, 192.168.x, Link-Local, CGNAT), das Internet behalten. Loopback funktioniert weiter. Vorsicht: DNS, das beim Router angefragt wird, ist lokaler Datenverkehr, damit kann also auch das Internet ausfallen |
-| `--narrow-filter` | - | `--dst-ip`/`--dst-port` in den WinDivert-Filter schieben, damit der Treiber nie Datenverkehr übergibt, der nicht gestört werden könnte (bei hohen Paketraten viel schneller). Nur beim START wirksam. Solange er aktiv ist, decken Statistik und Verbindungen nur den eingegrenzten Datenverkehr ab |
+| `--narrow-filter` | - | `--dst-ip`/`--dst-port` in den WinDivert-Filter schieben, damit der Treiber nie Datenverkehr übergibt, der nicht gestört werden könnte (bei hohen Paketraten viel schneller). Nur beim START wirksam. Solange er aktiv ist, decken Statistik und Verbindungen nur den eingegrenzten Datenverkehr ab. Mit `--nat-filter-any-port` wird nach Adresse eingegrenzt, nicht nach Port |
 
 **Zielauswahl** (alle drei akzeptieren die vollständige [Filtersyntax](#filtersyntax-prozess--ip--port):
 Listen, Bereiche, `!`, `>`, `<`, `>=`, `<=`, Platzhalter, `re:`, und `--dst-ip` zusätzlich CIDR)
@@ -1552,8 +1552,8 @@ starten und laufen lassen.
 eines Anrufs zwischen diesem Computer und einem anderen. Ein Anruf hat mehrere Wege durch das
 Netzwerk: direkt über das lokale Netzwerk, über den Router (STUN) und über ein Relay (TURN). Das
 Szenario sperrt sie einzeln nacheinander - zuerst die Adressen des anderen Computers, dann die
-öffentliche Adresse dieses Netzwerks, dann den TURN-Server -, und der letzte Schritt öffnet alles
-wieder. Nur die Adresse des anderen Computers ist Pflicht, und jeder Schritt dauert 60 Sekunden,
+öffentliche Adresse dieses Netzwerks, dann den TURN-Server -, öffnet diese Adressen dann wieder und
+endet einen Schritt später, damit Sie sehen können, ob der Anruf zurückkommt. Nur die Adresse des anderen Computers ist Pflicht, und jeder Schritt dauert 60 Sekunden,
 sofern Sie keine andere Zeit wählen (5 bis 3600). Das Fenster füllt ein, was die Seite Connections
 und das Werkzeug NAT and STUN schon gesehen haben, und warnt, wenn eine Adresse der Router dieses
 Computers ist: Ihn zu sperren sperrt auch, was dieser Computer ihn fragt, etwa Namen (DNS). Starten

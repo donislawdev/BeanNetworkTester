@@ -1079,7 +1079,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | porcentaje de paquetes TCP SYN descartados |
 | `--max-size` | B | "agujero negro de MTU": descarta los paquetes mayores de N bytes (0 = desactivado) |
 | `--nat-timeout` | s | tras N s de silencio, la asignación de NAT "desaparece" (0 = desactivado) |
-| `--nat-filter` `--nat-filter-any-port` | - | dejar entrar solo respuestas, como un router doméstico: se descarta el UDP de donde este equipo no envió primero y las conexiones TCP que no abrió él (se cuentan como "NAT filtered"). Con `--nat-filter-any-port` puede responder cualquier puerto de una dirección a la que este equipo envió. Apúntelo con `--dst-ip` |
+| `--nat-filter` `--nat-filter-any-port` | - | dejar entrar solo respuestas, como un router doméstico: se descarta el UDP de donde este equipo no envió primero y las conexiones TCP que no abrió él (se cuentan como "NAT filtered"). Si se añade `--nat-filter-any-port` (por sí solo no cambia nada), puede responder cualquier puerto de una dirección a la que este equipo envió. Apúntelo con `--dst-ip` |
 | `--rst-prob` `--rst-cooldown` | % / s | porcentaje de conexiones cortadas con RST y durante cuánto tiempo se mantiene el corte |
 | `--flap-period` `--flap-down` | s / % | corte cíclico del enlace: con qué frecuencia y durante qué fracción del periodo |
 | `--rate-schedule` | - | rendimiento cambiante: `"time:download:upload,..."` en KB/s, en bucle. Tiempo mayor que 0 y de como máximo 86400 s, velocidades de 0 (sin límite) a 10000000 |
@@ -1090,7 +1090,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--ipv4-only` `--ipv6-only` | - | deteriora solo una familia de direcciones. La otra sigue circulando sin tocar: esto apunta la herramienta, no bloquea un protocolo. También funciona con `--dst-ip` vacío, que significa todas las direcciones. Si se usan ambos indicadores a la vez se excluyen mutuamente, no se deteriora nada, y el registro lo dice |
 | `--lan-mode` | - | modo LAN: corta internet (direcciones públicas) y conserva la red local |
 | `--internet-only` | - | el reverso: corta la red local (10.x, 172.16-31.x, 192.168.x, enlace local, CGNAT) y conserva internet. El loopback sigue funcionando. Cuidado: el DNS que se pregunta al router es tráfico local, así que internet puede dejar de funcionar con él |
-| `--narrow-filter` | - | introduce `--dst-ip`/`--dst-port` en el filtro de WinDivert para que el controlador nunca entregue tráfico que no podría deteriorarse (mucho más rápido con tasas altas de paquetes). Solo en START. Mientras está activado, las estadísticas y las conexiones cubren solo el tráfico acotado |
+| `--narrow-filter` | - | introduce `--dst-ip`/`--dst-port` en el filtro de WinDivert para que el controlador nunca entregue tráfico que no podría deteriorarse (mucho más rápido con tasas altas de paquetes). Solo en START. Mientras está activado, las estadísticas y las conexiones cubren solo el tráfico acotado. Con `--nat-filter-any-port` acota por dirección, no por puerto |
 
 **Selección del objetivo** (los tres aceptan la [sintaxis de filtros](#sintaxis-de-filtros-proceso--ip--puerto)
 completa: listas, rangos, `!`, `>`, `<`, `>=`, `<=`, comodines, `re:`, y `--dst-ip` además CIDR)
@@ -1516,7 +1516,8 @@ funcionando.
 probar una llamada entre este equipo y otro. Una llamada tiene varios caminos por la red:
 directamente por la red local, a través del router (STUN) y a través de un relé (TURN). El escenario
 los bloquea uno a uno - primero las direcciones del otro equipo, luego la dirección pública de esta
-red y luego el servidor TURN - y su último paso vuelve a abrirlo todo. Solo la dirección del otro
+red y luego el servidor TURN -, después vuelve a abrir esas direcciones y termina un paso
+más tarde, para que tenga tiempo de ver si la llamada regresa. Solo la dirección del otro
 equipo es obligatoria, y cada paso dura 60 segundos salvo que elija otro tiempo (de 5 a 3600). La
 ventana rellena lo que ya vieron la página Connections y la herramienta NAT and STUN, y avisa cuando
 una dirección es el router de este equipo, porque bloquear el router también bloquea lo que este
