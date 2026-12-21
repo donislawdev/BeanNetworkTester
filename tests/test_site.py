@@ -545,8 +545,10 @@ def test_the_program_strings_really_reach_the_built_pages(tmp_path):
             for key in keys:
                 check(f"{target}: {key} is a real key in the program's language file",
                       key in strings, "(missing)")
+                # as render() writes it: "Reproducibility & scenario" is &amp; on a page
                 check(f"{target}: the page shows {strings[key]!r} for {key}",
-                      strings[key] in text, "(not in the built page)")
+                      html.escape(strings[key], quote=True) in text,
+                      "(not in the built page)")
                 used += 1
     check("the pages use the program's strings at all", used >= 10, f"({used})")
 
