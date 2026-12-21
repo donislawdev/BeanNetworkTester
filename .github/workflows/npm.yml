@@ -183,8 +183,9 @@ jobs:
           cd "$RUNNER_TEMP/project"
           npm init -y > /dev/null
           npm install --no-audit --no-fund "$GITHUB_WORKSPACE/tarballs/$platform" \
-            "$GITHUB_WORKSPACE/tarballs/$main" @playwright/test@1.65.1
-          npx playwright install --with-deps chromium
+            "$GITHUB_WORKSPACE/tarballs/$main" @playwright/test@1.66.0
+          # --no: the playwright installed above, never one fetched because it is missing.
+          npx --no -- playwright install --with-deps chromium
           echo "PROJECT=$RUNNER_TEMP/project" >> "$GITHUB_ENV"
 
       - name: a pull request runs the checkout's program

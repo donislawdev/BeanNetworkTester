@@ -60,7 +60,7 @@ function holder(where) {
     fd = fs.openSync(where, SAFE_READ);
   } catch (err) {
     if (err.code === 'ELOOP') throw notALock(where);
-    return NaN;
+    return Number.NaN;
   }
   try {
     if (!fs.fstatSync(fd).isFile()) throw notALock(where);

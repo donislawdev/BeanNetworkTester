@@ -116,9 +116,9 @@ mypy==2.4.1 \
 # a hash cannot travel through: grep hands pip a bare `name==version` and pip stays
 # out of hash-checking mode. Two extra wheels on each matrix leg is the price, and
 # the pip cache pays most of it.
-diff-cover==10.6.0 \
-    --hash=sha256:8d1194dfb537f70480ac97c9c45dd40721cf4c326c9903fbe997db67a4db6195 \
-    --hash=sha256:a701553060f72d59b81f9cb1645b75ef66204427eb9dd99873c91092220e52ce
+diff-cover==12.0.0 \
+    --hash=sha256:2781d647f53f05745fda6e429de4de8d4c21acac423daa9914c94b564f5d4b83 \
+    --hash=sha256:c42473c76db8d8e78477e8562988aab1dcfa4da9637dda7e09df746e2383ad55
 
 # The closure underneath those three, resolved with pip for Python 3.14 and
 # measured identical on manylinux2014_x86_64 and win_amd64 (2026-08-19), which is

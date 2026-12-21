@@ -32,7 +32,7 @@ def test_encode_refuses_what_json_cannot_say():
         wire.encode({"n": float("nan")})
 
 
-@pytest.mark.parametrize("raw, why", [
+REFUSED = [
     (b"\xff\xfe{\x00}\x00", "UTF-16 with a byte order mark"),
     (b'{"a": "\xc3"}', "a broken UTF-8 sequence"),
     (b'{"a": 1, "a": 2}', "a key given twice"),
@@ -41,7 +41,12 @@ def test_encode_refuses_what_json_cannot_say():
     # refused either way only because of MAX_DEPTH.
     (b"[" * 100000 + b"]" * 100000, "nesting deep enough to exhaust the parser"),
     (b"not json", "not JSON"),
-])
+]
+
+
+# Named by the reason: the name goes into an environment variable, and Windows
+# takes no more than 32767 characters there.
+@pytest.mark.parametrize("raw, why", REFUSED, ids=[why for _, why in REFUSED])
 def test_decode_refuses_with_value_error_only(raw, why):
     with pytest.raises(ValueError):
         wire.decode(raw)

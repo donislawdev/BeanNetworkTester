@@ -100,7 +100,9 @@ PRIVATE = (
 # That is the same hole co-authorship already had, and both are trailers whose
 # entire purpose is to publish an identity - which is precisely why an address in
 # ordinary prose is still caught.
-ALLOWED_LINE = re.compile(r"^(co-authored-by|signed-off-by): .+ <[^>]+>$", re.I)
+# The name holds no angle bracket: a trailer has one address, and a line of brackets
+# in somebody's pull request is then read once instead of once per bracket.
+ALLOWED_LINE = re.compile(r"^(co-authored-by|signed-off-by): [^<>]+ <[^<>]+>$", re.I)
 
 # -- this machine's own strings, kept OUT of this file ------------------------ #
 #
