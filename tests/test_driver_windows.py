@@ -779,6 +779,66 @@ def test_a_cleanup_asked_for_before_a_start_stands_down_for_it(monkeypatch):
           any("stopped and removed" in line for line in lines), f"({lines})")
 
 
+# --- a start right after another session ended (WinError 1058) ------------------ #
+class _StoppingAdvapi(_FakeAdvapi):
+    """The driver answers the STOP with "stop pending" and stops a few reads later."""
+
+    def __init__(self, reads):
+        super().__init__(service=42, deleted=False, delete_error=1072, stop_state=3)
+        self.reads = reads
+
+    def QueryServiceStatus(self, handle, buf):
+        self.calls.append(("QueryServiceStatus",))
+        self.reads -= 1
+        buf._obj.dwCurrentState = 1 if self.reads <= 0 else 3
+        return True
+
+
+def test_an_exit_keeps_its_handle_until_the_driver_stopped(monkeypatch):
+    """MEASURED 2026-12-22 (Server 2025): every start that failed with 1058 came after an
+    exit that closed the service handle on "stop pending". Nobody else held the driver, it
+    was milliseconds away from stopping, and the record left behind blocked the next start."""
+    fake = _StoppingAdvapi(reads=3)
+    _fake_scm(monkeypatch, fake)
+    result = driver.stop_and_remove("WinDivert")
+    ops = [call[0] for call in fake.calls]
+    check("the line says the driver stopped, not that another program holds it",
+          result == "WinDivert: stopped (removal was already scheduled)", f"({result})")
+    check("the state was read until it stopped, before any handle was closed",
+          ops.count("QueryServiceStatus") == 3
+          and "CloseServiceHandle" not in ops[:ops.index("QueryServiceStatus") + 3], f"({ops})")
+
+
+def test_an_exit_does_not_wait_for_a_driver_another_program_holds(monkeypatch):
+    fake = _StoppingAdvapi(reads=10 ** 9)
+    _fake_scm(monkeypatch, fake)
+    monkeypatch.setattr(driver, "_STOP_WAIT_S", 0.02)
+    result = driver.stop_and_remove("WinDivert")
+    check("it gives up and says what is true", "stop pending" in result, f"({result})")
+
+
+def test_which_failed_opens_are_worth_another_try(monkeypatch):
+    """1058 is two things: a record nobody cleared yet, which one read of the state
+    clears, and a service somebody turned off, which no waiting starts."""
+    cases = [
+        # (error, what the reads answer, worth another try, reads made)
+        (433, [], True, 0),
+        (1058, ["stopped", None], True, 2),
+        (1072, ["stopped", None], True, 2),
+        (1058, ["stop pending", "stop pending"], True, 2),
+        (1058, ["stopped", "stopped"], False, 2),
+        (5, [], False, 0),
+        (87, [], False, 0),
+        (None, [], False, 0),
+    ]
+    for code, answers, want, reads in cases:
+        left = list(answers)
+        monkeypatch.setattr(driver, "service_state", lambda _name, left=left: left.pop(0))
+        got = driver.still_unloading(_OpenError(code))
+        check(f"{code} with {answers}", got is want and len(answers) - len(left) == reads,
+              f"({got}, {len(answers) - len(left)} reads)")
+
+
 # --- open_failure_hint: the advice has to fit the failure --------------------- #
 class _OpenError(OSError):
     """An OSError carrying a winerror, exactly as pydivert lets one through."""

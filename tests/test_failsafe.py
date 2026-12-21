@@ -337,6 +337,37 @@ def test_a_driver_that_is_still_unloading_is_waited_for_not_reported(monkeypatch
     engine.stop()
 
 
+def test_a_start_right_after_another_session_reads_the_service_and_goes_on(monkeypatch):
+    """WinError 1058: the last session's service record is still there. Waiting never clears
+    it (17 s of tries, MEASURED 2026-12-22), reading its state does, so the fake opens only
+    after a read."""
+    monkeypatch.setattr(BeanEngine, "OPEN_RETRY_DELAYS_S", (0.0, 0.0))
+    reads = []
+
+    def service_state(name):
+        reads.append(name)
+        return "stopped" if len(reads) == 1 else None
+
+    class _LeftoverRecord(_UnloadingDivert):
+        def open(self):
+            self.opens += 1
+            if not reads:
+                error = OSError("[WinError 1058] The service cannot be started.")
+                error.winerror = 1058
+                raise error
+
+    monkeypatch.setattr("beantester.driver.service_state", service_state)
+    engine = BeanEngine()
+    divert = _LeftoverRecord(fails=0)
+    try:
+        engine.start("test", divert=divert)
+        running = engine.is_running()
+    finally:
+        engine.stop()
+    check("the session started", running is True)
+    check("on the second try", divert.opens == 2, f"({divert.opens})")
+
+
 def test_a_driver_that_never_comes_back_still_fails_instead_of_hanging(monkeypatch):
     """The retry is a courtesy, not a loop: a session blocked by somebody else's
     RUNNING session lasts as long as that session, and the window must say so."""
