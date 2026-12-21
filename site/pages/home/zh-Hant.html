@@ -53,7 +53,7 @@
     <li>啟動 <code>BeanNetworkTester.exe</code>。它會自行請求管理員權限，因為擷取流量需要這些權限。</li>
     <li>選擇一個現成的設定檔，例如「{{app.presets.3g}}」，點選 {{app.buttons.start}}，然後使用你的應用。</li>
   </ol>
-  <p>它也能在 Linux 上執行，屬於實驗性支援，使用 .tar.gz 套件。<a href="linux-ruowang-moni/">Linux 上的弱網</a>一頁說明了它需要什麼，以及那裡有哪些不同。</p>
+  <p>它也能在 Linux 上執行，使用 .tar.gz 套件。<a href="linux-ruowang-moni/">Linux 上的弱網</a>一頁說明了它需要什麼，以及那裡有哪些不同。</p>
   <p>同一個檔案裡還有文字模式，所以整個流程也能在管線中執行。只需一條命令，就能檢查你的服務能否扛住 10% 的封包遺失：</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>時間一到它會自行停止，因此卡住的步驟不會留下一個被破壞的網路。加上 <code>--simulate</code> 可以演練命令，而不觸碰真實流量。</p>

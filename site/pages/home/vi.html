@@ -53,7 +53,7 @@
     <li>Khởi động <code>BeanNetworkTester.exe</code>. Nó tự xin quyền quản trị, vì việc bắt lưu lượng cần quyền đó.</li>
     <li>Chọn một cấu hình mẫu như “{{app.presets.3g}}”, nhấn {{app.buttons.start}} và dùng ứng dụng của bạn.</li>
   </ol>
-  <p>Công cụ cũng chạy trên Linux, ở dạng thử nghiệm, từ gói .tar.gz. Trang <a href="mo-phong-mang-tren-linux/">Mạng kém trên Linux</a> cho biết nó cần gì và có gì khác ở đó.</p>
+  <p>Công cụ cũng chạy trên Linux, từ gói .tar.gz. Trang <a href="mo-phong-mang-tren-linux/">Mạng kém trên Linux</a> cho biết nó cần gì và có gì khác ở đó.</p>
   <p>Có chế độ văn bản trong cùng tệp, nên cả thứ này cũng chạy được trong pipeline. Một lệnh là đủ để kiểm tra dịch vụ của bạn có chịu nổi mất 10 % gói tin không:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>Nó tự dừng khi hết thời gian, nên một bước bị treo không thể để lại sau lưng một mạng hỏng. Thêm <code>--simulate</code> để chạy thử một lệnh mà không đụng đến lưu lượng thật.</p>

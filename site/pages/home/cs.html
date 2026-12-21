@@ -53,7 +53,7 @@
     <li>Spusťte <code>BeanNetworkTester.exe</code>. Práva správce si vyžádá sám, protože je zachytávání provozu potřebuje.</li>
     <li>Vyberte hotový profil, například „{{app.presets.3g}}“, stiskněte {{app.buttons.start}} a používejte svou aplikaci.</li>
   </ol>
-  <p>Běží i v Linuxu, experimentálně, z balíčku .tar.gz. Stránka <a href="simulace-site-v-linuxu/">Špatná síť v Linuxu</a> říká, co potřebuje a co je tam jinak.</p>
+  <p>Běží i v Linuxu, z balíčku .tar.gz. Stránka <a href="simulace-site-v-linuxu/">Špatná síť v Linuxu</a> říká, co potřebuje a co je tam jinak.</p>
   <p>Ve stejném souboru je textový režim, takže celé to běží i v pipeline. Stačí jediný příkaz, abyste ověřili, že vaše služba přežije 10 % ztrátu paketů:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>Po uplynutí času se sám zastaví, takže krok, který se zasekne, za sebou nemůže nechat rozbitou síť. Přidejte <code>--simulate</code>, abyste si příkaz vyzkoušeli bez zásahu do skutečného provozu.</p>

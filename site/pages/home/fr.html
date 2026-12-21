@@ -53,7 +53,7 @@
     <li>Lancez <code>BeanNetworkTester.exe</code>. Il demande lui-même les droits d’administrateur, car la capture du trafic en a besoin.</li>
     <li>Choisissez un profil prêt à l’emploi comme « {{app.presets.3g}} », appuyez sur {{app.buttons.start}} et utilisez votre application.</li>
   </ol>
-  <p>Il tourne aussi sous Linux, à titre expérimental, depuis un paquet .tar.gz. <a href="simuler-un-reseau-sous-linux/">Mauvais réseau sous Linux</a> dit ce qu’il lui faut et ce qui change là-bas.</p>
+  <p>Il tourne aussi sous Linux, depuis un paquet .tar.gz. <a href="simuler-un-reseau-sous-linux/">Mauvais réseau sous Linux</a> dit ce qu’il lui faut et ce qui change là-bas.</p>
   <p>Le même fichier propose un mode texte : l’ensemble fonctionne donc aussi dans un pipeline. Une seule commande suffit pour vérifier que votre service résiste à 10 % de perte de paquets :</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>Il s’arrête tout seul quand le temps est écoulé, si bien qu’une étape bloquée ne peut pas laisser derrière elle un réseau cassé. Ajoutez <code>--simulate</code> pour répéter une commande sans toucher au trafic réel.</p>

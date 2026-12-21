@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Bean Network Tester downloaden</h1>
-  <p class="lead">Voor Windows een zip die zonder installatie draait, of een installatieprogramma voor iedereen op de computer. In beide gevallen vraagt het programma zelf om beheerdersrechten. Voor Linux is er ook een pakket, als experiment.</p>
+  <p class="lead">Voor Windows een zip die zonder installatie draait, of een installatieprogramma voor iedereen op de computer. In beide gevallen vraagt het programma zelf om beheerdersrechten. Voor Linux is er ook een pakket.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>De feiten op één plek</h2>
   <ul class="facts">
     <li><strong>Prijs:</strong> gratis, en vrije software, GNU GPL v3.</li>
-    <li><strong>Draait op:</strong> Windows 10 en Windows 11, 64-bits. Linux, als experiment: 64-bits (x86_64), getest op Ubuntu 24.04 en 26.04.</li>
+    <li><strong>Draait op:</strong> Windows 10 en Windows 11, 64-bits. Linux: 64-bits (x86_64), getest op Ubuntu 24.04 en 26.04.</li>
     <li><strong>Vereist:</strong> beheerdersrechten, omdat verkeer door een stuurprogramma wordt onderschept. Op Linux rootrechten en kernel 5.10 of nieuwer.</li>
     <li><strong>Installatie:</strong> niet nodig. Pak de zip ergens uit en start hem. Of gebruik het <code>.msi</code>-installatieprogramma, dat een item in het Startmenu toevoegt en het programma op <code>PATH</code> zet (vereist beheerdersrechten). Op Linux pak je de <code>.tar.gz</code> uit.</li>
     <li><strong>Verstuurt gegevens:</strong> uit zichzelf niets. Geen telemetrie, geen updatecontrole. De tool {{app.tools.ping.tab}} stuurt alleen naar het adres dat je intypt.</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>de zip</strong>: het programma en het stuurprogramma dat het gebruikt, samen in één map;</li>
     <li><strong>het .msi-installatieprogramma</strong>: hetzelfde programma, geïnstalleerd voor iedereen op de computer, met een Startmenu-item;</li>
-    <li><strong>de .tar.gz</strong>: het programma voor Linux, met een eigen Python, als experiment;</li>
+    <li><strong>de .tar.gz</strong>: het programma voor Linux, met een eigen Python;</li>
     <li><strong>SHA256SUMS.txt</strong>: de controlesommen van de zip, het installatieprogramma en het Linux-pakket;</li>
     <li><strong>twee SBOM's</strong>: standaardlijsten van elk onderdeel erin, met versies en licenties, de ene ondertekend tegen de zip en de andere tegen het Linux-pakket;</li>
     <li><strong>twee .sigstore.json-bestanden</strong>: die handtekeningen als bestanden, om te controleren zonder GitHub te vragen.</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Gestart zonder <code>sudo</code> vraagt het venster in het dialoogvenster van de desktop om het wachtwoord van een beheerder. Het pakket vereist glibc 2.38 of nieuwer, dus Ubuntu 22.04 en Debian 12 zijn er te oud voor. Linux-ondersteuning is een experiment, en de <a href="{{site.repo_url}}#linux-package-experimental">README</a> zegt waar die van Windows verschilt.</p>
+  <p>Gestart zonder <code>sudo</code> vraagt het venster in het dialoogvenster van de desktop om het wachtwoord van een beheerder. Het pakket vereist glibc 2.38 of nieuwer, dus Ubuntu 22.04 en Debian 12 zijn er te oud voor. De <a href="{{site.repo_url}}#linux-package">README</a> zegt waar de Linux-versie van die voor Windows verschilt.</p>
 </section>

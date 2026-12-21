@@ -53,7 +53,7 @@
     <li>Start <code>BeanNetworkTester.exe</code>. Hij vraagt zelf om beheerdersrechten, omdat het onderscheppen van verkeer ze nodig heeft.</li>
     <li>Kies een kant-en-klaar profiel zoals “{{app.presets.3g}}”, druk op {{app.buttons.start}} en gebruik je app.</li>
   </ol>
-  <p>Op Linux draait het ook, als experiment, vanuit een .tar.gz-pakket. <a href="netwerk-simuleren-op-linux/">Slecht netwerk op Linux</a> vertelt wat het daar nodig heeft en wat er anders is.</p>
+  <p>Op Linux draait het ook, vanuit een .tar.gz-pakket. <a href="netwerk-simuleren-op-linux/">Slecht netwerk op Linux</a> vertelt wat het daar nodig heeft en wat er anders is.</p>
   <p>Er is een tekstmodus in hetzelfde bestand, dus het geheel draait ook in een pipeline. Eén opdracht is genoeg om te controleren of je dienst 10% pakketverlies overleeft:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>Het stopt vanzelf als de tijd om is, dus een stap die blijft hangen kan geen kapot netwerk achterlaten. Voeg <code>--simulate</code> toe om een opdracht te oefenen zonder echt verkeer aan te raken.</p>

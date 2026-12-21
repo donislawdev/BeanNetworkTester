@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>下载 Bean Network Tester</h1>
-  <p class="lead">Windows 版是一个无需安装就能运行的 zip 压缩包，或者面向电脑上所有用户的安装程序。无论哪种方式，程序都会自行请求管理员权限。Linux 版也有安装包，属于实验性支持。</p>
+  <p class="lead">Windows 版是一个无需安装就能运行的 zip 压缩包，或者面向电脑上所有用户的安装程序。无论哪种方式，程序都会自行请求管理员权限。Linux 版也有安装包。</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>关键信息一览</h2>
   <ul class="facts">
     <li><strong>价格：</strong>免费，并且是自由软件，采用 GNU GPL v3。</li>
-    <li><strong>运行环境：</strong>Windows 10 和 Windows 11，64 位。Linux（实验性支持）：64 位（x86_64），已在 Ubuntu 24.04 和 26.04 上验证。</li>
+    <li><strong>运行环境：</strong>Windows 10 和 Windows 11，64 位。Linux：64 位（x86_64），已在 Ubuntu 24.04 和 26.04 上验证。</li>
     <li><strong>需要：</strong>管理员权限，因为流量由驱动程序捕获。在 Linux 上需要 root 权限和 5.10 或更新的内核。</li>
     <li><strong>安装：</strong>无需安装。把 zip 解压到任意位置即可运行。也可以使用 <code>.msi</code> 安装程序，它会添加“开始”菜单项，并把程序加入 <code>PATH</code>（需要管理员权限）。在 Linux 上，解压 <code>.tar.gz</code> 即可。</li>
     <li><strong>是否发送数据：</strong>不会自行发送。没有遥测，没有更新检查。{{app.tools.ping.tab}} 工具只向你输入的地址发送。</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>zip 压缩包</strong>：程序及其使用的驱动，放在同一个文件夹里；</li>
     <li><strong>.msi 安装程序</strong>：同一个程序，为电脑上所有用户安装，并带有“开始”菜单项；</li>
-    <li><strong>.tar.gz</strong>：Linux 版程序，自带 Python，属于实验性支持；</li>
+    <li><strong>.tar.gz</strong>：Linux 版程序，自带 Python；</li>
     <li><strong>SHA256SUMS.txt</strong>：zip 压缩包、安装程序和 Linux 安装包的校验和；</li>
     <li><strong>两份 SBOM</strong>：标准格式的清单，列出内部的每个组件及其版本和许可证，一份针对 zip 压缩包签名，另一份针对 Linux 安装包签名；</li>
     <li><strong>两个 .sigstore.json 文件</strong>：以文件形式保存的这些签名，无需询问 GitHub 就能校验。</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>如果不用 <code>sudo</code> 启动，窗口会在桌面自带的对话框中请求管理员密码。安装包需要 glibc 2.38 或更新版本，因此 Ubuntu 22.04 和 Debian 12 太旧，无法运行。Linux 支持属于实验性质，与 Windows 的不同之处见 <a href="{{site.repo_url}}#linux-package-experimental">README</a>。</p>
+  <p>如果不用 <code>sudo</code> 启动，窗口会在桌面自带的对话框中请求管理员密码。安装包需要 glibc 2.38 或更新版本，因此 Ubuntu 22.04 和 Debian 12 太旧，无法运行。Linux 版与 Windows 版的不同之处见 <a href="{{site.repo_url}}#linux-package">README</a>。</p>
 </section>

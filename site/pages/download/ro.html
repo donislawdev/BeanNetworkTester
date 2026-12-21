@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Descarcă Bean Network Tester</h1>
-  <p class="lead">Pentru Windows, un zip care rulează fără instalare sau un instalator pentru toți utilizatorii calculatorului. Oricum, programul cere singur drepturile de administrator. Pentru Linux există și un pachet, experimental.</p>
+  <p class="lead">Pentru Windows, un zip care rulează fără instalare sau un instalator pentru toți utilizatorii calculatorului. Oricum, programul cere singur drepturile de administrator. Pentru Linux există și un pachet.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>Faptele, într-un singur loc</h2>
   <ul class="facts">
     <li><strong>Preț:</strong> gratuit și software liber, GNU GPL v3.</li>
-    <li><strong>Rulează pe:</strong> Windows 10 și Windows 11, pe 64 de biți. Linux, experimental: pe 64 de biți (x86_64), verificat pe Ubuntu 24.04 și 26.04.</li>
+    <li><strong>Rulează pe:</strong> Windows 10 și Windows 11, pe 64 de biți. Linux: pe 64 de biți (x86_64), verificat pe Ubuntu 24.04 și 26.04.</li>
     <li><strong>Necesită:</strong> drepturi de administrator, pentru că traficul este capturat de un driver. Pe Linux, drepturi de root și un nucleu 5.10 sau mai nou.</li>
     <li><strong>Instalare:</strong> nu e nevoie. Dezarhivează zip-ul oriunde și rulează-l. Sau folosește instalatorul <code>.msi</code>, care adaugă o intrare în meniul Start și pune programul în <code>PATH</code> (cere drepturi de administrator). Pe Linux, dezarhivează <code>.tar.gz</code>-ul.</li>
     <li><strong>Trimite date:</strong> nimic din proprie inițiativă. Fără telemetrie, fără verificare de actualizări. Instrumentul {{app.tools.ping.tab}} trimite doar la adresa pe care o tastezi.</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>zip-ul</strong>: programul și driverul pe care îl folosește, împreună într-un singur folder;</li>
     <li><strong>instalatorul .msi</strong>: același program, instalat pentru toți utilizatorii calculatorului, cu o intrare în meniul Start;</li>
-    <li><strong>.tar.gz-ul</strong>: programul pentru Linux, cu propriul Python, experimental;</li>
+    <li><strong>.tar.gz-ul</strong>: programul pentru Linux, cu propriul Python;</li>
     <li><strong>SHA256SUMS.txt</strong>: sumele de control ale zip-ului, ale instalatorului și ale pachetului pentru Linux;</li>
     <li><strong>două SBOM-uri</strong>: liste standard ale fiecărei componente din interior, cu versiuni și licențe, una semnată față de zip și cealaltă față de pachetul pentru Linux;</li>
     <li><strong>două fișiere .sigstore.json</strong>: acele semnături ca fișiere, pentru a le verifica fără să întrebi GitHub.</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Pornită fără <code>sudo</code>, fereastra cere parola unui administrator în dialogul desktopului. Pachetul are nevoie de glibc 2.38 sau mai nou, deci Ubuntu 22.04 și Debian 12 sunt prea vechi pentru el. Suportul pentru Linux este un experiment, iar <a href="{{site.repo_url}}#linux-package-experimental">README</a>-ul spune prin ce diferă de Windows.</p>
+  <p>Pornită fără <code>sudo</code>, fereastra cere parola unui administrator în dialogul desktopului. Pachetul are nevoie de glibc 2.38 sau mai nou, deci Ubuntu 22.04 și Debian 12 sunt prea vechi pentru el. <a href="{{site.repo_url}}#linux-package">README</a>-ul spune prin ce diferă versiunea pentru Linux de cea pentru Windows.</p>
 </section>

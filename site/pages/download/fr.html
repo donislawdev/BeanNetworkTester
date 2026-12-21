@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Télécharger Bean Network Tester</h1>
-  <p class="lead">Pour Windows, un zip qui fonctionne sans rien installer, ou un installeur pour tous les utilisateurs de l’ordinateur. Dans les deux cas, le programme demande lui-même les droits d’administrateur. Pour Linux, il existe aussi un paquet, à titre expérimental.</p>
+  <p class="lead">Pour Windows, un zip qui fonctionne sans rien installer, ou un installeur pour tous les utilisateurs de l’ordinateur. Dans les deux cas, le programme demande lui-même les droits d’administrateur. Pour Linux, il existe aussi un paquet.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>Les faits, au même endroit</h2>
   <ul class="facts">
     <li><strong>Prix :</strong> gratuit, et logiciel libre, GNU GPL v3.</li>
-    <li><strong>Fonctionne sur :</strong> Windows 10 et Windows 11, 64 bits. Linux, à titre expérimental : 64 bits (x86_64), vérifié sur Ubuntu 24.04 et 26.04.</li>
+    <li><strong>Fonctionne sur :</strong> Windows 10 et Windows 11, 64 bits. Linux : 64 bits (x86_64), vérifié sur Ubuntu 24.04 et 26.04.</li>
     <li><strong>Nécessite :</strong> des droits d’administrateur, car le trafic est capturé par un pilote. Sous Linux, les droits root et un noyau 5.10 ou plus récent.</li>
     <li><strong>Installation :</strong> inutile. Décompressez le zip où vous voulez et lancez-le. Ou utilisez l’installeur <code>.msi</code>, qui ajoute une entrée dans le menu Démarrer et place le programme dans le <code>PATH</code> (il demande des droits d’administrateur). Sous Linux, décompressez le <code>.tar.gz</code>.</li>
     <li><strong>Envoie des données :</strong> rien de lui-même. Pas de télémétrie, pas de vérification de mises à jour. Son outil {{app.tools.ping.tab}} n’envoie qu’à l’adresse que vous saisissez.</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>le zip</strong> : le programme et le pilote qu’il utilise, réunis dans un seul dossier ;</li>
     <li><strong>l’installeur .msi</strong> : le même programme, installé pour tous les utilisateurs de l’ordinateur, avec une entrée dans le menu Démarrer ;</li>
-    <li><strong>le .tar.gz</strong> : le programme pour Linux, avec son propre Python, à titre expérimental ;</li>
+    <li><strong>le .tar.gz</strong> : le programme pour Linux, avec son propre Python ;</li>
     <li><strong>SHA256SUMS.txt</strong> : les sommes de contrôle du zip, de l’installeur et du paquet Linux ;</li>
     <li><strong>deux SBOM</strong> : des listes standard de chaque composant embarqué, avec versions et licences, l’une signée par rapport au zip et l’autre par rapport au paquet Linux ;</li>
     <li><strong>deux fichiers .sigstore.json</strong> : ces signatures sous forme de fichiers, pour les vérifier sans interroger GitHub.</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Lancée sans <code>sudo</code>, la fenêtre demande le mot de passe d’un administrateur dans la boîte de dialogue du bureau. Le paquet demande glibc 2.38 ou plus récent, donc Ubuntu 22.04 et Debian 12 sont trop anciens pour lui. La prise en charge de Linux est une expérience, et le <a href="{{site.repo_url}}#linux-package-experimental">README</a> indique en quoi elle diffère de Windows.</p>
+  <p>Lancée sans <code>sudo</code>, la fenêtre demande le mot de passe d’un administrateur dans la boîte de dialogue du bureau. Le paquet demande glibc 2.38 ou plus récent, donc Ubuntu 22.04 et Debian 12 sont trop anciens pour lui. Le <a href="{{site.repo_url}}#linux-package">README</a> indique en quoi la version Linux diffère de celle pour Windows.</p>
 </section>

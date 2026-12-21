@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Stáhnout Bean Network Tester</h1>
-  <p class="lead">Pro Windows zip, který běží bez instalace, nebo instalátor pro všechny uživatele počítače. V obou případech si program práva správce vyžádá sám. Pro Linux je k dispozici i balíček, jako experiment.</p>
+  <p class="lead">Pro Windows zip, který běží bez instalace, nebo instalátor pro všechny uživatele počítače. V obou případech si program práva správce vyžádá sám. Pro Linux je k dispozici i balíček.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>Fakta na jednom místě</h2>
   <ul class="facts">
     <li><strong>Cena:</strong> zdarma a svobodný software, GNU GPL v3.</li>
-    <li><strong>Běží na:</strong> Windows 10 a Windows 11, 64 bitů. Linux jako experiment: 64 bitů (x86_64), ověřeno na Ubuntu 24.04 a 26.04.</li>
+    <li><strong>Běží na:</strong> Windows 10 a Windows 11, 64 bitů. Linux: 64 bitů (x86_64), ověřeno na Ubuntu 24.04 a 26.04.</li>
     <li><strong>Potřebuje:</strong> práva správce, protože provoz zachytává ovladač. Na Linuxu práva roota a jádro 5.10 nebo novější.</li>
     <li><strong>Instalace:</strong> není potřeba. Rozbalte zip kdekoli a spusťte. Nebo použijte instalátor <code>.msi</code>, který přidá položku do nabídky Start a dá program na <code>PATH</code> (vyžaduje práva správce). Na Linuxu rozbalte <code>.tar.gz</code>.</li>
     <li><strong>Odesílá data:</strong> sám od sebe nic. Žádná telemetrie, žádná kontrola aktualizací. Jeho nástroj {{app.tools.ping.tab}} posílá jen na adresu, kterou zadáte.</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>zip</strong>: program a ovladač, který používá, pohromadě v jedné složce;</li>
     <li><strong>instalátor .msi</strong>: tentýž program nainstalovaný pro všechny uživatele počítače, s položkou v nabídce Start;</li>
-    <li><strong>.tar.gz</strong>: program pro Linux s vlastním Pythonem, jako experiment;</li>
+    <li><strong>.tar.gz</strong>: program pro Linux s vlastním Pythonem;</li>
     <li><strong>SHA256SUMS.txt</strong>: kontrolní součty zipu, instalátoru a balíčku pro Linux;</li>
     <li><strong>dva SBOM</strong>: standardní seznamy všech součástí uvnitř, s verzemi a licencemi, jeden podepsaný proti zipu a druhý proti balíčku pro Linux;</li>
     <li><strong>dva soubory .sigstore.json</strong>: tytéž podpisy jako soubory, aby šly ověřit bez dotazu na GitHub.</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Okno spuštěné bez <code>sudo</code> si řekne o heslo správce v dialogu pracovního prostředí. Balíček potřebuje glibc 2.38 nebo novější, takže Ubuntu 22.04 a Debian 12 jsou pro něj příliš staré. Podpora Linuxu je experiment a <a href="{{site.repo_url}}#linux-package-experimental">README</a> popisuje, čím se liší od Windows.</p>
+  <p>Okno spuštěné bez <code>sudo</code> si řekne o heslo správce v dialogu pracovního prostředí. Balíček potřebuje glibc 2.38 nebo novější, takže Ubuntu 22.04 a Debian 12 jsou pro něj příliš staré. <a href="{{site.repo_url}}#linux-package">README</a> popisuje, čím se verze pro Linux liší od verze pro Windows.</p>
 </section>

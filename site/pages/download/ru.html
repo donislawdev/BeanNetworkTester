@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Скачать Bean Network Tester</h1>
-  <p class="lead">Для Windows: zip, который работает без установки, или установщик для всех пользователей компьютера. В обоих случаях программа сама запрашивает права администратора. Для Linux есть и пакет, в экспериментальном режиме.</p>
+  <p class="lead">Для Windows: zip, который работает без установки, или установщик для всех пользователей компьютера. В обоих случаях программа сама запрашивает права администратора. Для Linux есть и пакет.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>Факты в одном месте</h2>
   <ul class="facts">
     <li><strong>Цена:</strong> бесплатно, и это свободное ПО: GNU GPL v3.</li>
-    <li><strong>Работает в:</strong> Windows 10 и Windows 11, 64-разрядных. Linux в экспериментальном режиме: 64-разрядный (x86_64), проверен на Ubuntu 24.04 и 26.04.</li>
+    <li><strong>Работает в:</strong> Windows 10 и Windows 11, 64-разрядных. Linux: 64-разрядный (x86_64), проверен на Ubuntu 24.04 и 26.04.</li>
     <li><strong>Требуется:</strong> права администратора, потому что трафик перехватывает драйвер. В Linux права root и ядро 5.10 или новее.</li>
     <li><strong>Установка:</strong> не нужна. Распакуйте zip куда угодно и запустите. Или используйте установщик <code>.msi</code>, который добавляет пункт в меню «Пуск» и помещает программу в <code>PATH</code> (нужны права администратора). В Linux распакуйте <code>.tar.gz</code>.</li>
     <li><strong>Отправляет данные:</strong> ничего сама по себе. Ни телеметрии, ни проверки обновлений. Инструмент {{app.tools.ping.tab}} отправляет только на адрес, который вы вводите.</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>zip</strong>: программа и используемый ею драйвер вместе в одной папке;</li>
     <li><strong>установщик .msi</strong>: та же программа, установленная для всех пользователей компьютера, с пунктом в меню «Пуск»;</li>
-    <li><strong>.tar.gz</strong>: программа для Linux со своим Python, в экспериментальном режиме;</li>
+    <li><strong>.tar.gz</strong>: программа для Linux со своим Python;</li>
     <li><strong>SHA256SUMS.txt</strong>: контрольные суммы zip, установщика и пакета для Linux;</li>
     <li><strong>два SBOM</strong>: стандартные перечни всех компонентов внутри, с версиями и лицензиями, один подписан относительно zip, другой относительно пакета для Linux;</li>
     <li><strong>два файла .sigstore.json</strong>: эти подписи в виде файлов, чтобы проверить их, не обращаясь к GitHub.</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Запущенное без <code>sudo</code> окно запрашивает пароль администратора в диалоге рабочего стола. Пакету нужна glibc 2.38 или новее, поэтому Ubuntu 22.04 и Debian 12 для него слишком старые. Поддержка Linux - эксперимент, а <a href="{{site.repo_url}}#linux-package-experimental">README</a> описывает, чем она отличается от Windows.</p>
+  <p>Запущенное без <code>sudo</code> окно запрашивает пароль администратора в диалоге рабочего стола. Пакету нужна glibc 2.38 или новее, поэтому Ubuntu 22.04 и Debian 12 для него слишком старые. <a href="{{site.repo_url}}#linux-package">README</a> описывает, чем версия для Linux отличается от версии для Windows.</p>
 </section>

@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Bean Network Tester 다운로드</h1>
-  <p class="lead">Windows용은 설치 없이 실행되는 zip 또는 컴퓨터의 모든 사용자를 위한 설치 프로그램입니다. 어느 쪽이든 프로그램이 관리자 권한을 직접 요청합니다. Linux용 패키지도 실험적으로 제공됩니다.</p>
+  <p class="lead">Windows용은 설치 없이 실행되는 zip 또는 컴퓨터의 모든 사용자를 위한 설치 프로그램입니다. 어느 쪽이든 프로그램이 관리자 권한을 직접 요청합니다. Linux용 패키지도 제공됩니다.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>한눈에 보는 정보</h2>
   <ul class="facts">
     <li><strong>가격:</strong> 무료이며 자유 소프트웨어(GNU GPL v3)입니다.</li>
-    <li><strong>실행 환경:</strong> Windows 10 및 Windows 11, 64비트. Linux는 실험적 지원: 64비트(x86_64), Ubuntu 24.04와 26.04에서 확인.</li>
+    <li><strong>실행 환경:</strong> Windows 10 및 Windows 11, 64비트. Linux: 64비트(x86_64), Ubuntu 24.04와 26.04에서 확인.</li>
     <li><strong>필요한 것:</strong> 드라이버가 트래픽을 캡처하므로 관리자 권한. Linux에서는 root 권한과 커널 5.10 이상.</li>
     <li><strong>설치:</strong> 필요 없습니다. zip을 아무 데나 풀어 실행하세요. 또는 시작 메뉴 항목을 추가하고 프로그램을 <code>PATH</code>에 등록하는 <code>.msi</code> 설치 프로그램을 사용하세요(관리자 권한 필요). Linux에서는 <code>.tar.gz</code>를 풀면 됩니다.</li>
     <li><strong>데이터 전송:</strong> 스스로는 아무것도 보내지 않습니다. 텔레메트리와 업데이트 확인이 없습니다. {{app.tools.ping.tab}} 도구는 입력한 주소로만 보냅니다.</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>zip</strong>: 프로그램과 그것이 사용하는 드라이버를 한 폴더에 담았습니다.</li>
     <li><strong>.msi 설치 프로그램</strong>: 같은 프로그램을 컴퓨터의 모든 사용자용으로 설치하며 시작 메뉴 항목이 생깁니다.</li>
-    <li><strong>.tar.gz</strong>: 자체 Python을 포함한 Linux용 프로그램이며 실험적입니다.</li>
+    <li><strong>.tar.gz</strong>: 자체 Python을 포함한 Linux용 프로그램.</li>
     <li><strong>SHA256SUMS.txt</strong>: zip, 설치 프로그램, Linux 패키지의 체크섬입니다.</li>
     <li><strong>SBOM 두 개</strong>: 내부의 모든 구성 요소를 버전과 라이선스와 함께 나열한 표준 목록이며, 하나는 zip에, 다른 하나는 Linux 패키지에 대해 서명되어 있습니다.</li>
     <li><strong>.sigstore.json 파일 두 개</strong>: GitHub에 묻지 않고 확인할 수 있도록 그 서명들을 파일로 만든 것입니다.</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p><code>sudo</code> 없이 실행하면 창이 데스크톱의 대화 상자에서 관리자 비밀번호를 묻습니다. 패키지에는 glibc 2.38 이상이 필요하므로 Ubuntu 22.04와 Debian 12는 너무 오래되었습니다. Linux 지원은 실험 단계이며, Windows와 다른 점은 <a href="{{site.repo_url}}#linux-package-experimental">README</a>에 나와 있습니다.</p>
+  <p><code>sudo</code> 없이 실행하면 창이 데스크톱의 대화 상자에서 관리자 비밀번호를 묻습니다. 패키지에는 glibc 2.38 이상이 필요하므로 Ubuntu 22.04와 Debian 12는 너무 오래되었습니다. Linux 버전이 Windows 버전과 다른 점은 <a href="{{site.repo_url}}#linux-package">README</a>에 나와 있습니다.</p>
 </section>

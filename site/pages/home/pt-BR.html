@@ -53,7 +53,7 @@
     <li>Abra o <code>BeanNetworkTester.exe</code>. Ele pede permissões de administrador sozinho, porque capturar o tráfego exige isso.</li>
     <li>Escolha um perfil pronto, como “{{app.presets.3g}}”, pressione {{app.buttons.start}} e use o seu aplicativo.</li>
   </ol>
-  <p>Também roda no Linux, de forma experimental, a partir de um pacote .tar.gz. <a href="simular-rede-no-linux/">Rede ruim no Linux</a> explica do que ele precisa e o que muda lá.</p>
+  <p>Também roda no Linux, a partir de um pacote .tar.gz. <a href="simular-rede-no-linux/">Rede ruim no Linux</a> explica do que ele precisa e o que muda lá.</p>
   <p>Há um modo de texto no mesmo arquivo, então tudo também roda em um pipeline. Um único comando basta para verificar se o seu serviço sobrevive a 10% de perda de pacotes:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>Ele para sozinho quando o tempo acaba, então uma etapa que trava não pode deixar uma rede quebrada para trás. Adicione <code>--simulate</code> para ensaiar um comando sem tocar no tráfego real.</p>
