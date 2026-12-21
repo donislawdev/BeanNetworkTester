@@ -57,6 +57,14 @@
 </section>
 
 <section>
+  <h2>Eine Leiter für Anrufe: ein Weg nach dem anderen gesperrt</h2>
+  <p>Ein Anruf zwischen zwei Computern in einem Netz kann direkt durch dieses Netz gehen, über den Router oder über ein Relay (einen TURN-Server). <strong>{{app.buttons.path_ladder}}</strong> unter {{app.frames.repro}} schreibt ein Szenario, das diese Wege nacheinander sperrt und danach alle wieder öffnet. Starte einen Anruf, dann die Sitzung, und sieh zu, ob der Anruf jedes Mal den nächsten Weg findet.</p>
+  <p>Das Fenster trägt die Adressen ein, die es kennt, die übrigen gibst du ein. Gespeichert wird eine gewöhnliche Szenariodatei, die auch ein Skript abspielen kann:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>Auch ein KI-Assistent kann sie für dich bauen: <a href="../mcp-server-fuer-netzwerktests/">was du ihn fragen kannst</a>.</p>
+</section>
+
+<section>
   <h2>Zwei einfachere Wege zu Veränderung</h2>
   <p>Ein Szenario lohnt sich, wenn die Abfolge zählt. Wenn nicht, ändern sich zwei Einstellungen von selbst:</p>
   <ul>

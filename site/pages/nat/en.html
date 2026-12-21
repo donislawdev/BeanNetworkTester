@@ -42,6 +42,7 @@
 <section>
   <h2>Then test the call on a bad network</h2>
   <p>Once you know the path a call takes, the Control page can aim latency and loss at one part of it: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} or {{app.fields.call_media}}. That is how you see whether a call survives a slow connection check without damaging the media, or the other way round. See <a href="../target-one-app/">aiming at one app</a> for the rest of the targeting.</p>
+  <p>To see whether a call or a game connects behind a router that lets in only answers, turn on <strong>{{app.fields.nat_filter}}</strong> under {{app.frames.advanced}}. To see whether a call finds another way when one is blocked, use the <a href="../scenarios-over-time/">path ladder</a>.</p>
 </section>
 
 <section class="closing">

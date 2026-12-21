@@ -41,6 +41,14 @@
 </section>
 
 <section>
+  <h2>通话阶梯：每次封住一条路</h2>
+  <p>同一网络中两台电脑之间的通话，可以直接穿过这个网络，可以经过路由器，也可以经过中继（TURN 服务器）。{{app.frames.repro}} 下的 <strong>{{app.buttons.path_ladder}}</strong> 会写出一个场景，逐条封住这些路，然后再全部打开。先开始通话，再启动会话，看看通话每次能否找到下一条路。</p>
+  <p>窗口会填好它知道的地址，其余的由你输入。保存下来的是普通的场景文件，所以脚本也可以播放它：</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>AI 助手也可以替你生成：<a href="../wangluo-ceshi-mcp-fuwuqi/">可以让它做什么</a>。</p>
+</section>
+
+<section>
   <h2>另外两种更简单的变化方式</h2>
   <p>当顺序很重要时，值得写一个场景。不重要时，有两项设置会自行变化：</p>
   <ul>

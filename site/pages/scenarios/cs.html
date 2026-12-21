@@ -55,6 +55,14 @@
 </section>
 
 <section>
+  <h2>Žebřík pro hovory: cesty se blokují jedna po druhé</h2>
+  <p>Hovor mezi dvěma počítači v jedné síti může jít přímo přes ni, přes router nebo přes přenašeč (server TURN). <strong>{{app.buttons.path_ladder}}</strong> v části {{app.frames.repro}} vytvoří scénář, který tyto cesty jednu po druhé zablokuje a pak je zase všechny otevře. Zahajte hovor, pak relaci a sledujte, zda hovor pokaždé najde další cestu.</p>
+  <p>Okno vyplní adresy, které zná, ostatní zadáte vy. Uloží se obyčejný soubor scénáře, takže ho může přehrát i skript:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>Sestavit ho může i asistent AI: <a href="../mcp-server-pro-testovani-site/">co po něm můžete chtít</a>.</p>
+</section>
+
+<section>
   <h2>Dva jednodušší způsoby, jak získat změnu</h2>
   <p>Scénář má smysl psát, když záleží na pořadí. Když ne, dvě nastavení se mění samy:</p>
   <ul>

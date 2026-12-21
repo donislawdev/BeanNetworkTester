@@ -42,6 +42,7 @@
 <section>
   <h2>Ensuite, testez l'appel sur un mauvais réseau</h2>
   <p>Une fois que vous savez par où passe un appel, la page de contrôle peut viser une seule de ses parties avec la latence et les pertes : {{app.fields.call_checks}}, {{app.fields.call_turn_control}} ou {{app.fields.call_media}}. Vous voyez ainsi si un appel survit à une vérification de connexion lente sans abîmer les médias, ou l'inverse. Le reste du ciblage est décrit dans <a href="../cibler-une-application/">cibler une application</a>.</p>
+  <p>Pour voir si un appel ou un jeu se connecte derrière un routeur qui ne laisse entrer que les réponses, activez <strong>{{app.fields.nat_filter}}</strong> sous {{app.frames.advanced}}. Pour voir si un appel trouve un autre chemin quand l'un est bloqué, utilisez <a href="../scenarios-dans-le-temps/">l'échelle pour les appels</a>.</p>
 </section>
 
 <section class="closing">

@@ -53,7 +53,7 @@
     <li>Jalankan <code>BeanNetworkTester.exe</code>. Program ini meminta hak administrator sendiri, karena menangkap lalu lintas membutuhkannya.</li>
     <li>Pilih profil siap pakai seperti “{{app.presets.3g}}”, tekan {{app.buttons.start}}, lalu gunakan aplikasi Anda.</li>
   </ol>
-  <p>Alat ini juga berjalan di Linux, secara eksperimental, dari paket .tar.gz. <a href="simulasi-jaringan-di-linux/">Jaringan buruk di Linux</a> menjelaskan apa yang dibutuhkannya dan apa yang berbeda di sana.</p>
+  <p>Alat ini juga berjalan di Linux, dari paket .tar.gz. <a href="simulasi-jaringan-di-linux/">Jaringan buruk di Linux</a> menjelaskan apa yang dibutuhkannya dan apa yang berbeda di sana.</p>
   <p>Ada mode teks di file yang sama, sehingga semuanya juga berjalan di pipeline. Satu perintah cukup untuk memeriksa apakah layanan Anda bertahan dari kehilangan paket 10%:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>Program berhenti sendiri saat waktunya habis, sehingga langkah yang macet tidak bisa meninggalkan jaringan yang rusak. Tambahkan <code>--simulate</code> untuk melatih perintah tanpa menyentuh lalu lintas sungguhan.</p>

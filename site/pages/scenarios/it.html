@@ -55,6 +55,14 @@
 </section>
 
 <section>
+  <h2>Una scala per le chiamate: una strada bloccata alla volta</h2>
+  <p>Una chiamata tra due computer della stessa rete può andare direttamente attraverso la rete, passare dal router o da un relay (un server TURN). <strong>{{app.buttons.path_ladder}}</strong>, sotto {{app.frames.repro}}, scrive uno scenario che blocca queste strade una alla volta e poi le riapre tutte. Avvia una chiamata, poi la sessione, e guarda se la chiamata trova ogni volta la strada successiva.</p>
+  <p>La finestra compila gli indirizzi che conosce e tu scrivi gli altri. Quello che salva è un normale file di scenario, quindi può riprodurlo anche uno script:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>Può costruirla per te anche un assistente AI: <a href="../server-mcp-test-di-rete/">che cosa puoi chiedergli</a>.</p>
+</section>
+
+<section>
   <h2>Due modi più semplici per ottenere cambiamento</h2>
   <p>Vale la pena scrivere uno scenario quando la sequenza conta. Quando non conta, due impostazioni variano da sole:</p>
   <ul>

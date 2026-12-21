@@ -55,6 +55,14 @@
 </section>
 
 <section>
+  <h2>O scară pentru apeluri: câte un drum blocat pe rând</h2>
+  <p>Un apel între două computere din aceeași rețea poate merge direct prin ea, prin router sau printr-un releu (un server TURN). <strong>{{app.buttons.path_ladder}}</strong>, la {{app.frames.repro}}, scrie un scenariu care blochează aceste drumuri unul câte unul și apoi le deschide pe toate la loc. Pornește un apel, apoi sesiunea, și urmărește dacă apelul găsește de fiecare dată drumul următor.</p>
+  <p>Fereastra completează adresele pe care le știe, iar pe celelalte le scrii tu. Ce salvează este un fișier de scenariu obișnuit, așa că îl poate rula și un script:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>O poate construi și un asistent AI: <a href="../server-mcp-testare-retea/">ce îi poți cere</a>.</p>
+</section>
+
+<section>
   <h2>Două moduri mai simple de a obține schimbare</h2>
   <p>Merită să scrii un scenariu când secvența contează. Când nu, două setări variază singure:</p>
   <ul>

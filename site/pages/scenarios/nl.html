@@ -55,6 +55,14 @@
 </section>
 
 <section>
+  <h2>Een ladder voor gesprekken: telkens één weg geblokkeerd</h2>
+  <p>Een gesprek tussen twee computers in één netwerk kan er rechtstreeks doorheen gaan, via de router, of via een relay (een TURN-server). <strong>{{app.buttons.path_ladder}}</strong>, onder {{app.frames.repro}}, schrijft een scenario dat deze wegen één voor één blokkeert en ze daarna allemaal weer opent. Start een gesprek, dan de sessie, en kijk of het gesprek telkens de volgende weg vindt.</p>
+  <p>Het venster vult de adressen in die het kent en jij typt de andere. Wat het opslaat is een gewoon scenariobestand, dus een script kan het ook afspelen:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>Een AI-assistent kan er ook een voor je maken: <a href="../mcp-server-voor-netwerktests/">wat je hem kunt vragen</a>.</p>
+</section>
+
+<section>
   <h2>Twee eenvoudigere manieren om verandering te krijgen</h2>
   <p>Een scenario is het schrijven waard als de volgorde ertoe doet. Als dat niet zo is, variëren twee instellingen vanzelf:</p>
   <ul>

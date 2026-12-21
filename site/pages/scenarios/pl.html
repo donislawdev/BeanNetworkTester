@@ -60,6 +60,14 @@
 </section>
 
 <section>
+  <h2>Drabinka dla rozmów: po jednej zablokowanej drodze</h2>
+  <p>Rozmowa między dwoma komputerami w jednej sieci może iść wprost przez tę sieć, przez router albo przez przekaźnik (serwer TURN). <strong>{{app.buttons.path_ladder}}</strong> w części {{app.frames.repro}} tworzy scenariusz, który blokuje te drogi po kolei, a potem otwiera wszystkie z powrotem. Zacznij rozmowę, potem sesję, i patrz, czy rozmowa za każdym razem znajdzie następną drogę.</p>
+  <p>Okno samo wpisuje adresy, które zna, resztę podajesz Ty. Zapisuje zwykły plik scenariusza, więc może go odtworzyć też skrypt:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>Drabinkę może też zbudować asystent AI: <a href="../serwer-mcp-do-testow-sieci/">o co można go poprosić</a>.</p>
+</section>
+
+<section>
   <h2>Dwa prostsze sposoby na zmienność</h2>
   <p>Scenariusz warto pisać, gdy liczy się kolejność. Gdy nie, dwa ustawienia zmieniają się same:</p>
   <ul>

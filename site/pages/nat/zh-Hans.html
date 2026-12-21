@@ -42,6 +42,7 @@
 <section>
   <h2>然后在弱网下测试通话</h2>
   <p>知道通话走哪条路之后，控制页可以把延迟和丢包只加在其中一部分上：{{app.fields.call_checks}}、{{app.fields.call_turn_control}} 或 {{app.fields.call_media}}。这样你就能看到，在不损坏媒体的情况下，通话能否扛过缓慢的连接检查，反过来也一样。其余的定向方式见<a href="../zhendui-yige-yingyong/">只针对一个应用</a>。</p>
+  <p>想知道在只放行回复的路由器后面，通话或游戏能否连上，请在 {{app.frames.advanced}} 中开启 <strong>{{app.fields.nat_filter}}</strong>。想知道一条路被封住时通话能否找到另一条，请使用<a href="../dingshi-changjing/">通话阶梯</a>。</p>
 </section>
 
 <section class="closing">

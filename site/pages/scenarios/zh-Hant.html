@@ -41,6 +41,14 @@
 </section>
 
 <section>
+  <h2>通話階梯：每次封住一條路</h2>
+  <p>同一網路中兩台電腦之間的通話，可以直接穿過這個網路，可以經過路由器，也可以經過中繼（TURN 伺服器）。{{app.frames.repro}} 下的 <strong>{{app.buttons.path_ladder}}</strong> 會寫出一個場景，逐條封住這些路，然後再全部打開。先開始通話，再啟動工作階段，看看通話每次能否找到下一條路。</p>
+  <p>視窗會填好它知道的位址，其餘的由你輸入。儲存下來的是普通的場景檔案，所以指令碼也可以播放它：</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>AI 助理也可以替你產生：<a href="../wanglu-ceshi-mcp-fuwuqi/">可以請它做什麼</a>。</p>
+</section>
+
+<section>
   <h2>另外兩種更簡單的變化方式</h2>
   <p>當順序很重要時，值得寫一個場景。不重要時，有兩項設定會自行變化：</p>
   <ul>

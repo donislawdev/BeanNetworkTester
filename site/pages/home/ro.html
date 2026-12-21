@@ -53,7 +53,7 @@
     <li>Pornește <code>BeanNetworkTester.exe</code>. Cere singur drepturile de administrator, pentru că captura traficului are nevoie de ele.</li>
     <li>Alege un profil gata făcut, precum „{{app.presets.3g}}”, apasă {{app.buttons.start}} și folosește-ți aplicația.</li>
   </ol>
-  <p>Rulează și pe Linux, experimental, dintr-un pachet .tar.gz. Pagina <a href="simulare-retea-pe-linux/">Rețea proastă pe Linux</a> spune de ce are nevoie și ce e diferit acolo.</p>
+  <p>Rulează și pe Linux, dintr-un pachet .tar.gz. Pagina <a href="simulare-retea-pe-linux/">Rețea proastă pe Linux</a> spune de ce are nevoie și ce e diferit acolo.</p>
   <p>Există un mod text în același fișier, deci totul merge și într-un pipeline. O singură comandă ajunge ca să verifici dacă serviciul tău rezistă la 10% pierdere de pachete:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>Se oprește singur când se scurge timpul, deci un pas care se blochează nu poate lăsa în urmă o rețea stricată. Adaugă <code>--simulate</code> ca să repeți o comandă fără să atingi traficul real.</p>

@@ -53,7 +53,7 @@
     <li><code>BeanNetworkTester.exe</code>를 실행하세요. 트래픽 캡처에 필요하므로 관리자 권한을 스스로 요청합니다.</li>
     <li>“{{app.presets.3g}}” 같은 준비된 프로필을 고르고, {{app.buttons.start}} 버튼을 누른 뒤 앱을 사용하세요.</li>
   </ol>
-  <p>Linux에서도 실험 단계로 .tar.gz 패키지에서 실행됩니다. 필요한 것과 다른 점은 <a href="linux-neteuwokeu-simyulleisyeon/">Linux의 나쁜 네트워크</a> 페이지에 있습니다.</p>
+  <p>Linux에서도 .tar.gz 패키지에서 실행됩니다. 필요한 것과 다른 점은 <a href="linux-neteuwokeu-simyulleisyeon/">Linux의 나쁜 네트워크</a> 페이지에 있습니다.</p>
   <p>같은 파일에 텍스트 모드도 있어 전체를 파이프라인에서도 실행할 수 있습니다. 명령 하나면 서비스가 10% 패킷 손실을 견디는지 확인할 수 있습니다:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>시간이 다 되면 스스로 멈추므로 멈춘 단계가 망가진 네트워크를 남길 수 없습니다. 실제 트래픽을 건드리지 않고 명령을 미리 시험하려면 <code>--simulate</code>를 추가하세요.</p>

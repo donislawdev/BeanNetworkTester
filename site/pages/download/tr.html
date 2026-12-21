@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Bean Network Tester’ı indirin</h1>
-  <p class="lead">Windows için hiçbir şey kurmadan çalışan bir zip ya da bilgisayardaki herkes için bir yükleyici. İki durumda da program yönetici haklarını kendisi ister. Linux için de deneysel bir paket var.</p>
+  <p class="lead">Windows için hiçbir şey kurmadan çalışan bir zip ya da bilgisayardaki herkes için bir yükleyici. İki durumda da program yönetici haklarını kendisi ister. Linux için de bir paket var.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>Gerçekler tek yerde</h2>
   <ul class="facts">
     <li><strong>Fiyat:</strong> ücretsiz ve özgür yazılım: GNU GPL v3.</li>
-    <li><strong>Çalıştığı yer:</strong> Windows 10 ve Windows 11, 64 bit. Linux, deneysel olarak: 64 bit (x86_64), Ubuntu 24.04 ve 26.04 üzerinde denendi.</li>
+    <li><strong>Çalıştığı yer:</strong> Windows 10 ve Windows 11, 64 bit. Linux: 64 bit (x86_64), Ubuntu 24.04 ve 26.04 üzerinde denendi.</li>
     <li><strong>Gereken:</strong> yönetici hakları, çünkü trafiği bir sürücü yakalar. Linux’ta root yetkileri ve 5.10 veya daha yeni bir çekirdek.</li>
     <li><strong>Kurulum:</strong> gerekmez. Zip’i istediğiniz yere çıkarıp çalıştırın. Ya da Başlat menüsü girişi ekleyen ve programı <code>PATH</code> içine koyan <code>.msi</code> yükleyicisini kullanın (yönetici hakları gerektirir). Linux’ta <code>.tar.gz</code> dosyasını çıkarın.</li>
     <li><strong>Veri gönderir mi:</strong> kendiliğinden hiçbir şey. Telemetri yok, güncelleme denetimi yok. {{app.tools.ping.tab}} aracı yalnızca yazdığınız adrese gönderir.</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>zip</strong>: program ve kullandığı sürücü, tek bir klasörde birlikte;</li>
     <li><strong>.msi yükleyicisi</strong>: aynı program, bilgisayardaki herkes için kurulur, bir Başlat menüsü girişiyle;</li>
-    <li><strong>.tar.gz</strong>: Linux için program, kendi Python’uyla, deneysel olarak;</li>
+    <li><strong>.tar.gz</strong>: Linux için program, kendi Python’uyla;</li>
     <li><strong>SHA256SUMS.txt</strong>: zip’in, yükleyicinin ve Linux paketinin sağlama toplamları;</li>
     <li><strong>iki SBOM</strong>: içindeki her bileşenin sürümleri ve lisanslarıyla standart listeleri, biri zip’e, diğeri Linux paketine karşı imzalanmış;</li>
     <li><strong>iki .sigstore.json dosyası</strong>: o imzalar dosya olarak, GitHub’a sormadan denetlemek için.</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p><code>sudo</code> olmadan başlatılan pencere, masaüstünün kendi iletişim kutusunda bir yöneticinin parolasını ister. Paket glibc 2.38 veya daha yenisini gerektirir; bu yüzden Ubuntu 22.04 ve Debian 12 onun için fazla eskidir. Linux desteği bir deneydir ve <a href="{{site.repo_url}}#linux-package-experimental">README</a> Windows’tan nerede ayrıldığını anlatır.</p>
+  <p><code>sudo</code> olmadan başlatılan pencere, masaüstünün kendi iletişim kutusunda bir yöneticinin parolasını ister. Paket glibc 2.38 veya daha yenisini gerektirir; bu yüzden Ubuntu 22.04 ve Debian 12 onun için fazla eskidir. <a href="{{site.repo_url}}#linux-package">README</a>, Linux sürümünün Windows sürümünden nerede ayrıldığını anlatır.</p>
 </section>

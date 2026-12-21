@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Bean Network Tester のダウンロード</h1>
-  <p class="lead">Windows向けには、インストール不要で動くzip、またはコンピューター上のすべてのユーザー向けのインストーラーです。どちらでも、プログラムは自分で管理者権限を求めます。Linux向けにも、実験的なパッケージがあります。</p>
+  <p class="lead">Windows向けには、インストール不要で動くzip、またはコンピューター上のすべてのユーザー向けのインストーラーです。どちらでも、プログラムは自分で管理者権限を求めます。Linux向けのパッケージもあります。</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -10,7 +10,7 @@
   <h2>基本情報まとめ</h2>
   <ul class="facts">
     <li><strong>価格：</strong>無料。自由なソフトウェアで、GNU GPL v3です。</li>
-    <li><strong>動作環境：</strong>Windows 10およびWindows 11、64ビット。Linuxでも実験的に動作：64ビット（x86_64）、Ubuntu 24.04と26.04で確認済み。</li>
+    <li><strong>動作環境：</strong>Windows 10およびWindows 11、64ビット。Linux：64ビット（x86_64）、Ubuntu 24.04と26.04で確認済み。</li>
     <li><strong>必要なもの：</strong>管理者権限。通信をドライバーで取得するためです。Linuxではroot権限とカーネル5.10以降。</li>
     <li><strong>インストール：</strong>不要です。zipをどこかに展開して実行してください。または <code>.msi</code> インストーラーを使うと、スタートメニューに項目が追加され、プログラムが <code>PATH</code> に入ります（管理者権限が必要です）。Linuxでは <code>.tar.gz</code> を展開します。</li>
     <li><strong>データの送信：</strong>自分からは何も送りません。テレメトリも更新確認もありません。{{app.tools.ping.tab}} ツールは、入力したアドレスにだけ送信します。</li>
@@ -25,7 +25,7 @@
   <ul>
     <li><strong>zip</strong>：プログラムと、それが使うドライバーを1つのフォルダーにまとめたもの。</li>
     <li><strong>.msiインストーラー</strong>：同じプログラムを、コンピューターのすべてのユーザー向けにインストールします。スタートメニューの項目付き。</li>
-    <li><strong>.tar.gz</strong>：Linux向けのプログラム。専用のPythonを同梱した実験的なパッケージです。</li>
+    <li><strong>.tar.gz</strong>：Linux向けのプログラム。専用のPythonを同梱しています。</li>
     <li><strong>SHA256SUMS.txt</strong>：zip、インストーラー、Linuxパッケージのチェックサム。</li>
     <li><strong>2つのSBOM</strong>：内部の全コンポーネントを、バージョンとライセンス付きで並べた標準形式の一覧。1つはzipに、もう1つはLinuxパッケージに対して署名されています。</li>
     <li><strong>2つの.sigstore.jsonファイル</strong>：それらの署名をファイルにしたもので、GitHubに問い合わせずに検証できます。</li>
@@ -57,5 +57,5 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p><code>sudo</code> なしで起動すると、ウィンドウはデスクトップのダイアログで管理者のパスワードを求めます。パッケージにはglibc 2.38以降が必要なため、Ubuntu 22.04やDebian 12では動きません。Linux対応は実験段階で、Windowsとの違いは <a href="{{site.repo_url}}#linux-package-experimental">README</a> に書かれています。</p>
+  <p><code>sudo</code> なしで起動すると、ウィンドウはデスクトップのダイアログで管理者のパスワードを求めます。パッケージにはglibc 2.38以降が必要なため、Ubuntu 22.04やDebian 12では動きません。Linux版とWindows版の違いは <a href="{{site.repo_url}}#linux-package">README</a> に書かれています。</p>
 </section>
