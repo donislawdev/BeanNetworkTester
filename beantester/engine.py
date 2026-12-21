@@ -645,6 +645,9 @@ class BeanEngine:
     def set_nat(self, timeout_s):
         self.core.set_nat(timeout_s)
 
+    def set_nat_filter(self, on, any_port=False):
+        self.core.set_nat_filter(on, any_port)
+
     def set_rst(self, prob_pct, cooldown_s):
         self.core.set_rst(prob_pct, cooldown_s)
 
@@ -747,7 +750,7 @@ class BeanEngine:
                            # here describes the ordering effect of latency,
                            # jitter and the latency spike.
                            reordered=0,
-                           drop_syn=0, drop_mtu=0, drop_nat=0,
+                           drop_syn=0, drop_mtu=0, drop_nat=0, drop_nat_filter=0,
                            drop_rst=0, drop_lan=0, drop_internet_only=0,
                            drop_block=0, drop_flap=0,
                            # Packets an outage HELD instead of dropping, so the

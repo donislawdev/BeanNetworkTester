@@ -32,7 +32,7 @@ IGNORE = {"--help", "--noconfirm", "--noconsole", "--onefile", "--uac-admin",
 # Docker's own options, which the README's Docker section names to say how the image is
 # started. Allowed in that section only, so one of them anywhere else is still read
 # as a flag of ours (which side of the image each is on: tests/test_ci_docker_image.py).
-DOCKER_SECTION = "### Docker image (experimental)"
+DOCKER_SECTION = "### Docker image"
 DOCKER_OPTIONS = {"--cap-add", "--network", "--pid", "--privileged"}
 READMES = ("README.md",)
 

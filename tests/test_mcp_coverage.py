@@ -45,7 +45,9 @@ TOOLS_TAB: Dict[str, Covered] = {
 # above, each with its own entry.
 PAGES: Dict[str, Covered] = {
     "control": ("list_presets", "list_settings", "explain_settings", "preview_target",
-                "start_session", "update_session", "stop_session"),
+                "start_session", "update_session", "stop_session",
+                # the scenario row's "Path ladder..." window
+                "path_ladder"),
     "statistics": ("session_status", "session_report"),
     "connections": ("session_connections", "reset_connections"),
     "tools": tuple(sorted({name for names in TOOLS_TAB.values()

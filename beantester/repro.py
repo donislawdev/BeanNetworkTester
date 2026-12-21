@@ -109,7 +109,9 @@ def settings_to_cli(settings, seed=None, simulate=False, scenario=None, loop=Fal
                       ("call_turn_control", "--call-turn-control"),
                       ("call_media", "--call-media"),
                       ("internet_only", "--internet-only"),
-                      ("narrow_filter", "--narrow-filter")):
+                      ("narrow_filter", "--narrow-filter"),
+                      ("nat_filter", "--nat-filter"),
+                      ("nat_filter_any_port", "--nat-filter-any-port")):
         if g(key):
             args.append(flag)
     filt = g("filter")
@@ -234,6 +236,8 @@ def build_repro_report(engine, settings, connections=None):
         rst_sent=stats["rst_sent"],
         syn_dropped=stats["drop_syn"],
         nat_expired=stats["drop_nat"],
+        # what came in from where this computer never sent - the other NAT drop
+        nat_filtered=stats.get("drop_nat_filter", 0),
         blocked=stats["drop_block"],
         # ...and how many of those blocked connections were REFUSED rather than
         # ignored. "23 packets blocked" does not say what the application under

@@ -925,11 +925,7 @@ class App:
         if not path:
             return
         try:
-            scen = session_repro.read_scenario(path, self.log)
-            self.loop_var.set(scen.loop or self.loop_var.get())
-            name = session_repro.scenario_label(os.path.basename(path), scen)
-            session_repro.use_scenario(self, scen, name)
-            self.log(f"{T('log.scenario_loaded')}: {os.path.basename(path)}")
+            session_repro.adopt_scenario(self, path)
         except Exception as e:
             dialogs.show_error(self.root, T("log.error"),
                                f"{T('dialogs.scenario_not_loaded')}: {e}")

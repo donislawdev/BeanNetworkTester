@@ -440,6 +440,19 @@ FIELD_DEFS = (
           unit_key="fields.unit_s_off", bounds=SECONDS, width=6,
           tip="tips.nat", cli="nat-timeout", impairs=IMPAIRS_ALL,
           needs=(PORTS, INBOUND)),
+    # needs PORTS and INBOUND: step 3 drops only what comes in, keyed by its ports.
+    # OUTBOUND too: it learns from what goes out where answers may come from, and
+    # with "Inbound only" apply_settings switches it off rather than drop every
+    # UDP answer (settings._sees_what_goes_out). NETWORK: loopback is spared.
+    Field("nat_filter", BOOL, "fields.nat_filter", "advanced",
+          tip="tips.nat_filter", cli="nat-filter", impairs=IMPAIRS_ALL,
+          needs=(PORTS, INBOUND, OUTBOUND, NETWORK)),
+    # A PARAMETER, like block_reject: on its own it filters nothing. No needs of its
+    # own, unlike block_reject: they would be exactly nat_filter's, so a filter that
+    # starves one would name both in the same sentence, the second saying nothing new.
+    Field("nat_filter_any_port", BOOL, "fields.nat_filter_any_port", "advanced",
+          tip="tips.nat_filter_any_port", cli="nat-filter-any-port",
+          parameter_of="nat_filter"),
     # needs TCP: step 4 runs only `if is_tcp`.
     Field("rst_prob", NUMBER, "fields.rst", "advanced", unit="%",
           bounds=PCT, width=6, tip="tips.rst", cli="rst-prob", impairs=IMPAIRS_ALL,
@@ -575,7 +588,8 @@ SECTIONS = (
     Section("block", "frames.block", ("block_ip", "block_port", "block_reject"),
             columns=1),
     Section("advanced", "frames.advanced",
-            ("syn_drop", "max_size", "nat_timeout", "rst_prob", "rst_cooldown"),
+            ("syn_drop", "max_size", "nat_timeout", "rst_prob", "rst_cooldown",
+             "nat_filter", "nat_filter_any_port"),
             columns=2, extra="advanced"),
     Section("schedule", "frames.schedule", ("rate_schedule",), columns=1),
     Section("session", "frames.session", ("duration",), columns=1),

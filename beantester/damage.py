@@ -18,7 +18,7 @@ from typing import Any, Dict, Mapping, Tuple
 # rebuilt for every dropped packet, and a session set to 100% loss drops as often
 # as it sees. It is also the SINGLE SOURCE for what counts as damage below.
 DROP_BY_REASON: Dict[str, str] = {"syn": "drop_syn", "mtu": "drop_mtu", "nat": "drop_nat",
-                  "rst": "drop_rst", "lan": "drop_lan",
+                  "nat_filter": "drop_nat_filter", "rst": "drop_rst", "lan": "drop_lan",
                   "internet_only": "drop_internet_only", "block": "drop_block",
                   "flap": "drop_flap", "rate": "drop_rate"}
 

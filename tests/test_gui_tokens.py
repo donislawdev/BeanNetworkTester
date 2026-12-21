@@ -36,7 +36,9 @@ SCOPE = ("beantester/gui/toolbox/**/*.py", "beantester/gui/pages/toolbox.py",
          "beantester/gui/links.py",
          # the shortcut cards, the session clock and window (issue #311)
          "beantester/gui/shortcut_rows.py", "beantester/gui/global_rows.py",
-         "beantester/gui/overlay.py", "beantester/gui/session_feedback.py")
+         "beantester/gui/overlay.py", "beantester/gui/session_feedback.py",
+         # the path ladder window
+         "beantester/gui/ladder_dialog.py")
 
 SIZE_OPTIONS = {"padx", "pady", "ipadx", "ipady", "width", "height", "wraplength",
                 "pad", "minsize", "borderwidth", "highlightthickness", "length"}

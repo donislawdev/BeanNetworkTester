@@ -24,7 +24,7 @@
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/donislawdev/BeanNetworkTester/badge)](https://scorecard.dev/viewer/?uri=github.com/donislawdev/BeanNetworkTester)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14154/badge)](https://www.bestpractices.dev/projects/14154)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
-![Platform: Linux (experimental)](https://img.shields.io/badge/platform-Linux%20%28experimental%29-FCC624)
+![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624)
 
 **Bean Network Tester** is a tool for testers and developers: check how your application behaves
 on a poor connection. Like Clumsy or NetLimiter, it lets you deliberately degrade the network -
@@ -46,7 +46,7 @@ exists.
 - **Tear connections down** - TCP resets, a dead link, or new connections that never come up.
 - **Flap the link on and off** - outages that come and go, and either drop what arrives
   meanwhile or hold it and deliver it late.
-- **Break the path, not only the packets** - an MTU black hole and NAT-style idle timeouts.
+- **Break the path, not only the packets** - an MTU black hole, NAT-style idle timeouts and a NAT that lets in only answers.
 - **Block ports or IPs** - a small built-in firewall, plus LAN mode (no internet) and internet
   only (no local network).
 - **Aim at one app** - by process name, PID, IP, port, one address family, or one part of a call
@@ -114,7 +114,7 @@ exists.
 1. Download `BeanNetworkTester`: the **zip** runs without installing anything, the **`.msi`**
    installs it for everyone on the computer, on `PATH` and in the Start Menu (needs
    Administrator rights). Or build it: `pyinstaller --noconfirm BeanNetworkTester.spec`.
-   On Linux, the **`.tar.gz`** (experimental): see [the Linux package](#linux-package-experimental).
+   On Linux, the **`.tar.gz`**: see [the Linux package](#linux-package).
 2. Run `BeanNetworkTester.exe` - the program **asks for administrator rights by itself**
    (WinDivert needs them). From the repository: `python bean_network_tester.py`.
 3. Pick a preset from the "Profiles" list (e.g. "3G network") and click **START**.
@@ -178,12 +178,11 @@ the socket table and the process names come straight from the OS, and targeting 
 for everything else, which is how the engine's tests run with no driver at all - and on
 Linux it is what `--target` reads.
 
-### Linux package (experimental)
+### Linux package
 
 From 1.0.0 every release carries `BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz`: the same program,
-frozen with its own Python and Tk, so nothing needs installing first. Like the program run from
-source (below) it is experimental. It is built on Ubuntu 24.04 and checked on Ubuntu 24.04 and
-26.04, for x86_64. It needs glibc 2.38 or newer, so other distributions that new often run it
+frozen with its own Python and Tk, so nothing needs installing first. It is built on
+Ubuntu 24.04 and checked on Ubuntu 24.04 and 26.04, for x86_64. It needs glibc 2.38 or newer, so other distributions that new often run it
 too, and older ones such as Ubuntu 22.04 and Debian 12 do not.
 
 ```bash
@@ -222,11 +221,11 @@ There is no code signature on Linux. The package is the file the release workflo
 build provenance in this repository's attestation store says which commit and which workflow
 produced it.
 
-### Docker image (experimental)
+### Docker image
 
 From 1.1.0 every stable release is also a container image, `ghcr.io/donislawdev/beannetworktester`,
 tagged with its version and `latest`. Release candidates get no image. It is the Linux package
-above, unchanged, on Ubuntu 24.04, for x86_64, and experimental like it. It runs the command line
+above, unchanged, on Ubuntu 24.04, for x86_64. It runs the command line
 only: the window is not in it, and with no arguments the image prints `--help`.
 
 A capture needs three capabilities on top of Docker's defaults, and no `--privileged`. To slow down
@@ -323,10 +322,10 @@ test('the spinner shows on a slow network', async ({ page, badNetwork }) => {
 Each package's own page covers the rest: [PyPI](https://pypi.org/project/beannetworktester/) and
 [npm](https://www.npmjs.com/package/beannetworktester).
 
-### Linux (experimental, from source)
+### Linux, from source
 
-The command line and the window also capture on Linux, through pydivert's eBPFDivert backend. It
-is experimental, and so is the pydivert Linux support it rests on.
+The command line and the window also capture on Linux, through pydivert's eBPFDivert backend.
+It needs:
 
 - Linux 5.10 or newer built with BTF (`/sys/kernel/btf/vmlinux` exists), x86_64 or aarch64,
   glibc 2.28 or newer
@@ -894,6 +893,15 @@ is lost, everything is late, and then it all arrives at once.
   tunnels/VPN/behind NAT (small ones pass, large ones vanish). 0 = disabled.
 - *NAT timeout* - if a connection is silent for more than N seconds, the next inbound packet is
   dropped (the mapping "disappears"). A keep-alive test. 0 = disabled.
+- *Let in only answers to what this computer sent (NAT filtering)* - drops what comes in
+  uninvited, the way a home router does: UDP gets in only from an address and port this computer
+  sent to first, from the same port, and a TCP connection only if this computer tried to open it.
+  Answers and connections already open pass, and so do loopback and DHCP. For testing whether a
+  peer-to-peer call or a multiplayer game still connects when the other side cannot start the
+  conversation. *Let in any port of an address this computer sent to* lets every port of that
+  address answer, as some routers do. Aim it at the computer you test with (*Target destination*):
+  without one it also stops every other computer that tries to reach this one first. Counted as
+  "NAT filtered".
 - *TCP tear-down (RST)* - percentage of connections abruptly torn with an RST packet. Forces
   reconnects. **TCP only** (RST is a TCP concept, UDP cannot be "torn" - use loss or link flapping).
   The **Tear down TCP now** button resets all active TCP connections for ~3 s.
@@ -961,7 +969,7 @@ The size is the one this computer's network stack hands over, and that differs b
 - **Windows** - the size the application sent. TCP arrives one segment at a time (up to 1460
   bytes on an ordinary network), and a UDP datagram larger than the MTU is seen whole, in both
   directions.
-- **Linux** (experimental) - TCP is handed over in pieces much larger than one segment, because
+- **Linux** - TCP is handed over in pieces much larger than one segment, because
   the kernel splits and merges segments below the point where this tool captures. Use the TCP
   field there to tell data from bare acknowledgements (`0`, `!0`), not to pick out segment
   sizes. A UDP datagram larger than the MTU is seen as fragments, and fragments are left alone.
@@ -981,6 +989,9 @@ The size is the one this computer's network stack hands over, and that differs b
   congested VPN, failing DNS, overloaded game server, upload dropped midway, blocked backend/API).
   "Load scenario...", "Clear" and "Loop" act at START, so they are locked while a session runs.
   "Apply changes" during a scenario works: see [Scenario file format](#scenario-file-format).
+- *Path ladder...* - writes a scenario for testing calls: it blocks the ways a call takes through
+  the network one at a time and then opens them again. See
+  [A path ladder for calls](#a-path-ladder-for-calls).
 
 **Profiles** - ready presets **sorted from best (top) to worst (bottom)**: Perfect network, Good
 Wi-Fi, 5G network, Home DSL (VDSL), LTE/4G, Satellite (low orbit), Distant server (another
@@ -1229,7 +1240,7 @@ in - see "Losses in a row"), Corrupted, Duplicated, Buffer overflow (dropped whe
 tool is overloaded), Dropped at stop (were still queued when STOP was pressed), Send failed (the
 tool captured them but could not put them back on the wire - the connection went down, or the driver
 refused), Rate-limit drop (dropped by a full speed-limit buffer - counted separately from
-loss and from "Buffer overflow"), SYN dropped, MTU dropped, NAT expired, RST torn, LAN: internet cut
+loss and from "Buffer overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN: internet cut
 off, Local network cut, RST sent.
 
 **Copying the figures.** Right-click any value on "Live" or "Session" to copy that value, or the
@@ -1259,7 +1270,7 @@ Designed so that after a bug you can recreate exactly the same conditions:
 - **Start / Duration / Effective loss / Queue peak / Down-up peak** - a quick picture of the run.
 - **What "Effective loss" counts** - the share of the traffic you aimed at that **this tool**
   broke, across **every** impairment: the configured Loss plus rate-limit drops, blocking, LAN cut,
-  local-network cut, link outages, connection resets, SYN drops, MTU drops and NAT expiry. With a target set, only
+  local-network cut, link outages, connection resets, SYN drops, MTU drops, NAT expiry and NAT filtering. With a target set, only
   the target's traffic counts, so other applications cannot dilute it. Packets the **tool** threw
   away are deliberately excluded - "Buffer overflow", "Dropped at stop" and "Send failed" are its
   own failures, not the link's, and they have their own counters. The report's `effective_loss_pct` is the same
@@ -1388,6 +1399,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | percentage of dropped TCP SYN packets |
 | `--max-size` | B | "MTU black hole" - drop packets larger than N bytes (0 = off) |
 | `--nat-timeout` | s | after N s of silence the NAT mapping "disappears" (0 = off) |
+| `--nat-filter` `--nat-filter-any-port` | - | let in only answers, as a home router does: UDP from where this computer has not sent first and TCP connections it did not open are dropped (counted as "NAT filtered"). With `--nat-filter-any-port` every port of an address this computer sent to may answer. Aim it with `--dst-ip` |
 | `--rst-prob` `--rst-cooldown` | % / s | percentage of connections torn with RST and how long the tear-down is held |
 | `--flap-period` `--flap-down` | s / % | cyclic link outage: how often and for what fraction of the period |
 | `--flap-hold` | - | an outage holds the packets that arrive during it and delivers them when it ends, in order, instead of dropping them. Latency is added after the wait, and a speed limit spreads the burst out |
@@ -1721,6 +1733,7 @@ what `packets_seen` counted in the first place - so every row records it in `cap
 | `dropped_syn` | TCP SYNs dropped ("connections that never open") |
 | `dropped_mtu` | dropped for exceeding the max size (MTU black hole) |
 | `dropped_nat` | dropped because the NAT mapping had expired |
+| `dropped_nat_filter` | came in from where this computer had not sent first, so NAT filtering dropped it |
 | `dropped_rst` | traffic swallowed while a connection was held down after a reset |
 | `dropped_lan` | dropped by LAN mode (internet cut, local network alive) |
 | `dropped_local_network` | dropped by "Internet only" (local network cut, internet and loopback alive) |
@@ -1880,6 +1893,21 @@ All of them loop except `upload-drop-midway.json`, so you can start one and leav
 | `same-loss-in-runs.json` | The same 5% loss for the whole run, arriving four different ways: evenly spread, then in runs of 5, 15 and 40 packets. Nothing else changes, so whatever breaks is the SHAPE of the loss and not how much of it there is. The one for finding out whether your reconnect path works. |
 | `upload-drop-midway.json` | **Does not loop** - a one-shot: an upload that starts healthy, degrades, is **cut to zero mid-transfer** with a TCP reset, then partially recovers. For testing resumable uploads and progress bars that lie. |
 | `blocked-endpoint.json` | One backend (`203.0.113.0/24`) is **blocked** at 20 s while everything else keeps working, then unblocked. For testing timeouts, retries and fallbacks against a single dependency. |
+
+### A path ladder for calls
+
+*Path ladder...* on the Control page, next to "Load scenario...", writes a scenario for testing a
+call between this computer and another one. A call has several ways through the network: straight
+across the local network, through the router (STUN) and through a relay (TURN). The scenario blocks
+them one at a time - first the other computer's addresses, then this network's public address,
+then the TURN server - and its last step opens everything again. Only the other computer's address
+is required, and each step lasts 60 seconds unless you choose another time (5 to 3600). The window
+fills in what the Connections page and the NAT and STUN tool have already seen, and it warns when
+an address is this computer's router, because blocking the router also blocks what this computer
+asks it, such as names (DNS). Start the call, start the session and watch whether the call moves
+to the next way or fails. The steps change only the IP addresses under Blocking, so ports blocked
+there stay blocked. The saved file is an ordinary scenario: `--scenario path-ladder.json` runs it
+from the command line, and an AI assistant builds the same one with the `path_ladder` MCP tool.
 
 ## CI/CD recipes
 
@@ -2061,7 +2089,7 @@ Every job in that workflow, and what a red one means:
 | `mutations` | breaks each guarded behaviour and proves its test reddens. A pull request runs the entries it touched, the weekly run does all of them |
 | `audit` | **pip-audit** against the pinned set. Weekly, to ask whether the world moved under versions that did not, and on a pull request that edits a requirements file, to ask whether the set moved. The weekly run opens an issue, and a pull request that pins something vulnerable simply fails |
 | `tests` | the suite, the GUI smoke, the real-Tk render check and the CLI assertions, on Linux and Windows |
-| `linux-capture` | the experimental Linux capture on a real kernel: the command line, as root, inside a network namespace of its own. The latency and the loss must reach the target and nothing else. Not required for a merge |
+| `linux-capture` | the Linux capture on a real kernel: the command line, as root, inside a network namespace of its own. The latency and the loss must reach the target and nothing else. Not required for a merge |
 | `build` | the Windows executable, smoke-tested, with the driver check and the licence registry scan |
 | `build-linux` | the Linux package on Ubuntu 24.04: the libraries it carries, the program run as a person runs it (command line, window, menu entry) under Xvfb, and a real capture by the packaged program in a namespace of its own. Not required for a merge |
 | `cron-issue` | opens an issue when the weekly run goes red, deduplicated by which jobs failed. A cron is easy to miss and nothing else announces one. It also answers to a hand-fired run, which is the only way to exercise it without waiting for a red Monday. Never runs on a pull request, and never closes an issue by itself |
@@ -2120,6 +2148,7 @@ the root, so all existing commands (README, reproduction reports, PyInstaller) w
 bean_network_tester.py   launcher + compatibility facade (re-exports the public API)
 beantester/              the implementation package
   core.py                pure per-packet decision core (BeanCore)
+  flow_table.py          flow bookkeeping with a hard size limit, for NAT and resets (pure)
   damage.py              how much a session damaged: drop reasons, loss/corruption shares
   engine.py              capture/inject threads, statistics (BeanEngine)
   connlog.py             the session's connection log: one row per flow, and its cap
@@ -2174,6 +2203,7 @@ beantester/              the implementation package
   target_resolver.py     rebuilds that port set on its own thread, off the packet path
   socketwatch.py         live local port -> PID from WinDivert SOCKET events (event-driven source)
   jsonfile.py            atomic write + quarantine of corrupted user files
+  ladder.py              the path ladder: which addresses a call's scenario blocks, step by step (pure)
   crashlog.py            crash logger: quiet/note/once, quarantine, background report
   appinfo.py             app identity and version reader (one source: VERSION.txt)
   hotkeys.py             keyboard shortcuts: the written form, the rules, the actions (pure)
@@ -2222,6 +2252,7 @@ beantester/              the implementation package
     model_worker.py      rebuilds a table's model on a worker thread (UI never blocks)
     windows.py           base class and registry for secondary windows
     dialogs.py           dark, in-app replacements for messagebox/simpledialog
+    ladder_dialog.py     the "Path ladder" window and what it fills in
     rates.py             throughput averaging and the peak of each view (pure, testable)
     scope.py             what the numbers on screen cover (one pure verdict)
     crash.py             what the GUI tells the crash logger: report context, breadcrumb
@@ -2247,7 +2278,8 @@ The core `BeanCore.decide()` is a pure function that decides a packet's fate in 
 targeting -> LAN mode -> blocking (firewall) -> NAT -> RST -> flapping -> MTU -> SYN -> loss -> corruption ->
 delay/jitter/spike -> throughput limit (a token bucket with a bounded buffer, optionally from the
 schedule) -> duplication. An outage that holds a packet does not end its run through the steps:
-the steps after it count from the moment the outage ends. The capture thread reads packets and runs the decision. The re-inject
+the steps after it count from the moment the outage ends. Before the first step, the function notes
+where this computer sends, in scope or not, and the NAT step lets answers in by that. The capture thread reads packets and runs the decision. The re-inject
 thread sends them at the chosen moment. All randomness goes through one generator (optionally
 seeded).
 
@@ -2257,8 +2289,8 @@ seeded).
   destination".
 - Ping = ICMP: to affect it, pick a filter that includes ICMP.
 - A speed limit is hard to see on ping (small packets) - test with a file download.
-- Real RST capture and injection only work on Windows with WinDivert. The logic is confirmed by
-  tests that run everywhere.
+- Tearing down a real connection (RST) needs a capture driver: WinDivert on Windows, eBPFDivert on
+  Linux. The logic is confirmed by tests that run everywhere.
 - A tool for testing your own applications and networks.
 
 ### Behaviours worth knowing

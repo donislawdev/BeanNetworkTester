@@ -170,6 +170,20 @@ def is_local_ip(ip: Any) -> bool:
         return True
 
 
+def is_loopback_ip(ip: Any) -> bool:
+    """True for this computer talking to itself (127.0.0.0/8, ::1).
+
+    For a caller that SPARES loopback (NAT filtering), so an address this cannot
+    read counts as loopback too: whatever cannot be classified is left alone - the
+    safe direction ``is_lan_ip`` takes below, from the other side.
+
+    Answered from ``_address_class``, like the two predicates around it.
+    """
+    if not ip:
+        return True
+    return _address_class(ip if ip.__class__ is str else str(ip)) in ("loopback", "invalid")
+
+
 def is_lan_ip(ip: Any) -> bool:
     """True for the local network, with LOOPBACK carved out.
 

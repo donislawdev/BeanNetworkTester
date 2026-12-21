@@ -11,7 +11,7 @@ import os
 from typing import Any, Dict
 
 from .. import fields as F
-from .. import i18n, jsonfile, paths, presets, repro, scenario, settings, summary
+from .. import i18n, jsonfile, ladder, paths, presets, repro, scenario, settings, summary
 from ..nettools import exprtest
 from ..settings import DEFAULT_SETTINGS
 from . import gate
@@ -213,6 +213,18 @@ def _check_scenario(arguments: Dict[str, Any], call: Call) -> dict:
     return ok({"valid": True, **_timeline(scen)})
 
 
+def _path_ladder(arguments: Dict[str, Any], call: Call) -> dict:
+    try:
+        steps = ladder.rungs(arguments["peer"], arguments.get("public", ""),
+                             arguments.get("turn", ""),
+                             arguments.get("seconds_per_step", ladder.HOLD_DEFAULT))
+    except ladder.LadderError as exc:
+        return ok({"valid": False, "problem": exc.text(LANGUAGE)})
+    return ok({"valid": True, "scenario": ladder.scenario(steps),
+               "steps": [{"at": rung.at, "blocked": list(rung.blocked),
+                          "leaves": english(rung.says)} for rung in steps]})
+
+
 def _list_scenarios(arguments: Dict[str, Any], call: Call) -> dict:
     folder = paths.scenarios_dir()
     names = sorted(n for n in os.listdir(folder) if n.endswith(".json")) \
@@ -365,6 +377,37 @@ TOOLS = (
         output_schema=None,
         level=gate.READ,
         handler=_check_scenario,
+    ),
+    Tool(
+        name="path_ladder",
+        title="Path ladder for a call",
+        description=(
+            "Builds a scenario that tests how a call (WebRTC or anything else that "
+            "uses ICE) moves between its ways through the network: it blocks the "
+            "other computer's addresses on this network, then this network's public "
+            "address (the way through the router, STUN), then the TURN server, one "
+            "step every seconds_per_step, and finally opens everything again. "
+            "peer is required, public and turn are optional: single IP addresses "
+            "separated by commas, never networks or patterns. Each step sets only "
+            "block_ip. start_session takes the scenario as it is, and needs a "
+            "target in every step: the program that makes the call (target) keeps "
+            "the blocks on that program alone."
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "peer": {"type": "string", "maxLength": EXPRESSION_LIMIT},
+                "public": {"type": "string", "maxLength": EXPRESSION_LIMIT},
+                "turn": {"type": "string", "maxLength": EXPRESSION_LIMIT},
+                "seconds_per_step": {"type": "number", "minimum": ladder.HOLD_BOUNDS[0],
+                                     "maximum": ladder.HOLD_BOUNDS[1]},
+            },
+            "required": ["peer"],
+            "additionalProperties": False,
+        },
+        output_schema=None,
+        level=gate.READ,
+        handler=_path_ladder,
     ),
     Tool(
         name="list_scenarios",

@@ -15,7 +15,7 @@ from . import portmap
 from .core import burst_loss_params, compile_endpoint, compile_payload
 from .jsonfile import load_json, write_json
 from .fields import FIELD_DEFS, FIELDS
-from .filters import CLI_FILTERS, FILTER_ADMITS, PORTS, i18n_key_for
+from .filters import CLI_FILTERS, FILTER_ADMITS, OUTBOUND, PORTS, i18n_key_for
 from .i18n import T, field_name, section_name, translate
 from .matchers import KIND_INT, KIND_PROCESS, parse_matcher, port_expression
 from .processes import TARGET_FIELD
@@ -43,6 +43,8 @@ DEFAULT_SETTINGS = dict(
 
     syn_drop=0, max_size=0, spike_prob=0, spike_ms=0,
     nat_timeout=0, rst_prob=0, rst_cooldown=3,
+    nat_filter=False,               # drop what comes in unless this computer sent there
+    nat_filter_any_port=False,      # ...from any port of that address, not only that port
     flap_period=0, flap_down=0,
     flap_hold=False,     # an outage holds packets and delivers them later; off = it drops
     rate_schedule="", seed=-1,
@@ -636,6 +638,17 @@ def _depends_on_direction(g):
                 or str(g("target") or "").strip())
 
 
+def _sees_what_goes_out(g):
+    """Does the traffic filter hand over what this computer SENDS? NAT filtering
+    learns from it where answers may come from, so with "Inbound only" it would know
+    of no sending at all and drop every UDP packet coming in - DNS answers included -
+    while ``settings_the_filter_leaves_out`` says it changes nothing. Switched off in
+    the engine instead, which makes that sentence true. A filter this does not know
+    is validation's to report; it counts as seeing, as it did before this check."""
+    admits = FILTER_ADMITS.get(str(g("filter")))
+    return admits is None or admits.lets_through(OUTBOUND)
+
+
 def settings_the_filter_leaves_out(s):
     """``[(sentence key, missing trait, field keys), ...]``: what the filter starves.
 
@@ -972,6 +985,8 @@ def apply_settings(engine, s, log=lambda *_: None, live=None):
         engine.set_advanced(g("syn_drop"), g("max_size"))
         engine.set_spike(g("spike_prob"), g("spike_ms"))
         engine.set_nat(g("nat_timeout"))
+        engine.set_nat_filter(bool(g("nat_filter")) and _sees_what_goes_out(g),
+                              bool(g("nat_filter_any_port")))
         engine.set_rst(g("rst_prob"), g("rst_cooldown"))
         engine.set_flap(g("flap_period") > 0, g("flap_period"), g("flap_down"),
                         bool(g("flap_hold")))

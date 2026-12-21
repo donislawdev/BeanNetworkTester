@@ -133,6 +133,13 @@ CASES = (
      [(SETTING, INBOUND, ("down", "nat_timeout"))]),
     (("in", dict(up=100)), [(SETTING, OUTBOUND, ("up",))]),
     (("ping", dict(nat_timeout=30)), [(SETTING, PORTS, ("nat_timeout",))]),
+    # step 0 learns from what goes out, step 3 filters what comes in by its ports and
+    # spares loopback: with "Inbound only" apply_settings switches it off, and the
+    # sentence says why nothing happens; the any-port parameter repeats nothing
+    (("in", dict(nat_filter=True, nat_filter_any_port=True)),
+     [(SETTING, OUTBOUND, ("nat_filter",))]),
+    (("loopback", dict(nat_filter=True)), [(SETTING, NETWORK, ("nat_filter",))]),
+    (("udp", dict(nat_filter=True)), []),
     # a schedule makes Download inert already, and the form says so
     (("out", dict(down=100, rate_schedule="5:100:100")), []),
     # step 2c answers only an outgoing TCP packet, and only with a block armed
@@ -175,7 +182,7 @@ def test_every_field_with_needs_has_a_case_that_speaks():
 IN_PLAY = dict(syn_drop=1, rst_prob=1, nat_timeout=1, down=1, up=1, lan_mode=True,
                internet_only=True, target="app.exe", dst_port="443", block_port="443",
                block_reject=True, call_checks=True, call_turn_control=True,
-               call_media=True, payload_udp=">=0", payload_tcp=">=0")
+               call_media=True, payload_udp=">=0", payload_tcp=">=0", nat_filter=True)
 WAITS_ON = dict(block_reject=dict(block_ip="10.0.0.1"))
 
 

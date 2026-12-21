@@ -118,6 +118,15 @@ def use_scenario(app, scenario, label):
     app._update_scenario_label()
 
 
+def adopt_scenario(app, path):
+    """Read the scenario file at ``path`` and make it the one START plays - "Load
+    scenario..." and the path ladder's "Save and use...". Raises what reading raises."""
+    scen = read_scenario(path, app.log)
+    app.loop_var.set(scen.loop or app.loop_var.get())
+    use_scenario(app, scen, scenario_label(os.path.basename(path), scen))
+    app.log(f"{T('log.scenario_loaded')}: {os.path.basename(path)}")
+
+
 def read_scenario(path, log):
     """Load a scenario picked in the file dialog, named the way a command names it.
 

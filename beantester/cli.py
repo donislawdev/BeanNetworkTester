@@ -330,6 +330,15 @@ def build_arg_parser():
     p.add_argument("--spike-prob", type=float, help="latency spike probability [%%]")
     p.add_argument("--spike-ms", type=float, help="latency spike size [ms]")
     p.add_argument("--nat-timeout", type=float, help="NAT mapping expiry after N s idle")
+    p.add_argument("--nat-filter", action="store_true",
+                   help="behave like a computer behind a home router (NAT): drop UDP "
+                        "coming in unless this computer sent to that address and port "
+                        "from the same port, and drop TCP connections coming in unless "
+                        "it tried to connect there itself. Loopback and DHCP are "
+                        "untouched. Aim it with --dst-ip at the computer you test with")
+    p.add_argument("--nat-filter-any-port", action="store_true",
+                   help="with --nat-filter: let in every port of an address this "
+                        "computer sent to, not only the port it sent to")
     p.add_argument("--rst-prob", type=float,
                    help="TCP connection reset (RST) probability [%%] - TCP only, "
                         "UDP has no reset")
@@ -581,7 +590,8 @@ def _sample_record(elapsed, down, up, s):
     return dict(event="sample", t=round(elapsed, 1),
                 down_kbps=round(down, 1), up_kbps=round(up, 1),
                 packets=s["seen"], drop_loss=s["drop_loss"], drop_syn=s["drop_syn"],
-                drop_nat=s["drop_nat"], drop_rst=s["drop_rst"], rst_sent=s["rst_sent"],
+                drop_nat=s["drop_nat"], drop_nat_filter=s.get("drop_nat_filter", 0),
+                drop_rst=s["drop_rst"], rst_sent=s["rst_sent"],
                 drop_lan=s["drop_lan"],
                 drop_internet_only=s["drop_internet_only"],
                 drop_block=s["drop_block"],
@@ -596,7 +606,8 @@ def _sample_record(elapsed, down, up, s):
 def _sample_text(elapsed, down, up, s):
     return (f"[{elapsed:6.1f}s] down={down:7.1f} up={up:7.1f} KB/s | "
             f"pkts={s['seen']} loss={s['drop_loss']} syn={s['drop_syn']} "
-            f"nat={s['drop_nat']} rst={s['drop_rst']}/{s['rst_sent']} "
+            f"nat={s['drop_nat']} natf={s.get('drop_nat_filter', 0)} "
+            f"rst={s['drop_rst']}/{s['rst_sent']} "
             f"lan={s['drop_lan']} localnet={s['drop_internet_only']} "
             f"block={s['drop_block']} mtu={s['drop_mtu']} flap={s['drop_flap']} "
             f"corrupt={s['corrupted']} "

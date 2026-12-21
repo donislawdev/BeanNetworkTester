@@ -298,6 +298,25 @@ def ask_string(parent, title, prompt):
     return _run(win, None)
 
 
+def modal(parent, title, build):
+    """A dialog in this module's shell whose BODY is built elsewhere: the path ladder
+    (``gui/ladder_dialog.py``) has fields, a live preview and a file to save, too much
+    for this file and too little to justify a window of its own.
+
+    ``build(win, body, close)`` fills ``body`` and returns ``(buttons, default,
+    focus)``: Enter presses the button the keyboard is on and ``default`` from
+    anywhere else, and the keyboard starts on ``focus``. The answer is what
+    ``close(value)`` was handed; None when the person closed or cancelled.
+    """
+    win, body = _shell(parent, title)
+    buttons, default, focus = build(win, body, lambda value: _close(win, value))
+    win.protocol("WM_DELETE_WINDOW", lambda: _close(win, None))
+    win.bind("<Escape>", lambda e: _close(win, None))
+    _enter_presses(win, buttons, default)
+    _center(win, parent, focus=focus)
+    return _run(win, None)
+
+
 def choose_columns(parent, title, prompt, columns, visible):
     """Tick which columns a table shows. Returns the chosen ids, or None if cancelled.
 

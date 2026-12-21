@@ -1910,10 +1910,10 @@ MUTATIONS = [
     {
         "label": "hot path: decide() starts keeping one object per packet",
         "file": "beantester/core.py",
-        "old": "        with self._lock:\n            # 1) process targeting",
+        "old": "        with self._lock:\n            # 0) NAT filtering learns",
         "new": ("        with self._lock:\n"
                 "            self.__dict__.setdefault(\"_leak\", []).append(size)\n"
-                "            # 1) process targeting"),
+                "            # 0) NAT filtering learns"),
         "test": "test_the_decision_path_retains_nothing_per_packet",
     },
     {
@@ -5973,7 +5973,7 @@ MUTATIONS = [
         # Owner decisions D-6 and D-29: Load, Clear and Loop act at START only.
         "label": "gui: the scenario controls stay live during a session",
         "file": "beantester/gui/pages/control.py",
-        "old": "        return loop, clear, load\n",
+        "old": "        return loop, clear, load, ladder\n",
         "new": "",
         "test": "test_the_scenario_controls_lock_while_a_session_runs",
     },

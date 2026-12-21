@@ -179,6 +179,13 @@ def window_run(app):
     return _RUNS[app]
 
 
+def public_address_found(app):
+    """The public address this window's run found, or None - without starting a run
+    (the path ladder fills its field from it)."""
+    runner = _RUNS.get(app)
+    return nat.public_address(runner.rows) if runner is not None else None
+
+
 def stop_window(app):
     """The window is closing (``toolbox.stop_sending``): its run sends nothing more."""
     runner = _RUNS.get(app)

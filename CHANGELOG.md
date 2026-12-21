@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ## [Unreleased]
 
+### Added
+
+- **NAT filtering: let in only answers, the way a home router does.** A new switch under
+  Advanced (NAT / connections) drops UDP coming from where this computer has not sent first and
+  TCP connections it did not try to open itself, so you can see whether a peer-to-peer call or a
+  multiplayer game still connects when the other side cannot start. A second switch lets every
+  port of an address answer, as some routers do. Dropped packets show as "NAT filtered".
+  Command line: `--nat-filter` and `--nat-filter-any-port`.
+- **Path ladder for calls.** A "Path ladder..." button next to "Load scenario..." builds a
+  scenario that blocks the ways a call takes through the network one at a time (the other
+  computer, this network's public address, the TURN server) and then opens them again. AI
+  assistants can build the same scenario with the new `path_ladder` MCP tool.
+
+### Changed
+
+- **Linux is no longer marked as experimental.** The program no longer prints a note about it
+  when it starts, and Diagnostics no longer shows it as a warning. What works on Linux has not
+  changed.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

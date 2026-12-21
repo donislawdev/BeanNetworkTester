@@ -66,6 +66,16 @@ CALL_PARTS = (("call_checks", "summary.call_checks"),
               ("call_media", "summary.call_media"))
 
 
+def _nat_filter_part(g, tr):
+    """NAT filtering and how strict it is, or nothing with it off. The any-port switch
+    is its parameter, so alone it says nothing; a function of its own for the reason
+    ``_upload_parts`` gives."""
+    if not g("nat_filter"):
+        return []
+    return [tr("summary.nat_filter_any_port" if g("nat_filter_any_port")
+               else "summary.nat_filter")]
+
+
 def _call_part(g, tr):
     """``["call only: checks, media"]``, or nothing with no call scope. One phrase
     for all three, since "only" said once per part would contradict itself; a
@@ -170,6 +180,7 @@ def settings_summary(s, lang=None, prefix_key="summary.prefix"):
         parts.append(tr("summary.mtu", v=num("max_size")))
     if number_or_zero(g("nat_timeout")):
         parts.append(tr("summary.nat", v=num("nat_timeout")))
+    parts += _nat_filter_part(g, tr)
     if number_or_zero(g("rst_prob")):
         parts.append(tr("summary.rst", v=num("rst_prob")))
     if number_or_zero(g("flap_period")) and number_or_zero(g("flap_down")):

@@ -191,7 +191,7 @@ jobs:
           test "$fail" = "0" || exit 1
           echo "changelogs closed for $version"
 
-  # The Linux .tar.gz (experimental in 1.0, owner's decision 2026-10-28), built on the
+  # The Linux .tar.gz (since 1.0), built on the
   # oldest supported Ubuntu as ci.yml's build-linux job builds it: the libraries in
   # the bundle come from the system it is built on. Its bytes are FINAL here - there
   # is nothing to sign on Linux - so its provenance is attested over the file the

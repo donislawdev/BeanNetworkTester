@@ -24,7 +24,7 @@
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/donislawdev/BeanNetworkTester/badge)](https://scorecard.dev/viewer/?uri=github.com/donislawdev/BeanNetworkTester)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14154/badge)](https://www.bestpractices.dev/projects/14154)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
-![Platform: Linux (experimental)](https://img.shields.io/badge/platform-Linux%20%28experimental%29-FCC624)
+![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624)
 
 **Bean Network Tester** ist ein Werkzeug für Tester und Entwickler: Prüfen Sie, wie sich Ihre
 Anwendung bei einer schlechten Verbindung verhält. Wie Clumsy oder NetLimiter lässt es Sie das
@@ -48,8 +48,8 @@ der es braucht, dass es existiert.
 - **Verbindungen kappen** - TCP-Resets, eine tote Verbindung oder neue Verbindungen, die nie
   zustande kommen.
 - **Die Verbindung ein- und ausschalten** - Ausfälle, die kommen und gehen.
-- **Den Pfad stören, nicht nur die Pakete** - ein MTU-Black-Hole und Leerlauf-Timeouts nach Art von
-  NAT.
+- **Den Pfad stören, nicht nur die Pakete** - ein MTU-Black-Hole, Leerlauf-Timeouts nach Art von
+  NAT und ein NAT, das nur Antworten hereinlässt.
 - **Ports oder IPs sperren** - eine kleine eingebaute Firewall, dazu LAN-Modus (kein Internet) und
   nur Internet (kein lokales Netzwerk).
 - **Auf eine App zielen** - per Prozessname, PID, IP, Port oder eine Adressfamilie.
@@ -187,11 +187,11 @@ Betriebssystem, und die Prozessauswahl funktioniert weiter, auch wenn `psutil` v
 wird (gemessen: 310 Ports zugeordnet, 37 von 37 Namen aufgelöst). Es ist der Fallback für alles
 andere, und so laufen die Tests der Engine unter Linux ganz ohne Treiber.
 
-### Docker-Image (experimentell)
+### Docker-Image
 
 Ab 1.1.0 ist jede stabile Version auch ein Container-Image, `ghcr.io/donislawdev/beannetworktester`,
 markiert mit ihrer Version und `latest`. Release Candidates bekommen keins. Es ist das Linux-Paket,
-unverändert, auf Ubuntu 24.04, für x86_64, und experimentell wie dieses. Es enthält nur die
+unverändert, auf Ubuntu 24.04, für x86_64. Es enthält nur die
 Befehlszeile: Das Fenster ist nicht darin, und ohne Argumente gibt das Image `--help` aus.
 
 Eine Erfassung braucht drei Capabilities zusätzlich zu Dockers Standard und kein `--privileged`. So
@@ -634,6 +634,15 @@ können, die Serien oben sind zufällig und kurz, mitten in sonst normalem Verke
   bei Tunneln/VPN/hinter einem NAT nach (kleine passieren, große verschwinden). 0 = deaktiviert.
 - *NAT timeout* - wenn eine Verbindung länger als N Sekunden still ist, wird das nächste
   eingehende Paket verworfen (die Zuordnung „verschwindet“). Ein Keep-Alive-Test. 0 = deaktiviert.
+- *Let in only answers to what this computer sent (NAT filtering)* - verwirft, was ungebeten
+  hereinkommt, so wie ein Heimrouter: UDP kommt nur von einer Adresse und einem Port herein, an die
+  dieser Computer zuerst gesendet hat, und zwar vom selben Port aus, und eine TCP-Verbindung nur,
+  wenn dieser Computer sie selbst aufbauen wollte. Antworten und bereits offene Verbindungen kommen
+  durch, Loopback und DHCP ebenso. Zum Testen, ob ein Peer-to-Peer-Anruf oder ein Mehrspielerspiel
+  noch zustande kommt, wenn die Gegenseite das Gespräch nicht beginnen kann. *Let in any port of an
+  address this computer sent to* lässt jeden Port dieser Adresse antworten, wie es manche Router
+  tun. Richten Sie es auf den Computer, mit dem Sie testen (*Target destination*): Ohne Ziel hält es
+  auch jeden anderen Computer auf, der diesen zuerst erreichen will. Gezählt als "NAT filtered".
 - *TCP tear-down (RST)* - Prozentsatz der Verbindungen, die abrupt mit einem RST-Paket gekappt
   werden. Erzwingt Wiederverbindungen. **Nur TCP** (RST ist ein TCP-Konzept, UDP lässt sich nicht
   „kappen“ - verwenden Sie Verlust oder Link Flapping). Die Schaltfläche **Tear down TCP now**
@@ -662,6 +671,9 @@ können, die Serien oben sind zufällig und kurz, mitten in sonst normalem Verke
   abgebrochener Upload, gesperrtes Backend/API). "Load scenario...", "Clear" und "Loop" wirken bei
   START und sind daher gesperrt, solange eine Sitzung läuft. "Apply changes" während eines
   Szenarios funktioniert: siehe [Format der Szenario-Datei](#format-der-szenario-datei).
+- *Path ladder...* - schreibt ein Szenario zum Testen von Anrufen: Es sperrt die Wege eines Anrufs
+  durch das Netzwerk einzeln nacheinander und öffnet sie danach wieder. Siehe
+  [Eine Pfadleiter für Anrufe](#eine-pfadleiter-für-anrufe).
 
 **Profiles** - fertige Profile, **von bestem (oben) bis schlechtestem (unten) sortiert**: Perfect
 network, Good Wi-Fi, 5G network, Home DSL (VDSL), LTE/4G, Satellite (low orbit), Distant server
@@ -923,7 +935,7 @@ overflow (verworfen, wenn das Werkzeug überlastet ist), Dropped at stop (waren 
 STOP noch in der Warteschlange), Send failed (das Werkzeug hatte sie erfasst, konnte sie aber
 nicht zurück auf die Leitung legen - die Verbindung fiel aus, oder der Treiber lehnte ab),
 Rate-limit drop (von einem vollen Puffer des Geschwindigkeitslimits verworfen - getrennt vom
-Verlust und von "Buffer overflow" gezählt), SYN dropped, MTU dropped, NAT expired, RST torn, LAN:
+Verlust und von "Buffer overflow" gezählt), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN:
 internet cut off, Local network cut, RST sent.
 
 **Die Zahlen kopieren.** Klicken Sie mit rechts auf einen beliebigen Wert unter "Live" oder
@@ -959,7 +971,7 @@ So gestaltet, dass Sie nach einem Fehler genau dieselben Bedingungen wiederherst
 - **Was "Effective loss" zählt** - der Anteil des Datenverkehrs, auf den Sie gezielt haben, den
   **dieses Werkzeug** kaputtgemacht hat, über **jede** Störung hinweg: der eingestellte Loss plus
   Verwerfungen durch das Ratenlimit, Sperren, Abschalten des LAN, Abschalten des lokalen Netzwerks,
-  Ausfälle der Verbindung, Verbindungs-Resets, SYN-Verwerfungen, MTU-Verwerfungen und NAT-Ablauf.
+  Ausfälle der Verbindung, Verbindungs-Resets, SYN-Verwerfungen, MTU-Verwerfungen, NAT-Ablauf und NAT-Filterung.
   Ist ein Ziel gesetzt, zählt nur der Datenverkehr des Ziels, sodass andere Anwendungen den Wert
   nicht verwässern können. Pakete, die das **Werkzeug** weggeworfen hat, sind absichtlich
   ausgenommen - "Buffer overflow", "Dropped at stop" und "Send failed" sind seine eigenen Fehler,
@@ -1093,6 +1105,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | Prozentsatz der verworfenen TCP-SYN-Pakete |
 | `--max-size` | B | "MTU black hole" - Pakete verwerfen, die größer als N Bytes sind (0 = aus) |
 | `--nat-timeout` | s | nach N s Stille „verschwindet“ die NAT-Zuordnung (0 = aus) |
+| `--nat-filter` `--nat-filter-any-port` | - | nur Antworten hereinlassen, wie ein Heimrouter: UDP von dort, wohin dieser Computer nicht zuerst gesendet hat, und TCP-Verbindungen, die er nicht selbst aufgebaut hat, werden verworfen (gezählt als "NAT filtered"). Mit `--nat-filter-any-port` darf jeder Port einer Adresse antworten, an die dieser Computer gesendet hat. Mit `--dst-ip` ausrichten |
 | `--rst-prob` `--rst-cooldown` | % / s | Prozentsatz der mit RST gekappten Verbindungen und wie lange das Kappen gehalten wird |
 | `--flap-period` `--flap-down` | s / % | zyklischer Ausfall der Verbindung: wie oft und für welchen Anteil der Periode |
 | `--rate-schedule` | - | wechselnder Durchsatz: `"time:download:upload,..."` in KB/s, in einer Schleife. Zeit über 0 und höchstens 86400 s, Geschwindigkeiten 0 (kein Limit) bis 10000000 |
@@ -1414,6 +1427,7 @@ gezählt hat -, deshalb hält jede Zeile es in `capture_narrowed` fest.
 | `dropped_syn` | verworfene TCP-SYNs („Verbindungen, die nie zustande kommen“) |
 | `dropped_mtu` | verworfen wegen Überschreitung der maximalen Größe (MTU-Black-Hole) |
 | `dropped_nat` | verworfen, weil die NAT-Zuordnung abgelaufen war |
+| `dropped_nat_filter` | kam von dort, wohin dieser Computer nicht zuerst gesendet hatte, und wurde von der NAT-Filterung verworfen |
 | `dropped_rst` | Datenverkehr, der verschluckt wurde, während eine Verbindung nach einem Reset unten gehalten wurde |
 | `dropped_lan` | vom LAN-Modus verworfen (Internet gekappt, lokales Netzwerk intakt) |
 | `dropped_local_network` | von "Internet only" verworfen (lokales Netzwerk gekappt, Internet und Loopback intakt) |
@@ -1531,6 +1545,23 @@ starten und laufen lassen.
 | `same-loss-in-runs.json` | Derselbe Verlust von 5 % über den ganzen Lauf, auf vier verschiedene Arten eintreffend: gleichmäßig verteilt, dann in Serien von 5, 15 und 40 Paketen. Sonst ändert sich nichts, sodass das, was kaputtgeht, die FORM des Verlusts ist und nicht seine Menge. Das Szenario, um herauszufinden, ob Ihr Wiederverbindungspfad funktioniert. |
 | `upload-drop-midway.json` | **Wiederholt sich nicht** - ein Einmalablauf: Ein Upload, der gesund beginnt, sich verschlechtert, mitten in der Übertragung mit einem TCP-Reset **auf null gekappt** wird und sich dann teilweise erholt. Zum Testen von fortsetzbaren Uploads und Fortschrittsbalken, die lügen. |
 | `blocked-endpoint.json` | Ein Backend (`203.0.113.0/24`) wird bei 20 s **gesperrt**, während alles andere weiterläuft, und dann wieder freigegeben. Zum Testen von Timeouts, Wiederholungsversuchen und Fallbacks gegenüber einer einzelnen Abhängigkeit. |
+
+### Eine Pfadleiter für Anrufe
+
+*Path ladder...* auf der Steuerungsseite, neben "Load scenario...", schreibt ein Szenario zum Testen
+eines Anrufs zwischen diesem Computer und einem anderen. Ein Anruf hat mehrere Wege durch das
+Netzwerk: direkt über das lokale Netzwerk, über den Router (STUN) und über ein Relay (TURN). Das
+Szenario sperrt sie einzeln nacheinander - zuerst die Adressen des anderen Computers, dann die
+öffentliche Adresse dieses Netzwerks, dann den TURN-Server -, und der letzte Schritt öffnet alles
+wieder. Nur die Adresse des anderen Computers ist Pflicht, und jeder Schritt dauert 60 Sekunden,
+sofern Sie keine andere Zeit wählen (5 bis 3600). Das Fenster füllt ein, was die Seite Connections
+und das Werkzeug NAT and STUN schon gesehen haben, und warnt, wenn eine Adresse der Router dieses
+Computers ist: Ihn zu sperren sperrt auch, was dieser Computer ihn fragt, etwa Namen (DNS). Starten
+Sie den Anruf, starten Sie die Sitzung und beobachten Sie, ob der Anruf auf den nächsten Weg wechselt
+oder scheitert. Die Schritte ändern nur die IP-Adressen unter Blocking, dort gesperrte Ports bleiben
+also gesperrt. Die gespeicherte Datei ist ein gewöhnliches Szenario: `--scenario path-ladder.json`
+führt es auf der Kommandozeile aus, und ein KI-Assistent erstellt dasselbe mit dem MCP-Werkzeug
+`path_ladder`.
 
 ## CI/CD-Rezepte
 
@@ -1723,7 +1754,7 @@ Jeder Job dieses Workflows und was ein roter bedeutet:
 | `mutations` | zerstört jedes abgesicherte Verhalten und beweist, dass sein Test rot wird. Ein Pull Request führt die Einträge aus, die er berührt hat, der wöchentliche Lauf alle |
 | `audit` | **pip-audit** gegen den gepinnten Satz. Wöchentlich, um zu fragen, ob sich die Welt unter Versionen bewegt hat, die sich nicht bewegt haben, und bei einem Pull Request, der eine Requirements-Datei ändert, um zu fragen, ob sich der Satz bewegt hat. Der wöchentliche Lauf eröffnet ein Issue, und ein Pull Request, der etwas Verwundbares pinnt, scheitert einfach |
 | `tests` | die Suite, der GUI-Smoke, die Render-Prüfung mit echtem Tk und die CLI-Assertions, unter Linux und Windows |
-| `linux-capture` | die experimentelle Linux-Erfassung auf einem echten Kernel: die Kommandozeile als root, in einem eigenen Netzwerk-Namespace. Latenz und Verlust müssen das Ziel erreichen und sonst nichts. Für einen Merge nicht erforderlich |
+| `linux-capture` | die Linux-Erfassung auf einem echten Kernel: die Kommandozeile als root, in einem eigenen Netzwerk-Namespace. Latenz und Verlust müssen das Ziel erreichen und sonst nichts. Für einen Merge nicht erforderlich |
 | `build` | die ausführbare Windows-Datei, per Smoke-Test geprüft, mit der Treiberprüfung und dem Scan der Lizenzregistry |
 | `cron-issue` | eröffnet ein Issue, wenn der wöchentliche Lauf rot wird, dedupliziert danach, welche Jobs gescheitert sind. Einen Cron übersieht man leicht, und sonst kündigt ihn nichts an. Er reagiert auch auf einen von Hand ausgelösten Lauf, die einzige Möglichkeit, ihn auszuprobieren, ohne auf einen roten Montag zu warten. Läuft nie bei einem Pull Request und schließt nie von selbst ein Issue |
 <!-- ci-jobs:end -->
@@ -1782,6 +1813,7 @@ funktionieren.
 bean_network_tester.py   Launcher + Kompatibilitätsfassade (exportiert die öffentliche API erneut)
 beantester/              das Implementierungspaket
   core.py                reiner Entscheidungskern pro Paket (BeanCore)
+  flow_table.py          Buchführung über Verbindungen mit fester Größengrenze, für NAT und Resets (rein)
   damage.py              wie stark eine Sitzung geschädigt hat: Verwerfungsgründe, Anteile von Verlust/Beschädigung
   engine.py              Erfassungs-/Einspeise-Threads, Statistik (BeanEngine)
   connlog.py             das Verbindungsprotokoll der Sitzung: eine Zeile pro Fluss, und seine Obergrenze
@@ -1810,6 +1842,7 @@ beantester/              das Implementierungspaket
   target_resolver.py     baut diese Port-Menge in einem eigenen Thread neu auf, abseits des Paketpfads
   socketwatch.py         laufender lokaler Port -> PID aus WinDivert-SOCKET-Ereignissen (ereignisgetriebene Quelle)
   jsonfile.py            atomares Schreiben + Quarantäne beschädigter Benutzerdateien
+  ladder.py              die Pfadleiter: welche Adressen das Szenario eines Anrufs Schritt für Schritt sperrt (rein)
   crashlog.py            Absturzprotokoll: quiet/note/once, Quarantäne, Bericht im Hintergrund
   appinfo.py             Identität der App und Leser der Version (eine Quelle: VERSION.txt)
   i18n.py  paths.py  utils.py  processes.py  synthetic.py  legal.py  scenario_runner.py
@@ -1837,6 +1870,7 @@ beantester/              das Implementierungspaket
     model_worker.py      baut das Modell einer Tabelle in einem Worker-Thread neu auf (die UI blockiert nie)
     windows.py           Basisklasse und Register für Nebenfenster
     dialogs.py           dunkle In-App-Ersatzlösungen für messagebox/simpledialog
+    ladder_dialog.py     das Fenster "Path ladder" und was es ausfüllt
     rates.py             Mittelung des Durchsatzes und der Spitzenwert jeder Ansicht (rein, testbar)
     scope.py             was die Zahlen auf dem Bildschirm abdecken (ein einziges reines Urteil)
     crash.py             was die GUI dem Absturzprotokoll mitteilt: Berichtskontext, Breadcrumb
@@ -1868,8 +1902,8 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
 - Ping = ICMP: Um ihn zu beeinflussen, wählen Sie einen Filter, der ICMP einschließt.
 - Ein Geschwindigkeitslimit ist bei Ping (kleine Pakete) schwer zu sehen - testen Sie mit einem
   Datei-Download.
-- Das echte Erfassen und Einspeisen von RST funktioniert nur unter Windows mit WinDivert. Die Logik
-  wird durch Tests bestätigt, die überall laufen.
+- Eine echte Verbindung abzubrechen (RST) braucht einen Erfassungstreiber: WinDivert unter Windows,
+  eBPFDivert unter Linux. Die Logik wird durch Tests bestätigt, die überall laufen.
 - Ein Werkzeug zum Testen Ihrer eigenen Anwendungen und Netzwerke.
 
 ### Verhalten, das man kennen sollte
