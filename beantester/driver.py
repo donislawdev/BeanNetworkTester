@@ -38,6 +38,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 
 from . import capture_backend
 from . import crashlog
@@ -271,6 +272,10 @@ _ERROR_SERVICE_MARKED_FOR_DELETE = 1072
 # retry in BeanEngine.start().
 ERROR_NO_SUCH_DEVICE = 433
 
+# What StartService says about a service that is disabled - and about one only MARKED for
+# deletion, which cannot be started either (see ``still_unloading``).
+ERROR_SERVICE_DISABLED = 1058
+
 STATE_LABELS = {1: "stopped", 2: "start pending", 3: "stop pending",
                 4: "running", 5: "continue pending", 6: "pause pending",
                 7: "paused"}
@@ -386,6 +391,28 @@ def service_state(name):
         api.CloseServiceHandle(manager)
 
 
+def still_unloading(exc):
+    """Did this open fail because the driver is on its way out, so another try can work?
+
+    433 is a handle somebody still holds: waiting is all there is to do. 1058 is the
+    service's record, left behind by an exit that did not see the driver stop. MEASURED
+    2026-12-22 (Server 2025, sessions one after another): the service manager learns that a
+    driver stopped only when somebody asks. Until then every start fails, 17 s of tries
+    included, and one read of the state removes the record within milliseconds (5 of 5). So
+    this reads it, and reads again: still "stopped" is a service somebody turned off, which
+    no waiting changes.
+    """
+    code = getattr(exc, "winerror", None)
+    if code == ERROR_NO_SUCH_DEVICE:
+        return True
+    if code not in (ERROR_SERVICE_DISABLED, _ERROR_SERVICE_MARKED_FOR_DELETE):
+        return False
+    with crashlog.quiet("driver.still_unloading"):
+        service_state(OWN_SERVICE)
+        return service_state(OWN_SERVICE) != STATE_LABELS[_SERVICE_STOPPED]
+    return False
+
+
 def installed_drivers():
     """``{service name: state}`` for every WinDivert service present.
 
@@ -459,6 +486,28 @@ def _delete_service(api, handle, stop):
 _NOT_STOPPED = "NOT stopped"
 
 
+# How long a STOP is followed. A driver nobody else holds stops within milliseconds; one
+# held by another program does not stop at all, and an exit must not wait for that program.
+_STOP_WAIT_S = 0.25
+
+
+def _state_after_stop(api, handle, status):
+    """The state once a STOP answered "stop pending" has settled, or ``_STOP_WAIT_S`` passed.
+
+    Closing the handle before the driver stopped leaves the service's record behind, and
+    the next start on this machine fails with 1058 (see ``still_unloading``).
+    """
+    import ctypes
+
+    until = time.monotonic() + _STOP_WAIT_S
+    while (int(status.dwCurrentState) == _SERVICE_STOP_PENDING
+           and time.monotonic() < until):
+        time.sleep(0.005)
+        if not api.QueryServiceStatus(handle, ctypes.byref(status)):
+            break
+    return int(status.dwCurrentState)
+
+
 def _stop_service(api, handle):
     """Send STOP and say what it did - read back, never assumed.
 
@@ -479,7 +528,7 @@ def _stop_service(api, handle):
         if err != _ERROR_SERVICE_CANNOT_ACCEPT_CTRL:
             why = "access denied" if err == _ERROR_ACCESS_DENIED else f"Windows error {err}"
             return f"{_NOT_STOPPED}, {why}"
-    state = int(status.dwCurrentState)
+    state = _state_after_stop(api, handle, status)
     if state == _SERVICE_STOPPED:
         return "stopped" if err == 0 else "was not running"
     if state == _SERVICE_STOP_PENDING:

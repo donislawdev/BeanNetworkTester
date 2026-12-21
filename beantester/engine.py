@@ -1263,7 +1263,7 @@ class BeanEngine:
             self._stop_locked("fault", say=(T("log.engine_fault", e=str(exc)),))
             raise
 
-    # Two extra tries, ~0.45 s in total, and ONLY for "the device does not exist".
+    # Two extra tries, ~0.45 s in total, and ONLY for a driver on its way out.
     # Short on purpose: this is for a driver that is finishing an unload started
     # milliseconds ago (another program closing), which is over as soon as the last
     # handle goes. It cannot rescue a start blocked by a session that is still
@@ -1279,7 +1279,8 @@ class BeanEngine:
         with 433. Our own exits no longer do that to each other (see
         ``driver.release_on_exit``), but nothing stops ANOTHER program that uses
         WinDivert from doing it, and a start that fails because it arrived 100 ms
-        early is a start that should simply have waited.
+        early is a start that should simply have waited. 1058 is the same moment seen
+        a little later (``driver.still_unloading``, which also clears it).
 
         ``open_handle`` - the NETWORK handle's ``open``, or the socket watcher's
         ``start``, which opens the SOCKET one. That one opens FIRST (external review
@@ -1287,15 +1288,14 @@ class BeanEngine:
         fall back to the poller for the whole session while the NETWORK handle,
         opened a moment later, found the driver ready.
         """
-        from .driver import ERROR_NO_SUCH_DEVICE
+        from .driver import still_unloading
         said = False
         for delay in self.OPEN_RETRY_DELAYS_S + (None,):
             try:
                 open_handle()
                 return
             except BaseException as exc:
-                if (delay is None
-                        or getattr(exc, "winerror", None) != ERROR_NO_SUCH_DEVICE):
+                if delay is None or not still_unloading(exc):
                     raise
                 if not said:
                     # A pause the user can see needs a reason the user can read.
