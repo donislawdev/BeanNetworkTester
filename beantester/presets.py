@@ -374,7 +374,7 @@ def profile_values(values):
             raw = PRESET_DEFAULTS[key]
         try:
             value = float(raw)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):      # too long a whole number
             return None
         # float() accepts "inf" and "nan" - the two values every other door in
         # this program refuses by name (validators.parse_number, with its own

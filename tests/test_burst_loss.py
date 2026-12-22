@@ -581,6 +581,12 @@ def test_total_loss_says_nothing_about_runs(monkeypatch):
     check("and neither does an upload loss of 100%", up == [], f"({up})")
 
 
+def test_a_loss_too_small_for_a_gap_is_applied_in_silence(monkeypatch):
+    """The gap of 1e-306 % is a number no float holds, and rounding infinity raises."""
+    lines = _burst_lines(monkeypatch, loss=1e-306, loss_burst=6)
+    check("nothing is said about the gap", lines == [], f"({lines})")
+
+
 def test_an_upload_the_runs_cannot_carry_is_said_out_loud(monkeypatch):
     """The upload walks its own chain from its own loss, so it clamps on its own.
 

@@ -4886,8 +4886,8 @@ MUTATIONS = [
     {
         "label": "repro: the command drops the scenario",
         "file": "beantester/repro.py",
-        "old": "    if scenario:\n        args += [\"--scenario\", str(scenario)]\n",
-        "new": "    if False:\n        args += [\"--scenario\", str(scenario)]\n",
+        "old": "    if scenario:\n        args += _with_value(\"--scenario\", str(scenario))\n",
+        "new": "    if False:\n        args += _with_value(\"--scenario\", str(scenario))\n",
         "test": "test_the_reproduction_command_parses_back_into_the_same_run",
     },
     {

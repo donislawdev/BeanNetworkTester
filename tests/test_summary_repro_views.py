@@ -114,6 +114,20 @@ def test_settings_to_cli_roundtrip():
     check("CLI command: reproduces the same settings", ok, f"({parsed})")
 
 
+def test_a_text_that_starts_with_a_dash_still_makes_a_command_the_program_takes():
+    """``--target -x.exe`` is two options to argparse, so the copied command was refused."""
+    from beantester import DEFAULT_SETTINGS, build_arg_parser, config_from_args, settings_to_cli
+    argv = settings_to_cli(dict(DEFAULT_SETTINGS, target="-x.exe,chrome.exe"),
+                           scenario="-ladder.json")
+    check("the text sits in one argument with its flag",
+          argv == ["--target=-x.exe,chrome.exe", "--scenario=-ladder.json"], f"({argv})")
+    args = build_arg_parser().parse_args(argv)
+    check("and is read back whole", args.scenario == "-ladder.json", f"({args.scenario})")
+    argv = settings_to_cli(dict(DEFAULT_SETTINGS, target="-x.exe,chrome.exe"))
+    parsed = config_from_args(build_arg_parser().parse_args(argv))["settings"]
+    check("the target too", parsed["target"] == "-x.exe,chrome.exe", f"({parsed['target']})")
+
+
 def test_settings_to_cli_minimal():
     from beantester import settings_to_cli, DEFAULT_SETTINGS
     argv = settings_to_cli(dict(DEFAULT_SETTINGS), seed=None)

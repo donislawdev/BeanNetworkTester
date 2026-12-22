@@ -31,6 +31,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   after another.
 - **When Windows has the WinDivert driver's service disabled, the program now says what to do.**
   Until now it showed only the Windows error, and START kept failing until you closed the window.
+- **A damaged settings or profiles file no longer keeps the window from opening.** A value of the
+  wrong kind, or a number hundreds of digits long, stopped the program at startup. Now that value
+  is replaced by its default (a damaged profile is skipped) and everything else in the file is kept.
+- **The command that repeats a session now works for a program name that starts with a dash**, such
+  as `-x.exe`. The copied command was refused with "expected one argument".
+- **The connections table no longer stops refreshing** when the row limit in Settings is `inf` or a
+  number too large to use. The default limit applies until you correct it.
 
 ## [1.2.0] - 2026-12-14
 

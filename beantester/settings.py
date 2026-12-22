@@ -821,8 +821,9 @@ def _say_burst_loss_for(loss_pct, mean_burst, keys, log):
     # Packets per cycle: one run of `mean_burst` for every `mean_burst/achievable`
     # packets that go past. Rounded to whole packets - the field is in packets and
     # a fractional one would read as precision this cannot have.
-    log(T(gap_key, burst=number_string(mean_burst),
-          gap=number_string(round(to_number(mean_burst) / achievable))))
+    gap = to_number(mean_burst) / achievable
+    if math.isfinite(gap):              # a loss of 1e-306 % has no gap a float can hold
+        log(T(gap_key, burst=number_string(mean_burst), gap=number_string(round(gap))))
 
 
 def _batch(engine):

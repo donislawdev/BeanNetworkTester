@@ -17,10 +17,13 @@ def clamp01(x: float) -> float:
 
 
 def to_number(value: Any) -> float:
-    """Lenient float conversion: ``None`` / garbage -> ``0.0``."""
+    """Lenient float conversion: ``None`` / garbage -> ``0.0``.
+
+    A whole number too long for a float is garbage too (OverflowError, not ValueError).
+    """
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
 
 

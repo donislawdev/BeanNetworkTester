@@ -107,6 +107,14 @@ POISONED_UI_STATE = {
     "profile": {},
 }
 
+# The settings of the Settings window live in the same file, and nothing in ``DEFAULTS``
+# says what type they have: ``prefs.coerce`` does, on every read. A list under a choice
+# and a number too long for a float each stopped the window from opening.
+TOO_LONG_FOR_A_FLOAT = 10 ** 400
+POISONED_PREFS = [("pref.rate_unit", []), ("pref.rate_unit", {}),
+                  ("pref.chart_seconds", TOO_LONG_FOR_A_FLOAT),
+                  ("pref.log_lines", TOO_LONG_FOR_A_FLOAT), ("pref.log_lines", "nan")]
+
 
 # --------------------------------------------------------------------------- #
 # ui.json
@@ -198,7 +206,19 @@ def test_a_broken_ui_state_file_never_stops_the_app_from_starting():
                 failures.append(f"{key}={bad!r}: {type(exc).__name__}: {exc}")
         assert not failures, "the app did not start: " + "; ".join(failures)
     """ % (list(POISONED_UI_STATE.items())
-           + [(key, bad) for key in ("conn_sort", "event_sort") for bad in BROKEN_SORTS],))
+           + [(key, bad) for key in ("conn_sort", "event_sort") for bad in BROKEN_SORTS]
+           + POISONED_PREFS,))
+
+
+def test_a_profile_with_a_number_too_long_is_skipped_and_the_others_stay(tmp_path):
+    """``float(10 ** 400)`` is OverflowError: one such profile stopped the window."""
+    path = tmp_path / "profiles.json"
+    path.write_text(json.dumps({"Broken": {"lat": TOO_LONG_FOR_A_FLOAT}, "Mine": {"lat": 40}}),
+                    encoding="utf-8")
+    store = ProfileStore(str(path))
+    check("the profile that can be read is there", store.names() == ["Mine"], f"({store.names()})")
+    check("and the store says which one it left out", "Broken" in (store.problem or ""),
+          f"({store.problem!r})")
 
 
 # --------------------------------------------------------------------------- #

@@ -103,6 +103,15 @@ def test_coerce_validates_and_falls_back():
     for raw in ("false", "true", "", 1, 0, None, [True]):
         check(f"prefs: {raw!r} is not a switch value, so the default",
               coerce(sounds, raw) is False and coerce(confirm, raw) is True)
+    unit = PREFS_BY_KEY["rate_unit"]              # CHOICE
+    for raw in ([], {}, ["KB/s"], 7, None, "furlongs"):
+        check(f"prefs: {raw!r} is not one of the choices, so the default",
+              coerce(unit, raw) == unit.default)
+    # A whole number too long for a float is OverflowError, not ValueError; "nan" is a
+    # number to float() and stays one through min() and max().
+    for raw in (10 ** 400, "nan", "inf", [], {}):
+        check(f"prefs: {str(raw)[:12]} is not a number of seconds, so the default",
+              coerce(chart, raw) == chart.default)
 
 
 # -- accessors + persistence ------------------------------------------------ #

@@ -37,6 +37,7 @@ from ..presets import PRESETS, preset_to_settings
 from ..settings import (DEFAULT_SETTINGS, load_config_file, save_config_file,
                         settings_from_raw)
 from ..utils import number_string
+from ..validators import finite_number
 from . import crash as gui_crash
 from . import (applied, assistant_link, banners, bottom_bar, clipboard, configure, dialogs,
                header, keymap, profile_actions, session_feedback, session_repro, summary_strip)
@@ -490,11 +491,10 @@ class App:
         tables are virtualised - rendering costs the same at 400 rows as at 400 000
         - so this bounds the pure-Python filter/sort, not the drawing.
         """
-        try:
-            value = int(float(self.vars["row_limit"].get() or 0))
-        except (KeyError, TypeError, ValueError):
-            value = DEFAULT_SETTINGS.get("row_limit", 0)
-        return max(0, value)
+        value = finite_number(self.vars["row_limit"].get() or 0)
+        if value is None:                   # half-typed, or infinity: the form says so
+            value = DEFAULT_SETTINGS["row_limit"]
+        return max(0, int(value))
 
     # -- GUI preferences (ui.json-backed, see gui/prefs.py) --------------------- #
     def pref(self, key):

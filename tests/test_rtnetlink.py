@@ -222,6 +222,10 @@ def test_an_answer_that_does_not_add_up_is_an_error_never_a_shorter_list():
         netlink.attributes(struct.pack("=HH", 40, 3) + b"lo\0\0")
     with pytest.raises(OSError, match="longer than its datagram"):
         netlink.exchange(b"r", lambda: FakeNetlink(datagram[:100]))
+    for read, what in ((rtnetlink._link, "an adapter"), (rtnetlink._address, "an address"),
+                       (rtnetlink._routes, "a route")):
+        with pytest.raises(OSError, match=f"{what} in 3 bytes"):
+            read(b"abc")
     nl = FakeNetlink(_interrupted(datagram), bytes.fromhex(BY_LABEL["links"]["answer"][1]),
                      bytes.fromhex(BY_LABEL["links"]["answer"][2]))
     replies = netlink.exchange(b"r", lambda: nl)

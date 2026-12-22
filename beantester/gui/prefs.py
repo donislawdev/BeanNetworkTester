@@ -20,6 +20,7 @@ config; a Pref is the cross-restart, GUI-only kind.
 from typing import Any, NamedTuple, Optional, Tuple
 
 from .. import hotkeys
+from ..validators import finite_number
 from . import rates
 
 NUMBER = "number"       # validated float/int, inclusive bounds
@@ -192,9 +193,8 @@ def coerce(pref, raw):
         # window never shows a switch on that the server sees as off.
         return raw if isinstance(raw, bool) else pref.default
     if pref.kind == NUMBER:
-        try:
-            value = float(raw)
-        except (TypeError, ValueError):
+        value = finite_number(raw)
+        if value is None:
             return pref.default
         lo, hi = pref.bounds or (float("-inf"), float("inf"))
         value = min(max(value, lo), hi)
@@ -204,7 +204,9 @@ def coerce(pref, raw):
         # being kept: ui.json survives downgrades and hand-editing, and a stored
         # value nothing can render would leave the dropdown showing a blank while
         # every reader of the preference got a string it has no branch for.
-        return raw if raw in {value for value, _ in pref.choices} else pref.default
+        # A list, not a set: a set has to hash ``raw``, and a JSON list or object
+        # does not hash.
+        return raw if raw in [value for value, _ in pref.choices] else pref.default
     if pref.kind == SHORTCUT:
         return hotkeys.normalise_window(raw, pref.default)
     if pref.kind == GLOBAL_SHORTCUT:

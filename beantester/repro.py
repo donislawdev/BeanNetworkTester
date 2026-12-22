@@ -33,6 +33,12 @@ REPORT_CONNECTIONS = 50
 _BARE = frozenset(string.ascii_letters + string.digits + "-_.:/\\+=")
 
 
+def _with_value(flag, text):
+    """``flag`` with its text, as one argument when the text starts with a dash:
+    argparse reads ``--target -x.exe`` as two options and refuses the command."""
+    return [f"{flag}={text}"] if text.startswith("-") else [flag, text]
+
+
 def settings_to_cli(settings, seed=None, simulate=False, scenario=None, loop=False):
     """Build the list of CLI arguments that reproduce the given settings.
 
@@ -68,9 +74,9 @@ def settings_to_cli(settings, seed=None, simulate=False, scenario=None, loop=Fal
         if to_number(value) != to_number(DEFAULT_SETTINGS[key]):
             args += [flag, number_string(value)]
     if str(g("rate_schedule")).strip():
-        args += ["--rate-schedule", str(g("rate_schedule")).strip()]
+        args += _with_value("--rate-schedule", str(g("rate_schedule")).strip())
     if str(g("target")).strip():
-        args += ["--target", str(g("target")).strip()]
+        args += _with_value("--target", str(g("target")).strip())
     # The expressions, as a table for the reason the switches below are one. The
     # payload pair sits between the destination and the block: both say which
     # traffic is aimed at, and the older flags keep the order they always had.
@@ -79,7 +85,7 @@ def settings_to_cli(settings, seed=None, simulate=False, scenario=None, loop=Fal
                       ("block_ip", "--block-ip"), ("block_port", "--block-port")):
         text = setting_expression(key, g(key))
         if text:
-            args += [flag, text]
+            args += _with_value(flag, text)
     # The plain on/off switches, as a table rather than seven identical branches
     # - the shape `settings_summary` took for the same reason, and the same
     # reason it matters here: the complexity ratchet counts the branches, so the
@@ -123,7 +129,7 @@ def settings_to_cli(settings, seed=None, simulate=False, scenario=None, loop=Fal
     # The scenario is what changed the settings over time, so a command without it
     # replays the first step for the whole run (external review, P1-3).
     if scenario:
-        args += ["--scenario", str(scenario)]
+        args += _with_value("--scenario", str(scenario))
         if loop:
             args += ["--loop"]
     if simulate:

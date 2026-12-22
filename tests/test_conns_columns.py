@@ -394,3 +394,21 @@ def test_columns_to_show_adds_only_what_the_saved_layout_never_knew():
     # frozen: it is what a layout saved by those builds knew, whatever is added later
     assert len(conns.COLUMNS_BEFORE_KNOWN) == 17 and "ice" not in conns.COLUMNS_BEFORE_KNOWN, \
         "COLUMNS_BEFORE_KNOWN is the list the old layouts knew: never add to it"
+
+
+def test_a_row_limit_no_number_can_hold_is_the_default_not_an_error():
+    """``int(float("1e400"))`` raised on every refresh: the table stood still and the log
+    said "internal error", while the field only looked half-typed."""
+    run_gui("""
+        from beantester import DEFAULT_SETTINGS
+        page = app.pages["connections"]
+        app.select_page("connections")
+        limits = {}
+        for text in ("inf", "1e400", "nan", "abc", "-5", "", "25"):
+            app.vars["row_limit"].set(text)
+            page.refresh(force=True)
+            limits[text] = app.row_limit()
+        default = DEFAULT_SETTINGS["row_limit"]
+        assert limits == {"inf": default, "1e400": default, "nan": default, "abc": default,
+                          "-5": 0, "": 0, "25": 25}, limits
+    """)
