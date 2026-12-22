@@ -242,23 +242,27 @@ def _tcp_packets(core, count, start=100.0, rng=None):
 
 
 def test_the_default_path_does_no_flow_table_or_schedule_work(monkeypatch):
-    """Nothing armed: no table to ask, no reset to look up, no schedule to read.
+    """Nothing armed: neither phase of ``decide()`` runs. One armed: only its own work.
 
-    Each of the three was paid on every packet (W-A7): two ``len()`` calls on empty
-    flow tables, a lookup in an empty RST table, and a call for the constant rates.
-    The second half arms each one and proves the counters can see the work.
+    Each of these was paid on every packet (W-A7): two ``len()`` calls on empty flow
+    tables, a lookup in an empty RST table, and a call for the constant rates. The last
+    part arms all three and proves the counters can see the work.
     """
     tables = _count_methods(monkeypatch, core_mod.FlowTable, ("__len__", "get"))
-    core_calls = _count_methods(monkeypatch, BeanCore, ("_current_rates", "_prune"))
+    calls = _count_methods(monkeypatch, BeanCore, ("_gates", "_link", "_current_rates", "_prune"))
     _tcp_packets(BeanCore(), 1000)
-    check("1000 default decisions ask no flow table how long it is",
-          tables["__len__"] == 0, f"({tables['__len__']} calls)")
-    check("1000 default decisions look nothing up in the RST table",
-          tables["get"] == 0, f"({tables['get']} calls)")
-    check("1000 default decisions read no schedule",
-          core_calls["_current_rates"] == 0, f"({core_calls['_current_rates']} calls)")
-    check("1000 default decisions prune no table", core_calls["_prune"] == 0,
-          f"({core_calls['_prune']} calls)")
+    check("1000 default decisions enter neither phase", not any(calls.values()), f"({calls})")
+
+    gated, delayed = BeanCore(), BeanCore()
+    gated.set_internet_only(True)
+    delayed.set_params(0, 0, 0, 20, 0, 0, 0)
+    for core in (gated, delayed):
+        _tcp_packets(core, 200)
+    check("Internet only runs only the gates, and a delay only the link",
+          (calls["_gates"], calls["_link"]) == (200, 200), f"({calls})")
+    check("with no reset, NAT timeout or schedule set they ask no flow table and read no "
+          "schedule", not any(tables.values()) and not calls["_current_rates"]
+          and not calls["_prune"], f"({tables}, {calls})")
 
     armed = BeanCore()
     armed.set_rst(30, 1.0)
@@ -266,8 +270,8 @@ def test_the_default_path_does_no_flow_table_or_schedule_work(monkeypatch):
     armed.set_nat(30)
     _tcp_packets(armed, 200)
     check("armed, the same counters see the work (RST lookups, rates, pruning)",
-          tables["get"] > 0 and core_calls["_current_rates"] > 0
-          and core_calls["_prune"] > 0, f"({tables}, {core_calls})")
+          tables["get"] > 0 and calls["_current_rates"] > 0
+          and calls["_prune"] > 0, f"({tables}, {calls})")
 
 
 def test_a_reset_still_holds_down_after_the_reset_switch_goes_off():

@@ -15,50 +15,45 @@ Notable behaviour (all deliberate, see PROJECT_NOTES):
   * every visible text is looked up through ``T()`` at widget-build time.
 """
 import os
-import queue
-import threading
 import time
 from collections import deque
 
 import tkinter as tk
 from tkinter import ttk, filedialog
 
-from ..appinfo import APP_NAME, AUTHOR
+from ..appinfo import APP_NAME
 from ..engine import BeanEngine
 from ..fields import BOOL as F_BOOL
 from ..fields import CHOICE as F_CHOICE
 from ..fields import NUMBER as F_NUMBER
 from ..fields import SEED as F_SEED
 from ..fields import FIELD_DEFS, SECTION_BY_ID, SECTIONS, off_value, widget_value
-from ..filters import cli_key_for, i18n_key_for, i18n_keys, windivert_for
+from ..filters import cli_key_for, i18n_key_for, i18n_keys
 from .. import capture_backend, crashlog, driver, winenv
 from . import csv_export
-from ..i18n import (FALLBACK_LANGUAGE, T, available_languages, current_language,
-                    set_language)
+from ..i18n import FALLBACK_LANGUAGE, T, current_language, set_language
 from ..paths import prepare_user_data, scenarios_dir
 from ..presets import PRESETS, preset_to_settings
-from ..settings import (DEFAULT_SETTINGS, apply_settings, load_config_file,
-                        save_config_file, settings_from_raw, warn_if_unbounded)
-from ..summary import settings_summary
+from ..settings import (DEFAULT_SETTINGS, load_config_file, save_config_file,
+                        settings_from_raw)
 from ..utils import number_string
 from . import crash as gui_crash
-from . import (applied, assistant_link, banners, clipboard, configure, dialogs, keymap, links,
-               profile_actions, session_feedback, session_repro, summary_strip)
+from . import (applied, assistant_link, banners, bottom_bar, clipboard, configure, dialogs,
+               header, keymap, profile_actions, session_feedback, session_repro, summary_strip)
 from .profile_actions import DEFAULT_PROFILE
-from .icon import (apply_window_icon, gear_button, show_idle_icon,
-                   show_running_icon)
+from .icon import apply_window_icon, show_idle_icon, show_running_icon
 from .labels import show_banner
 from .logview import LogView
 from .pages import PAGES, teardown as teardown_pages
 from .profiles import ProfileStore
 from .rates import SessionPeaks
+from .session_control import SessionControl
 from . import scope, toolbox
 from .scaling import (init_scaling, max_window_size, min_window_size, restored_geometry,
                       scaled)
 from .scrollable import WheelDispatcher
-from .theme import (BG, FIELD, FG, MONO_FONT, MUT, apply_dark_titlebar,
-                    disable_maximize, init_style, space, unhighlight_combobox)
-from .tooltip import add_tooltip
+from .theme import (BG, apply_dark_titlebar, disable_maximize, init_style, space,
+                    unhighlight_combobox)
 from .ui_state import DEFAULTS as UI_DEFAULTS, UiStateStore
 from . import prefs
 from .prefs import PREFS_BY_KEY
@@ -66,7 +61,6 @@ from . import panels          # noqa: F401  (importing it REGISTERS the windows)
 from .windows import WindowManager
 
 TICK_MS = 700                      # UI refresh period
-LOG_LINES = 6                      # height of the log strip, in text lines
 CHART_SAMPLES = 120                # throughput history length (~80 s at 0.7 s)
 # On a FRESH install (no saved ui state) the advanced sections start collapsed:
 # opening the tool on a dozen expanded panels of NAT/MTU/schedule jargon is a wall
@@ -125,19 +119,8 @@ class App:
         self._ui_errors_shown = set()
         self.engine = BeanEngine(self.log)
         self.running = False
-        # The target the user last APPLIED (START / "Apply changes"), not what the
-        # field holds now. Only the banner reads it - see _refresh_target_verdict.
-        self._applied_target = ""
-        # Start/stop run their blocking parts (WinDivert driver load ~0.5-1 s, and
-        # the worker-thread joins on stop) OFF the UI thread, so the window never
-        # freezes. The worker leaves its result in _ui_queue and the main thread
-        # applies it in _tick (convention 26: a worker never touches a widget).
-        # _transition is None | "starting" | "stopping" while one is in flight.
-        self._ui_queue = queue.Queue()
-        self._transition = None
-        self._transition_thread = None
-        self._pending_start_settings = None
-        self._closing = False
+        # START, STOP and "Apply changes", and what the session was given.
+        self.session = SessionControl(self)
         # The refresher thread's verdict on the target ("matches nothing", or ""),
         # handed to the main thread the same way log lines are: the thread writes a
         # plain string, _tick() puts it on the widget. It used to call
@@ -194,10 +177,14 @@ class App:
         self.conn_sort = dict(self.ui.get("conn_sort"))
         self.event_sort = dict(self.ui.get("event_sort"))
         self._page_id = self.ui.get("page", "control")
-        self._applied_sig = None
         self._form_changed = True
         self._summary_text = None
         self._dirty_style = None
+        # Made on every build of the window: gui/header.py, summary_strip.py, bottom_bar.py.
+        self.status = self.author_label = self.btn_gear = self.link_btns = None
+        self.lang_var = self.lang_name2code = self.author_shown = None
+        self.summary = self.summary_holder = None
+        self.btn_start = self.btn_apply = self.btn_load = self.btn_save = self.log_wrap = None
         self.scenario_lbl = None
         self.profile_cb = None        # the profile picker (the same widget as the filter)
         self.btn_delete_profile = None
@@ -328,134 +315,21 @@ class App:
                 continue
             widget.destroy()
 
-        pad = space("window")
-        header = ttk.Frame(root)
-        header.pack(side="top", fill="x", padx=pad, pady=(scaled(12), scaled(2)))
-        ttk.Label(header, text=APP_NAME, style="Title.TLabel").pack(side="left")
-        self.author_label = ttk.Label(header, text=T("app.author", author=AUTHOR),
-                                      style="Author.TLabel")
-        self.author_label.pack(side="left", padx=(scaled(10), 0),
-                               anchor="s", pady=(0, scaled(3)))
-        self._author_shown = True       # our own state: see _fit_header
-        self.status = ttk.Label(header, text=T("app.status.stopped"),
-                                style="Status.Bad.TLabel")
-        self.status.pack(side="right")
-        add_tooltip(self.status, "tips.status")
-        langs = available_languages()
-        self._lang_name2code = {name: code for code, name in langs}
-        current_name = next((name for code, name in langs if code == self._lang), self._lang)
-        # The language box moved into the Settings window, but the App still owns
-        # the variable and the name<->code map: the Settings combobox binds to
-        # lang_var, and smoke / _switch_language rely on it existing even when the
-        # window is closed. lang_cb is set by the Settings window while it is open
-        # (and back to None on close) - see _sync_running_chrome.
-        self.lang_var = tk.StringVar(value=current_name)
-        self.lang_cb = None
-        # Header entry point to the Settings window: a gear where the language box
-        # used to sit. Icon-only keeps the header narrow (the donate button already
-        # clips at 1366x768 - see _fit_header) and is language-proof.
-        gear = gear_button(header, MUT, scaled(20), T("buttons.settings"),
-                           lambda: self.open_window("settings"))
-        gear.pack(side="right", padx=(0, scaled(10)))
-        self.btn_gear = add_tooltip(gear, "tips.settings")
-        # Donate and GitHub (gui/links.py). Visible, but deliberately NOT next to
-        # the language box: a mis-click on a button that opens a browser is worse
-        # than one that changes a combobox.
-        self.link_btns = links.header_buttons(header, self.log)
-        # Tk's pack gives the LAST widget packed whatever space is left, so on a
-        # narrow header a page button is the one that gets clipped: at 1366x768
-        # - the minimum resolution this tool documents - the Polish "Wesprzyj
-        # projekt" rendered as "Wesp". (English "Donate" fits, which is why nothing
-        # caught it.) Rather than pick a width per language, drop the one element
-        # that is purely decorative: the author line. See _fit_header.
-        # ...once pack has laid the children out at the new width. Handled in the
-        # event itself, the buttons still reported the OLD layout's widths: MEASURED
-        # on real Tk, one jump from 760 to 620 px left the author line up and the
-        # Polish "Wesprzyj projekt" cut to 107/121, and the jump back hid the line.
-        header.bind("<Configure>", lambda e: self.root.after_idle(
-            self._fit_header, header, e.width), add="+")
-        # ...and once more when the geometry has actually settled: the first
-        # <Configure> arrives before anything is laid out
-        self.root.after_idle(
-            lambda: self._fit_header(header, header.winfo_width()))
-
-        # Fixed-height summary strip. It used to be a wrapping label of variable
-        # height inside the pack chain: a longer summary (e.g. after picking a
-        # worse preset) grew it by a line, the notebook below was resized, and the
-        # whole page visibly jumped. Its height is now reserved up front.
-        self.summary_holder = ttk.Frame(root, height=summary_strip.height())
-        self.summary_holder.pack(side="top", fill="x", padx=pad, pady=(0, scaled(4)))
-        self.summary_holder.pack_propagate(False)
-        self.summary = ttk.Label(self.summary_holder, text=T("summary.none_preview"),
-                                 style="Muted.TLabel", justify="left", anchor="nw",
-                                 wraplength=scaled(620))
-        # Packed to its TEXT, not to the strip. Filling the (full-width, fixed-height)
-        # holder made the label 500 px wider than its own sentence, and a tooltip
-        # covers the WIDGET - so the bubble fired over empty background halfway
-        # across the header, nowhere near the line it explains.
-        self.summary.pack(side="left", anchor="nw")
-        add_tooltip(self.summary, "tips.summary")
+        header.build(self)
+        summary_strip.build(self)
         # The red lines under it: no rights to capture, the tool dropping packets,
         # a session that reaches every connection (gui/banners.py makes them).
         self.admin_warning = self.engine_warning = self.reach_warning = None
         self._shown_engine_warning = None
         banners.build(self)
 
-        # The bottom strip (START/STOP + log) is packed FIRST, against the bottom
-        # edge, so the notebook can never take its space. It used to share a
-        # ttk.PanedWindow with the notebook: whenever a page changed its
-        # requested height (switching tabs, expanding a section) the sash was
-        # pushed down and the bottom pane collapsed to zero - START, "Apply
-        # changes" and the log simply vanished. ttk.Panedwindow has no per-pane
-        # minsize, so there is no safe way to hold it back.
-        bottom = ttk.Frame(root)
-        bottom.pack(side="bottom", fill="x", padx=pad, pady=(0, scaled(10)))
-
-        bar = ttk.Frame(bottom)
-        bar.pack(side="top", fill="x", pady=(scaled(6), scaled(6)))
-        self.btn_start = ttk.Button(bar, text=T("buttons.start"), style="Accent.TButton",
-                                    command=self.toggle)
-        self.btn_start.pack(side="left")
-        add_tooltip(self.btn_start, "tips.start")
-        self.btn_apply = ttk.Button(bar, text=T("buttons.apply"),
-                                    command=lambda: self.apply_if_running(announce=True))
-        self.btn_apply.pack(side="left", padx=scaled(8))
-        add_tooltip(self.btn_apply, "tips.apply")
-        session_feedback.build(self, bar)      # the clock, beside the two buttons
-        # Kept on self (like btn_start/btn_apply): keymap.ADVERTISED words their
-        # tooltips with the person's chord, and the convention-40 guard reads them.
-        self.btn_load = ttk.Button(bar, text=T("buttons.load_file"),
-                                   command=self.load_config_file)
-        self.btn_load.pack(side="right")
-        self.btn_save = ttk.Button(bar, text=T("buttons.save_file"),
-                                   command=self.save_config_file)
-        self.btn_save.pack(side="right", padx=scaled(6))
-        add_tooltip(self.btn_load, "tips.load_config")
-        add_tooltip(self.btn_save, "tips.save_config")
-        # "About" lives HERE, not in the header. The header is where the donate
-        # button already gets clipped at 1366x768 (see _fit_header), and the one
-        # window carrying our LGPL notice may not be the one that falls off the
-        # edge of a small screen.
-        about = ttk.Button(bar, text=T("buttons.about"),
-                           command=lambda: self.open_window("about"))
-        about.pack(side="right", padx=(0, scaled(6)))
-        add_tooltip(about, "tips.about")
-
-        self.log_wrap = ttk.Frame(bottom)
-        self.log_wrap.pack(side="top", fill="x")
-        log_sb = ttk.Scrollbar(self.log_wrap, orient="vertical")
-        log_sb.pack(side="right", fill="y")
-        log_box = tk.Text(self.log_wrap, height=LOG_LINES, state="disabled",
-                          font=(MONO_FONT, 9), bg=FIELD, fg=MUT,
-                          insertbackground=FG, relief="flat", borderwidth=0,
-                          highlightthickness=0, wrap="word",
-                          yscrollcommand=log_sb.set)
-        log_box.pack(side="left", fill="both", expand=True)
-        log_sb.config(command=log_box.yview)
+        # Packed before the notebook, against the bottom edge, so it can never lose its
+        # space (gui/bottom_bar.py).
+        log_box = bottom_bar.build(self)
 
         # ...and only then the notebook, which takes whatever is left
         nb_holder = ttk.Frame(root)
-        nb_holder.pack(side="top", fill="both", expand=True, padx=pad,
+        nb_holder.pack(side="top", fill="both", expand=True, padx=space("window"),
                        pady=(0, scaled(4)))
         self.nb = ttk.Notebook(nb_holder)
         self.nb.pack(fill="both", expand=True)
@@ -522,7 +396,7 @@ class App:
 
     # -- language --------------------------------------------------------------- #
     def _switch_language(self):
-        new = self._lang_name2code.get(self.lang_var.get(), FALLBACK_LANGUAGE)
+        new = self.lang_name2code.get(self.lang_var.get(), FALLBACK_LANGUAGE)
         if new == self._lang:
             return
         self._filter_key = self._filter_cli_key()      # display names are localised
@@ -583,52 +457,6 @@ class App:
             var.set(T(i18n_key_for(self._filter_key)))
 
     # -- settings <-> widgets ----------------------------------------------------- #
-    def _fit_header(self, header, width):
-        """Hide the author line when the header cannot fit everything else.
-
-        Tk's pack gives the LAST widget packed whatever space is left over, and the
-        page buttons (Donate, GitHub) are last - so on a narrow header one of THEM
-        is what gets clipped. At 1366x768 (the minimum resolution this tool
-        documents) the Polish "Wesprzyj projekt" rendered as "Wesp": the button
-        asked for 143 px and was given 64. English "Donate" fits, which is why
-        nothing caught it. With GitHub added, the one cut is GitHub (packed last),
-        so the check covers every page button, not the first.
-
-        The fix drops the one element up there that is purely decorative - the
-        author line. Two things make this fiddly, and both were bugs first:
-
-        * "does it fit" is not arithmetic - ``links.clipped`` asks the widgets.
-        * ``winfo_ismapped()`` is NOT the state to branch on. The first
-          ``<Configure>`` arrives before the header has been laid out - the button
-          reports a width of 1 and the label is not mapped yet - so a check for
-          "is the label showing" answers *no* and the hide branch never runs. We
-          track it ourselves.
-
-        That first ``<Configure>`` therefore always hides the line, and getting it
-        BACK is the half that went wrong with the second button. The room left over
-        is what the header ASKS Tk for (``winfo_reqwidth`` of the frame: the packed
-        children with their padding - the hidden line is not one of them) against
-        what it has. It used to be the sum of every child's request, which counted
-        the hidden line too and then asked for its width again on top: MEASURED on
-        real Tk at 760 px, the line never came back in any language once GitHub
-        was there, though it fits with 15 px (pl), 47 (en) and 66 (zh) to spare.
-        """
-        label = getattr(self, "author_label", None)
-        buttons = getattr(self, "link_btns", None)
-        if label is None or not buttons or width <= 1:
-            return
-        with crashlog.quiet("gui.header"):
-            clipped = links.clipped(buttons)
-            if clipped and self._author_shown:
-                label.pack_forget()
-                self._author_shown = False
-            elif not self._author_shown and not clipped:
-                spare = width - header.winfo_reqwidth()
-                if spare > label.winfo_reqwidth() + scaled(24):
-                    label.pack(side="left", padx=(scaled(10), 0), anchor="s",
-                               pady=(0, scaled(3)), before=self.status)
-                    self._author_shown = True
-
     def open_window(self, window_id):
         """Open (or raise) a registered secondary window - see ``gui/windows.py``.
 
@@ -784,9 +612,10 @@ class App:
     _signature = staticmethod(applied.signature)     # the rule lives in gui/applied.py
 
     def _is_dirty(self):
-        if not self.running or self._applied_sig is None:
+        given = self.session.applied_sig
+        if not self.running or given is None:
             return False
-        return self._signature(self._raw_settings()) != self._applied_sig
+        return self._signature(self._raw_settings()) != given
 
     def _refresh_dirty(self):
         style = "Dirty.TButton" if self._is_dirty() else "TButton"
@@ -809,7 +638,7 @@ class App:
         form = getattr(self, "form", None)
         if btn is None or form is None:
             return
-        if self._transition is not None:
+        if self.session.transition is not None:
             return                      # a start/stop is in flight: button stays transitional
         blocked = form.has_errors() and not self.running
         try:                            # every keystroke: unchanged = no re-layout
@@ -963,29 +792,7 @@ class App:
 
     # -- apply / start / stop -------------------------------------------------------- #
     def apply_if_running(self, *_, announce=False):
-        if not self.running:
-            if announce:
-                self.log(T("log.apply_needs_start"))
-            return
-        try:
-            s = self._settings_from_widgets()
-        except ValueError as e:
-            self.log(f"{T('log.error')}: {e}")
-            return
-        session_repro.apply(self, s)
-        self._applied_target = str(s.get("target", "")).strip()
-        # A session can BECOME unbounded: clear the target, press "Apply changes",
-        # and from that moment everything on the machine is in scope. Warning only
-        # at START would mean the one path that reaches this state in silence is
-        # the one the user takes deliberately.
-        warn_if_unbounded(s, self.log)
-        banners.refresh_reach(self)
-        self.engine.log_event("CHANGE", settings_summary(s, "en"))
-        self.log(f"{T('log.applied_changes')}: {settings_summary(s, self._lang)}")
-        self._applied_sig = applied.after_apply(self._applied_sig, self._raw_settings())
-        self._form_changed = True
-        self._refresh_dirty()
-        assistant_link.person_applied(self)     # an AI assistant's test is the person's now
+        self.session.apply(announce)
 
     def reset_now_click(self):
         if not self.running:
@@ -1053,7 +860,7 @@ class App:
             # refused at apply time - and then EVERY connection is impaired. The
             # banner used to say "traffic is NOT being impaired" here.
             self._pending_target_warning = (
-                T("fields.target_all_traffic") if self._applied_target else "")
+                T("fields.target_all_traffic") if self.session.applied_target else "")
             return
         if targeting.refreshes == 0:
             if self.engine.is_running():
@@ -1075,198 +882,7 @@ class App:
             "" if targeting.matched else T("fields.target_no_match"))
 
     def toggle(self):
-        self._stop() if self.running else self._start()
-
-    def _start(self):
-        if self._transition is not None:
-            return                      # a start/stop is already in flight
-        try:
-            s = self._settings_from_widgets()
-        except ValueError as e:
-            session_feedback.start_failed(self)       # before the modal dialog
-            dialogs.show_error(self.root, T("log.error"), str(e))
-            return
-        self.engine.set_seed(s.get("seed", -1))
-        self._pending_start_settings = s
-        # What the engine gets, read NOW: read when the start finished (0.5-2 s
-        # later), it marked an edit typed meanwhile as applied (review P3-24).
-        self._applied_sig = self._signature(self._raw_settings())
-        filt = windivert_for(s["filter"])
-        duration = s.get("duration", 0)
-        # Immediate feedback: the psutil target resolution and the WinDivert driver
-        # load (~0.5-1 s) run on the worker thread below, so without this the click
-        # feels dead until the driver is up. Log now, on the UI thread, before work.
-        self.log(T("log.starting"))
-
-        def work():
-            # Both the psutil target resolution and the WinDivert driver load
-            # (~0.5-1 s) run here, on the worker thread, so the UI never freezes.
-            # duration is a START-time setting (like the traffic filter): the
-            # engine owns the deadline and stops itself when it is reached.
-            apply_settings(self.engine, s, self.log)
-            # Not if the window closed meanwhile (external review P2-14): the
-            # target resolution above can take seconds, and on_close has stopped
-            # an engine that was not running yet and released a driver nobody had
-            # loaded - a start from here would open one that nothing unloads.
-            # Asked by the engine under the lock its stop takes (see `admit`), not
-            # here: checked here, a close could still land between the answer and
-            # the start. `narrow` is start-only, like `filter` and `duration`: it
-            # decides what the DRIVER hands over, and a handle's filter is fixed
-            # when it opens.
-            self.engine.start(filt, duration=duration, narrow=bool(s.get("narrow_filter")),
-                              admit=lambda: not self._closing)
-
-        self._begin_transition("starting", work)
-
-    def _finish_start(self, err):
-        """Apply the result of an async start. Main thread only (from _tick)."""
-        if err is not None:
-            # Which dialog, and what advice, is the dialogs' call (shared with the
-            # CLI through the backend's open_failure_hint). `_is_admin` is the same flag
-            # that drives the banner above - the one thing this object knows that
-            # the message needs. An AI assistant's start: no dialog, its log line says it.
-            if not assistant_link.start_failed(self, err):
-                session_feedback.start_failed(self)
-                dialogs.show_start_failure(self.root, err, self._is_admin)
-            self._sync_running_ui()     # button back to START
-            return
-        if self._closing:
-            # the window is going away; on_close already stops the engine, so do
-            # not resurrect a UI nobody is driving any more
-            return
-        s = self._pending_start_settings
-        session_repro.started(self, s)
-        # Same sentence the CLI prints, from the same condition and the same
-        # function: nothing narrows this run and nothing ends it, so every
-        # connection on the machine is in scope. Said once the session RUNS, and
-        # the banner (gui/banners.py) keeps saying it: before the driver opened, a
-        # START refused for missing rights logged "affects every connection" over
-        # a run that never touched one (UX audit 2026-11-13, UX-GUI-019).
-        warn_if_unbounded(s, self.log)
-        self.running = True
-        self.peaks.reset()
-        try:
-            if self._scenario is not None:
-                self._scenario.loop = self.loop_var.get()
-                self.engine.start_scenario(self._scenario, s, log=self.log)
-        except Exception as e:
-            # A timeline that cannot start is a failed session, as it is on the
-            # command line (external review P3-30). Raised out of here, it skipped
-            # the UI sync below and left a running session behind a START button
-            # that stopped it. worker_failed stops it right here without a new
-            # thread, which matters: the likely reason a runner cannot start is
-            # that no new thread could be had. The tick then turns the UI round the
-            # way it does for any other fault. Recorded as well: out of threads is
-            # not an ordinary event - but AFTER the stop, which is what gives the
-            # network back. A record writes a file and asks for context, and neither
-            # may stand between the fault and the stop (the rule of _stop_locked).
-            self.engine.worker_failed(e)
-            crashlog.note(e, "gui.app")
-        note = scope.capture_scope_note(s, self.engine.capture_narrowed())
-        if note:
-            self.log(T(note))
-        # What START applied (the worker ran apply_settings with `s`), not what
-        # the field holds now - an edit made while the driver loaded is unapplied.
-        self._applied_target = str(s.get("target", "")).strip()
-        self._sync_running_ui()
-
-    def _stop(self):
-        if self._transition is not None:
-            return
-        self.log(T("log.stopping"))     # immediate feedback (see _start)
-        self._begin_transition("stopping", self.engine.stop)
-
-    def _finish_stop(self, _err):
-        """Apply the result of an async stop. Main thread only (from _tick).
-
-        engine.stop() joins its own workers and is best-effort; even if it raised,
-        the session is over and the watchdog + atexit still release the divert
-        (fail-open, convention 20), so there is nothing to undo here.
-        """
-        self._on_engine_stopped()
-
-    def _begin_transition(self, kind, work):
-        """Run a blocking engine call (start/stop) OFF the UI thread.
-
-        ``work`` is a zero-arg callable run on a worker thread; its outcome - None
-        on success or the exception on failure - is handed back to the main thread
-        through ``_ui_queue`` and applied on the UI thread (``_poll_transition``,
-        with ``_tick`` as a backstop). NO WIDGET is touched from the worker
-        (convention 26). The button keeps showing START/STOP the whole time - the
-        work is normally milliseconds, and a second click is a no-op while a
-        transition is in flight, so there is nothing to relabel or disable.
-        """
-        self._transition = kind
-
-        def run():
-            # The `put` is in a `finally` and the catch is BaseException, and both
-            # halves are load-bearing. `_transition` is only ever cleared by
-            # `_poll_transition` reading this queue, so a `run()` that ends without
-            # putting leaves the flag on "starting" or "stopping" FOREVER: `_start`
-            # and `_stop` return immediately while a transition is in flight, and
-            # `_poll_transition` re-arms `root.after(30, ...)` in a loop. START and
-            # STOP are then dead for the life of the window, with a divert possibly
-            # still open - which is the one control a network tester must never
-            # take away. A one-line escape past a bare `except Exception` was all it
-            # took, so the queue is fed no matter how this ends.
-            err = None
-            try:
-                work()
-            except BaseException as e:  # carried to the main thread, never swallowed
-                err = e
-            finally:
-                self._ui_queue.put((kind, err))
-
-        self._transition_thread = threading.Thread(target=run, daemon=True)
-        self._transition_thread.start()
-        self._poll_transition()
-
-    def _poll_transition(self):
-        """Flip the button as soon as the worker finishes, not on the next _tick.
-
-        Runs on the UI thread; while a transition is in flight it re-arms itself via
-        root.after so START/STOP updates feel instant even though the driver load /
-        thread join ran on a worker thread. _tick drains the same queue as a backstop
-        (and in the fake-tk tests, where timers never fire on their own).
-        """
-        self._drain_ui_queue()
-        if self._transition is not None:
-            self.root.after(30, self._poll_transition)
-
-    def _drain_ui_queue(self):
-        """Apply finished start/stop transitions. Main thread only (from _tick)."""
-        while True:
-            try:
-                kind, err = self._ui_queue.get_nowait()
-            except queue.Empty:
-                return
-            self._transition = None
-            self._transition_thread = None
-            if kind == "starting":
-                self._finish_start(err)
-            else:
-                self._finish_stop(err)
-
-    def _settle_transition(self):
-        """Block until an in-flight start/stop has been applied.
-
-        The live UI drains _ui_queue from _tick and never needs this; it exists so
-        a headless test can drive the async start/stop deterministically.
-        """
-        t = self._transition_thread
-        if t is not None:
-            t.join()
-        self._drain_ui_queue()
-
-    def _on_engine_stopped(self):
-        """The engine stopped itself: the deadline was reached, or a worker died.
-
-        The engine already logged why (and released the divert - the network is
-        back to normal); the UI only has to stop lying about the session.
-        """
-        self.running = False
-        self._applied_sig = None
-        self._sync_running_ui()
+        self.session.toggle()
 
     def _on_ui_exception(self, exc, value, tb):
         """Tk callback crashed: say so instead of swallowing it.
@@ -1382,7 +998,7 @@ class App:
         # below takes, so a start still resolving its target is told "no" after
         # this line, and one already opening the driver holds that lock - the stop
         # waits for it, and the driver release comes after both.
-        self._closing = True
+        self.session.closing = True
         with crashlog.quiet("gui.app"):
             # the Tools tab's runs (Ping, NAT and STUN) send nothing more: their
             # workers would go on until the process ends
@@ -1548,7 +1164,7 @@ class App:
         froze while the engine kept running.
         """
         try:
-            self._drain_ui_queue()      # finished async start/stop (main thread only)
+            self.session.drain()        # finished async start/stop (main thread only)
             gui_crash.leave_breadcrumb(self)   # state a NATIVE crash cannot write
             self._logview.drain()       # worker-thread log lines (main thread only)
             self._drain_target_warning()   # render the target verdict (main thread)
@@ -1560,8 +1176,9 @@ class App:
                 self._refresh_target_verdict()
             else:
                 self._pending_target_warning = ""   # nothing is impaired when stopped
-            if self._transition is None and self.running and not self.engine.is_running():
-                self._on_engine_stopped()      # deadline reached / worker fault
+            if (self.session.transition is None and self.running
+                    and not self.engine.is_running()):
+                self.session.ended()           # deadline reached / worker fault
             if self._visible():
                 page = self.current_page()
                 if page is not None:

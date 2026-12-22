@@ -74,9 +74,9 @@ n.set_language("pl")
 root = tk.Tk()
 app = n.App(root)
 check("GUI: App builds with the fake tkinter (PL)", True)
-language_codes = set(app._lang_name2code.values())
+language_codes = set(app.lang_name2code.values())
 check("GUI: language selector lists discovered languages",
-      language_codes == {"en", "pl", "zh"}, f"({app._lang_name2code})")
+      language_codes == {"en", "pl", "zh"}, f"({app.lang_name2code})")
 
 # -- no raw translation keys in widget texts (regression: missing T()) -------
 check("GUI: widget texts are translated (no raw i18n keys)", not leaked_keys(root),

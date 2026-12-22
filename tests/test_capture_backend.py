@@ -265,13 +265,13 @@ def test_the_engine_opens_its_capture_through_the_backend(monkeypatch):
     backend = _FakeBackend(source_factory=None)
     monkeypatch.setattr(capture_backend, "current", lambda: backend)
     eng = BeanEngine()
-    eng._ports = _FakePorts()
+    eng._owners.table = _FakePorts()
     eng.start("false")                               # divert=None: the REAL start path
     try:
         check("the handle came from the backend, with the session's filter",
               backend.opened == ["false"] and eng._divert is backend.divert, f"({backend.opened})")
         check("no event source from the backend -> the session polls the table",
-              eng._socketwatch is None and eng.is_running())
+              eng._owners.watcher is None and eng.is_running())
     finally:
         eng.stop()
 
@@ -287,11 +287,11 @@ def test_the_engine_takes_its_event_source_from_the_backend(monkeypatch):
     backend = _FakeBackend(source_factory=factory)
     monkeypatch.setattr(capture_backend, "current", lambda: backend)
     eng = BeanEngine()
-    eng._ports = _FakePorts()
+    eng._owners.table = _FakePorts()
     eng.start("false")
     try:
         check("the socket watcher runs on the source the backend made",
-              len(made) == 1 and eng._socketwatch is not None, f"({made}, {eng._socketwatch})")
+              len(made) == 1 and eng._owners.watcher is not None, f"({made}, {eng._owners.watcher})")
     finally:
         eng.stop()
 
@@ -842,7 +842,7 @@ def test_the_engine_watches_the_drivers_counters_and_says_its_own_words(monkeypa
     lines = []
     overflow = T("log.ebpf_overflow", bypassed=4, dropped=0)
     eng = BeanEngine(log_fn=lines.append)
-    eng._ports = _FakePorts()
+    eng._owners.table = _FakePorts()
     eng.start("false")
     try:
         deadline = time.monotonic() + 5
@@ -917,7 +917,7 @@ def _stop_during_a_counter_read(monkeypatch, gives_up):
     backend.divert = Closing([])
     monkeypatch.setattr(capture_backend, "current", lambda: backend)
     eng = BeanEngine(log_fn=lambda *_: None)
-    eng._ports = _FakePorts()
+    eng._owners.table = _FakePorts()
     eng.start("false")
     stopping = threading.Thread(target=eng.stop, daemon=True)
     try:

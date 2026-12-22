@@ -779,6 +779,66 @@ def test_a_cleanup_asked_for_before_a_start_stands_down_for_it(monkeypatch):
           any("stopped and removed" in line for line in lines), f"({lines})")
 
 
+# --- a start right after another session ended (WinError 1058) ------------------ #
+class _StoppingAdvapi(_FakeAdvapi):
+    """The driver answers the STOP with "stop pending" and stops a few reads later."""
+
+    def __init__(self, reads):
+        super().__init__(service=42, deleted=False, delete_error=1072, stop_state=3)
+        self.reads = reads
+
+    def QueryServiceStatus(self, handle, buf):
+        self.calls.append(("QueryServiceStatus",))
+        self.reads -= 1
+        buf._obj.dwCurrentState = 1 if self.reads <= 0 else 3
+        return True
+
+
+def test_an_exit_keeps_its_handle_until_the_driver_stopped(monkeypatch):
+    """MEASURED 2026-12-22 (Server 2025): every start that failed with 1058 came after an
+    exit that closed the service handle on "stop pending". Nobody else held the driver, it
+    was milliseconds away from stopping, and the record left behind blocked the next start."""
+    fake = _StoppingAdvapi(reads=3)
+    _fake_scm(monkeypatch, fake)
+    result = driver.stop_and_remove("WinDivert")
+    ops = [call[0] for call in fake.calls]
+    check("the line says the driver stopped, not that another program holds it",
+          result == "WinDivert: stopped (removal was already scheduled)", f"({result})")
+    check("the state was read until it stopped, before any handle was closed",
+          ops.count("QueryServiceStatus") == 3
+          and "CloseServiceHandle" not in ops[:ops.index("QueryServiceStatus") + 3], f"({ops})")
+
+
+def test_an_exit_does_not_wait_for_a_driver_another_program_holds(monkeypatch):
+    fake = _StoppingAdvapi(reads=10 ** 9)
+    _fake_scm(monkeypatch, fake)
+    monkeypatch.setattr(driver, "_STOP_WAIT_S", 0.02)
+    result = driver.stop_and_remove("WinDivert")
+    check("it gives up and says what is true", "stop pending" in result, f"({result})")
+
+
+def test_which_failed_opens_are_worth_another_try(monkeypatch):
+    """1058 is two things: a record nobody cleared yet, which one read of the state
+    clears, and a service somebody turned off, which no waiting starts."""
+    cases = [
+        # (error, what the reads answer, worth another try, reads made)
+        (433, [], True, 0),
+        (1058, ["stopped", None], True, 2),
+        (1072, ["stopped", None], True, 2),
+        (1058, ["stop pending", "stop pending"], True, 2),
+        (1058, ["stopped", "stopped"], False, 2),
+        (5, [], False, 0),
+        (87, [], False, 0),
+        (None, [], False, 0),
+    ]
+    for code, answers, want, reads in cases:
+        left = list(answers)
+        monkeypatch.setattr(driver, "service_state", lambda _name, left=left: left.pop(0))
+        got = driver.still_unloading(_OpenError(code))
+        check(f"{code} with {answers}", got is want and len(answers) - len(left) == reads,
+              f"({got}, {len(answers) - len(left)} reads)")
+
+
 # --- open_failure_hint: the advice has to fit the failure --------------------- #
 class _OpenError(OSError):
     """An OSError carrying a winerror, exactly as pydivert lets one through."""
@@ -807,6 +867,25 @@ def test_a_driver_error_is_never_answered_with_the_elevation_advice(monkeypatch)
     check("a rejected filter points at the filter",
           driver.open_failure_hint(_OpenError(87), elevated=True)
           == "dialogs.filter_refused")
+
+
+def test_a_disabled_service_is_answered_with_the_button_that_clears_it():
+    """1058 that outlived the retries: the service is disabled, and START never works again
+    in that window until the clean-up. The advice has to name the button as the screen
+    does, in every language - a renamed button would send the reader looking."""
+    import json
+    import os
+
+    key = driver.open_failure_hint(_OpenError(1058), elevated=True)
+    check("1058 has advice of its own", key == "dialogs.driver_disabled", f"({key!r})")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for code in LANGS:
+        with open(os.path.join(root, "lang", f"{code}.json"), encoding="utf-8") as f:
+            texts = json.load(f)
+        for name in ("tools.diagnostics.clean", "tools.diagnostics.tab", "app.tabs.tools",
+                     "buttons.start"):
+            check(f"{code}: the advice names {name} as the screen does",
+                  texts[name] in texts[key], f"({texts[name]!r} not in {texts[key]!r})")
 
 
 def test_an_unrecognised_failure_only_suggests_elevation_when_it_could_help():

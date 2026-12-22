@@ -52,7 +52,7 @@ def connect():
     return conn
 
 def settle():
-    app._settle_transition()
+    app.session.wait_until_settled()
     link.settled()
 
 def form(key):
@@ -208,7 +208,7 @@ def test_a_start_is_refused_without_a_target_rights_or_the_switch():
 def test_the_persons_test_is_never_the_assistants():
     _run("""
         app.vars["target"].set("persons.exe")
-        app._start()
+        app.session.start()
         settle()
         assert app.running
         conn = connect()
@@ -256,7 +256,7 @@ def test_the_persons_apply_makes_the_test_theirs():
         out = ask(conn, "stop")
         assert out["state"] == "ended", out
         assert app.running and not stops, "the assistant can no longer stop it"
-        app._stop()
+        app.session.stop()
         settle()
         assert float(form("loss")) == 40, "the person's form is not given back over"
         assert bnt.T("log.assistant_form_back") not in logged
@@ -358,7 +358,7 @@ def test_a_failed_start_of_an_assistant_shows_no_dialog():
         assert out["state"] == "ended" and "the driver refused" in out["why"], out
         assert out["summary"] is None, out
         # The canary: the person's own start that fails still shows the dialog.
-        app._start()
+        app.session.start()
         settle()
         assert len(dialog) == 1, dialog
     """)
@@ -370,15 +370,15 @@ def test_a_start_that_is_over_before_the_answer_is_not_called_refused():
     # taken back from under it.
     _run("""
         def at_once(kind, work):
-            app._transition = kind
+            app.session.transition = kind
             err = None
             try:
                 work()
             except BaseException as exc:
                 err = exc
-            app._ui_queue.put((kind, err))
-            app._poll_transition()
-        app._begin_transition = at_once
+            app.session._results.put((kind, err))
+            app.session._poll()
+        app.session._begin = at_once
 
         conn = connect()
         out = ask(conn, "start", settings=AIM)
@@ -398,7 +398,7 @@ def test_a_start_that_is_over_before_the_answer_is_not_called_refused():
         assert dialog == [], dialog
 
         # The canary: a start the window refuses before anything begins is refused.
-        app._start = lambda: None
+        app.session.start = lambda: None
         out = ask(conn, "start", settings=AIM)
         assert not out["ok"] and "did not start" in out["error"], out
         assert link.owner is None

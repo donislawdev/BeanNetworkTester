@@ -730,12 +730,12 @@ def test_cleaning_up_waits_for_the_session_and_for_a_yes():
         answers = []
         dialogs.ask_yes_no = lambda *a: answers.pop(0)
         for running, transition in ((True, None), (False, "starting"), (False, "stopping")):
-            app.running, app._transition = running, transition
+            app.running, app.session.transition = running, transition
             panel.refresh()
             assert "disabled" in panel.clean_btn.state(), (running, transition)
             panel.clean()
             assert cleaned == [], (running, transition)
-        app.running, app._transition = False, None
+        app.running, app.session.transition = False, None
         panel.refresh()
         assert "disabled" not in panel.clean_btn.state()
 

@@ -2156,13 +2156,17 @@ beantester/              the implementation package
   wire.py                how many bytes of data a captured packet carries (payload size targeting)
   stun.py                STUN and TURN messages written and read for the NAT and STUN tool (pure)
   driverwait.py          how long packets waited in the driver's queue before the tool got them
+  ownloss.py             the warnings about packets the tool itself lost, each kind at most once in 5 s
+  portowner.py           whose a local port is right now: the polled table or the live socket map
   capture_backend.py     which packet-capture driver this platform uses - the one place that knows
   capabilities.py        which system APIs the Tools tab's tools find here - the one place that asks
   matchers.py            filter expressions (list/range/!/>/</wildcard/re:) - shared
                          by the process, IP and port fields; a single source of truth
   settings.py            settings model, config file, apply_settings
   scenario.py  presets.py  filters.py  summary.py  repro.py  views.py
-  cli.py                 argument parser, CLI mode and the GUI/CLI dispatcher
+  cli.py                 CLI mode and the GUI/CLI dispatcher
+  cliargs.py             the command line's options and how they become settings
+  clisignals.py          SIGTERM, Ctrl+Break and a closed console end a run cleanly
   exitcodes.py           EXIT CODES - the CLI/CI-CD contract (single source of truth)
   clilog.py              CLI output: log on stderr ([bean]), data on stdout (text/NDJSON)
   clicontrol.py          a run steered over standard input: --stop-on-stdin-close ends it
@@ -2238,6 +2242,7 @@ beantester/              the implementation package
     assistant_rows.py    the Settings card of AI assistants: two switches and the setup text
     assistant_link.py    the window's side of that channel: an assistant's test runs through
                          the window's own form and START, and the person's STOP ends it
+    session_control.py   START and STOP (off the window's thread), "Apply changes", what a session runs with
     session_feedback.py  the session's clock beside START, the floating window and the tones
     overlay.py           the small always-on-top window: state, time left, STOP
     sound.py             plays the tones off the window's thread (Linux: via person_helper)
@@ -2260,6 +2265,8 @@ beantester/              the implementation package
     session_repro.py     what the session ran with: the repro report and "Copy CLI command"
     profile_actions.py   the profile picker: what it lists and shows, save, delete
     summary_strip.py     the sentence(s) in the strip under the title
+    header.py            the top line: name, author, running state, settings, Donate and GitHub
+    bottom_bar.py        START/STOP with the buttons beside it, and the message log
     banners.py           the red lines under that strip: rights, dropped packets, reach,
                          a test an AI assistant started
     applied.py           what "Apply changes" compares the form with (a pure helper)

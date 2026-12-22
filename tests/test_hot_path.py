@@ -17,7 +17,7 @@ has already bitten this project once:
 * **it watches an object, so it can watch the WRONG object.** An earlier version
   gave the counting table only to the targeting and left the engine on
   ``portmap.default_table()``, so it passed while ``_log_conn`` ->
-  ``_process_for`` -> ``process_for_port`` rebuilt the real table about sixteen
+  ``process_for`` -> ``process_for_port`` rebuilt the real table about sixteen
   times a second on the capture thread. A live run caught what the test could not.
 * **it only knows about the socket table.** Targeting is one route to the OS;
   ``_log_conn`` is a second, independent one. A third would be invisible to it.
@@ -64,7 +64,7 @@ holding when somebody adds the next lookup.
 
 Verified by mutation, with the negative recorded rather than glossed over:
 
-* **caught:** ``_process_for`` reopening the socket-table refresh
+* **caught:** ``process_for`` reopening the socket-table refresh
   (``allow_refresh=True``) - the exact regression that has already happened twice
   here. The failure names both ends of it:
   ``[('_Native._table', 'Thread-1 (_capture_loop)')]``.

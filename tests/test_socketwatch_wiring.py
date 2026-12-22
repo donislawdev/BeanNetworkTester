@@ -89,11 +89,11 @@ class _FakePorts:
 def test_engine_bootstraps_and_runs_the_watcher_from_an_injected_source():
     ports = _FakePorts({80: 1, 443: 2})          # two pre-existing connections
     eng = BeanEngine()
-    eng._ports = ports
+    eng._owners.table = ports
     src = _FakeSocketSource([ev(CONNECT, 100, 5000)])
     eng.start("true", divert=FakeDivert([]), socket_source=src)
     try:
-        w = eng._socketwatch
+        w = eng._owners.watcher
         check("a watcher was started", w is not None and w.is_running())
         check("bootstrap seeded the map from the port table",
               w.snapshot().get(80) == 1 and w.snapshot().get(443) == 2,
@@ -104,7 +104,7 @@ def test_engine_bootstraps_and_runs_the_watcher_from_an_injected_source():
         check("the injected socket event was consumed", _wait(lambda: w.events >= 1))
     finally:
         eng.stop()
-    check("stop cleared the watcher reference", eng._socketwatch is None)
+    check("stop cleared the watcher reference", eng._owners.watcher is None)
     check("and stopped its thread", not w.is_running())
 
 
@@ -136,7 +136,7 @@ def test_the_event_source_is_open_before_the_bootstrap_snapshot_is_taken():
         return _FakeSocketSource([])
 
     eng = BeanEngine()
-    eng._ports = _WatchingPorts({80: 1})
+    eng._owners.table = _WatchingPorts({80: 1})
     eng.start("true", divert=FakeDivert([]), socket_source=factory)
     try:
         check("the source was subscribed before the snapshot was collected",
@@ -149,10 +149,10 @@ def test_synthetic_path_starts_no_watcher_and_falls_back_to_the_poller():
     """A fake/synthetic divert has no SOCKET layer to open, so the engine keeps
     the poller - the testable-without-WinDivert contract."""
     eng = BeanEngine()
-    eng._ports = _FakePorts({})
+    eng._owners.table = _FakePorts({})
     eng.start("true", divert=FakeDivert([]))     # no socket_source, fake divert
     try:
-        check("no watcher on the synthetic path", eng._socketwatch is None)
+        check("no watcher on the synthetic path", eng._owners.watcher is None)
         check("the session runs on the poller", eng.is_running())
     finally:
         eng.stop()
@@ -164,11 +164,11 @@ def test_a_watcher_that_cannot_open_degrades_instead_of_killing_the_session():
         raise OSError("SOCKET handle denied")
 
     eng = BeanEngine()
-    eng._ports = _FakePorts({})
+    eng._owners.table = _FakePorts({})
     eng.start("true", divert=FakeDivert([]), socket_source=boom)   # factory raises
     try:
         check("the session survived the failed watcher", eng.is_running())
-        check("and fell back to no watcher", eng._socketwatch is None)
+        check("and fell back to no watcher", eng._owners.watcher is None)
     finally:
         eng.stop()
 
@@ -184,11 +184,11 @@ def test_the_watchdog_keeps_reconciling_the_live_map():
     failure mode this wiring cannot report on its own, so it gets a witness.
     """
     eng = BeanEngine()
-    eng._ports = _FakePorts({80: 1})
+    eng._owners.table = _FakePorts({80: 1})
     src = _FakeSocketSource([ev(CONNECT, 100, 5000)])
     eng.start("true", divert=FakeDivert([]), socket_source=src)
     try:
-        w = eng._socketwatch
+        w = eng._owners.watcher
         check("a watcher was started", w is not None)
         first = w.reconciles
         check("the watchdog reconciles while the session runs",
@@ -199,7 +199,7 @@ def test_the_watchdog_keeps_reconciling_the_live_map():
 
 
 def test_a_stop_landing_mid_tick_does_not_fault_the_watchdog():
-    """``stop()`` clears ``_socketwatch`` while the watchdog is inside a tick.
+    """``stop()`` clears the watcher while the watchdog is inside a tick.
 
     The tick used to read that attribute TWICE - once for the ``is not None``
     guard, once to call ``reconcile`` - with a ``collected()`` call in between. A
@@ -224,24 +224,24 @@ def test_a_stop_landing_mid_tick_does_not_fault_the_watchdog():
 
         def collected(self):
             # Exactly where a concurrent stop() would land - but only once the
-            # WATCHDOG is the caller. _start_socketwatch bootstraps through this
-            # same method while _socketwatch is still None, and an earlier version
+            # WATCHDOG is the caller. PortOwners.watch bootstraps through this
+            # same method while the watcher is still None, and an earlier version
             # of this test spent its one shot there: nothing was staged, and a
             # mutant restoring the double read survived.
-            if not self.fired and self._engine._socketwatch is not None:
+            if not self.fired and self._engine._owners.watcher is not None:
                 self.fired = True
                 # Kept: a real stop() stops the watcher it clears, the staged one
                 # only clears it - so the engine's stop() below finds nothing to
                 # stop, and the watcher parks on its source for the rest of the
                 # process, reddening every later check that counts watcher threads
                 # (test_concurrency_chaos.py, whenever this file runs before it).
-                self.detached = self._engine._socketwatch
-                self._engine._socketwatch = None
+                self.detached = self._engine._owners.watcher
+                self._engine._owners.watcher = None
             return super().collected()
 
     eng = BeanEngine()
     ports = _ClearsTheWatcher({80: 1}, eng)
-    eng._ports = ports
+    eng._owners.table = ports
     src = _FakeSocketSource([ev(CONNECT, 100, 5000)])
     eng.start("true", divert=FakeDivert([]), socket_source=src)
     try:
@@ -313,13 +313,13 @@ def test_a_fresh_socket_stamps_the_connection_row_from_the_live_map():
     """
     ports = _FakePorts({})                       # the poller never sees this socket
     eng = BeanEngine()
-    eng._ports = ports
+    eng._owners.table = ports
     divert = _GatedDivert([FakePacket(port=5000)])
     eng.start("true", divert=divert, socket_source=_FakeSocketSource([ev(CONNECT, 100, 5000)]))
     try:
         check("the poller cannot answer for this port", ports.pid_for(5000) is None)
         check("but the watcher was told the owner",
-              _wait(lambda: eng._socketwatch.pid_for(5000) == 100))
+              _wait(lambda: eng._owners.watcher.pid_for(5000) == 100))
         divert.gate.set()                        # only now let the packet through
         check("the row was stamped from the live map",
               _wait(lambda: (_row_for(eng, 5000) or {}).get("pid") == 100))
@@ -342,20 +342,20 @@ def test_a_second_session_gets_a_fresh_watcher_wired_to_the_target():
     import bean_network_tester as bnt
 
     eng = BeanEngine()
-    eng._ports = _FakePorts({})
+    eng._owners.table = _FakePorts({})
     targeting = eng.target_for(bnt.parse_target("chrome"))
     eng.set_target(True, targeting)
 
     first = None
     for session in range(2):
         eng.start("true", divert=FakeDivert([]), socket_source=_FakeSocketSource([]))
-        watcher = eng._socketwatch
+        watcher = eng._owners.watcher
         check(f"session {session}: the map is wired to the target",
               watcher is not None and watcher._on_socket == targeting.note_socket)
         if session == 0:
             first = watcher
         eng.stop()
-    check("each session really got its own watcher", first is not eng._socketwatch)
+    check("each session really got its own watcher", first is not eng._owners.watcher)
 
 
 class _RefusedDivert(FakeDivert):
@@ -375,11 +375,11 @@ def test_between_sessions_the_target_resolves_against_the_poller():
 
     ports = _FakePorts({5000: 100})
     eng = BeanEngine()
-    eng._ports = ports
+    eng._owners.table = ports
     targeting = eng.target_for(bnt.parse_target("chrome"))
     eng.set_target(True, targeting)
     eng.start("true", divert=FakeDivert([]), socket_source=_FakeSocketSource([]))
-    check("in session it resolves against the live map", targeting.table is eng._socketwatch)
+    check("in session it resolves against the live map", targeting.table is eng._owners.watcher)
     eng.stop()
     check("P3-20: after STOP, against the poller", targeting.table is ports,
           f"({targeting.table!r})")
@@ -408,7 +408,7 @@ def test_between_sessions_the_target_resolves_against_the_poller():
 def test_stopping_the_engine_leaves_no_watcher_thread_behind():
     before = {t.name for t in threading.enumerate()}
     eng = BeanEngine()
-    eng._ports = _FakePorts({})
+    eng._owners.table = _FakePorts({})
     eng.start("true", divert=FakeDivert([]),
               socket_source=_FakeSocketSource([ev(BIND, 100, 5001)]))
     time.sleep(0.05)
@@ -447,17 +447,17 @@ def test_a_dead_socket_reader_hands_targeting_back_to_the_poller(monkeypatch):
     monkeypatch.setattr(crashlog, "record", lambda exc, **kw: None)   # not crashes/
     ports = _FakePorts({5000: 100})
     eng = BeanEngine()
-    eng._ports = ports
+    eng._owners.table = ports
     targeting = eng.target_for(bnt.parse_target("chrome"))
     eng.set_target(True, targeting)
     source = _BreakingSource()
     eng.start("true", divert=FakeDivert([]), socket_source=source)
     try:
-        watcher = eng._socketwatch
+        watcher = eng._owners.watcher
         check("the session resolves against the live map", targeting.table is watcher)
         source.go.set()
         check("the watchdog takes the dead map out of the session",
-              _wait(lambda: eng._socketwatch is None), f"({eng._socketwatch!r})")
+              _wait(lambda: eng._owners.watcher is None), f"({eng._owners.watcher!r})")
         check("because it died, not because anything stopped it", watcher.died)
         check("targeting is back on the poller", targeting.table is ports,
               f"({targeting.table!r})")
@@ -479,14 +479,14 @@ def test_only_its_own_session_retires_a_dead_watcher_and_never_waits_for_a_stop(
 
     eng = BeanEngine()
     session, dead = object(), _Dead()
-    eng._session, eng._socketwatch = session, dead
+    eng._session, eng._owners.watcher = session, dead
 
     eng._retire_socketwatch(dead, object())
-    check("another session's watchdog leaves it", eng._socketwatch is dead)
+    check("another session's watchdog leaves it", eng._owners.watcher is dead)
 
     eng._retire_socketwatch(_Dead(), session)
     check("so does one holding a watcher that is not the session's any more",
-          eng._socketwatch is dead and not dead.stopped)
+          eng._owners.watcher is dead and not dead.stopped)
 
     held, release = threading.Event(), threading.Event()
 
@@ -499,9 +499,9 @@ def test_only_its_own_session_retires_a_dead_watcher_and_never_waits_for_a_stop(
     holder.start()
     held.wait(5)
     eng._retire_socketwatch(dead, session)
-    check("a START or STOP holding the lock is not waited for", eng._socketwatch is dead)
+    check("a START or STOP holding the lock is not waited for", eng._owners.watcher is dead)
     release.set()
     holder.join(5)
 
     eng._retire_socketwatch(dead, session)
-    check("the next tick retires it", eng._socketwatch is None and dead.stopped)
+    check("the next tick retires it", eng._owners.watcher is None and dead.stopped)

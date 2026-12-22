@@ -413,25 +413,8 @@ MUTATIONS = [
         # could not be used leaves EVERY connection impaired, not none.
         "label": "gui: an unusable target is reported as impairing nothing",
         "file": "beantester/gui/app.py",
-        "old": 'T("fields.target_all_traffic") if self._applied_target else "")',
-        "new": 'T("fields.target_no_match") if self._applied_target else "")',
-        "test": "test_a_target_that_cannot_be_used_says_everything_is_impaired",
-    },
-    {
-        "label": "gui: START forgets which target it applied",
-        "file": "beantester/gui/app.py",
-        "old": "        self._applied_target = str(s.get(\"target\", \"\")).strip()\n"
-               "        self._sync_running_ui()",
-        "new": "        self._applied_target = \"\"\n"
-               "        self._sync_running_ui()",
-        "test": "test_a_target_that_cannot_be_used_says_everything_is_impaired",
-    },
-    {
-        "label": "gui: Apply changes forgets which target it applied",
-        "file": "beantester/gui/app.py",
-        "old": "        session_repro.apply(self, s)\n"
-               "        self._applied_target = str(s.get(\"target\", \"\")).strip()",
-        "new": "        session_repro.apply(self, s)",
+        "old": 'T("fields.target_all_traffic") if self.session.applied_target else "")',
+        "new": 'T("fields.target_no_match") if self.session.applied_target else "")',
         "test": "test_a_target_that_cannot_be_used_says_everything_is_impaired",
     },
     {
@@ -448,7 +431,7 @@ MUTATIONS = [
         # narrow enough for anything else to escape past it - which leaves
         # `_transition` set forever and START/STOP dead for the life of the window.
         "label": "gui: a transition worker can end without ever feeding the queue",
-        "file": "beantester/gui/app.py",
+        "file": "beantester/gui/session_control.py",
         "old": ("            err = None\n"
                 "            try:\n"
                 "                work()\n"
@@ -456,13 +439,13 @@ MUTATIONS = [
                 " never swallowed\n"
                 "                err = e\n"
                 "            finally:\n"
-                "                self._ui_queue.put((kind, err))"),
+                "                self._results.put((kind, err))"),
         "new": ("            try:\n"
                 "                work()\n"
                 "                err = None\n"
                 "            except Exception as e:\n"
                 "                err = e\n"
-                "            self._ui_queue.put((kind, err))"),
+                "            self._results.put((kind, err))"),
         "test": "test_a_start_that_fails_outside_Exception_still_gives_the_button_back",
     },
     {
@@ -668,16 +651,6 @@ MUTATIONS = [
         "test": "test_every_drop_a_reason_can_name_is_in_each_sample",
     },
     {
-        # Back to the check as it stood before 2026-09-02, which is the exact
-        # shape that let NaN through: `float('nan') <= 0` is False.
-        "label": "cli: the report interval is only checked for being above zero",
-        "file": "beantester/cli.py",
-        "old": "if not (0 < interval <= MAX_INTERVAL_S):",
-        "new": "if interval <= 0:",
-        "test": ("test_the_report_interval_is_refused_while_it_is_still_a_number"
-                 "_on_a_command_line"),
-    },
-    {
         "label": "doctor: the JSON report loses the data_dir field",
         "file": "beantester/cli.py",
         "old": 'log.data(dict(event="doctor", ok=ok, data_dir=where,',
@@ -881,17 +854,17 @@ MUTATIONS = [
         # snapshot taken a few times a second last saw, while the gate is judging
         # by the live map - the exact reported shape, from the other direction.
         "label": "attribution: the display asks the poller before the live map",
-        "file": "beantester/engine.py",
-        "old": "        watcher = self._socketwatch      # read ONCE: stop() clears it concurrently\n"
+        "file": "beantester/portowner.py",
+        "old": "        watcher = self.watcher      # read ONCE: stop() clears it concurrently\n"
                "        if watcher is not None:\n"
                "            pid = watcher.pid_for(local_port)\n"
                "            if pid is not None:\n"
                "                return pid\n"
-               "        return self._ports.pid_for(local_port)\n",
-        "new": "        pid = self._ports.pid_for(local_port)\n"
+               "        return self.table.pid_for(local_port)\n",
+        "new": "        pid = self.table.pid_for(local_port)\n"
                "        if pid is not None:\n"
                "            return pid\n"
-               "        watcher = self._socketwatch\n"
+               "        watcher = self.watcher\n"
                "        return watcher.pid_for(local_port) if watcher is not None else None\n",
         "test": "test_the_gate_and_the_display_agree_whenever_the_live_map_knows_the_port",
     },
@@ -902,7 +875,7 @@ MUTATIONS = [
         "file": "beantester/engine.py",
         "old": "    def stats_snapshot(self):\n",
         "new": "    def owner_hint(self, port):\n"
-               "        return self._live_pid(port)\n\n"
+               "        return self._owners.live_pid(port)\n\n"
                "    def stats_snapshot(self):\n",
         "test": "test_every_consumer_of_the_owner_lookup_is_one_this_file_knows_about",
     },
@@ -937,39 +910,6 @@ MUTATIONS = [
                "        del _BUBBLES[dead]\n",
         "new": "",
         "test": "test_dead_bubbles_do_not_pile_up_across_windows",
-    },
-    {
-        # A ratchet frozen one above the truth allows the next arrival in
-        # silence - which is the drift it exists to catch, wearing its badge.
-        "label": "ratchet: the crowd count is frozen looser than the measurement",
-        "file": "tests/test_code_shape.py",
-        # Re-anchored 2026-10-14 (1 -> 2, engine.py joined the band when the
-        # page buttons left app.py) and 2026-10-20 (2 -> 3, cli.py joined it when
-        # the window's rights questions left app.py) and 2026-11-13 (3 -> 5,
-        # portmap.py and nettools/nat.py joined it when the UX audit's carve-outs
-        # left app.py) - the owner's decisions. Same proof: a count frozen looser
-        # than the measurement is caught by the equality half.
-        "old": "FILES_NEAR_CEILING = 5          # gui/app.py",
-        "new": "FILES_NEAR_CEILING = 6          # gui/app.py",
-        "test": "test_the_crowd_counts_are_not_set_so_loosely_that_they_never_fire",
-    },
-    {
-        # The same knob on the complexity axis, which had no crowd count at all
-        # until 2026-08-21: `max-complexity` watches the single most branching
-        # function and cannot see the runners-up climbing together underneath it.
-        "label": "ratchet: the complexity crowd count is frozen looser than the measurement",
-        "file": "tests/test_code_shape.py",
-        # Re-anchored 2026-08-31 (3 -> 5), 2026-09-06 (5 -> 4, when
-        # `_run_session` was split into three phases and left the band) and
-        # 2026-10-02 (4 -> 3, `_capture_loop` left it - performance review R-1).
-        # The mutation still proves the same thing - a count frozen looser than
-        # today's measurement is caught by the equality half of that test, not by
-        # the "at most" half. Re-anchoring is the routine cost of a pattern that
-        # pins exact source text; a stale one reports SKIP, which reads like a
-        # result and is not one.
-        "old": "COMPLEX_NEAR_CEILING = 3    # decide, settings_summary, test_layering._module_level",
-        "new": "COMPLEX_NEAR_CEILING = 6    # decide, settings_summary, test_layering._module_level",
-        "test": "test_nothing_else_is_creeping_up_on_the_complexity_ceiling",
     },
     {
         # A rule deleted from `select` to turn a red build green is a check that
@@ -1148,12 +1088,14 @@ MUTATIONS = [
         # exists for: three carves out of `app.py` moved the file ratchet every
         # time and left `App` at the same 96 methods, so the object a reader has
         # to hold in their head was never once measured.
+        # It has to grow the LARGEST class: one method more on any other stays under
+        # the ceiling.
         "label": "ratchet: a class quietly grows another method",
-        "file": "beantester/gui/app.py",
-        "old": "    def _reveal(self):\n",
+        "file": "beantester/engine.py",
+        "old": "    def stats_snapshot(self):\n",
         "new": "    def _ratchet_probe(self):\n"
                "        return None\n\n"
-               "    def _reveal(self):\n",
+               "    def stats_snapshot(self):\n",
         "test": "test_no_class_has_grown_past_the_ratchet",
     },
     {
@@ -1162,8 +1104,8 @@ MUTATIONS = [
         # reasons, and an entry that reddens both proves neither.
         "label": "ratchet: the class attribute ceiling is raised above the truth",
         "file": "tests/test_code_shape.py",
-        "old": "CLASS_ATTR_CEILING = 76         # gui/app.py::App",
-        "new": "CLASS_ATTR_CEILING = 86         # gui/app.py::App",
+        "old": "CLASS_ATTR_CEILING = 74         # core.py::BeanCore",
+        "new": "CLASS_ATTR_CEILING = 84         # core.py::BeanCore",
         "test": "test_the_class_numbers_are_the_measurement_not_a_number_above_them",
     },
     {
@@ -1189,17 +1131,6 @@ MUTATIONS = [
         "old": "        b = self._bucket[is_outbound]\n        if b < now:\n            b = now\n",
         "new": "        b = self._bucket[is_outbound]\n",
         "test": "test_an_idle_shaped_link_does_not_bank_burst_credit",
-    },
-    {
-        # The other half of what the shared helper now owns: the duplicate is a
-        # second copy on the wire and has to be charged for, or a shaped link
-        # quietly carries (1 + dup%) of its limit. This one WAS guarded before the
-        # extraction and the entry records that it still is afterwards.
-        "label": "rate: a duplicate rides the shaped link for free",
-        "file": "beantester/core.py",
-        "old": "                if rate <= 0 or self._charge(is_outbound, size, at, rate) is not None:",
-        "new": "                if True:",
-        "test": "test_a_duplicate_is_charged_to_the_speed_limit",
     },
     {
         # The suite's own axes, added 2026-09-06. Aimed at a test GROWING, which
@@ -1443,24 +1374,6 @@ MUTATIONS = [
         "test": "test_a_broken_scenario_never_opens_the_capture",
     },
     {
-        "label": "warning: the GUI starts an unbounded run in silence",
-        "file": "beantester/gui/app.py",
-        "old": "        warn_if_unbounded(s, self.log)\n"
-               "        self.running = True",
-        "new": "        pass\n"
-               "        self.running = True",
-        "test": "test_the_gui_says_the_same_thing_when_an_unbounded_session_starts",
-    },
-    {
-        "label": "warning: a session that BECOMES unbounded says nothing",
-        "file": "beantester/gui/app.py",
-        "old": "        warn_if_unbounded(s, self.log)\n"
-               "        banners.refresh_reach(self)\n",
-        "new": "        pass\n"
-               "        banners.refresh_reach(self)\n",
-        "test": "test_the_gui_says_the_same_thing_when_an_unbounded_session_starts",
-    },
-    {
         "label": "warning: --dry-run previews the values but not the shape",
         "file": "beantester/cli.py",
         "old": "        if not cfg[\"simulate\"]:\n"
@@ -1468,13 +1381,6 @@ MUTATIONS = [
         "new": "        if False:\n"
                "            warn_if_unbounded(cfg[\"settings\"], log.warn)",
         "test": "test_dry_run_previews_the_shape_and_not_only_the_values",
-    },
-    {
-        "label": "help: a semicolon creeps back into a flag's help text",
-        "file": "beantester/cli.py",
-        "old": "help=\"which traffic to capture at all (IPv4 and IPv6). Ports are \"",
-        "new": "help=\"which traffic to capture at all (IPv4 and IPv6); ports are \"",
-        "test": "test_no_semicolons_in_the_help_a_user_reads",
     },
     {
         "label": "errors: a config value is called invalid and left at that",
@@ -1817,20 +1723,6 @@ MUTATIONS = [
         "test": "test_an_empty_table_says_so_instead_of_showing_a_blank_rectangle",
     },
     {
-        "label": "help: an example hardcodes the .py name the exe user lacks",
-        "file": "beantester/cli.py",
-        "old": "  %(prog)s --simulate --loss 20 --duration 10",
-        "new": "  bean_network_tester.py --simulate --loss 20 --duration 10",
-        "test": "test_the_examples_name_whatever_this_build_is_called",
-    },
-    {
-        "label": "help: the usage wall comes back over the examples",
-        "file": "beantester/cli.py",
-        "old": "        usage=\"%(prog)s [options]\",",
-        "new": "",
-        "test": "test_help_opens_with_examples_and_not_with_a_wall_of_usage",
-    },
-    {
         "label": "tables: every column goes back to being left-aligned",
         "file": "beantester/gui/widgets/sortable_tree.py",
         "old": ("        if col in self._numeric:\n"
@@ -1933,9 +1825,9 @@ MUTATIONS = [
     {
         "label": "driver: the console drops the advice and prints the raw error",
         "file": "beantester/cli.py",
-        "old": "        _fail(exitcodes.RUNTIME, f\"cannot start the capture: {e}\"\n"
+        "old": "        fail(exitcodes.RUNTIME, f\"cannot start the capture: {e}\"\n"
                "              + (f\"\\n{T(hint)}\" if hint else \"\"))",
-        "new": "        _fail(exitcodes.RUNTIME, f\"cannot start the capture: {e}\")",
+        "new": "        fail(exitcodes.RUNTIME, f\"cannot start the capture: {e}\")",
         "test": "test_the_console_also_says_what_to_do_about_a_driver_that_will_not_open",
     },
     {
@@ -2128,23 +2020,11 @@ MUTATIONS = [
     },
     {
         "label": "targeting: a running watcher is not published for stop() to find",
-        "file": "beantester/engine.py",
-        "old": ("        self._socketwatch = watcher\n        try:\n"
-                "            self._open_with_retry(watcher.start)"),
-        "new": "        try:\n            self._open_with_retry(watcher.start)",
+        "file": "beantester/portowner.py",
+        "old": ("        self.watcher = watcher\n        try:\n"
+                "            open_with_retry(watcher.start)"),
+        "new": "        try:\n            open_with_retry(watcher.start)",
         "test": "test_the_socket_watcher_survives_start_stop_cycles",
-    },
-    {
-        "label": "targeting: the bootstrap snapshot is taken before subscribing",
-        "file": "beantester/engine.py",
-        "old": "        try:\n"
-               "            self._open_with_retry(watcher.start)\n"
-               "        except Exception as exc:\n",
-        "new": "        ports, collected_at = self._ports.collected()\n"
-               "        try:\n"
-               "            self._open_with_retry(watcher.start)\n"
-               "        except Exception as exc:\n",
-        "test": "test_the_event_source_is_open_before_the_bootstrap_snapshot_is_taken",
     },
     {
         "label": "driver: a scheduled removal is reported as a failure again",
@@ -3036,15 +2916,6 @@ MUTATIONS = [
         "test": "test_upload_values_the_session_does_not_read_are_not_said",
     },
     {
-        # The upload half of the strip said its loss without its run length, so an
-        # upload losing in runs read exactly like one losing evenly (P3-4).
-        "label": "summary: the upload loss is described without its run length",
-        "file": "beantester/summary.py",
-        "old": "             + _loss_parts(g, tr, num, \"loss_up\")",
-        "new": "             + _plain_parts(g, tr, num, ((\"loss_up\", \"summary.loss\"),))",
-        "test": "test_the_summary_strip_names_the_runs_each_direction_really_gets",
-    },
-    {
         # A threshold instead of asking the function that DECIDES: the strip then
         # claims runs the engine is not producing - at 100% loss, for one.
         "label": "summary: the upload's run length is compared instead of asked",
@@ -3052,16 +2923,6 @@ MUTATIONS = [
         "old": "    if burst_loss_params(number_or_zero(g(key)) / 100.0,\n"
                "                         number_or_zero(g(\"loss_burst\"))) is not None:",
         "new": "    if number_or_zero(g(\"loss_burst\")) > 1.0:",
-        "test": "test_the_summary_strip_names_the_runs_each_direction_really_gets",
-    },
-    {
-        # The same shortcut in the download half, which asks inline (it says there
-        # why): at 100% loss the strip would promise runs the engine never makes.
-        "label": "summary: the download's run length is compared instead of asked",
-        "file": "beantester/summary.py",
-        "old": "        if burst_loss_params(number_or_zero(g(\"loss\")) / 100.0,\n"
-               "                             number_or_zero(g(\"loss_burst\"))) is not None:",
-        "new": "        if number_or_zero(g(\"loss_burst\")) > 1.0:",
         "test": "test_the_summary_strip_names_the_runs_each_direction_really_gets",
     },
     {
@@ -3242,15 +3103,6 @@ MUTATIONS = [
         "test": "test_the_reset_that_answers_a_syn_acknowledges_it",
     },
     {
-        # The SYN-ACK arms the reset again: a connection made while RST is on never
-        # opens (connect() times out, rst_sent counting) instead of being reset.
-        "label": "rst: a new connection's SYN-ACK arms the reset again",
-        "file": "beantester/core.py",
-        "old": "                trigger = not (is_syn or is_synack) and (",
-        "new": "                trigger = not is_syn and (",
-        "test": "test_a_reset_switched_on_before_a_connection_lets_it_open_and_resets_it",
-    },
-    {
         # The same, one step earlier: packet_meta stops telling a SYN-ACK apart (the
         # reading before 2026-11-04 - a SYN-ACK is neither a SYN nor a SYN-ACK).
         "label": "rst: packet_meta does not tell a SYN-ACK apart",
@@ -3269,35 +3121,6 @@ MUTATIONS = [
         "old": "                    self._bump(RST_BY_REASON.get(dec.reason, \"rst_reset\"))",
         "new": "                    self._bump(\"rst_reset\")",
         "test": "test_every_forged_reset_is_counted_under_its_own_cause",
-    },
-    {
-        # The mode stops being a mode: every block answers, which changes what
-        # every existing block does to the traffic it was already blocking.
-        "label": "block: the refuse mode is ignored and every block answers",
-        "file": "beantester/core.py",
-        "old": "                                self.block_reject and is_tcp and is_outbound)",
-        "new": "                                is_tcp and is_outbound)",
-        "test": "test_a_blocked_connection_is_refused_only_when_the_mode_is_on",
-    },
-    {
-        # The rate limit goes back to a log line per failed injection. The RST
-        # feature could only fail slowly (a cooldown per flow); a refusal fires on
-        # every SYN retransmit, and the GUI applies every line on the UI thread.
-        "label": "block: a failed refusal is logged per packet again",
-        "file": "beantester/engine.py",
-        "old": "            self._warn_rst_failed(e)",
-        "new": "            self.log(f\"{T('log.rst_inject_failed')} ({e})\")",
-        "test": "test_a_reset_that_cannot_be_injected_is_reported_once_not_per_packet",
-    },
-    {
-        # The two limits that would forge a reset nobody receives. UDP first: a
-        # blocked datagram would get a TCP reset built from a packet with no TCP
-        # header at all.
-        "label": "block: the refusal stops checking that this is outbound TCP",
-        "file": "beantester/core.py",
-        "old": "                                self.block_reject and is_tcp and is_outbound)",
-        "new": "                                self.block_reject)",
-        "test": "test_what_the_refusal_deliberately_does_not_answer",
     },
     {
         # The exact line Chocolatey's moderation refused, and the branch pin that
@@ -3943,7 +3766,7 @@ MUTATIONS = [
         # A session starting or stopping holds the handle while `running` says no.
         "label": "diagnostics: a start or stop in flight is not a session",
         "file": "beantester/gui/toolbox/diagnostics.py",
-        "old": 'return bool(self.app.running) or getattr(self.app, "_transition", None) is not None',
+        "old": 'return bool(self.app.running) or self.app.session.transition is not None',
         "new": "return bool(self.app.running)",
         "test": "test_cleaning_up_waits_for_the_session_and_for_a_yes",
     },
@@ -5131,14 +4954,6 @@ MUTATIONS = [
         "test": "test_the_repro_describes_the_session_the_engine_ran_not_the_form",
     },
     {
-        "label": "gui: a START that failed is recorded as the session",
-        "file": "beantester/gui/app.py",
-        "old": "            dialogs.show_start_failure(self.root, err, self._is_admin)\n",
-        "new": ("            session_repro.started(self, self._pending_start_settings)\n"
-                "            dialogs.show_start_failure(self.root, err, self._is_admin)\n"),
-        "test": "test_the_repro_describes_the_session_the_engine_ran_not_the_form",
-    },
-    {
         # Owner decision D-28: an Apply during a scenario is its new base, so it
         # is what repeats the session. Recorded only without a scenario - the
         # behaviour before the runner took a new base - it is dropped again.
@@ -5388,47 +5203,25 @@ MUTATIONS = [
         # P2-24: as an Exception, a signal inside engine.start was a failed start
         # (exit 1) and left the engine running.
         "label": "cli: a termination signal is an Exception again",
-        "file": "beantester/cli.py",
-        "old": "class _Terminated(BaseException):\n",
-        "new": "class _Terminated(Exception):\n",
+        "file": "beantester/clisignals.py",
+        "old": "class Terminated(BaseException):\n",
+        "new": "class Terminated(Exception):\n",
         "test": "test_a_signal_while_the_capture_starts_stops_the_engine_before_the_driver_goes",
     },
     {
         # P2-24: every signal raised, so a second one cut the cleanup short.
         "label": "cli: a second signal cuts the cleanup short",
-        "file": "beantester/cli.py",
-        "old": "        if not _signal_gate[0]:\n            return\n",
+        "file": "beantester/clisignals.py",
+        "old": "        if not _gate[0]:\n            return\n",
         "new": "",
-        "test": "test_one_signal_ends_the_run_and_a_second_cannot_cut_the_cleanup_short",
-    },
-    {
-        "label": "cli: Ctrl+Break is called SIGTERM",
-        "file": "beantester/cli.py",
-        "old": '_SIGNAL_LABELS = {"SIGTERM": "SIGTERM", "SIGBREAK": "Ctrl+Break"}\n',
-        "new": '_SIGNAL_LABELS = {"SIGTERM": "SIGTERM", "SIGBREAK": "SIGTERM"}\n',
-        "test": "test_one_signal_ends_the_run_and_a_second_cannot_cut_the_cleanup_short",
-    },
-    {
-        "label": "cli: restoring the signal handlers restores nothing",
-        "file": "beantester/cli.py",
-        "old": "            signal.signal(sig, old)\n",
-        "new": "            pass\n",
         "test": "test_one_signal_ends_the_run_and_a_second_cannot_cut_the_cleanup_short",
     },
     {
         "label": "cli: the run leaves its signal handlers installed",
         "file": "beantester/cli.py",
-        "old": "            _restore_signal_handlers(previous_signals)\n",
+        "old": "            clisignals.restore(previous_signals)\n",
         "new": "            pass\n",
         "test": "test_a_termination_is_logged_under_the_name_of_its_signal",
-    },
-    {
-        # Review of #237: a signal between the handler and the open gate was lost.
-        "label": "cli: a signal while the handlers are installed is dropped",
-        "file": "beantester/cli.py",
-        "old": "            _signal_held[0] = _signal_held[0] or label\n",
-        "new": "            pass\n",
-        "test": "test_a_signal_while_the_handlers_are_installed_ends_the_run_it_cancelled",
     },
     {
         # Review of #237: installed before the try, a signal or Ctrl+C escaped.
@@ -5438,16 +5231,8 @@ MUTATIONS = [
                 "        try:\n"
                 "            # Inside the try, and the gate opens last: a signal while the handlers\n"
                 "            # were installed escaped as a traceback, or was dropped (see above).\n"
-                "            _install_signal_handlers(previous_signals)\n"),
-        "new": "    _install_signal_handlers(previous_signals)\n    try:\n        try:\n",
-        "test": "test_an_installation_cut_short_still_puts_back_what_it_replaced",
-    },
-    {
-        "label": "cli: the old signal handler is known only from signal.signal",
-        "file": "beantester/cli.py",
-        "old": ("            previous[sig] = signal.getsignal(sig)\n"
-                "            signal.signal(sig, handler)\n"),
-        "new": "            previous[sig] = signal.signal(sig, handler)\n",
+                "            clisignals.install(previous_signals)\n"),
+        "new": "    clisignals.install(previous_signals)\n    try:\n        try:\n",
         "test": "test_an_installation_cut_short_still_puts_back_what_it_replaced",
     },
     {
@@ -5457,10 +5242,10 @@ MUTATIONS = [
         "old": ("        finally:\n"
                 "            # After the unloading, which a restored SIGTERM could cut short again,\n"
                 "            # and even when a second Ctrl+C did.\n"
-                "            _restore_signal_handlers(previous_signals)\n"),
+                "            clisignals.restore(previous_signals)\n"),
         "new": ("        except BaseException:\n"
                 "            raise\n"
-                "        _restore_signal_handlers(previous_signals)\n"),
+                "        clisignals.restore(previous_signals)\n"),
         "test": "test_a_ctrl_c_during_the_cleanup_still_puts_the_handlers_back",
     },
     {
@@ -5485,11 +5270,11 @@ MUTATIONS = [
         "label": "cli: a signal on the session guard's gate skips the engine stop",
         "file": "beantester/cli.py",
         "old": ("        try:\n"
-                "            _close_signal_gate()\n"
+                "            clisignals.close_gate()\n"
                 "        finally:\n"
                 "            engine.stop()\n"
                 "        raise\n"),
-        "new": "        _close_signal_gate()\n        engine.stop()\n        raise\n",
+        "new": "        clisignals.close_gate()\n        engine.stop()\n        raise\n",
         "test": "test_a_signal_on_the_session_guard_still_stops_the_engine",
     },
     {
@@ -5497,7 +5282,7 @@ MUTATIONS = [
         # escaped as a traceback and an error was reported with the gate open.
         "label": "cli: the gate stays open until run_cli's last finally",
         "file": "beantester/cli.py",
-        "old": "            _close_signal_gate()\n    except CliError as e:\n",
+        "old": "            clisignals.close_gate()\n    except CliError as e:\n",
         "new": "            pass\n    except CliError as e:\n",
         "test": "test_a_signal_on_the_way_out_is_still_a_coded_exit_with_its_cleanup",
     },
@@ -5549,64 +5334,11 @@ MUTATIONS = [
         "test": "test_a_report_taken_a_hair_before_its_tick_is_that_tick_and_not_taken_twice",
     },
     {
-        # P2-20: closing the console ended the process before any Python ran.
-        "label": "cli: the console handler is never registered",
-        "file": "beantester/cli.py",
-        "old": "            _console_token[0] = winenv.add_console_ctrl_handler(_on_console_event)\n",
-        "new": "            pass\n",
-        "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
         "label": "cli: a closed console is not handed to the main thread",
-        "file": "beantester/cli.py",
+        "file": "beantester/clisignals.py",
         "old": "    _interrupt_main(signal.SIGBREAK)\n",
         "new": "    pass\n",
         "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
-        "label": "cli: a closed console is called Ctrl+Break",
-        "file": "beantester/cli.py",
-        "old": ("        if signum == breaks and _console_label[0]:   # see _on_console_event\n"
-                "            label = _console_label[0]\n"),
-        "new": "",
-        "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
-        "label": "cli: the run leaves the console handler taking closes",
-        "file": "beantester/cli.py",
-        "old": "    _console_active[0] = False\n    # Left installed, the handler outlived",
-        "new": "    pass\n    # Left installed, the handler outlived",
-        "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
-        "label": "cli: a closed console names the next run's Ctrl+Break",
-        "file": "beantester/cli.py",
-        "old": "    _console_active[0] = False\n    _console_label[0] = None\n",
-        "new": "    _console_active[0] = False\n",
-        "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
-        # First in the list, the handler would swallow what Python handles itself.
-        "label": "cli: the console handler takes Ctrl+C and Ctrl+Break too",
-        "file": "beantester/cli.py",
-        "old": "    if ctrl_type != _CTRL_CLOSE_EVENT or not _console_active[0]:\n",
-        "new": "    if not _console_active[0]:\n",
-        "test": "test_the_console_handler_takes_only_a_close_during_a_run",
-    },
-    {
-        "label": "cli: the console handler takes a close outside a run",
-        "file": "beantester/cli.py",
-        "old": "    if ctrl_type != _CTRL_CLOSE_EVENT or not _console_active[0]:\n",
-        "new": "    if ctrl_type != _CTRL_CLOSE_EVENT:\n",
-        "test": "test_the_console_handler_takes_only_a_close_during_a_run",
-    },
-    {
-        # Returning ends the process at once: no cleanup, exit 0xC000013A.
-        "label": "cli: the console handler returns without holding the process",
-        "file": "beantester/cli.py",
-        "old": "    _hold_the_process(_CONSOLE_HOLD_S)\n",
-        "new": "    pass\n",
-        "test": "test_the_console_handler_takes_only_a_close_during_a_run",
     },
     {
         # Review of #240: a refused handler stayed in the keep-alive list.
@@ -6017,15 +5749,6 @@ MUTATIONS = [
         "test": "test_after_apply_keeps_the_start_only_keys_start_gave",
     },
     {
-        # External review P3-24: the fingerprint read when the start FINISHED.
-        "label": "gui: the applied fingerprint is read when the start finishes",
-        "file": "beantester/gui/app.py",
-        "old": "        self.peaks.reset()\n",
-        "new": ("        self._applied_sig = self._signature(self._raw_settings())\n"
-                "        self.peaks.reset()\n"),
-        "test": "test_an_edit_made_while_start_is_under_way_is_not_marked_applied",
-    },
-    {
         # External review P2-16a: the pick was never the filter a rebuild restored.
         "label": "form: picking a filter leaves the remembered one behind",
         "file": "beantester/gui/form.py",
@@ -6077,11 +5800,11 @@ MUTATIONS = [
         # External review P2-14: a START still resolving its target when the
         # window closes goes on to open the driver after the window is gone.
         "label": "gui: a start still resolving when the window closes opens the driver",
-        "file": "beantester/gui/app.py",
-        "old": ("            self.engine.start(filt, duration=duration, "
+        "file": "beantester/gui/session_control.py",
+        "old": ("            app.engine.start(filt, duration=duration, "
                 "narrow=bool(s.get(\"narrow_filter\")),\n"
-                "                              admit=lambda: not self._closing)"),
-        "new": ("            self.engine.start(filt, duration=duration, "
+                "                             admit=lambda: not self.closing)"),
+        "new": ("            app.engine.start(filt, duration=duration, "
                 "narrow=bool(s.get(\"narrow_filter\")))"),
         "test": "test_closing_the_window_while_start_resolves_opens_no_driver_afterwards",
     },
@@ -6125,21 +5848,9 @@ MUTATIONS = [
         # External review P3-30: the scenario's failure escapes _finish_start and
         # leaves a running session behind a START button.
         "label": "gui: a scenario that cannot start leaves the session running",
-        "file": "beantester/gui/app.py",
-        "old": "            self.engine.worker_failed(e)\n",
+        "file": "beantester/gui/session_control.py",
+        "old": "            app.engine.worker_failed(e)\n",
         "new": "            raise\n",
-        "test": "test_a_scenario_that_cannot_start_ends_the_session",
-    },
-    {
-        # CodeRabbit on PR #230: the crash record (a file write, a context
-        # request) stands between the failed scenario and the stop that gives
-        # the network back.
-        "label": "gui: a failed scenario is recorded before its session is stopped",
-        "file": "beantester/gui/app.py",
-        "old": ("            self.engine.worker_failed(e)\n"
-                "            crashlog.note(e, \"gui.app\")\n"),
-        "new": ("            crashlog.note(e, \"gui.app\")\n"
-                "            self.engine.worker_failed(e)\n"),
         "test": "test_a_scenario_that_cannot_start_ends_the_session",
     },
     {
@@ -6481,13 +6192,6 @@ MUTATIONS = [
         "old": "            divert = capture_backend.current().open_network(filt)\n",
         "new": "            divert = capture_backend._WINDIVERT.open_network(filt)\n",
         "test": "test_the_engine_opens_its_capture_through_the_backend",
-    },
-    {
-        "label": "engine: the SOCKET event source is chosen without asking the backend",
-        "file": "beantester/engine.py",
-        "old": "            factory = capture_backend.current().socket_source_factory()\n",
-        "new": "            factory = capture_backend._WINDIVERT.socket_source_factory()\n",
-        "test": "test_the_engine_takes_its_event_source_from_the_backend",
     },
     {
         "label": "filters: the filter compile check stops asking the backend",
@@ -6900,13 +6604,15 @@ MUTATIONS = [
         # open and the capture thread, holding every matching packet.
         "label": "engine: the slow start work runs after the handle opens again",
         "file": "beantester/engine.py",
-        "old": ("            socket_error = self._start_socketwatch(real_windivert, socket_source)\n"
+        "old": ("            socket_error = self._owners.watch(real_windivert, socket_source, "
+                "self._open_with_retry)\n"
                 "            self._bind_targeting()\n"
                 "            if hasattr(self._divert, \"open\"):\n"
                 "                self._open_with_retry(self._divert.open)\n"),
         "new": ("            if hasattr(self._divert, \"open\"):\n"
                 "                self._open_with_retry(self._divert.open)\n"
-                "            socket_error = self._start_socketwatch(real_windivert, socket_source)\n"
+                "            socket_error = self._owners.watch(real_windivert, socket_source, "
+                "self._open_with_retry)\n"
                 "            self._bind_targeting()\n"),
         "test": "test_the_slow_part_of_a_start_runs_before_the_handle_opens",
     },
@@ -6920,17 +6626,6 @@ MUTATIONS = [
         "new": ("            self._divert = None\n"
                 "            raise\n"),
         "test": "test_a_handle_that_will_not_open_leaves_no_socket_watcher_behind",
-    },
-    {
-        # D-35: the SOCKET half of a start that fails anyway is a crash record.
-        "label": "engine: a socket handle failure is recorded before the start opens",
-        "file": "beantester/engine.py",
-        "old": ("            self._socketwatch = None\n"
-                "            return exc\n"),
-        "new": ("            self._socketwatch = None\n"
-                "            crashlog.note(exc, \"engine.socketwatch.start\")\n"
-                "            return None\n"),
-        "test": "test_a_socket_handle_failure_is_recorded_only_for_a_start_that_opened",
     },
     {
         # D-35: a SOCKET handle that failed alone is no longer recorded at all.
@@ -6960,21 +6655,13 @@ MUTATIONS = [
     {
         # A watcher whose thread would not start is dropped with its handle open.
         "label": "engine: a socket watcher that cannot start keeps its handle open",
-        "file": "beantester/engine.py",
+        "file": "beantester/portowner.py",
         "old": ("            watcher.stop()\n"
-                "            self._socketwatch = None\n"
+                "            self.watcher = None\n"
                 "            return exc\n"),
-        "new": ("            self._socketwatch = None\n"
+        "new": ("            self.watcher = None\n"
                 "            return exc\n"),
         "test": "test_a_socket_watcher_that_cannot_start_its_thread_closes_its_handle",
-    },
-    {
-        # The SOCKET handle, now first, meets an unloading driver without waiting.
-        "label": "engine: the socket handle does not wait for an unloading driver",
-        "file": "beantester/engine.py",
-        "old": "            self._open_with_retry(watcher.start)\n",
-        "new": "            watcher.start()\n",
-        "test": "test_a_socket_handle_waits_for_an_unloading_driver_too",
     },
     {
         # A step between the open and the try again: its exception escapes with
@@ -7099,7 +6786,7 @@ MUTATIONS = [
         "file": "beantester/engine.py",
         "old": ("            with self._target_lock:\n"
                 "                if self._targeting is not None:\n"
-                "                    self._targeting.set_table(self._ports)\n"
+                "                    self._targeting.set_table(self._owners.table)\n"
                 "            watcher.stop()\n"),
         "new": "            watcher.stop()\n",
         "test": "test_between_sessions_the_target_resolves_against_the_poller",
@@ -7576,14 +7263,6 @@ MUTATIONS = [
         "test": "test_stop_does_not_record_the_close_induced_error_as_a_crash",
     },
     {
-        # P3-21: a dead socket map stays the session's - targeting waits for snapshots.
-        "label": "engine: a dead socket watcher stays in the session",
-        "file": "beantester/engine.py",
-        "old": "                if watcher is not None and watcher.died:\n",
-        "new": "                if False:\n",
-        "test": "test_a_dead_socket_reader_hands_targeting_back_to_the_poller",
-    },
-    {
         # P3-21: a watchdog kept past its session retires the next session's watcher.
         "label": "engine: another session's watchdog retires the socket watcher",
         "file": "beantester/engine.py",
@@ -7603,7 +7282,7 @@ MUTATIONS = [
         # P3-21: a watcher that is not the session's any more is stopped anyway.
         "label": "engine: a socket watcher the session replaced is retired",
         "file": "beantester/engine.py",
-        "old": "            if self._socketwatch is watcher:\n",
+        "old": "            if self._owners.watcher is watcher:\n",
         "new": "            if True:\n",
         "test": "test_only_its_own_session_retires_a_dead_watcher_and_never_waits_for_a_stop",
     },
@@ -7713,14 +7392,6 @@ MUTATIONS = [
         "test": "test_applying_the_same_nat_timeout_again_keeps_an_expired_mapping_shut",
     },
     {
-        # P3-8: TCP and UDP on the same ports and peer shared one NAT mapping.
-        "label": "core: the flow key of the NAT table loses its protocol",
-        "file": "beantester/core.py",
-        "old": "            key = self._flowkey(local_port, remote_ip, remote_port, is_tcp)\n",
-        "new": "            key = self._flowkey(local_port, remote_ip, remote_port)\n",
-        "test": "test_a_udp_flow_does_not_keep_a_tcp_mapping_alive",
-    },
-    {
         # P3-7a: the injector threw the copy flag away, as it shipped.
         "label": "engine: the injector forgets which release is a copy",
         "file": "beantester/engine.py",
@@ -7769,14 +7440,6 @@ MUTATIONS = [
         "old": "                    self._note_order(arrived, bool(is_out), copy)\n",
         "new": "                    self._note_order(arrived, bool(is_out))\n",
         "test": "test_a_duplicate_copy_is_not_counted_as_overtaken",
-    },
-    {
-        # P3-5: "blocking 203.0.113.0/24:8080" read as both at once.
-        "label": "summary: an address-and-port block reads as both at once",
-        "file": "beantester/summary.py",
-        "old": "    if block_ip and block_port:\n        return tr(\"summary.block_either\"",
-        "new": "    if False:\n        return tr(\"summary.block_either\"",
-        "test": "test_a_block_on_an_address_and_a_port_reads_as_either_not_both",
     },
     {
         # P3-6: simulated inbound traffic came from this machine's own address.
@@ -8237,56 +7900,6 @@ MUTATIONS = [
         "old": "                self._sched_ends = list(itertools.accumulate(s[0] for s in schedule))\n",
         "new": "",
         "test": "test_the_found_step_is_the_step_the_walk_stopped_at",
-    },
-    {
-        # W-A7: two len() calls on empty flow tables for every packet.
-        "label": "core (W-A7): the prune gate asks the tables their length",
-        "file": "beantester/core.py",
-        "old": "            if key is not None and (self._flow_last._new or self._flow_last._old\n"
-               "                                    or self._reset_until._new or self._reset_until._old):\n",
-        "new": "            if key is not None and (self._flow_last or self._reset_until):\n",
-        "test": "test_the_default_path_does_no_flow_table_or_schedule_work",
-    },
-    {
-        "label": "core (W-A7): the prune gate forgets the RST table",
-        "file": "beantester/core.py",
-        "old": "            if key is not None and (self._flow_last._new or self._flow_last._old\n"
-               "                                    or self._reset_until._new or self._reset_until._old):\n",
-        "new": "            if key is not None and (self._flow_last._new or self._flow_last._old):\n",
-        "test": "test_rst_cooldowns_are_still_retired_without_nat",
-    },
-    {
-        # W-A7: every TCP packet looked itself up in an empty RST table.
-        "label": "core (W-A7): every TCP packet looks up the RST table again",
-        "file": "beantester/core.py",
-        "old": "            if is_tcp and key is not None and (\n"
-               "                    self.rst_prob > 0 or now < self._reset_now_deadline\n"
-               "                    or self._reset_until._new or self._reset_until._old):\n",
-        "new": "            if is_tcp and key is not None:\n",
-        "test": "test_the_default_path_does_no_flow_table_or_schedule_work",
-    },
-    {
-        "label": "core (W-A7): a recorded cooldown is ignored once RST is off",
-        "file": "beantester/core.py",
-        "old": "                    self.rst_prob > 0 or now < self._reset_now_deadline\n"
-               "                    or self._reset_until._new or self._reset_until._old):\n",
-        "new": "                    self.rst_prob > 0 or now < self._reset_now_deadline):\n",
-        "test": "test_a_reset_still_holds_down_after_the_reset_switch_goes_off",
-    },
-    {
-        "label": "core (W-A7): a manual reset with RST off is skipped",
-        "file": "beantester/core.py",
-        "old": "                    self.rst_prob > 0 or now < self._reset_now_deadline\n",
-        "new": "                    self.rst_prob > 0\n",
-        "test": "test_a_reset_still_holds_down_after_the_reset_switch_goes_off",
-    },
-    {
-        "label": "core (W-A7): the constant rates are read through the schedule again",
-        "file": "beantester/core.py",
-        "old": "            down_bps, up_bps = (self._current_rates(at) if self.schedule\n"
-               "                                else (self.rate_down, self.rate_up))\n",
-        "new": "            down_bps, up_bps = self._current_rates(at)\n",
-        "test": "test_the_default_path_does_no_flow_table_or_schedule_work",
     },
     {
         # W-A4: every queued packet woke the injector to see "not yet" (CPU per
@@ -9949,20 +9562,6 @@ MUTATIONS = [
         "test": "test_the_header_never_clips_a_page_button",
     },
     {
-        "label": "links: the header watches only Donate, as it did before GitHub",
-        "file": "beantester/gui/app.py",
-        "old": "            clipped = links.clipped(buttons)\n",
-        "new": "            clipped = links.clipped(buttons[:1])\n",
-        "test": "test_the_header_never_clips_a_page_button",
-    },
-    {
-        "label": "links: the header counts the hidden author line twice",
-        "file": "beantester/gui/app.py",
-        "old": "                spare = width - header.winfo_reqwidth()\n",
-        "new": "                spare = width - sum(child.winfo_reqwidth() for child in header.winfo_children())\n",
-        "test": "test_the_header_never_clips_a_page_button",
-    },
-    {
         "label": "links: a browser that did not start is reported as opened",
         "file": "beantester/gui/links.py",
         "old": "    log(f\"{T(page.opened if opened else 'log.page_not_opened')}: {page.url}\")\n",
@@ -11398,7 +10997,7 @@ MUTATIONS = [
     {
         "label": "--install-desktop: a refusal answers 0",
         "file": "beantester/cli.py",
-        "old": "        _fail(exitcodes.RUNTIME, reason)\n",
+        "old": "        fail(exitcodes.RUNTIME, reason)\n",
         "new": "        return exitcodes.OK\n",
         "test": "test_the_options_answer_with_exit_codes",
     },
@@ -11635,23 +11234,6 @@ MUTATIONS = [
         "file": "beantester/cli.py",
         "old": "        log.info(\"SIMULATION mode (synthetic traffic, no capture driver).\")\n",
         "new": "        log.info(\"SIMULATION mode (synthetic traffic, no WinDivert).\")\n",
-        "test": "test_the_words_both_systems_read_name_no_windows_driver",
-    },
-    {
-        # No WinDivert, and no word of what the option spares either.
-        "label": "cli: --simulate's help no longer says it needs no driver and no rights",
-        "file": "beantester/cli.py",
-        "old": "                   help=\"synthetic traffic instead of a real capture (no capture driver, \"\n"
-               "                        \"no administrator or root rights)\")\n",
-        "new": "                   help=\"synthetic traffic instead of a real capture\")\n",
-        "test": "test_the_words_both_systems_read_name_no_windows_driver",
-    },
-    {
-        "label": "cli: --doctor's help no longer names the rights and the driver it checks",
-        "file": "beantester/cli.py",
-        "old": "                    help=\"check the environment (capture rights, pydivert, the capture \"\n"
-               "                         \"driver, temp leftovers, clock step) and exit\")\n",
-        "new": "                    help=\"check the environment (pydivert, temp leftovers, clock step) and exit\")\n",
         "test": "test_the_words_both_systems_read_name_no_windows_driver",
     },
     # -- the ICE column (ice.py, 2026-11-04) -------------------------------- #
@@ -13015,13 +12597,6 @@ MUTATIONS = [
         "test": "test_the_two_flags_reach_the_settings_and_come_back_in_the_command",
     },
     {
-        "label": "payload: the summary does not name the scope",
-        "file": "beantester/summary.py",
-        "old": "    parts += _payload_part(g, tr)\n",
-        "new": "",
-        "test": "test_the_summary_names_the_scope_once",
-    },
-    {
         "label": "payload: a scope that caught nothing is not named at the end of a run",
         "file": "beantester/cli.py",
         "old": "        names.append(\"payload size targeting: \" + \", \".join(sizes))\n",
@@ -13049,27 +12624,6 @@ MUTATIONS = [
         "old": "        end = self._session_start + cycle * period + down\n",
         "new": "        end = now + (down - phase)\n",
         "test": "test_the_end_of_an_outage_does_not_depend_on_which_packet_asks",
-    },
-    {
-        "label": "stall: latency starts at capture, so the stall hides it",
-        "file": "beantester/core.py",
-        "old": "            release = at + delay\n",
-        "new": "            release = max(at, now + delay)\n",
-        "test": "test_latency_is_added_after_the_stall",
-    },
-    {
-        "label": "stall: the speed limit is charged from the capture time",
-        "file": "beantester/core.py",
-        "old": "                release = self._shape(is_outbound, size, at, rate, release)\n",
-        "new": "                release = self._shape(is_outbound, size, now, rate, release)\n",
-        "test": "test_a_speed_limit_carries_the_burst_at_the_links_rate",
-    },
-    {
-        "label": "stall: the schedule is read at the capture time",
-        "file": "beantester/core.py",
-        "old": "            down_bps, up_bps = (self._current_rates(at) if self.schedule\n",
-        "new": "            down_bps, up_bps = (self._current_rates(now) if self.schedule\n",
-        "test": "test_the_schedule_is_read_at_the_moment_the_packet_reaches_the_link",
     },
     {
         "label": "stall: the duplicate is charged from the capture time",

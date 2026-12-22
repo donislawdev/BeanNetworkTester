@@ -641,9 +641,9 @@ def test_the_window_says_whether_the_narrowing_actually_happened():
             # assigning to it raises. The list itself is the live one.
             app._log_lines.clear()
             app.engine._narrowed = narrowed
-            app._pending_start_settings = dict(app._settings_from_widgets(),
+            app.session.starting_with = dict(app._settings_from_widgets(),
                                                narrow_filter=narrow)
-            app._finish_start(None)
+            app.session._finish_start(None)
             app._logview.drain()        # was App._drain_log before gui/logview.py
             return "\\n".join(app._log_lines)
 

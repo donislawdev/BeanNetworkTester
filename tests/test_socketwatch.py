@@ -346,7 +346,7 @@ def test_a_newer_event_is_not_undone_by_an_older_snapshot():
     that owner back - measured 11 times in 25 s on a live session, on ordinary
     Windows background traffic (137/138/1900/67).
 
-    Consequence if this regresses: engine._pid_for stamps the connection row with a
+    Consequence if this regresses: engine._owners.pid_for stamps the connection row with a
     process that does not own the socket, and targeting.owner_targeted - the gate
     for a TCP SYN and for EVERY UDP datagram - answers about the wrong process.
     """

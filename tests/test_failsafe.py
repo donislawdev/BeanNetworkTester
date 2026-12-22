@@ -337,6 +337,37 @@ def test_a_driver_that_is_still_unloading_is_waited_for_not_reported(monkeypatch
     engine.stop()
 
 
+def test_a_start_right_after_another_session_reads_the_service_and_goes_on(monkeypatch):
+    """WinError 1058: the last session's service record is still there. Waiting never clears
+    it (17 s of tries, MEASURED 2026-12-22), reading its state does, so the fake opens only
+    after a read."""
+    monkeypatch.setattr(BeanEngine, "OPEN_RETRY_DELAYS_S", (0.0, 0.0))
+    reads = []
+
+    def service_state(name):
+        reads.append(name)
+        return "stopped" if len(reads) == 1 else None
+
+    class _LeftoverRecord(_UnloadingDivert):
+        def open(self):
+            self.opens += 1
+            if not reads:
+                error = OSError("[WinError 1058] The service cannot be started.")
+                error.winerror = 1058
+                raise error
+
+    monkeypatch.setattr("beantester.driver.service_state", service_state)
+    engine = BeanEngine()
+    divert = _LeftoverRecord(fails=0)
+    try:
+        engine.start("test", divert=divert)
+        running = engine.is_running()
+    finally:
+        engine.stop()
+    check("the session started", running is True)
+    check("on the second try", divert.opens == 2, f"({divert.opens})")
+
+
 def test_a_driver_that_never_comes_back_still_fails_instead_of_hanging(monkeypatch):
     """The retry is a courtesy, not a loop: a session blocked by somebody else's
     RUNNING session lasts as long as that session, and the window must say so."""
@@ -388,7 +419,7 @@ def test_the_start_failure_advice_fits_the_failure_not_every_failure():
 
         busy = OpenFailed(433, "[WinError 433] The specified device does not exist.")
         app._is_admin = True
-        app._finish_start(busy)
+        app.session._finish_start(busy)
         assert shown, "a failed start has to tell the user something"
         assert "WinError 433" in shown[-1], shown[-1]
         assert bnt.T("dialogs.driver_busy") in shown[-1], shown[-1]
@@ -397,7 +428,7 @@ def test_the_start_failure_advice_fits_the_failure_not_every_failure():
 
         # the failure that IS about rights keeps the sentence that helps
         app._is_admin = False
-        app._finish_start(OpenFailed(5, "[WinError 5] Access is denied."))
+        app.session._finish_start(OpenFailed(5, "[WinError 5] Access is denied."))
         # (in the window's words: it asks for the rights itself when it opens)
         assert bnt.T("dialogs.run_as_admin_window") in shown[-1], shown[-1]
 
@@ -434,7 +465,7 @@ def test_a_linux_window_says_what_capturing_needs_and_the_advice_that_fits():
         app._logview.drain()
         assert any(bnt.T("log.ebpf_note_root") in line for line in app._log_lines), app._log_lines
         assert not any(bnt.T("log.note_windows") in line for line in app._log_lines)
-        app._finish_start(refused)
+        app.session._finish_start(refused)
         assert "Operation not permitted" in shown[-1], shown[-1]
         assert bnt.T("dialogs.ebpf_needs_root_window") in shown[-1], shown[-1]
         assert bnt.T("dialogs.run_as_admin_window") not in shown[-1], shown[-1]
@@ -443,7 +474,7 @@ def test_a_linux_window_says_what_capturing_needs_and_the_advice_that_fits():
         capture_backend._euid = lambda: 0
         app._is_admin = app._detect_admin()
         assert app._is_admin is True
-        app._finish_start(refused)
+        app.session._finish_start(refused)
         assert bnt.T("dialogs.ebpf_refused_as_root") in shown[-1], shown[-1]
         assert bnt.T("dialogs.ebpf_needs_root_window") not in shown[-1], shown[-1]
         # a window that can capture has nothing to be told at the start
@@ -463,7 +494,7 @@ def test_a_linux_window_says_what_capturing_needs_and_the_advice_that_fits():
         app._is_admin = app._detect_admin()
         assert app._is_admin is False
         assert capture_backend.current().rights_banner() == "warn.ebpf_root_without_caps"
-        app._finish_start(refused)
+        app.session._finish_start(refused)
         assert bnt.T("dialogs.ebpf_root_without_caps") in shown[-1], shown[-1]
         assert bnt.T("dialogs.ebpf_refused_as_root") not in shown[-1], shown[-1]
         assert bnt.T("dialogs.ebpf_needs_root_window") not in shown[-1], shown[-1]
@@ -629,7 +660,7 @@ def test_a_handle_that_will_not_open_leaves_no_socket_watcher_behind(monkeypatch
     check("the start fails with the handle's own error",
           getattr(raised, "winerror", None) == 433, f"({raised!r})")
     check("the socket watcher's handle is closed with it", source.closed.is_set())
-    check("and the engine keeps no watcher", eng._socketwatch is None)
+    check("and the engine keeps no watcher", eng._owners.watcher is None)
     check("and nothing runs", eng.is_running() is False)
 
 
@@ -708,7 +739,7 @@ def test_a_socket_watcher_that_cannot_start_its_thread_closes_its_handle(monkeyp
     eng = BeanEngine()
     eng.start("test", divert=QuietDivert(), socket_source=lambda: source)
     try:
-        closed, watcher, running = source.closed.is_set(), eng._socketwatch, eng.is_running()
+        closed, watcher, running = source.closed.is_set(), eng._owners.watcher, eng.is_running()
     finally:
         monkeypatch.undo()
         eng.stop()
@@ -737,7 +768,7 @@ def test_a_socket_handle_waits_for_an_unloading_driver_too(monkeypatch):
     eng = BeanEngine(log_fn=lines.append)
     eng.start("test", divert=QuietDivert(), socket_source=unloading_then_ready)
     try:
-        watcher = eng._socketwatch
+        watcher = eng._owners.watcher
         live = watcher is not None and watcher.is_running()
     finally:
         eng.stop()
@@ -1251,7 +1282,7 @@ def test_the_target_verdict_never_reads_the_tk_variable():
         from beantester.settings import apply_targeting
 
         apply_targeting(app.engine, "chrome.exe", announce=False)
-        app._applied_target = "chrome.exe"
+        app.session.applied_target = "chrome.exe"
 
         # from now on the tk variable explodes if anything reads or writes it
         class Exploding:
@@ -1271,8 +1302,8 @@ def test_the_gui_starts_the_session_with_its_duration():
         app.engine.start = (lambda filt, divert=None, duration=0, **kw:
                             started.update(filter=filt, duration=duration))
         app.vars["duration"].set("12")
-        app._start()
-        app._settle_transition()       # start now runs off the UI thread (chunk B)
+        app.session.start()
+        app.session.wait_until_settled()       # start now runs off the UI thread (chunk B)
 
         assert app.running is True
         assert started["duration"] == 12, started
@@ -1292,22 +1323,22 @@ def test_start_and_stop_run_off_the_ui_thread():
         app.engine.stop = lambda *a, **k: time.sleep(0.4)
 
         t0 = time.monotonic()
-        app._start()
+        app.session.start()
         assert (time.monotonic() - t0) < 0.2, "start blocked the UI thread"
         assert app.running is False                # worker still loading the driver
         assert app.btn_start.kw["text"] == bnt.T("buttons.start")   # no "Starting..." label
 
-        app._settle_transition()
+        app.session.wait_until_settled()
         assert app.running is True
         assert app.btn_start.kw["text"] == bnt.T("buttons.stop")
 
         t0 = time.monotonic()
-        app._stop()
+        app.session.stop()
         assert (time.monotonic() - t0) < 0.2, "stop blocked the UI thread"
         assert app.running is True                 # not stopped until the worker joins
         assert app.btn_start.kw["text"] == bnt.T("buttons.stop")    # no "Stopping..." label
 
-        app._settle_transition()
+        app.session.wait_until_settled()
         assert app.running is False
         assert app.btn_start.kw["text"] == bnt.T("buttons.start")
     """)
@@ -1340,18 +1371,18 @@ def test_closing_the_window_while_start_resolves_opens_no_driver_afterwards():
     stand-in would skip exactly that question."""
     run_gui("""
         import threading
-        import beantester.gui.app as appmod
+        import beantester.gui.session_control as control
         import beantester.driver as drv
         from beantester.synthetic import SyntheticDivert
         resolving, resolved = threading.Event(), threading.Event()
-        real_apply = appmod.apply_settings
+        real_apply = control.apply_settings
 
         def slow_apply(*a, **k):
             resolving.set()
             resolved.wait(10)                   # the synchronous target resolution
             return real_apply(*a, **k)
 
-        appmod.apply_settings = slow_apply
+        control.apply_settings = slow_apply
         opened = []
 
         class Driver(SyntheticDivert):
@@ -1361,8 +1392,8 @@ def test_closing_the_window_while_start_resolves_opens_no_driver_afterwards():
         real_start = app.engine.start
         app.engine.start = lambda filt, **k: real_start(filt, divert=Driver(seed=1), **k)
         drv.release_on_exit = lambda log=None: []
-        app._start()
-        worker = app._transition_thread
+        app.session.start()
+        worker = app.session._thread
         assert resolving.wait(5)
         app.on_close()                          # stop and release, still resolving
         resolved.set()
@@ -1399,7 +1430,7 @@ def test_closing_the_window_waits_for_a_start_already_opening_the_driver():
         real_start = app.engine.start
         app.engine.start = lambda filt, **k: real_start(filt, divert=Driver(seed=1), **k)
         drv.release_on_exit = lambda log=None: order.append("released") or []
-        app._start()
+        app.session.start()
         assert opening.wait(5)
         threading.Timer(0.3, loaded.set).start()
         app.on_close()
@@ -1485,7 +1516,7 @@ def test_a_scenario_that_cannot_start_ends_the_session():
         real_note = crashlog.note
 
         def note(exc, subsystem, message=""):
-            if subsystem == "gui.app":
+            if subsystem == "gui.session":
                 running_when_recorded.append(app.engine.is_running())
             return real_note(exc, subsystem, message)
 
@@ -1495,8 +1526,8 @@ def test_a_scenario_that_cannot_start_ends_the_session():
             loop = False
 
         app._scenario = _Scenario()
-        app._start()
-        app._settle_transition()                # this raised out of _finish_start
+        app.session.start()
+        app.session.wait_until_settled()                # this raised out of _finish_start
         assert not app.engine.is_running(), "the session runs without its scenario"
         assert "can't start new thread" in str(app.engine.fault), app.engine.fault
         assert any("can't start new thread" in (e.get("message") or "")
@@ -1527,9 +1558,9 @@ def test_a_start_that_fails_shows_the_dialog_that_fits_the_failure():
                 raise err
 
             app.engine.start = fail
-            app._start()
+            app.session.start()
             held.set()
-            app._settle_transition()
+            app.session.wait_until_settled()
         assert shown[0] == (bnt.T("dialogs.missing_library"),
                             bnt.T("dialogs.install_pydivert")), shown
         assert shown[1][0] == bnt.T("dialogs.start_failed"), shown
@@ -2587,12 +2618,12 @@ def test_a_log_that_raises_cannot_cancel_a_stop(monkeypatch):
 
 
 def test_a_start_that_fails_outside_Exception_still_gives_the_button_back():
-    """The queue is fed in a `finally`, so `_transition` can never stick.
+    """The queue is fed in a `finally`, so `transition` can never stick.
 
-    `_transition` is only ever cleared by `_poll_transition` reading that queue.
+    `transition` is only ever cleared by `drain` reading that queue.
     A `run()` that ends without putting leaves the flag on "starting" forever:
-    `_start` and `_stop` return immediately while a transition is in flight, and
-    `_poll_transition` keeps re-arming `root.after(30, ...)`. START and STOP are
+    `start` and `stop` return immediately while a transition is in flight, and
+    `_poll` keeps re-arming `root.after(30, ...)`. START and STOP are
     then dead for the life of the window, with a divert possibly still open -
     which is the one control a network tester must never take away.
 
@@ -2604,17 +2635,17 @@ def test_a_start_that_fails_outside_Exception_still_gives_the_button_back():
             raise KeyboardInterrupt("out of nowhere")
         app.engine.start = boom
 
-        app._start()
-        app._settle_transition()
+        app.session.start()
+        app.session.wait_until_settled()
 
-        assert app._transition is None, ("the button is stuck on %r"
-                                         % (app._transition,))
+        assert app.session.transition is None, ("the button is stuck on %r"
+                                         % (app.session.transition,))
         assert app.running is False
 
         # ...and it still works afterwards, which is the point of giving it back.
         app.engine.start = lambda filt, divert=None, duration=0, **kw: None
-        app._start()
-        app._settle_transition()
+        app.session.start()
+        app.session.wait_until_settled()
         assert app.running is True
     """, allow_faults=("out of nowhere",))
 

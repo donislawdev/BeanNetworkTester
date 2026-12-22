@@ -80,7 +80,7 @@ def test_the_whole_stack_survives_a_user_being_a_nuisance():
                 app._tick()
                 time.sleep(pause)
 
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         assert app.running is True, "the GUI did not start"
         tick(10)
         assert app.engine.stats_snapshot()["seen"] > 0, "no traffic flowed"
@@ -103,10 +103,10 @@ def test_the_whole_stack_survives_a_user_being_a_nuisance():
             if i % 11 == 0:
                 conns.pause_var.set(not conns.pause_var.get())
             if i == 25:
-                app._stop(); app._settle_transition()
+                app.session.stop(); app.session.wait_until_settled()
                 assert app.running is False, "the GUI did not stop"
             if i == 32:
-                app._start(); app._settle_transition()
+                app.session.start(); app.session.wait_until_settled()
                 assert app.running is True, "the GUI did not restart"
             app._tick()
             time.sleep(0.005)
@@ -122,7 +122,7 @@ def test_the_whole_stack_survives_a_user_being_a_nuisance():
             time.sleep(0.02)
 
         before_stop = {t.name for t in threading.enumerate()}
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
         tick(5)
         time.sleep(0.3)
 

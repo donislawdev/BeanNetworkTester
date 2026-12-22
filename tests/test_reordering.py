@@ -164,7 +164,7 @@ def test_a_copy_the_driver_refused_is_not_a_lost_packet():
     is the packet."""
     engine = BeanEngine()
     warned = []
-    engine._warn_send_failed = warned.append
+    engine._own_loss.send_failed = lambda *args: warned.append(args)
     packet = FakePacket(port=1003)
     stats, sent = _run([(0.05, packet), (0.20, packet, True)],
                        divert=RefusingCopies([]), engine=engine, expect=1)

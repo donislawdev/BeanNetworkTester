@@ -154,7 +154,7 @@ WALK_SKIP = {"__pycache__", "build", "dist"}
 
 # 🔴 EVERY WORD COUNTS, including one inside a comment or a string, and that is a
 # MEASUREMENT rather than a preference. Counting only code tokens finds six more
-# names here and five of them are alive: `reset_ui_layout`, `_settle_transition`,
+# names here and five of them are alive: `reset_ui_layout`, `wait_until_settled`,
 # `show_info` and `sync` are called from inside `run_gui("""...""")` blocks - the
 # GUI tests are Python source in a string, executed in a subprocess, and the suite
 # holds 204 of those calls - while `on_pref_changed` is reached through
@@ -191,8 +191,8 @@ KNOWN_UNUSED = {
     # (2026-09-02). Each one is here with what it actually is, not with a shrug:
     # the point of this dict is that an unused name carries a REASON, and "nobody
     # has decided yet" is a reason as long as it says so. Tracked as B-16.
-    "_settle_transition": "EXISTS for the tests and says so in its own docstring: "
-                          "the live UI drains _ui_queue from _tick and never needs "
+    "wait_until_settled": "EXISTS for the tests and says so in its own docstring: "
+                          "the live UI drains the queue from its tick and never needs "
                           "it, so a headless test can drive the async start/stop "
                           "deterministically. Deleting it deletes those tests",
     "reset_default_table": "the same, and its docstring is one word long: (tests). "
@@ -326,7 +326,7 @@ def test_a_definition_only_its_own_tests_name_is_not_counted_as_alive():
     docstring pricing its benefit and no consumers, and this file called it alive
     for months.
 
-    `_settle_transition` is the probe because it is the clearest case in the tree:
+    `wait_until_settled` is the probe because it is the clearest case in the tree:
     its own docstring says the live UI never needs it and it exists so a headless
     test can drive the async start/stop. If it is ever called from the package, this
     goes red and says so, which is the right kind of red.
@@ -334,7 +334,7 @@ def test_a_definition_only_its_own_tests_name_is_not_counted_as_alive():
     dead, _, _ = _unreferenced()
     names = {name for name, _rel, _line in dead}
     check("a definition whose only callers are tests is reported unused",
-          "_settle_transition" in names,
+          "wait_until_settled" in names,
           "(a test mention is being counted as a consumer again)")
 
 
@@ -403,7 +403,10 @@ SILENT_BROAD_HANDLERS = {
     # with the GitHub button, where its handler records to crashlog.note too.
     # 8 until 2026-11-13: saving a profile moved to gui/profile_actions.py, where
     # the form's refusal it swallowed is caught as the ValueError it is.
-    "gui/app.py": 7,
+    # 7 until 2026-12-22: "Apply changes" moved to gui/session_control.py.
+    "gui/app.py": 6,
+    # A form "Apply changes" cannot read is said in the log, which is the answer.
+    "gui/session_control.py": 1,
     # The two from app.py: a report that cannot be written is shown in a dialog,
     # a command that cannot be copied is said in the log. Both are the user's
     # answer, not a fault to record.
@@ -426,14 +429,13 @@ SILENT_BROAD_HANDLERS = {
     # 5 until 2026-09-29: the run and --dry-run each carried a copy of the scenario
     # reader, and R-13a made them one (`_read_scenario`).
     "cli.py": 4,
-    # 5 until 2026-09-29: the RST builder's two identical handlers (the divert's own
-    # `make_rst` and the pydivert fallback) became one when the builder moved to core.
-    # 5 again from 2026-09-30, on purpose (external review P1-5, decision D-35): the
-    # SOCKET handle now opens BEFORE the NETWORK one, and `_start_socketwatch` hands
-    # its failure back instead of recording it - start() records it once the NETWORK
-    # handle has opened. A start that fails there failed the SOCKET handle for the
-    # same reason, and a crash record of that would be noise the dialog explains.
-    "engine.py": 5,
+    "engine.py": 4,
+    # Moved out of engine.py, not new (external review P1-5, decision D-35): the SOCKET
+    # handle opens BEFORE the NETWORK one, and `PortOwners.watch` hands its failure back
+    # instead of recording it - the engine records it once the NETWORK handle has opened.
+    # A start that fails there failed the SOCKET handle for the same reason, and a crash
+    # record of that would be noise the dialog explains.
+    "portowner.py": 1,
     "gui/tooltip.py": 4,
     "legal.py": 4,
     "winenv.py": 4,

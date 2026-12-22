@@ -212,10 +212,8 @@ class _Impairments:
     """Every value ONE direction applies, resolved once per apply.
 
     ``decide()`` picks the set for the packet's direction with a single index and
-    then reads plain attributes, which is why asymmetry costs no BRANCH: the
-    function sits close under the complexity ceiling pinned in ``pyproject.toml``
-    (read both numbers with ruff, not from here), so a per-direction ``if`` in the
-    packet path would have to be paid for by taking something else out.
+    then reads plain attributes, so nothing on the packet path asks whether
+    asymmetry is on. ``active`` says whether this direction applies anything at all.
 
     MEASURED 2026-09-05, against ``internal_tools/bench_decide.py`` on the same
     tree (4750 ns/packet for the impairing mix, spread 6.6%): one index plus seven
@@ -229,7 +227,7 @@ class _Impairments:
     losing different amounts need two different chains - see ``_recompute``.
     """
     __slots__ = ("loss", "corrupt", "dup", "latency_s", "jitter_s",
-                 "spike_prob", "spike_s", "burst_p", "burst_r")
+                 "spike_prob", "spike_s", "burst_p", "burst_r", "active")
 
     def __init__(self, loss, corrupt, dup, latency_s, jitter_s,
                  spike_prob, spike_s, burst_p, burst_r):
@@ -242,6 +240,7 @@ class _Impairments:
         self.spike_s = spike_s
         self.burst_p = burst_p
         self.burst_r = burst_r
+        self.active = bool(loss or corrupt or dup or latency_s or jitter_s or spike_prob)
 
 
 class BeanCore:
@@ -426,7 +425,8 @@ class BeanCore:
         self._holes = FlowTable()
         self._prune_next = 0.0      # earliest time the next rotation may run
         # Derived, never set from outside: one resolved value set per direction,
-        # indexed by ``is_outbound`` exactly like ``_bucket`` and ``_loss_bad``.
+        # indexed by ``is_outbound`` exactly like ``_bucket`` and ``_loss_bad``, and
+        # from it ``_gates_armed`` and ``_link_armed`` (``_re_arm``).
         self._dir = (None, None)
         self._recompute()
 
@@ -567,6 +567,7 @@ class BeanCore:
             if old is None or (fresh.burst_p, fresh.burst_r) != (old.burst_p, old.burst_r):
                 self._loss_bad[outbound] = False
         self._dir = (down, up)
+        self._re_arm()
 
     def _resolve(self, loss, corrupt, dup, latency_s, jitter_s, spike_prob, spike_s):
         """One direction's fields -> the value set ``decide()`` reads.
@@ -748,13 +749,37 @@ class BeanCore:
         self._aimed = bool(self.dst_active or self.family_wanted is not None
                            or self.call_parts or self._payload is not None)
 
+    def _re_arm(self):
+        """Which phases of ``decide()`` have anything to do. The lock is held.
+
+        Called by EVERY setter whose field is read here: one that is not would leave
+        a setting that says it is on and does nothing. tests/test_core_phases.py holds
+        both halves - each writer of these fields calls this, and each impairment
+        arms its phase alone.
+
+        The two flow tables count as armed while they hold anything, so a cooldown
+        outlives the switch that started it and a table left behind is still retired.
+        """
+        flows, resets = self._flow_last, self._reset_until
+        self._gates_armed = bool(
+            self.lan_only or self.internet_only or self.block_active or self._nat_on
+            or self.rst_prob > 0 or self._reset_now_deadline > 0
+            or flows._new or flows._old or resets._new or resets._old)
+        down, up = self._dir
+        self._link_armed = bool(
+            (self.flap_enabled and self.flap_period_s > 0) or self.max_size > 0
+            or self.syn_drop > 0 or self.schedule or self.rate_down or self.rate_up
+            or down.active or up.active)
+
     def set_lan(self, enabled):
         with self._lock:
             self.lan_only = bool(enabled)
+            self._re_arm()
 
     def set_internet_only(self, enabled):
         with self._lock:
             self.internet_only = bool(enabled)
+            self._re_arm()
 
     def _out_of_scope(self, remote_ip, remote_port, raw, is_tcp, local_port):
         """Is this packet outside what the session is aiming at?
@@ -881,6 +906,7 @@ class BeanCore:
             # arriving mid-apply must not meet the new destinations with the old
             # answer, which is the atomicity the settings path was rebuilt for.
             self.block_reject = bool(reject)
+            self._re_arm()
 
     def set_flap(self, enabled, period_s, down_pct, hold=False):
         with self._lock:
@@ -888,6 +914,7 @@ class BeanCore:
             self.flap_period_s = max(0.0, period_s)
             self.flap_down = clamp01(down_pct / 100.0)
             self.flap_hold = bool(hold)
+            self._re_arm()
 
     def _outage(self, now):
         """Step 5 for one packet. MAY NOT be called with a period of 0, and assumes
@@ -938,6 +965,7 @@ class BeanCore:
         with self._lock:
             self.syn_drop = clamp01(syn_drop_pct / 100.0)
             self.max_size = max(0, int(max_size))
+            self._re_arm()
 
     def set_spike(self, prob_pct, spike_ms):
         with self._lock:
@@ -978,6 +1006,7 @@ class BeanCore:
             # argument for ageing.
             self._flow_last.keep_for(float("inf") if self.nat_timeout_s > 0 else 0.0)
             self._nat_on = self.nat_timeout_s > 0 or self.nat_filter
+            self._re_arm()
 
     def set_nat_filter(self, on, any_port=False):
         """NAT filtering: drop what comes in unless this computer sent there first.
@@ -999,6 +1028,7 @@ class BeanCore:
                 self._holes.clear()
             self.nat_filter, self.nat_filter_port = on, by_port
             self._nat_on = self.nat_timeout_s > 0 or on
+            self._re_arm()
 
     def set_rst(self, prob_pct, cooldown_s):
         with self._lock:
@@ -1009,12 +1039,14 @@ class BeanCore:
             # while the table retired records after 30; measured before this line,
             # a 120 s cooldown reset the flow again after 30.3 / 60.8 / 60.8 s.
             self._reset_until.keep_for(self.rst_cooldown_s)
+            self._re_arm()
 
     def reset_now(self, duration_s=2.0, now=None):
         """Manual reset: cut all active connections for the next ``duration_s``."""
         with self._lock:
             base = now if now is not None else time.monotonic()
             self._reset_now_deadline = base + duration_s
+            self._re_arm()
 
     def set_schedule(self, steps_kbps):
         """``steps_kbps``: ``[(dur_s, down_kbps, up_kbps), ...]``. Empty = constant limit."""
@@ -1032,6 +1064,7 @@ class BeanCore:
                 self._sched_total = sum(s[0] for s in schedule)
                 self._sched_ends = list(itertools.accumulate(s[0] for s in schedule))
                 self._sched_start = time.monotonic()
+            self._re_arm()
 
     def reset_buckets(self, now):
         with self._lock:
@@ -1056,6 +1089,7 @@ class BeanCore:
             # again, and would otherwise inherit what the last session's held.
             self.flap_held = self.flap_refused = 0
             self._flap_cycle = None
+            self._re_arm()
 
     # -- helpers ------------------------------------------------------------ #
     @staticmethod
@@ -1207,12 +1241,9 @@ class BeanCore:
     def _nat_cut(self, key, is_outbound, is_syn, now):
         """Step 3 for one packet: ``"nat_filter"``, ``"nat"`` or ``None``.
 
-        Called only while one of the two NAT impairments is on (``_nat_on``), which is
-        why both live here: as two gates in ``decide`` they cost it two more points of
-        complexity under the ceiling pinned in pyproject.toml, and one gate costs one
-        fewer than the timeout alone did. The call costs a session with the timeout on
-        about 5% of ``decide`` (~0.1 us, measured 2026-12-21) and every other session
-        nothing. Assumes ``self._lock`` is held.
+        Called only while one of the two NAT impairments is on (``_nat_on``). The call
+        costs a session with the timeout on about 5% of ``decide`` (~0.1 us, measured
+        2026-12-21) and every other session nothing. Assumes ``self._lock`` is held.
 
         **Filtering first.** What comes in passes only from where this computer sent:
         a UDP packet from the address and port (or, ``nat_filter_port`` off, any port
@@ -1296,6 +1327,14 @@ class BeanCore:
     def decide(self, size, is_outbound, local_port, now, rng,
                remote_ip=None, remote_port=None, is_syn=False, is_tcp=False, is_synack=False,
                raw=None):
+        """The whole pipeline for one packet, steps 0-12 in their fixed order.
+
+        The order is a contract (the module docstring and the README list it): each
+        step sees only what the ones before it let through. Three phases: what is learnt and what is in
+        scope (0-2, here), what drops a packet before the link (``_gates``, 2b-4) and
+        the link itself (``_link``, 5-12). A phase the session arms nothing in is one
+        attribute read, not a dozen.
+        """
         with self._lock:
             # 0) NAT filtering learns where this computer sends: every UDP packet and
             # every TCP SYN going out, BEFORE the targeting below. Whether the
@@ -1353,14 +1392,8 @@ class BeanCore:
                         and self._owner_targeted(local_port)):
                     return Decision(False, False, [now], scoped=False)
             # 2) targeting: the destination expressions, the address family and the
-            # parts of a call.
-            #
-            # One gate and one branch for all of them, and that is not tidiness:
-            # this function sits close under the complexity ceiling pinned in
-            # pyproject.toml, where the rule is that splitting lowers the number
-            # rather than raising it. The tests answer the same question ("is this
-            # packet in scope?") and returned the identical verdict already, so the
-            # fold changes nothing a packet can tell apart.
+            # parts of a call. One call for all of them: they answer the same question
+            # ("is this packet in scope?") with the same verdict.
             #
             # The left half keeps the common case cheap: ONE attribute read with no
             # targeting armed (``_re_aim`` keeps it), and the call happens only in a
@@ -1369,199 +1402,203 @@ class BeanCore:
                                                    local_port):
                 return Decision(False, False, [now], scoped=False)
 
-            # 2b) the two address-class switches: LAN mode (cut the internet) and
-            # "Internet only" (cut the local network). Both are asked through one
-            # gate so this function does not grow a branch per switch - it sits by
-            # the complexity ceiling, and the answer to that is to move code out,
-            # not to raise the number.
+            # 2b-4) what drops a packet before it reaches the link, then 5-12) the
+            # link itself. Two attribute reads when nothing is armed - see _re_arm.
+            if self._gates_armed:
+                cut = self._gates(is_outbound, local_port, now, rng, remote_ip, remote_port,
+                                  is_syn, is_tcp, is_synack)
+                if cut is not None:
+                    return cut
+            if self._link_armed:
+                return self._link(size, is_outbound, now, rng, is_syn)
+            return Decision(False, False, [now])
+
+    def _gates(self, is_outbound, local_port, now, rng, remote_ip, remote_port,
+               is_syn, is_tcp, is_synack):
+        """``decide()`` steps 2b-4: the verdict that drops this packet, or None.
+
+        The lock is held. A step added here is also added to ``_re_arm``, or the
+        packet path never gets this far in a session that arms nothing else.
+        """
+        # 2b) the two address-class switches: LAN mode (cut the internet) and
+        # "Internet only" (cut the local network). The call only happens in a session
+        # that asked for one of them.
+        if (self.lan_only or self.internet_only) and (
+                cut := self._address_class_cut(remote_ip)):
+            return Decision(True, False, [], cut)
+
+        # 2c) blocking (firewall): drop matching destinations. OR of the two
+        # expressions, each taking part only when non-empty (an empty matcher
+        # is falsy and would otherwise match everything) - so a single field
+        # blocks on that field alone. See set_block().
+        if self.block_active and (
+                (self.block_ip_matcher and self.block_ip_matcher.matches(remote_ip))
+                or (self.block_port_matcher
+                    and self.block_port_matcher.matches(remote_port))):
+            # `block_reject` answers instead of staying silent - the difference
+            # between a refusal and a timeout, which is two different code paths
+            # in every client.
             #
-            # The left half keeps the common case cheap: with neither switch
-            # armed this costs two attribute reads and nothing else, and the call
-            # only happens in a session that asked for one of them.
-            #
-            # One statement rather than the obvious nested pair, MEASURED: ruff's
-            # complexity metric counts BRANCH STATEMENTS and not the boolean
-            # operators inside them, so a second `if` here costs one point of
-            # complexity and this form costs none (measured when it was written:
-            # 30 against 29). The ceiling is pinned to the measurement and may not
-            # be raised to make room. The "is there a remote end at all" test lives
-            # inside the helper for the same reason.
-            if (self.lan_only or self.internet_only) and (
-                    cut := self._address_class_cut(remote_ip)):
-                return Decision(True, False, [], cut)
+            # OUTBOUND ONLY, and TCP only, and both are measured rather than
+            # cautious. An inbound SYN is somebody connecting TO this machine:
+            # `build_rst_fields` aims its reset at the LOCAL end, which for an
+            # inbound SYN is a connection the local stack does not have yet, so
+            # the segment is discarded and only `rst_sent` would move - a
+            # counter rising for an effect nobody got. UDP has no reset at all;
+            # its refusal is an ICMP port-unreachable this tool cannot build.
+            return Decision(True, False, [], "block",
+                            self.block_reject and is_tcp and is_outbound)
 
-            # 2c) blocking (firewall): drop matching destinations. OR of the two
-            # expressions, each taking part only when non-empty (an empty matcher
-            # is falsy and would otherwise match everything) - so a single field
-            # blocks on that field alone. See set_block().
-            if self.block_active and (
-                    (self.block_ip_matcher and self.block_ip_matcher.matches(remote_ip))
-                    or (self.block_port_matcher
-                        and self.block_port_matcher.matches(remote_port))):
-                # `block_reject` answers instead of staying silent - the difference
-                # between a refusal and a timeout, which is two different code paths
-                # in every client. Carried as a boolean expression rather than an
-                # `if` for the reason step 2b gives above: a BRANCH here counts
-                # against the complexity ceiling in pyproject.toml, while an
-                # operator inside the call is free.
-                #
-                # OUTBOUND ONLY, and TCP only, and both are measured rather than
-                # cautious. An inbound SYN is somebody connecting TO this machine:
-                # `build_rst_fields` aims its reset at the LOCAL end, which for an
-                # inbound SYN is a connection the local stack does not have yet, so
-                # the segment is discarded and only `rst_sent` would move - a
-                # counter rising for an effect nobody got. UDP has no reset at all;
-                # its refusal is an ICMP port-unreachable this tool cannot build.
-                return Decision(True, False, [], "block",
-                                self.block_reject and is_tcp and is_outbound)
+        key = self._flowkey(local_port, remote_ip, remote_port, is_tcp)
 
-            key = self._flowkey(local_port, remote_ip, remote_port, is_tcp)
+        # 3) NAT: filtering, then mapping expiry - one gate and one call, see
+        # _nat_cut. ``_nat_on`` is either of the two switched on, so the default
+        # path reads one attribute here, as it did when this asked the timeout.
+        if self._nat_on and key is not None and (
+                cut := self._nat_cut(key, is_outbound, is_syn, now)):
+            return Decision(True, False, [], cut)
 
-            # 3) NAT: filtering, then mapping expiry - one gate and one call, see
-            # _nat_cut. ``_nat_on`` is either of the two switched on, so the default
-            # path reads one attribute here, as it did when this asked the timeout.
-            if self._nat_on and key is not None and (
-                    cut := self._nat_cut(key, is_outbound, is_syn, now)):
-                return Decision(True, False, [], cut)
+        # Rotate the bounded tables. O(1) (see FlowTable) and throttled, so it
+        # is safe to call from the hot path - which is the point: the tables must
+        # stay bounded even in a session that runs for days.
+        #
+        # The generations are read directly: a table is non-empty exactly when
+        # one of them is, and `len()` on a FlowTable is a Python call - two per
+        # packet, on the default path where both tables are empty (performance
+        # review 2026-09-26, W-A7).
+        if key is not None and (self._flow_last._new or self._flow_last._old
+                                or self._reset_until._new or self._reset_until._old):
+            self._prune(now)
 
-            # Rotate the bounded tables. O(1) (see FlowTable) and throttled, so it
-            # is safe to call from the hot path - which is the point: the tables must
-            # stay bounded even in a session that runs for days.
-            #
-            # The generations are read directly: a table is non-empty exactly when
-            # one of them is, and `len()` on a FlowTable is a Python call - two per
-            # packet, on the default path where both tables are empty (performance
-            # review 2026-09-26, W-A7).
-            if key is not None and (self._flow_last._new or self._flow_last._old
-                                    or self._reset_until._new or self._reset_until._old):
-                self._prune(now)
+        # 4) RST injection (connection reset)
+        #
+        # Skipped when nothing can hold a flow down or reset one - RST off, no
+        # manual reset running, no cooldown recorded - instead of looking every
+        # TCP packet up in an empty table (W-A7). Exact, not approximate: an empty
+        # table answers 0.0, and with both triggers off nothing below can fire or
+        # draw from `rng`, so the stream of decisions is the same.
+        if is_tcp and key is not None and (
+                self.rst_prob > 0 or now < self._reset_now_deadline
+                or self._reset_until._new or self._reset_until._old):
+            until = self._reset_until.get(key, 0.0)
+            if now < until:
+                return Decision(True, False, [], "rst")
+            # NOT armed from a SYN. The RST we would forge copies the packet's
+            # ack_num as its sequence, and a SYN has none - so the reset goes
+            # out with seq=0 and no ACK, which a stack in SYN_SENT is entitled
+            # to ignore (RFC 793). MEASURED 2026-07-28: exactly that left the
+            # client hanging until its own timeout instead of resetting it,
+            # while rst_sent reported 1. This was unreachable until a SYN could
+            # be in targeting scope; now it is the FIRST packet a reset would
+            # fire on, so arming here would trade a working reset for a hang.
+            # The cooldown check above still applies to a SYN: a retransmit of
+            # a connection already being held down stays held down.
+            # Nor from the SYN-ACK, for the same reason one step later: it was
+            # the first packet of a NEW connection that did not count as a SYN,
+            # so a reset switched on before the connection opened fired there -
+            # dropping the SYN-ACK, with an RST the client in SYN_SENT ignores
+            # (no ACK) or, on loopback, one aimed at the server. MEASURED
+            # 2026-11-04 on Windows, the Ubuntu VM and WSL alike: TimeoutError at
+            # connect() and five RSTs sent, where a connection opened BEFORE the
+            # switch heard ConnectionResetError from the first one. Armed from the
+            # handshake's last ACK instead, the connection opens and is reset.
+            trigger = not (is_syn or is_synack) and (
+                (now < self._reset_now_deadline)
+                or (self.rst_prob > 0 and rng.random() < self.rst_prob))
+            if trigger:
+                self._reset_until.set(key, now + self.rst_cooldown_s)
+                return Decision(True, False, [], "rst", True)
+        return None
 
-            # 4) RST injection (connection reset)
-            #
-            # Skipped when nothing can hold a flow down or reset one - RST off, no
-            # manual reset running, no cooldown recorded - instead of looking every
-            # TCP packet up in an empty table (W-A7). Exact, not approximate: an empty
-            # table answers 0.0, and with both triggers off nothing below can fire or
-            # draw from `rng`, so the stream of decisions is the same.
-            if is_tcp and key is not None and (
-                    self.rst_prob > 0 or now < self._reset_now_deadline
-                    or self._reset_until._new or self._reset_until._old):
-                until = self._reset_until.get(key, 0.0)
-                if now < until:
-                    return Decision(True, False, [], "rst")
-                # NOT armed from a SYN. The RST we would forge copies the packet's
-                # ack_num as its sequence, and a SYN has none - so the reset goes
-                # out with seq=0 and no ACK, which a stack in SYN_SENT is entitled
-                # to ignore (RFC 793). MEASURED 2026-07-28: exactly that left the
-                # client hanging until its own timeout instead of resetting it,
-                # while rst_sent reported 1. This was unreachable until a SYN could
-                # be in targeting scope; now it is the FIRST packet a reset would
-                # fire on, so arming here would trade a working reset for a hang.
-                # The cooldown check above still applies to a SYN: a retransmit of
-                # a connection already being held down stays held down.
-                # Nor from the SYN-ACK, for the same reason one step later: it was
-                # the first packet of a NEW connection that did not count as a SYN,
-                # so a reset switched on before the connection opened fired there -
-                # dropping the SYN-ACK, with an RST the client in SYN_SENT ignores
-                # (no ACK) or, on loopback, one aimed at the server. MEASURED
-                # 2026-11-04 on Windows, the Ubuntu VM and WSL alike: TimeoutError at
-                # connect() and five RSTs sent, where a connection opened BEFORE the
-                # switch heard ConnectionResetError from the first one. Armed from the
-                # handshake's last ACK instead, the connection opens and is reset.
-                trigger = not (is_syn or is_synack) and (
-                    (now < self._reset_now_deadline)
-                    or (self.rst_prob > 0 and rng.random() < self.rst_prob))
-                if trigger:
-                    self._reset_until.set(key, now + self.rst_cooldown_s)
-                    return Decision(True, False, [], "rst", True)
+    def _link(self, size, is_outbound, now, rng, is_syn):
+        """``decide()`` steps 5-12: the verdict for a packet that reached the link.
 
-            # 5) link outage (flapping). ``at`` is when this packet reaches the
-            # link: now, or the end of the outage that held it (``_outage``). Every
-            # step below that reads a clock reads ``at``.
-            at = now
-            if self.flap_enabled and self.flap_period_s > 0:
-                at = self._outage(now)
-                if at is None:
-                    # its own reason: a link outage is not packet loss, and
-                    # mixing the two made "Dropped" (and the effective-loss
-                    # figure in the session panel) report a link outage as loss
-                    return Decision(True, False, [], "flap")
+        The lock is held. A step added here is also added to ``_re_arm``.
+        """
+        # 5) link outage (flapping). ``at`` is when this packet reaches the
+        # link: now, or the end of the outage that held it (``_outage``). Every
+        # step below that reads a clock reads ``at``.
+        at = now
+        if self.flap_enabled and self.flap_period_s > 0:
+            at = self._outage(now)
+            if at is None:
+                # its own reason: a link outage is not packet loss, and
+                # mixing the two made "Dropped" (and the effective-loss
+                # figure in the session panel) report a link outage as loss
+                return Decision(True, False, [], "flap")
 
-            # 6) MTU black hole
-            if self.max_size > 0 and size > self.max_size:
-                return Decision(True, False, [], "mtu")
+        # 6) MTU black hole
+        if self.max_size > 0 and size > self.max_size:
+            return Decision(True, False, [], "mtu")
 
-            # 7) TCP SYN dropping
-            if is_syn and self.syn_drop > 0 and rng.random() < self.syn_drop:
-                return Decision(True, False, [], "syn")
+        # 7) TCP SYN dropping
+        if is_syn and self.syn_drop > 0 and rng.random() < self.syn_drop:
+            return Decision(True, False, [], "syn")
 
-            # 8) loss - independent, or arriving in runs when a burst length is
-            # set. The whole question moves into _loses() rather than growing a
-            # branch here: this function sits close under the complexity ceiling
-            # pinned in pyproject.toml, where the rule is to move code out instead
-            # of raising the number.
-            # The values from here down are read PER DIRECTION: one index, then
-            # plain attributes. Resolved in _recompute, so nothing below has to
-            # ask whether asymmetry is on - see _Impairments for the measurement
-            # that chose this shape over indexing each field separately.
-            imp = self._dir[is_outbound]
-            if imp.loss > 0 and self._loses(rng, is_outbound, imp):
-                return Decision(True, False, [])
+        # 8) loss - independent, or arriving in runs when a burst length is
+        # set - see _loses().
+        # The values from here down are read PER DIRECTION: one index, then
+        # plain attributes. Resolved in _recompute, so nothing below has to
+        # ask whether asymmetry is on - see _Impairments for the measurement
+        # that chose this shape over indexing each field separately.
+        imp = self._dir[is_outbound]
+        if imp.loss > 0 and self._loses(rng, is_outbound, imp):
+            return Decision(True, False, [])
 
-            # 9) corruption
-            corrupt = imp.corrupt > 0 and rng.random() < imp.corrupt
+        # 9) corruption
+        corrupt = imp.corrupt > 0 and rng.random() < imp.corrupt
 
-            # 10) latency + jitter + latency spike
-            delay = imp.latency_s
-            if imp.jitter_s > 0:
-                delay += rng.uniform(-imp.jitter_s, imp.jitter_s)
-                if delay < 0:
-                    delay = 0.0
-            if imp.spike_prob > 0 and rng.random() < imp.spike_prob:
-                delay += imp.spike_s
-            release = at + delay
+        # 10) latency + jitter + latency spike
+        delay = imp.latency_s
+        if imp.jitter_s > 0:
+            delay += rng.uniform(-imp.jitter_s, imp.jitter_s)
+            if delay < 0:
+                delay = 0.0
+        if imp.spike_prob > 0 and rng.random() < imp.spike_prob:
+            delay += imp.spike_s
+        release = at + delay
 
-            # 11) throughput limit (time-variable, per-direction token bucket with
-            #     a BOUNDED buffer). ``b`` is the link's virtual finish time: the
-            #     moment it becomes free after everything queued so far. The delay
-            #     this packet sits through before its own transmit is ``b - now``.
-            #
-            #     A real shaped link buffers only so much before it drops. With
-            #     ``buffer_s == 0`` the buffer is unbounded (legacy behaviour: the
-            #     bucket could run tens of seconds ahead, which both injected huge
-            #     latency AND meant a rate INCREASE never took effect - the stale
-            #     bucket kept gating every later high-rate step). With
-            #     ``buffer_s > 0`` a packet that would push the queueing delay past
-            #     the buffer is TAIL-DROPPED (reason ``rate``): the delivered rate
-            #     stays exactly at ``rate``, the added latency is bounded by
-            #     ``buffer_s``, and after a rate rise the buffer drains within
-            #     ``buffer_s`` instead of never. An empty buffer (``queued == 0``)
-            #     always accepts the packet, so a tiny buffer throttles hard but
-            #     never blacks the link out completely.
-            #
-            #     Without a schedule the constant limits are read where they are: the
-            #     call cost more than anything else left on the default path (W-A7).
-            down_bps, up_bps = (self._current_rates(at) if self.schedule
-                                else (self.rate_down, self.rate_up))
-            rate = up_bps if is_outbound else down_bps
-            if rate > 0:
-                release = self._shape(is_outbound, size, at, rate, release)
-                if release is None:
-                    return Decision(True, False, [], "rate")
+        # 11) throughput limit (time-variable, per-direction token bucket with
+        #     a BOUNDED buffer). ``b`` is the link's virtual finish time: the
+        #     moment it becomes free after everything queued so far. The delay
+        #     this packet sits through before its own transmit is ``b - now``.
+        #
+        #     A real shaped link buffers only so much before it drops. With
+        #     ``buffer_s == 0`` the buffer is unbounded (legacy behaviour: the
+        #     bucket could run tens of seconds ahead, which both injected huge
+        #     latency AND meant a rate INCREASE never took effect - the stale
+        #     bucket kept gating every later high-rate step). With
+        #     ``buffer_s > 0`` a packet that would push the queueing delay past
+        #     the buffer is TAIL-DROPPED (reason ``rate``): the delivered rate
+        #     stays exactly at ``rate``, the added latency is bounded by
+        #     ``buffer_s``, and after a rate rise the buffer drains within
+        #     ``buffer_s`` instead of never. An empty buffer (``queued == 0``)
+        #     always accepts the packet, so a tiny buffer throttles hard but
+        #     never blacks the link out completely.
+        #
+        #     Without a schedule the constant limits are read where they are: the
+        #     call cost more than anything else left on the default path (W-A7).
+        down_bps, up_bps = (self._current_rates(at) if self.schedule
+                            else (self.rate_down, self.rate_up))
+        rate = up_bps if is_outbound else down_bps
+        if rate > 0:
+            release = self._shape(is_outbound, size, at, rate, release)
+            if release is None:
+                return Decision(True, False, [], "rate")
 
-            releases = [release]
-            # 12) duplication
-            if imp.dup > 0 and rng.random() < imp.dup:
-                dup_release = release + rng.uniform(0.0, 0.02)
-                # A duplicate is a second copy on the wire: charge the bucket for it,
-                # or the shaped link quietly carries (1 + dup%) of its limit. If the
-                # bounded buffer has no room for the copy, the COPY is what gets
-                # dropped - the original already went through, so this appends
-                # nothing rather than returning a drop.
-                if rate <= 0 or self._charge(is_outbound, size, at, rate) is not None:
-                    releases.append(dup_release)
+        releases = [release]
+        # 12) duplication
+        if imp.dup > 0 and rng.random() < imp.dup:
+            dup_release = release + rng.uniform(0.0, 0.02)
+            # A duplicate is a second copy on the wire: charge the bucket for it,
+            # or the shaped link quietly carries (1 + dup%) of its limit. If the
+            # bounded buffer has no room for the copy, the COPY is what gets
+            # dropped - the original already went through, so this appends
+            # nothing rather than returning a drop.
+            if rate <= 0 or self._charge(is_outbound, size, at, rate) is not None:
+                releases.append(dup_release)
 
-            return Decision(False, corrupt, releases)
+        return Decision(False, corrupt, releases)
 
     @staticmethod
     def packet_meta(packet):

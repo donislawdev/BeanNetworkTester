@@ -91,7 +91,7 @@ def allowed(app):
 
 def sync(app):
     """Open the channel when it may be, close it when it may not (a switch went off)."""
-    if getattr(app, "_closing", False) or not localchannel.supported():
+    if app.session.closing or not localchannel.supported():
         return
     link = _state(app)
     if allowed(app) and link.offer is None:
@@ -340,7 +340,7 @@ class Link:
             return "your test still runs in the window: stop it first, or change it"
         if self.owner is not None:
             return "another AI assistant app's test runs in the window"
-        if app._transition is not None:
+        if app.session.transition is not None:
             return "a test in the window is starting or stopping"
         if app.running:
             return "the person's test runs in the window"
@@ -349,14 +349,14 @@ class Link:
     def view(self, conn):
         """The test in the window as ``conn`` may see it, None when there is none."""
         app = self.app
-        if not app.running and app._transition is None:
+        if not app.running and app.session.transition is None:
             return None
         whose = ("yours" if self.owner is conn else "another assistant app's"
                  if self.owner is not None else "the person's")
         state = self.phase or {"starting": "starting", "stopping": "stopping"}.get(
-            app._transition, "running")
+            app.session.transition, "running")
         settings = (session_repro.settings_of(app) if app.running
-                    else getattr(app, "_pending_start_settings", None))
+                    else app.session.starting_with)
         return {"whose": whose, "state": state, "settings": dict(settings or {})}
 
     def mine(self, conn):
@@ -379,19 +379,19 @@ class Link:
 
     def stop(self, code):
         """Stop the assistant's test for ``code`` (``ENDS``): now, or once its start
-        has settled (``_stop`` does nothing while one is in flight)."""
+        has settled (``stop`` does nothing while one is in flight)."""
         self.stop_code = self.stop_code or code
         app = self.app
-        if self.phase == "starting" or app._transition == "starting":
+        if self.phase == "starting" or app.session.transition == "starting":
             self.stop_when_settled = code
-        elif app._transition is None and app.running:
+        elif app.session.transition is None and app.running:
             self.phase = "stopping"
-            app._stop()
+            app.session.stop()
 
     def settled(self):
         """The window's session changed state (or the poll's backstop asks)."""
         app = self.app
-        if self.owner is not None and app._transition is None:
+        if self.owner is not None and app.session.transition is None:
             if app.running and self.phase == "starting":
                 self.phase = "running"
                 if self.stop_when_settled:
@@ -487,13 +487,13 @@ def _start(link, conn, message):
         _use_scenario(app, None, "", before["loop"])
     link.owner, link.phase, link.saved, link.filled = conn, "starting", before, _form_state(app)
     app.log(T("log.assistant_starting"))
-    app._start()
-    # A start that is quick can also be over here already: ``_start`` polls once
+    app.session.start()
+    # A start that is quick can also be over here already: ``start`` polls once
     # at once, and that poll settles it - running (``settled`` made it "running"),
     # or failed (``_ended`` kept why, and the status says it). Only a start that
     # never began leaves the test "starting" with nothing in flight.
     never_began = (link.owner is conn and link.phase == "starting"
-                   and app._transition is None and not app.running and not link.start_error)
+                   and app.session.transition is None and not app.running and not link.start_error)
     if never_began:
         _restore(app, before)
         link._clear_test()

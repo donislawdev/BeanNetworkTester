@@ -472,14 +472,14 @@ def test_the_socket_watcher_survives_start_stop_cycles():
             time.sleep(0.02)
 
             if engine.is_running():
-                if engine._socketwatch is None:
+                if engine._owners.watcher is None:
                     violations.append(f"cycle {cycle}: running without a watcher")
                 capture = engine._t_cap
                 if capture is None or not capture.is_alive():
                     violations.append(f"cycle {cycle}: running with no capture thread")
 
             engine.stop()
-            if engine._socketwatch is not None:
+            if engine._owners.watcher is not None:
                 violations.append(f"cycle {cycle}: the watcher outlived stop()")
             if engine._divert is not None:
                 violations.append(f"cycle {cycle}: the divert was not released")
@@ -613,8 +613,8 @@ def test_the_capture_thread_reads_the_live_socket_map_under_churn():
     no test covered: ``test_socketwatch.py`` hammers the map with a synthetic reader
     in isolation, and the tests in this file never gave the engine a socket source.
 
-    Why the crashlog watch is the whole test, not decoration: ``engine._pid_for`` and
-    ``_process_for`` SWALLOW their exceptions into ``crashlog.once`` by design (a
+    Why the crashlog watch is the whole test, not decoration: ``PortOwners.pid_for`` and
+    ``process_for`` SWALLOW their exceptions into ``crashlog.once`` by design (a
     broken port table must not kill a session over a display name). So a read that
     started raising under concurrency would leave every assertion below green and the
     only trace would be a crash entry nobody looked at. Patching ``once`` also defeats

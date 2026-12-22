@@ -271,11 +271,11 @@ def test_a_session_that_began_behind_the_window_keeps_its_own_scenario():
         d.show_error = lambda parent, title, text: said.append(text)
         for road in (lambda: L.open_ladder(app), app.load_scenario):
             for running, transition in ((True, None), (False, "starting")):
-                app.running, app._transition = running, transition
+                app.running, app.session.transition = running, transition
                 road()
                 assert app._scenario is None and not app._scenario_name, app._scenario_name
                 assert "ladder.json" in said[-1] and "Load scenario..." in said[-1], said
-            app.running, app._transition = False, None
+            app.running, app.session.transition = False, None
         assert len(said) == 4 and os.path.exists(target), said
         app.load_scenario()
         assert len(said) == 4 and len(app._scenario.steps) == 4, "stopped: it is taken"

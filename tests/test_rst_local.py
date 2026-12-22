@@ -381,7 +381,7 @@ def test_a_reset_that_cannot_be_injected_is_reported_once_not_per_packet():
     two seconds, for ONE connect(). The RST feature could only ever fail slowly - it
     holds a flow in cooldown for seconds - so this path had no rate limit, and with
     a client reconnecting in a loop it would be a log line per packet, applied on
-    the GUI's UI thread. The engine already learned that above OVERFLOW_WARN_S.
+    the GUI's UI thread. The engine already learned that (ownloss.py).
 
     The counters are asserted next to the log for a reason: "we tried to refuse" and
     "the refusal reached the stack" are different facts, and a session where the

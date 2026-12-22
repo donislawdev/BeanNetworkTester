@@ -246,11 +246,10 @@ class DiagnosticsPanel:
         self.poller.start()
 
     def _session_busy(self):
-        # `_transition` is the start or stop in flight, which `running` does not
+        # `transition` is the start or stop in flight, which `running` does not
         # cover: the driver handle opens before `running` turns True and closes
-        # after it turns False. A page reading App's own state, as the Settings
-        # window reads `_raw_settings` - App has no line to spare for an accessor.
-        return bool(self.app.running) or getattr(self.app, "_transition", None) is not None
+        # after it turns False.
+        return bool(self.app.running) or self.app.session.transition is not None
 
     def _may_clean(self):
         return not self.blocker and not self._session_busy() and not self.job.busy()
