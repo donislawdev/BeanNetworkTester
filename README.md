@@ -2162,7 +2162,9 @@ beantester/              the implementation package
                          by the process, IP and port fields; a single source of truth
   settings.py            settings model, config file, apply_settings
   scenario.py  presets.py  filters.py  summary.py  repro.py  views.py
-  cli.py                 argument parser, CLI mode and the GUI/CLI dispatcher
+  cli.py                 CLI mode and the GUI/CLI dispatcher
+  cliargs.py             the command line's options and how they become settings
+  clisignals.py          SIGTERM, Ctrl+Break and a closed console end a run cleanly
   exitcodes.py           EXIT CODES - the CLI/CI-CD contract (single source of truth)
   clilog.py              CLI output: log on stderr ([bean]), data on stdout (text/NDJSON)
   clicontrol.py          a run steered over standard input: --stop-on-stdin-close ends it

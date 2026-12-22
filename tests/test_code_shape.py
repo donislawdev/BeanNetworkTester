@@ -54,7 +54,7 @@ from fakes import ROOT, check
 # code goes out. Down is routine, up is a decision. How the numbers moved, and what each
 # move carved out, is in the git history of this file.
 FUNCTION_CEILING = 104          # beantester/gui/app.py::_build_ui
-FILE_CEILING = 946              # beantester/cli.py
+FILE_CEILING = 942              # beantester/gui/app.py
 
 # 🔴 THE SECOND KNOB. A ceiling on the worst single item sees one thing growing
 # to a record and is blind to everything creeping upward together: five files at
@@ -73,7 +73,7 @@ FILE_CEILING = 946              # beantester/cli.py
 # values are the 70% lines of the day they stopped.
 FILE_LINE = 663
 FUNCTION_LINE = 73
-FILES_NEAR_CEILING = 5          # gui/app.py, cli.py, engine.py, portmap.py, nettools/nat.py
+FILES_NEAR_CEILING = 4          # gui/app.py, engine.py, portmap.py, nettools/nat.py
 FUNCTIONS_NEAR_CEILING = 5      # _build_ui, App.__init__, build_arg_parser,
 #                                 _start_locked, toolbox/sockets.py __init__
 

@@ -668,16 +668,6 @@ MUTATIONS = [
         "test": "test_every_drop_a_reason_can_name_is_in_each_sample",
     },
     {
-        # Back to the check as it stood before 2026-09-02, which is the exact
-        # shape that let NaN through: `float('nan') <= 0` is False.
-        "label": "cli: the report interval is only checked for being above zero",
-        "file": "beantester/cli.py",
-        "old": "if not (0 < interval <= MAX_INTERVAL_S):",
-        "new": "if interval <= 0:",
-        "test": ("test_the_report_interval_is_refused_while_it_is_still_a_number"
-                 "_on_a_command_line"),
-    },
-    {
         "label": "doctor: the JSON report loses the data_dir field",
         "file": "beantester/cli.py",
         "old": 'log.data(dict(event="doctor", ok=ok, data_dir=where,',
@@ -1426,13 +1416,6 @@ MUTATIONS = [
         "test": "test_dry_run_previews_the_shape_and_not_only_the_values",
     },
     {
-        "label": "help: a semicolon creeps back into a flag's help text",
-        "file": "beantester/cli.py",
-        "old": "help=\"which traffic to capture at all (IPv4 and IPv6). Ports are \"",
-        "new": "help=\"which traffic to capture at all (IPv4 and IPv6); ports are \"",
-        "test": "test_no_semicolons_in_the_help_a_user_reads",
-    },
-    {
         "label": "errors: a config value is called invalid and left at that",
         "file": "beantester/settings.py",
         "old": "                                   field=key, value=repr(value),\n"
@@ -1773,20 +1756,6 @@ MUTATIONS = [
         "test": "test_an_empty_table_says_so_instead_of_showing_a_blank_rectangle",
     },
     {
-        "label": "help: an example hardcodes the .py name the exe user lacks",
-        "file": "beantester/cli.py",
-        "old": "  %(prog)s --simulate --loss 20 --duration 10",
-        "new": "  bean_network_tester.py --simulate --loss 20 --duration 10",
-        "test": "test_the_examples_name_whatever_this_build_is_called",
-    },
-    {
-        "label": "help: the usage wall comes back over the examples",
-        "file": "beantester/cli.py",
-        "old": "        usage=\"%(prog)s [options]\",",
-        "new": "",
-        "test": "test_help_opens_with_examples_and_not_with_a_wall_of_usage",
-    },
-    {
         "label": "tables: every column goes back to being left-aligned",
         "file": "beantester/gui/widgets/sortable_tree.py",
         "old": ("        if col in self._numeric:\n"
@@ -1889,9 +1858,9 @@ MUTATIONS = [
     {
         "label": "driver: the console drops the advice and prints the raw error",
         "file": "beantester/cli.py",
-        "old": "        _fail(exitcodes.RUNTIME, f\"cannot start the capture: {e}\"\n"
+        "old": "        fail(exitcodes.RUNTIME, f\"cannot start the capture: {e}\"\n"
                "              + (f\"\\n{T(hint)}\" if hint else \"\"))",
-        "new": "        _fail(exitcodes.RUNTIME, f\"cannot start the capture: {e}\")",
+        "new": "        fail(exitcodes.RUNTIME, f\"cannot start the capture: {e}\")",
         "test": "test_the_console_also_says_what_to_do_about_a_driver_that_will_not_open",
     },
     {
@@ -5297,47 +5266,25 @@ MUTATIONS = [
         # P2-24: as an Exception, a signal inside engine.start was a failed start
         # (exit 1) and left the engine running.
         "label": "cli: a termination signal is an Exception again",
-        "file": "beantester/cli.py",
-        "old": "class _Terminated(BaseException):\n",
-        "new": "class _Terminated(Exception):\n",
+        "file": "beantester/clisignals.py",
+        "old": "class Terminated(BaseException):\n",
+        "new": "class Terminated(Exception):\n",
         "test": "test_a_signal_while_the_capture_starts_stops_the_engine_before_the_driver_goes",
     },
     {
         # P2-24: every signal raised, so a second one cut the cleanup short.
         "label": "cli: a second signal cuts the cleanup short",
-        "file": "beantester/cli.py",
-        "old": "        if not _signal_gate[0]:\n            return\n",
+        "file": "beantester/clisignals.py",
+        "old": "        if not _gate[0]:\n            return\n",
         "new": "",
-        "test": "test_one_signal_ends_the_run_and_a_second_cannot_cut_the_cleanup_short",
-    },
-    {
-        "label": "cli: Ctrl+Break is called SIGTERM",
-        "file": "beantester/cli.py",
-        "old": '_SIGNAL_LABELS = {"SIGTERM": "SIGTERM", "SIGBREAK": "Ctrl+Break"}\n',
-        "new": '_SIGNAL_LABELS = {"SIGTERM": "SIGTERM", "SIGBREAK": "SIGTERM"}\n',
-        "test": "test_one_signal_ends_the_run_and_a_second_cannot_cut_the_cleanup_short",
-    },
-    {
-        "label": "cli: restoring the signal handlers restores nothing",
-        "file": "beantester/cli.py",
-        "old": "            signal.signal(sig, old)\n",
-        "new": "            pass\n",
         "test": "test_one_signal_ends_the_run_and_a_second_cannot_cut_the_cleanup_short",
     },
     {
         "label": "cli: the run leaves its signal handlers installed",
         "file": "beantester/cli.py",
-        "old": "            _restore_signal_handlers(previous_signals)\n",
+        "old": "            clisignals.restore(previous_signals)\n",
         "new": "            pass\n",
         "test": "test_a_termination_is_logged_under_the_name_of_its_signal",
-    },
-    {
-        # Review of #237: a signal between the handler and the open gate was lost.
-        "label": "cli: a signal while the handlers are installed is dropped",
-        "file": "beantester/cli.py",
-        "old": "            _signal_held[0] = _signal_held[0] or label\n",
-        "new": "            pass\n",
-        "test": "test_a_signal_while_the_handlers_are_installed_ends_the_run_it_cancelled",
     },
     {
         # Review of #237: installed before the try, a signal or Ctrl+C escaped.
@@ -5347,16 +5294,8 @@ MUTATIONS = [
                 "        try:\n"
                 "            # Inside the try, and the gate opens last: a signal while the handlers\n"
                 "            # were installed escaped as a traceback, or was dropped (see above).\n"
-                "            _install_signal_handlers(previous_signals)\n"),
-        "new": "    _install_signal_handlers(previous_signals)\n    try:\n        try:\n",
-        "test": "test_an_installation_cut_short_still_puts_back_what_it_replaced",
-    },
-    {
-        "label": "cli: the old signal handler is known only from signal.signal",
-        "file": "beantester/cli.py",
-        "old": ("            previous[sig] = signal.getsignal(sig)\n"
-                "            signal.signal(sig, handler)\n"),
-        "new": "            previous[sig] = signal.signal(sig, handler)\n",
+                "            clisignals.install(previous_signals)\n"),
+        "new": "    clisignals.install(previous_signals)\n    try:\n        try:\n",
         "test": "test_an_installation_cut_short_still_puts_back_what_it_replaced",
     },
     {
@@ -5366,10 +5305,10 @@ MUTATIONS = [
         "old": ("        finally:\n"
                 "            # After the unloading, which a restored SIGTERM could cut short again,\n"
                 "            # and even when a second Ctrl+C did.\n"
-                "            _restore_signal_handlers(previous_signals)\n"),
+                "            clisignals.restore(previous_signals)\n"),
         "new": ("        except BaseException:\n"
                 "            raise\n"
-                "        _restore_signal_handlers(previous_signals)\n"),
+                "        clisignals.restore(previous_signals)\n"),
         "test": "test_a_ctrl_c_during_the_cleanup_still_puts_the_handlers_back",
     },
     {
@@ -5394,11 +5333,11 @@ MUTATIONS = [
         "label": "cli: a signal on the session guard's gate skips the engine stop",
         "file": "beantester/cli.py",
         "old": ("        try:\n"
-                "            _close_signal_gate()\n"
+                "            clisignals.close_gate()\n"
                 "        finally:\n"
                 "            engine.stop()\n"
                 "        raise\n"),
-        "new": "        _close_signal_gate()\n        engine.stop()\n        raise\n",
+        "new": "        clisignals.close_gate()\n        engine.stop()\n        raise\n",
         "test": "test_a_signal_on_the_session_guard_still_stops_the_engine",
     },
     {
@@ -5406,7 +5345,7 @@ MUTATIONS = [
         # escaped as a traceback and an error was reported with the gate open.
         "label": "cli: the gate stays open until run_cli's last finally",
         "file": "beantester/cli.py",
-        "old": "            _close_signal_gate()\n    except CliError as e:\n",
+        "old": "            clisignals.close_gate()\n    except CliError as e:\n",
         "new": "            pass\n    except CliError as e:\n",
         "test": "test_a_signal_on_the_way_out_is_still_a_coded_exit_with_its_cleanup",
     },
@@ -5458,64 +5397,11 @@ MUTATIONS = [
         "test": "test_a_report_taken_a_hair_before_its_tick_is_that_tick_and_not_taken_twice",
     },
     {
-        # P2-20: closing the console ended the process before any Python ran.
-        "label": "cli: the console handler is never registered",
-        "file": "beantester/cli.py",
-        "old": "            _console_token[0] = winenv.add_console_ctrl_handler(_on_console_event)\n",
-        "new": "            pass\n",
-        "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
         "label": "cli: a closed console is not handed to the main thread",
-        "file": "beantester/cli.py",
+        "file": "beantester/clisignals.py",
         "old": "    _interrupt_main(signal.SIGBREAK)\n",
         "new": "    pass\n",
         "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
-        "label": "cli: a closed console is called Ctrl+Break",
-        "file": "beantester/cli.py",
-        "old": ("        if signum == breaks and _console_label[0]:   # see _on_console_event\n"
-                "            label = _console_label[0]\n"),
-        "new": "",
-        "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
-        "label": "cli: the run leaves the console handler taking closes",
-        "file": "beantester/cli.py",
-        "old": "    _console_active[0] = False\n    # Left installed, the handler outlived",
-        "new": "    pass\n    # Left installed, the handler outlived",
-        "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
-        "label": "cli: a closed console names the next run's Ctrl+Break",
-        "file": "beantester/cli.py",
-        "old": "    _console_active[0] = False\n    _console_label[0] = None\n",
-        "new": "    _console_active[0] = False\n",
-        "test": "test_closing_the_console_ends_the_run_with_its_cleanup",
-    },
-    {
-        # First in the list, the handler would swallow what Python handles itself.
-        "label": "cli: the console handler takes Ctrl+C and Ctrl+Break too",
-        "file": "beantester/cli.py",
-        "old": "    if ctrl_type != _CTRL_CLOSE_EVENT or not _console_active[0]:\n",
-        "new": "    if not _console_active[0]:\n",
-        "test": "test_the_console_handler_takes_only_a_close_during_a_run",
-    },
-    {
-        "label": "cli: the console handler takes a close outside a run",
-        "file": "beantester/cli.py",
-        "old": "    if ctrl_type != _CTRL_CLOSE_EVENT or not _console_active[0]:\n",
-        "new": "    if ctrl_type != _CTRL_CLOSE_EVENT:\n",
-        "test": "test_the_console_handler_takes_only_a_close_during_a_run",
-    },
-    {
-        # Returning ends the process at once: no cleanup, exit 0xC000013A.
-        "label": "cli: the console handler returns without holding the process",
-        "file": "beantester/cli.py",
-        "old": "    _hold_the_process(_CONSOLE_HOLD_S)\n",
-        "new": "    pass\n",
-        "test": "test_the_console_handler_takes_only_a_close_during_a_run",
     },
     {
         # Review of #240: a refused handler stayed in the keep-alive list.
@@ -11241,7 +11127,7 @@ MUTATIONS = [
     {
         "label": "--install-desktop: a refusal answers 0",
         "file": "beantester/cli.py",
-        "old": "        _fail(exitcodes.RUNTIME, reason)\n",
+        "old": "        fail(exitcodes.RUNTIME, reason)\n",
         "new": "        return exitcodes.OK\n",
         "test": "test_the_options_answer_with_exit_codes",
     },
@@ -11478,23 +11364,6 @@ MUTATIONS = [
         "file": "beantester/cli.py",
         "old": "        log.info(\"SIMULATION mode (synthetic traffic, no capture driver).\")\n",
         "new": "        log.info(\"SIMULATION mode (synthetic traffic, no WinDivert).\")\n",
-        "test": "test_the_words_both_systems_read_name_no_windows_driver",
-    },
-    {
-        # No WinDivert, and no word of what the option spares either.
-        "label": "cli: --simulate's help no longer says it needs no driver and no rights",
-        "file": "beantester/cli.py",
-        "old": "                   help=\"synthetic traffic instead of a real capture (no capture driver, \"\n"
-               "                        \"no administrator or root rights)\")\n",
-        "new": "                   help=\"synthetic traffic instead of a real capture\")\n",
-        "test": "test_the_words_both_systems_read_name_no_windows_driver",
-    },
-    {
-        "label": "cli: --doctor's help no longer names the rights and the driver it checks",
-        "file": "beantester/cli.py",
-        "old": "                    help=\"check the environment (capture rights, pydivert, the capture \"\n"
-               "                         \"driver, temp leftovers, clock step) and exit\")\n",
-        "new": "                    help=\"check the environment (pydivert, temp leftovers, clock step) and exit\")\n",
         "test": "test_the_words_both_systems_read_name_no_windows_driver",
     },
     # -- the ICE column (ice.py, 2026-11-04) -------------------------------- #

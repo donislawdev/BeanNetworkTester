@@ -12,75 +12,26 @@ Designed to be driven by CI/CD, which means three promises:
 ``run_cli`` takes its clock and its sleep function as arguments so the report
 loop can be unit-tested in milliseconds instead of wall-clock seconds.
 """
-import _thread
-import argparse
 import json
 import math
 import re
 import sys
-import threading
 import time
 
 from . import appinfo, capture_backend, clilog, desktop, driver, exitcodes, linuxenv, winenv
-from .appinfo import command_name, program_name, version_line
+from .appinfo import command_name
+from .cliargs import CliError, build_arg_parser, config_from_args, fail
 from .clilog import CliLog
-from . import clicontrol, crashlog, mcp, person_helper
+from . import clicontrol, clisignals, crashlog, mcp, person_helper
 from .engine import BeanEngine
-from .fields import BOOL, FIELD_DEFS, SECONDS
-from .filters import CLI_FILTERS
 from .i18n import T
 from .paths import is_frozen, user_data_dir
-from .presets import (PRESETS, closest_preset, preset_to_settings,
-                      resolve_preset)
 from .repro import REPORT_CONNECTIONS, save_repro_report, session_command
 from .scenario import load_scenario_file
-from .settings import (DEFAULT_SETTINGS, apply_settings, build_matchers,
-                       load_config_file, parse_schedule, save_config_file,
-                       range_errors, setting_expression, warn_if_unbounded)
+from .settings import (apply_settings, build_matchers, save_config_file,
+                       setting_expression, warn_if_unbounded)
 from .synthetic import SyntheticDivert
 from .utils import bytes_to_mb
-
-# The report cadence is bounded by the same ceiling as every other time value in
-# the program, taken from the registry rather than written down a second time -
-# a copy would drift the day somebody decides a run may last longer than a day.
-# See the comment beside the check in `config_from_args` for why it has a ceiling
-# at all.
-MAX_INTERVAL_S = SECONDS[1]
-
-
-class CliError(SystemExit):
-    """A CLI failure carrying its exit code (never a raw traceback).
-
-    ``SystemExit.code`` is the number a CI job sees; ``str(...)`` is the human
-    message (which ``run_cli`` prints to stderr as ``[bean] error: ...``).
-    """
-
-    def __init__(self, code, message):
-        self.code = int(code)
-        self.message = str(message)
-        super().__init__(self.code)
-
-    def __str__(self):
-        return self.message
-
-
-class _Terminated(BaseException):
-    """SIGTERM / Ctrl+Break / console window closed - the job was cancelled, stop cleanly.
-
-    A BaseException, like KeyboardInterrupt and for the same reason (external
-    review P2-24): as an Exception it was caught by every ``except Exception`` on
-    its way. Raised inside ``engine.start`` it became "cannot start the capture: "
-    with exit 1 and the engine left running; inside ``start_scenario``, "scenario
-    error: " with exit 4. ``label`` is what the log calls the signal.
-    """
-
-    def __init__(self, label="SIGTERM"):
-        super().__init__(label)
-        self.label = label
-
-
-def _fail(code, message):
-    raise CliError(code, message)
 
 
 def _read_scenario(path, log):
@@ -93,449 +44,10 @@ def _read_scenario(path, log):
     try:
         scen = load_scenario_file(path)
     except Exception as e:
-        _fail(exitcodes.SCENARIO, f"scenario error in {path!r}: {e}")
+        fail(exitcodes.SCENARIO, f"scenario error in {path!r}: {e}")
     for warning in scen.warnings:
         log.warn(warning)
     return scen
-
-
-# Examples BEFORE the flag list, because that is the order a reader needs them in
-# (clig.dev). The usage block alone runs to 24 lines of about fifty flags, and the
-# first thing anyone wants from a tool that size is one line they can copy. Four,
-# chosen to cover the four shapes a run comes in: harmless, aimed, timed and
-# machine-readable - the last two being what a pipeline needs.
-#
-# Kept in the description rather than the epilog: the epilog holds the exit-code
-# table, which is the reference half, and argparse prints the description ABOVE
-# the flags and the epilog below them.
-_DESCRIPTION = """Bean Network Tester - poor network conditions simulator.
-Without arguments it launches the GUI.
-
-Examples:
-  %(prog)s --simulate --loss 20 --duration 10
-      try it out. No driver, no real traffic, nothing to break.
-
-  %(prog)s --target chrome --latency 200 --duration 30
-      impair one application for half a minute, and nothing else.
-
-  %(prog)s --dst-ip 10.0.0.5 --dst-port 443 --loss 5 --duration 60
-      impair one destination. Narrow beats broad: the rest of the
-      machine, including this shell, keeps working.
-
-  %(prog)s --preset presets.3g --duration 60 --format json --repro-out run.json
-      a named link profile, machine-readable output, and a report that
-      carries the command needed to repeat the run.
-
-A run with impairment turned on, no target and no --duration affects every
-connection on this machine until you stop it, and says so before it starts.
-"""
-
-
-_FLAP_HOLD_HELP = ("hold the packets that arrive during an outage and deliver them "
-                   "when it ends, in order, instead of dropping them. Latency is "
-                   "added after the wait and a speed limit spreads the burst out")
-
-
-def _add_scope_arguments(p):
-    """The flags that say WHICH traffic is aimed at, rather than what is done to it.
-
-    Split out of ``build_arg_parser`` when the two address-family switches pushed
-    that function past the size ratchet, and the ratchet said what to do about it:
-    split, do not raise the ceiling. This is where the seam already was - process,
-    destination, address family, address class and blocking all answer "which
-    packets", while everything left behind answers "how are they damaged".
-    """
-    p.add_argument("--target",
-                   help="target processes: name/PID, comma-separated list, range, "
-                        "wildcard, re: pattern, ! to exclude "
-                        "(e.g. 'chrome,!chromedriver' or 're:^fire')")
-    p.add_argument("--dst-ip",
-                   help="affect only traffic to/from these remote IPs, IPv4 and IPv6: "
-                        "address, list, range a-b, CIDR, wildcard, comparison, re: "
-                        "pattern, ! to exclude (e.g. '10.0.0.1-10.0.0.50,!10.0.0.7')")
-    p.add_argument("--dst-port",
-                   help="affect only these remote ports: number, list, range a-b, "
-                        "comparison (>1024), wildcard, re: pattern, ! to exclude "
-                        "(e.g. '80,443,8000-8100' or '!53')")
-    # Part of the targeting, next to --dst-ip: they say WHICH traffic is aimed at,
-    # and neither blocks anything. The other family keeps flowing untouched.
-    p.add_argument("--ipv4-only", action="store_true",
-                   help="impair IPv4 traffic only. IPv6 keeps flowing untouched - "
-                        "this aims the tool, it does not block a protocol. Applies "
-                        "with --dst-ip empty too, which means all addresses")
-    p.add_argument("--ipv6-only", action="store_true",
-                   help="impair IPv6 traffic only. IPv4 keeps flowing untouched. "
-                        "Both flags together exclude each other and nothing is "
-                        "impaired, which the log says out loud")
-    _add_content_scope_arguments(p)
-    p.add_argument("--lan-mode", action="store_true",
-                   help="LAN mode: cut the internet (public addresses), keep the local network")
-    # NOT --lan-cut or --lan-block: a second option starting with "lan-" makes
-    # the --lan abbreviation ambiguous and argparse then refuses it outright.
-    p.add_argument("--internet-only", action="store_true",
-                   help="cut the local network (10.x, 192.168.x, 172.16-31.x, "
-                        "link-local, CGNAT), keep the internet. Loopback keeps "
-                        "working. Careful: DNS asked of your router is local "
-                        "traffic, so the internet can stop working with it")
-    p.add_argument("--narrow-filter", action="store_true",
-                   help="push --dst-ip/--dst-port into the WinDivert filter, so the "
-                        "driver never hands over traffic that could not be impaired "
-                        "(much faster at high packet rates). Applied at START only, "
-                        "and then statistics and connections cover the narrowed "
-                        "traffic only - the summary says when it took effect")
-    p.add_argument("--block-ip",
-                   help="block (drop) all traffic to these remote IPs, IPv4 and IPv6: "
-                        "address, list, range a-b, CIDR, wildcard, re: pattern, "
-                        "! to exclude")
-    p.add_argument("--block-port",
-                   help="block (drop) all traffic to these remote ports: number, list, "
-                        "range a-b, comparison (>1024), wildcard, re: pattern, ! to exclude "
-                        "(blocks on IP OR port, for example '--block-port 443')")
-    p.add_argument("--block-reject", action="store_true",
-                   help="refuse blocked TCP connections instead of dropping them in "
-                        "silence, so the client reports 'connection refused' rather "
-                        "than waiting out its own timeout (TCP only, and only for "
-                        "connections this machine makes)")
-
-
-def _add_content_scope_arguments(p):
-    """Targeting by what a packet carries: the parts of a call, the size of the data.
-
-    Split out of ``_add_scope_arguments`` by the size ratchet, along the seam the
-    comments below already drew: these look INSIDE a packet, the rest of the scope
-    flags look at its addresses and its owner.
-    """
-    # Targeting too, by what a packet IS: the parts of a call that uses ICE (WebRTC
-    # and the like). Any of the three narrows to those parts and nothing else.
-    p.add_argument("--call-checks", action="store_true",
-                   help="impair only STUN messages: the connectivity and consent "
-                        "checks of calls that use ICE (WebRTC and similar), "
-                        "keepalives, questions to a STUN server, through a relay too. "
-                        "Any program's STUN counts (add --target to keep to one). "
-                        "Without answers to its consent checks a call must stop "
-                        "sending after 30 s. The rest of the traffic is left alone, "
-                        "blocking and LAN mode included")
-    p.add_argument("--call-turn-control", action="store_true",
-                   help="impair only TURN control messages, which get and keep a "
-                        "relay (Allocate, Refresh, CreatePermission, ChannelBind), not "
-                        "what it carries. Without them a relay stops passing data "
-                        "within about 5 minutes. The rest of the traffic is left "
-                        "alone, blocking and LAN mode included")
-    p.add_argument("--call-media", action="store_true",
-                   help="impair only what a call carries: DTLS, audio and video (RTP), "
-                        "data channels, straight or through a relay. Only on a flow "
-                        "that has carried STUN, so other UDP (QUIC, VPNs) never "
-                        "counts. The rest of the traffic is left alone, blocking and "
-                        "LAN mode included")
-    # Targeting again, by how much data a packet carries. NOT --udp-payload and
-    # --tcp-payload: those would make --u (today --up) and --t (--target) ambiguous.
-    p.add_argument("--payload-udp",
-                   help="impair only UDP packets that carry this many bytes of data "
-                        "(the payload, without headers): number, list, range a-b, "
-                        "comparison, ! to exclude (e.g. '64-1472' leaves small "
-                        "keepalives alone). TCP is then left alone, unless "
-                        "--payload-tcp is given too. Packets whose size cannot be "
-                        "read (ICMP, fragments) are always left alone")
-    p.add_argument("--payload-tcp",
-                   help="impair only TCP packets that carry this many bytes of data, "
-                        "in the same syntax (e.g. '!0' leaves bare acknowledgements "
-                        "alone, '0' impairs nothing else). UDP is then left alone, "
-                        "unless --payload-udp is given too")
-
-
-def _add_upload_arguments(p):
-    """Asymmetry: the switch and the values the upload direction gets of its own.
-
-    Split out of ``build_arg_parser`` by the size ratchet. The flags read
-    `<what>-up`, which is how every other modifier in this parser reads
-    (--loss-burst, --spike-prob, --rst-cooldown, --flap-down).
-    """
-    # 🔴 The abbreviation cost was MEASURED before the names were chosen, exactly
-    # as it was for --loss-burst: `allow_abbrev` is on (ADR 2026-08-02), so a
-    # second option starting with `latency` makes `--lat` ambiguous. 18 prefixes
-    # that work today stop working (--lat, --jit, --j, --cor, --spike-p and the
-    # longer forms of each). Every FULL flag survives, because an exact match
-    # beats a prefix one, so no repro command and no documented example moves.
-    # Guarded by test_cli_runtime.py::test_the_flags_that_gained_an_up_neighbour_still_work.
-    p.add_argument("--asym", action="store_true",
-                   help="apply the --*-up values to the upload direction. Without "
-                        "it the link is symmetric and those values are unused")
-    p.add_argument("--loss-up", type=float, help="packet loss, upload [%%]")
-    p.add_argument("--corrupt-up", type=float, help="corruption, upload [%%]")
-    p.add_argument("--dup-up", type=float, help="duplication, upload [%%]")
-    p.add_argument("--latency-up", type=float, help="latency, upload [ms]")
-    p.add_argument("--jitter-up", type=float, help="jitter, upload [ms]")
-    p.add_argument("--spike-prob-up", type=float,
-                   help="latency spike probability, upload [%%]")
-    p.add_argument("--spike-ms-up", type=float, help="latency spike size, upload [ms]")
-
-
-def build_arg_parser():
-    p = argparse.ArgumentParser(
-        prog=program_name(),
-        # One line, not the 24 argparse generates from about fifty flags. Those
-        # 24 lines sat above every readable thing in --help, and above the message
-        # on a typo too - so the one sentence saying what was wrong arrived at the
-        # bottom of a wall nobody reads. The flags are listed in full immediately
-        # below, which is where a list belongs (clig.dev).
-        usage="%(prog)s [options]",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        description=_DESCRIPTION,
-        epilog=exitcodes.HELP_TABLE)
-    p.add_argument("--version", action="version", version=version_line())
-    p.add_argument("--license", action="store_true",
-                   help="print the licence and the third-party notices, then exit")
-    menu = p.add_mutually_exclusive_group()
-    menu.add_argument("--install-desktop", action="store_true",
-                      help="the Linux package: add this program to your desktop's "
-                           "applications menu (run it without sudo), then exit")
-    menu.add_argument("--remove-desktop", action="store_true",
-                      help="the Linux package: remove that menu entry, then exit")
-    p.add_argument("--gui", action="store_true",
-                   help="open the GUI (only valid on its own - the GUI has its "
-                        "own controls, so it takes no settings flags)")
-    # Spelled out, not ``mcp.FLAG``: tests/test_cli_docs.py finds the parser's flags as
-    # literals, and a name hid this one from the check that the READMEs document it.
-    # tests/test_mcp_gate.py runs ``mcp.FLAG`` through this parser, so the two agree.
-    p.add_argument("--mcp", action="store_true",
-                   help="answer an AI assistant app (Claude Desktop, Claude Code, VS "
-                        "Code and others) on standard input and output - the app starts "
-                        "this program with this option alone. It refuses every request "
-                        "until you allow assistants in the window's Settings")
-    p.add_argument("--config", help="load settings from a JSON file")
-    p.add_argument("--save-config", help="save effective settings to a JSON file and exit")
-    p.add_argument("--preset", metavar="PRESET",
-                   help="load a preset by canonical id or by its name in any UI "
-                        "language (the README lists them)")
-    p.add_argument("--filter", choices=list(CLI_FILTERS), default=None,
-                   help="which traffic to capture at all (IPv4 and IPv6). Ports are "
-                        "filtered with --dst-port, not here")
-    p.add_argument("--loss", type=float, help="packet loss [%%]")
-    p.add_argument("--loss-burst", type=float,
-                   help="average packets lost in a row (0 = spread evenly)")
-    p.add_argument("--corrupt", type=float, help="corruption [%%]")
-    p.add_argument("--dup", type=float, help="duplication [%%]")
-    p.add_argument("--latency", type=float, help="latency [ms]")
-    p.add_argument("--jitter", type=float, help="jitter [ms]")
-    p.add_argument("--down", type=float, help="download limit [KB/s]")
-    p.add_argument("--up", type=float, help="upload limit [KB/s]")
-    p.add_argument("--buffer", type=float,
-                   help="link buffer for the speed limit [ms], 0 = unlimited. It "
-                        "bounds the queueing delay a rate-limited link builds up "
-                        "before it drops (bufferbloat)")
-    _add_scope_arguments(p)
-    _add_upload_arguments(p)
-    p.add_argument("--syn-drop", type=float, help="dropped TCP SYN rate [%%]")
-    p.add_argument("--max-size", type=int, help="MTU black hole: drop packets > N B")
-    p.add_argument("--spike-prob", type=float, help="latency spike probability [%%]")
-    p.add_argument("--spike-ms", type=float, help="latency spike size [ms]")
-    p.add_argument("--nat-timeout", type=float, help="NAT mapping expiry after N s idle")
-    p.add_argument("--nat-filter", action="store_true",
-                   help="behave like a computer behind a home router (NAT): drop UDP "
-                        "coming in unless this computer sent to that address and port "
-                        "from the same port, and drop TCP connections coming in unless "
-                        "it tried to connect there itself. Loopback and DHCP are "
-                        "untouched. Aim it with --dst-ip at the computer you test with")
-    p.add_argument("--nat-filter-any-port", action="store_true",
-                   help="with --nat-filter: let in every port of an address this "
-                        "computer sent to, not only the port it sent to")
-    p.add_argument("--rst-prob", type=float,
-                   help="TCP connection reset (RST) probability [%%] - TCP only, "
-                        "UDP has no reset")
-    p.add_argument("--rst-cooldown", type=float,
-                   help="how long to hold a reset TCP connection down [s]")
-    p.add_argument("--rate-schedule", help="variable throughput: 'dur:down:up,...' (KB/s)")
-    p.add_argument("--seed", type=int, help="RNG seed for reproducibility (identical randomization)")
-    p.add_argument("--scenario", help="JSON scenario file on a timeline")
-    p.add_argument("--loop", action="store_true", help="loop the scenario")
-    p.add_argument("--flap-period", type=float, help="link outage period [s]")
-    p.add_argument("--flap-down", type=float, help="fraction of the period down [%%]")
-    p.add_argument("--flap-hold", action="store_true", help=_FLAP_HOLD_HELP)
-    # default=None (NOT 0): --duration is a setting now, so a flag that is not
-    # given must not override a --config file with a zero
-    p.add_argument("--duration", type=float, default=None,
-                   help="run time [s], 0 = until Ctrl+C - or, with a --scenario "
-                        "that has a timeline, until that timeline runs out "
-                        "(also settable in the GUI)")
-    p.add_argument("--row-limit", type=float, default=None,
-                   help="most rows a GUI table will show, 0 = no limit "
-                        "(the tables are virtualised, so this only bounds the "
-                        "filter/sort work, not the rendering)")
-    p.add_argument("--interval", type=float, default=2.0,
-                   help=f"report every N seconds [s] "
-                        f"(greater than 0, at most {MAX_INTERVAL_S:g})")
-    p.add_argument("--log-conns", action="store_true", help="print observed connections at the end")
-    p.add_argument("--repro-out", help="save a reproduction report (JSON) to a file at the end")
-    p.add_argument("--simulate", action="store_true",
-                   help="synthetic traffic instead of a real capture (no capture driver, "
-                        "no administrator or root rights)")
-    _add_output_and_ci_arguments(p)
-    return p
-
-
-def _add_output_and_ci_arguments(p):
-    """The flags about what a run prints and how a pipeline or another program checks
-    and ends it - the "output" and "CI/CD" groups of --help."""
-    out = p.add_argument_group("output")
-    out.add_argument("-v", "--verbose", action="count", default=0,
-                     help="log what the tool is doing (effective settings, matchers, "
-                          "resolved process ports, scenario steps, driver open/close)")
-    out.add_argument("-q", "--quiet", action="store_true",
-                     help="errors only: no log, no periodic reports")
-    out.add_argument("--log-level", choices=sorted(clilog.LEVEL_NAMES),
-                     help="explicit log level (overrides -v/-q)")
-    out.add_argument("--log-file", help="also append the log to this file")
-    out.add_argument("--format", choices=[clilog.TEXT, clilog.JSON], default=clilog.TEXT,
-                     help="stdout format: human text, or NDJSON for CI (one JSON "
-                          "object per line: a start record, one per report and a "
-                          "final summary)")
-
-    ci = p.add_argument_group("CI/CD")
-    ci.add_argument("--dry-run", action="store_true",
-                    help="validate the configuration and exit (no driver, no traffic)")
-    ci.add_argument("--print-config", action="store_true",
-                    help="print the effective settings (after defaults < file < preset "
-                         "< flags) as JSON and exit")
-    ci.add_argument("--min-packets", type=int, default=0, metavar="N",
-                    help="fail (exit %d) if fewer than N packets were captured - "
-                         "catches a filter that matched nothing"
-                         % exitcodes.ASSERTION)
-    ci.add_argument("--fail-on-no-traffic", action="store_true",
-                    help="shorthand for --min-packets 1")
-    ci.add_argument("--stop-on-stdin-close", action="store_true",
-                    help="end the session when standard input closes, as a normal end: "
-                         "a program that started this run stops it by closing the pipe, "
-                         "and the run ends at once if that program dies")
-    ci.add_argument("--doctor", action="store_true",
-                    help="check the environment (capture rights, pydivert, the capture "
-                         "driver, temp leftovers, clock step) and exit")
-    ci.add_argument("--cleanup-driver", action="store_true",
-                    help="unload a leftover WinDivert driver service (frees its locked "
-                         ".sys file without a reboot) and exit")
-
-
-def config_from_args(args, base=None):
-    """Build ``(settings, control)`` from: defaults < file < preset < flags.
-
-    ``base``: settings that take the defaults' place (``--mcp-session``'s, which
-    arrive on standard input instead of in a file).
-
-    Forces the CLI language to English first (convention 3): every message this
-    function can raise - a bad expression, an out-of-range value, a broken
-    schedule - is a CLI message, and the CLI is English regardless of the system
-    or UI language.
-    """
-    from .i18n import set_language
-    set_language("en")
-
-    s = dict(DEFAULT_SETTINGS if base is None else base)
-    if args.config:
-        # Surface a bad config file as a clear CLI error (English, since
-        # run_cli sets the language to "en"), never a raw traceback.
-        try:
-            s.update(load_config_file(args.config))
-        except ValueError as e:
-            # The translated message already says "in the config file" and which
-            # setting - so this prefix carries the PATH and nothing else. It used
-            # to say "invalid config file", which put the word "invalid" and the
-            # words "config file" on the line twice each.
-            _fail(exitcodes.CONFIG, f"{args.config!r}: {e}")
-        except OSError as e:
-            _fail(exitcodes.CONFIG, f"cannot read config file {args.config!r}: {e}")
-    if args.preset:
-        canon = resolve_preset(args.preset)
-        if canon is None:
-            # Nearest match first, the full list second. The tool already does
-            # this for a mistyped config key and for a scenario key; a preset
-            # name was the one closed vocabulary left answering with seventeen
-            # ids and no hint, which is the longest list of the three.
-            close = closest_preset(args.preset)
-            hint = f" (did you mean {close!r}?)" if close else ""
-            _fail(exitcodes.CONFIG, f"unknown preset: {args.preset!r}{hint} "
-                                    f"(canonical ids: {', '.join(PRESETS)})")
-        # Through the SHARED mapping, not a copy of it. This used to hand-write
-        # the seven classic keys, which meant the GUI (which has always gone
-        # through preset_to_settings) and the CLI applied different subsets of
-        # the same preset: a profile field the copy did not know about reached
-        # one front end and not the other, under the same preset name. Since a
-        # preset may now name only the fields it means something by, the copy
-        # would also KeyError on the first partial preset.
-        s.update(preset_to_settings(PRESETS[canon]))
-
-    # The flag -> settings-key mapping is DERIVED from the field registry, not
-    # hand-written. It used to be a literal dict here, which meant a new field had
-    # to be added in three places (fields.FIELD_DEFS, the parser, and this map) and
-    # only two of them were guarded by a test: a field could be declared, get its
-    # widget and its --flag, and still be silently dropped on the way to the engine.
-    # ``tests/test_field_registry.py`` now checks that this map covers the registry.
-    for field in FIELD_DEFS:
-        if not field.cli:
-            continue
-        value = getattr(args, field.cli.replace("-", "_"), None)
-        if field.kind == BOOL:
-            # store_true flags default to False, not None. Setting the key on a
-            # False would let an absent flag overwrite a --config file's True -
-            # the same precedence bug that once made --duration zero out a config.
-            if value:
-                s[field.key] = True
-        elif value is not None:
-            s[field.key] = value
-
-    wd_filter = CLI_FILTERS.get(s["filter"], s["filter"])
-
-    # Reject malformed optional inputs up front with a clear message instead of
-    # silently ignoring them (CLI errors are always English by convention).
-    sched = str(s.get("rate_schedule", "")).strip()
-    if sched:
-        try:
-            parse_schedule(sched)
-        except ValueError as e:
-            _fail(exitcodes.CONFIG, str(e))
-    try:
-        build_matchers(s)          # --target / --dst-ip / --dst-port expressions
-    except ValueError as e:
-        _fail(exitcodes.CONFIG, str(e))
-    # ALL of them, not the first. A command line arrives finished, so reporting
-    # one problem per run means the user fixes it, runs again and meets the next
-    # one - measured here: `--loss 500 --latency -5 --dup 900` named only the
-    # latency. The form keeps failing on the first, which is right for a field
-    # being typed into (see settings.range_errors).
-    bad = range_errors(s)          # --loss 250 (and --duration -5) are mistakes
-    if bad:
-        _fail(exitcodes.CONFIG, "; ".join(bad))
-
-    interval = float(getattr(args, "interval", 2.0) or 0)
-    # BOTH ends, and the upper one is not tidiness. `--interval` is the only
-    # `type=float` flag that does not reach `range_errors` (it is not a field in
-    # `fields.py`, because a reporting cadence is not a setting - it changes
-    # nothing about the traffic and belongs in no profile), so it was the one
-    # numeric door in the program that took NaN and infinity. Measured 2026-09-02:
-    #   --interval nan   busy-loops at 100% CPU, prints no report, and without
-    #                    --duration never returns at all
-    #   --interval inf   OverflowError out of time.sleep, exit 1 reason=fault
-    #   --interval 1e18  the SAME OverflowError - time.sleep is int64 nanoseconds
-    #                    and gives up above ~9.223e9 s
-    # So a finiteness test would have closed two values out of a class. The bound
-    # closes the class, and 86400 is not a new number: it is `fields.SECONDS`, the
-    # ceiling every other time value here already lives under, including
-    # --duration. A report interval longer than the longest run this tool accepts
-    # cannot fire even once, which makes it a typo rather than a request.
-    # The lower end is older and stays: 0 used to mean "busy-loop at 100% CPU and
-    # spam the log", which is the same failure NaN turned out to be.
-    if not (0 < interval <= MAX_INTERVAL_S):
-        _fail(exitcodes.CONFIG,
-              f"--interval must be greater than 0 and at most {MAX_INTERVAL_S:g}")
-
-    min_packets = int(getattr(args, "min_packets", 0) or 0)
-    if getattr(args, "fail_on_no_traffic", False):
-        min_packets = max(1, min_packets)
-
-    return dict(settings=s, filter=wd_filter, simulate=args.simulate,
-                duration=float(s["duration"]), interval=interval,
-                log_conns=args.log_conns, save_config=args.save_config,
-                scenario=args.scenario, loop=args.loop, repro_out=args.repro_out,
-                min_packets=min_packets,
-                stop_on_stdin_close=bool(getattr(args, "stop_on_stdin_close", False)))
 
 
 def apply_config(engine, cfg, log=print):
@@ -637,165 +149,6 @@ def _emit_start(log, engine, cfg):
                       duration_s=cfg["duration"]), "")
 
 
-# What the log calls each signal. Ctrl+Break arrives as SIGBREAK, and calling it
-# "SIGTERM" sent the reader looking for a job runner that never sent one.
-_SIGNAL_LABELS = {"SIGTERM": "SIGTERM", "SIGBREAK": "Ctrl+Break"}
-
-# Open while a signal may still interrupt the run. A list and not an Event: the
-# handler runs on the main thread between two bytecodes - possibly inside the
-# very code that closes the gate - so it must not take a lock. None while the
-# handlers are being installed: a signal then is held, not dropped.
-_signal_gate = [False]
-# The label of the signal held while the handlers were being installed.
-_signal_held = [None]
-
-# Closing the console window: Windows sends CTRL_CLOSE_EVENT (wincon.h), and
-# the console handler below hands it to the main thread as a SIGBREAK, named
-# by this label - set on the handler's thread just before, read by the signal
-# handler on the main one. A list, like the gate: one write, one read, no lock.
-_CTRL_CLOSE_EVENT = 2
-_CONSOLE_CLOSED = "console window closed"
-_console_label = [None]
-# The handler is registered once per process and never removed (removing it
-# while it runs blocks - see winenv.add_console_ctrl_handler), so it asks this
-# whether a run is there to end: set by _install_signal_handlers, cleared first
-# thing by _restore_signal_handlers. Outside a run it answers False and the
-# close goes the way it always went.
-_console_active = [False]
-_console_token = [None]
-# How long the console handler holds the process open: longer than Windows
-# waits (SPI_GETHUNGAPPTIMEOUT, 5 s by default). The process then ends by the
-# main thread's own exit, with its exit code, or by Windows at its timeout -
-# never because the handler returned, which ends it on the spot.
-_CONSOLE_HOLD_S = 30.0
-_interrupt_main = _thread.interrupt_main
-
-
-def _hold_the_process(seconds):
-    threading.Event().wait(seconds)
-
-
-def _on_console_event(ctrl_type):
-    """The console control handler, on a thread Windows creates for it.
-
-    Closing the console window ended the run on the spot (external review
-    P2-20, measured): the C runtime turns CTRL_CLOSE_EVENT into SIGBREAK and
-    answers TRUE, and Windows ends the process as soon as a handler returns -
-    so no Python handler and no ``finally`` ran. Exit 0xC000013A, no summary, no
-    repro report, and after a real capture the WinDivert driver stayed loaded.
-    The close goes to the main thread now, as the SIGBREAK it already handles,
-    and this holds the process open while the run ends its normal way: 143.
-
-    It touches neither the gate nor a lock, since the main thread may be
-    anywhere. Everything else goes on to the C runtime: Ctrl+C and Ctrl+Break as
-    before, and logoff and shutdown, which Windows does not send to a process
-    with user32 loaded (this one has it) and which must not end a run under a
-    service if they ever come.
-    """
-    # Accepted race (review of #240): a close that passes this check just as the
-    # run puts its handlers back finds SIGBREAK no longer ours. interrupt_main
-    # then does nothing (or Python notes "Signal ignored due to race condition"),
-    # the hold lasts until the main thread exits with its own code, and the
-    # cleanup has already run by then.
-    if ctrl_type != _CTRL_CLOSE_EVENT or not _console_active[0]:
-        return False
-    import signal
-    _console_label[0] = _CONSOLE_CLOSED
-    _interrupt_main(signal.SIGBREAK)
-    _hold_the_process(_CONSOLE_HOLD_S)
-    return True
-
-
-def _close_signal_gate():
-    """From here a SIGTERM or Ctrl+Break is ignored: the run is already ending."""
-    _signal_gate[0] = False
-
-
-def _open_signal_gate():
-    """From here a SIGTERM or Ctrl+Break ends the run - and so does one that came
-    while the handlers were being installed. That one used to be dropped: the
-    handler was in place, the gate not yet open, and a job cancelled in its first
-    moment went on to run its session. Opened before the held signal is read, so
-    a signal between the two lines finds the gate open and raises by itself."""
-    _signal_gate[0] = True
-    held = _signal_held[0]
-    if held is not None:
-        _signal_gate[0] = False
-        raise _Terminated(held)
-
-
-def _install_signal_handlers(previous):
-    """Make SIGTERM (CI cancellation, docker stop), Ctrl+Break and closing the
-    console window a clean, coded shutdown. Fills ``previous`` for
-    ``_restore_signal_handlers`` and opens the gate as its last step.
-
-    The handler raises ONCE, and not at all after ``_close_signal_gate``. A
-    second signal during the cleanup - the engine stopping, the summary, the
-    driver unloading - used to cut that cleanup short, and the driver stayed
-    loaded (external review P2-24). The first signal is what the exit code
-    reports. Ctrl+C is not routed here: a second one still forces the matter.
-
-    The caller owns ``previous`` and calls this inside its ``try``, so an
-    installation stopped half way - by a Ctrl+C, say - still has what it replaced
-    put back. Each old handler is recorded BEFORE it is replaced, not taken from
-    what ``signal.signal`` returns: an interruption on the bytecode after that
-    call would have lost it.
-    """
-    import signal
-
-    labels = {getattr(signal, name): label for name, label in _SIGNAL_LABELS.items()
-              if hasattr(signal, name)}
-    breaks = getattr(signal, "SIGBREAK", None)
-
-    def handler(signum, _frame):
-        label = labels.get(signum, "SIGTERM")
-        if signum == breaks and _console_label[0]:   # see _on_console_event
-            label = _console_label[0]
-        if _signal_gate[0] is None:          # still installing: held for the gate
-            _signal_held[0] = _signal_held[0] or label
-            return
-        if not _signal_gate[0]:
-            return
-        _signal_gate[0] = False
-        raise _Terminated(label)
-
-    _console_active[0] = False
-    _console_label[0] = None
-    _signal_held[0] = None
-    _signal_gate[0] = None
-    for sig in labels:
-        try:
-            previous[sig] = signal.getsignal(sig)
-            signal.signal(sig, handler)
-        except (ValueError, OSError) as _exc:
-            previous.pop(sig, None)          # not replaced: nothing to put back
-            crashlog.note(_exc, "cli")
-    # A closed console reaches the run as SIGBREAK, so only when that is ours.
-    if breaks in previous:
-        if _console_token[0] is None:
-            _console_token[0] = winenv.add_console_ctrl_handler(_on_console_event)
-        _console_active[0] = True
-    _open_signal_gate()
-
-
-def _restore_signal_handlers(previous):
-    """Put back the handlers ``_install_signal_handlers`` replaced."""
-    import signal
-    # The console's first: a close from here on must not be handed to a
-    # SIGBREAK handler that is about to stop being ours.
-    _console_active[0] = False
-    # Left installed, the handler outlived the run with the gate closed, and a
-    # process that ran the CLI in-process (the test suite) ignored SIGTERM.
-    _close_signal_gate()
-    for sig, old in previous.items():
-        if old is None:                      # installed outside Python: leave it
-            continue
-        try:
-            signal.signal(sig, old)
-        except (ValueError, OSError) as _exc:
-            crashlog.note(_exc, "cli")
-
-
 def _log_effective_settings(log, cfg):
     log.debug("effective settings: "
               + json.dumps(cfg["settings"], sort_keys=True, ensure_ascii=False))
@@ -836,10 +189,10 @@ def _run_desktop(log, install):
     from . import desktop
     reason = desktop.why_not()
     if reason:
-        _fail(exitcodes.RUNTIME, reason)
+        fail(exitcodes.RUNTIME, reason)
     path, error = desktop.install() if install else desktop.remove()
     if error:
-        _fail(exitcodes.IO, error)
+        fail(exitcodes.IO, error)
     if install:
         log.info(f"Added to the applications menu: {path}")
         log.info(f"It starts {sys.executable}. After moving this folder, run "
@@ -1046,7 +399,7 @@ def _run_session(cfg, log, sleep, clock, engine):
 
     Split out of one 133-line function on 2026-09-06. The phases are not a
     tidying: each one has a different failure contract. ``_open_session`` may
-    only fail through ``_fail`` (nothing has been touched yet, so an exit is
+    only fail through ``fail`` (nothing has been touched yet, so an exit is
     free), ``_drive_session`` must turn ANY failure into a coded exit because
     the driver is open and the engine has to be stopped, and
     ``_report_session`` can still turn a successful run into a failing one.
@@ -1066,7 +419,7 @@ def _run_session(cfg, log, sleep, clock, engine):
         # A signal can land on the gate close itself (see run_cli), and the
         # engine is stopped whatever that call raised.
         try:
-            _close_signal_gate()
+            clisignals.close_gate()
         finally:
             engine.stop()
         raise
@@ -1090,11 +443,11 @@ def _open_session(cfg, log, engine):
         try:
             cfg["stdin_watch"] = clicontrol.StdinWatch(cfg.get("stdin"))
         except ValueError as e:
-            _fail(exitcodes.USAGE, str(e))
+            fail(exitcodes.USAGE, str(e))
         cfg["stdin_watch"].start()
 
     if not cfg["simulate"] and not winenv.is_admin():
-        _fail(exitcodes.PERMISSION,
+        fail(exitcodes.PERMISSION,
               "Administrator rights are required to open WinDivert. "
               "Run this from an elevated shell (or use --simulate).")
 
@@ -1132,7 +485,7 @@ def _open_session(cfg, log, engine):
         engine.start(cfg["filter"], divert=divert, duration=cfg["duration"],
                      narrow=bool(cfg["settings"].get("narrow_filter")))
     except ImportError:
-        _fail(exitcodes.RUNTIME,
+        fail(exitcodes.RUNTIME,
               "pydivert is missing. Install it:  pip install pydivert  (or use --simulate)")
     except Exception as e:
         # Same advice the window gives, from the same table (driver.py), because a
@@ -1146,10 +499,10 @@ def _open_session(cfg, log, engine):
         # root that a container started without the capabilities too.
         backend = capture_backend.current()
         if backend.is_permission_error(e):
-            _fail(exitcodes.PERMISSION, f"cannot start the capture: {e}\n"
+            fail(exitcodes.PERMISSION, f"cannot start the capture: {e}\n"
                   + T(backend.open_failure_hint(e)))
         hint = backend.open_failure_hint(e, elevated=True)
-        _fail(exitcodes.RUNTIME, f"cannot start the capture: {e}"
+        fail(exitcodes.RUNTIME, f"cannot start the capture: {e}"
               + (f"\n{T(hint)}" if hint else ""))
 
     # Asked for and got it, or asked for and did NOT: both have to be said. A user
@@ -1220,7 +573,7 @@ def _drive_session(engine, cfg, log, sleep, clock, scen):
     except KeyboardInterrupt:
         log.warn("Interrupted (Ctrl+C).")
         code, stop_reason = exitcodes.INTERRUPTED, "interrupted"
-    except _Terminated as exc:
+    except clisignals.Terminated as exc:
         log.warn(f"Terminated ({exc.label}).")
         code, stop_reason = exitcodes.TERMINATED, "terminated"
     except Exception as exc:
@@ -1239,7 +592,7 @@ def _drive_session(engine, cfg, log, sleep, clock, scen):
                   f"{type(exc).__name__}: {exc}")
         code, stop_reason = exitcodes.RUNTIME, "fault"
     finally:
-        _close_signal_gate()        # the run is ending: see _install_signal_handlers
+        clisignals.close_gate()        # the run is ending: see clisignals.install
         engine.stop()
 
     if engine.fault and code == exitcodes.OK:
@@ -1378,7 +731,7 @@ def _control_config(args, log, stdin):
     try:
         channel, base, scen = clicontrol.open_request(args, stdin)
     except clicontrol.Refused as e:
-        _fail(e.code, str(e))
+        fail(e.code, str(e))
     cfg = config_from_args(args, base=base)
     for warning in scen.warnings if scen is not None else ():
         log.warn(warning)
@@ -1390,7 +743,7 @@ def _run_command(args, log, sleep, clock, engine, stdin=None, control=False):
     """Do what the command line asked for; returns the exit code.
 
     Split out of ``run_cli`` so that one ``try`` there can close the signal gate
-    before ``run_cli`` reports anything. Fails through ``_fail``, like the rest
+    before ``run_cli`` reports anything. Fails through ``fail``, like the rest
     of the CLI. ``stdin`` is what ``--stop-on-stdin-close`` watches. ``control``:
     the run is a session an AI assistant started (``--mcp-session``).
     """
@@ -1400,14 +753,14 @@ def _run_command(args, log, sleep, clock, engine, stdin=None, control=False):
     # instead ran a headless ten-minute impairment - no window, no STOP button,
     # on a tool whose whole job is to break the user's own network.
     if args.gui:
-        _fail(exitcodes.USAGE,
+        fail(exitcodes.USAGE,
               "--gui cannot be combined with other options: it opens the GUI, "
               "which has its own controls. Launch the GUI with no arguments, or "
               "drop --gui to run these settings from the command line.")
     # The same for --mcp: main() serves a bare --mcp, so here it came with
     # something else, and an assistant's settings never arrive as flags.
     if args.mcp:
-        _fail(exitcodes.USAGE,
+        fail(exitcodes.USAGE,
               f"{mcp.FLAG} cannot be combined with other options: an AI assistant app "
               f"starts this program with {mcp.FLAG} alone and sends everything else "
               "as requests.")
@@ -1433,7 +786,7 @@ def _run_command(args, log, sleep, clock, engine, stdin=None, control=False):
         try:
             save_config_file(cfg["save_config"], cfg["settings"])
         except OSError as e:
-            _fail(exitcodes.IO,
+            fail(exitcodes.IO,
                   f"cannot save the config file {cfg['save_config']!r}: {e}")
         log.info(f"Saved settings to {cfg['save_config']}")
         return exitcodes.OK
@@ -1501,7 +854,7 @@ def run_cli(argv=None, sleep=time.sleep, clock=time.monotonic, engine=None,
         try:
             # Inside the try, and the gate opens last: a signal while the handlers
             # were installed escaped as a traceback, or was dropped (see above).
-            _install_signal_handlers(previous_signals)
+            clisignals.install(previous_signals)
             return _run_command(args, log, sleep, clock, engine,
                                 sys.stdin if stdin is None else stdin, control)
         finally:
@@ -1512,14 +865,14 @@ def run_cli(argv=None, sleep=time.sleep, clock=time.monotonic, engine=None,
             # the outer finally, it escaped run_cli as a traceback and skipped the
             # driver release, log.close() and the restore, and an error being
             # reported could be cut short the same way (review of #237).
-            _close_signal_gate()
+            clisignals.close_gate()
     except CliError as e:
         log.error(f"error: {e.message}")
         return e.code
     except KeyboardInterrupt:
         log.warn("Interrupted (Ctrl+C).")
         return exitcodes.INTERRUPTED
-    except _Terminated as exc:
+    except clisignals.Terminated as exc:
         log.warn(f"Terminated ({exc.label}).")
         return exitcodes.TERMINATED
     except Exception as exc:
@@ -1552,7 +905,7 @@ def run_cli(argv=None, sleep=time.sleep, clock=time.monotonic, engine=None,
         finally:
             # After the unloading, which a restored SIGTERM could cut short again,
             # and even when a second Ctrl+C did.
-            _restore_signal_handlers(previous_signals)
+            clisignals.restore(previous_signals)
 
 
 def _run_gui(argv, relaunched=False):

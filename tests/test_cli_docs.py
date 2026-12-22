@@ -3,7 +3,7 @@
 Every ``--flag`` the parser defines has to be documented in BOTH READMEs, and
 neither README may list an app ``--flag`` the parser does not have. This is the
 cheapest way to stop the CLI reference from drifting as flags come and go: add a
-flag to ``cli.py`` without documenting it (or leave a removed one in the README)
+flag to ``cliargs.py`` without documenting it (or leave a removed one in the README)
 and this test goes red.
 
 Flags are read from the parser via AST (the source of truth) and from the
@@ -38,7 +38,7 @@ READMES = ("README.md",)
 
 
 def _parser_flags():
-    src = open(os.path.join(ROOT, "beantester", "cli.py"), encoding="utf-8").read()
+    src = open(os.path.join(ROOT, "beantester", "cliargs.py"), encoding="utf-8").read()
     flags = set()
     for node in ast.walk(ast.parse(src)):
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
@@ -167,22 +167,22 @@ def test_the_examples_name_whatever_this_build_is_called():
     that does not work for the 90% who have the exe, which is the one thing an
     example exists to be.
 
-    The prog is swapped by patching ``cli.program_name``, NOT by reloading the
-    module. Reloading builds a fresh ``_Terminated`` class, so the ``except``
+    The prog is swapped by patching ``cliargs.program_name``, NOT by reloading the
+    module. Reloading builds a fresh ``Terminated`` class, so the ``except``
     inside the already-imported ``run_cli`` stopped matching the exception other
     tests raise, and ``test_exit_code_interrupted_and_terminated`` started
     returning 1 instead of 143 - measured, a test corrupting the suite around it.
     """
     from beantester import appinfo
-    import beantester.cli as cli_module
+    from beantester import cliargs
 
-    original = cli_module.program_name
+    original = cliargs.program_name
     try:
         for name in (appinfo.LAUNCHER, appinfo.EXE_NAME):
             other = (appinfo.EXE_NAME if name == appinfo.LAUNCHER
                      else appinfo.LAUNCHER)
-            cli_module.program_name = lambda _n=name: _n
-            text = cli_module.build_arg_parser().format_help()
+            cliargs.program_name = lambda _n=name: _n
+            text = cliargs.build_arg_parser().format_help()
             examples = text.split("Examples:")[1].split("options:")[0]
             lines = [l.strip() for l in examples.splitlines()
                      if l.strip().startswith((name, other))]
@@ -196,7 +196,7 @@ def test_the_examples_name_whatever_this_build_is_called():
                   not wrong, f"({wrong})")
             check("--help: no unexpanded prog token", "%(prog)s" not in text)
     finally:
-        cli_module.program_name = original
+        cliargs.program_name = original
 
 
 def test_every_help_example_is_accepted(tmp_path, monkeypatch):
@@ -211,7 +211,7 @@ def test_every_help_example_is_accepted(tmp_path, monkeypatch):
     import shlex
 
     import beantester.cli as cli_module
-    from beantester import exitcodes
+    from beantester import cliargs, exitcodes
 
     monkeypatch.chdir(tmp_path)
 
@@ -224,7 +224,7 @@ def test_every_help_example_is_accepted(tmp_path, monkeypatch):
     # everything could not pass the loop below.
     check("canary: the old preset example is refused",
           dry_run(["--preset", "3g"])[0] != exitcodes.OK)
-    prog = cli_module.program_name()
+    prog = cliargs.program_name()
     text = cli_module.build_arg_parser().format_help()
     examples = text.split("Examples:")[1].split("options:")[0]
     lines = [line.strip() for line in examples.splitlines()

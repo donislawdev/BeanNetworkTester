@@ -17,10 +17,10 @@ import threading
 import time
 
 from beantester import cli as cli_module
-from beantester import capture_backend, exitcodes, winenv
+from beantester import capture_backend, clisignals, exitcodes, winenv
 from beantester.i18n import T
-from beantester.cli import (_Terminated, _print_conn_rows, build_arg_parser,
-                            config_from_args, run_cli)
+from beantester.cli import _print_conn_rows, build_arg_parser, config_from_args, run_cli
+from beantester.clisignals import Terminated
 from beantester.engine import BeanEngine
 from fakes import FakeDivert, FakePacket, check
 
@@ -1079,7 +1079,7 @@ def test_exit_code_interrupted_and_terminated():
         raise KeyboardInterrupt()
 
     def boom_term(_s):
-        raise _Terminated()
+        raise Terminated()
 
     code = run_cli(["--simulate", "--duration", "5"], sleep=boom_interrupt,
                    out=io.StringIO(), err=io.StringIO())
@@ -1095,7 +1095,7 @@ def test_a_termination_is_logged_under_the_name_of_its_signal():
     which sent the reader looking for a job runner that never sent one. The code
     stays 143 for both (the exit codes are a contract)."""
     def ctrl_break(_s):
-        raise _Terminated("Ctrl+Break")
+        raise Terminated("Ctrl+Break")
 
     import signal
     before = signal.getsignal(signal.SIGTERM)
@@ -1139,27 +1139,27 @@ def test_one_signal_ends_the_run_and_a_second_cannot_cut_the_cleanup_short(monke
     import pytest
     signal, installed = _record_signal_handlers(monkeypatch)
     previous = {}
-    cli_module._install_signal_handlers(previous)
+    clisignals.install(previous)
     handler = installed[signal.SIGTERM]
     check("both signals are handled", installed[signal.SIGBREAK] is handler)
 
-    with pytest.raises(_Terminated) as first:
+    with pytest.raises(Terminated) as first:
         handler(signal.SIGTERM, None)
     check("the first one ends the run, named", first.value.label == "SIGTERM")
     check("a second one is ignored", handler(signal.SIGTERM, None) is None)
 
-    cli_module._install_signal_handlers({})
+    clisignals.install({})
     handler = installed[signal.SIGBREAK]
-    with pytest.raises(_Terminated) as brk:
+    with pytest.raises(Terminated) as brk:
         handler(signal.SIGBREAK, None)
     check("Ctrl+Break is called Ctrl+Break", brk.value.label == "Ctrl+Break")
 
-    cli_module._install_signal_handlers({})
-    cli_module._close_signal_gate()
+    clisignals.install({})
+    clisignals.close_gate()
     check("nothing is raised once the run has begun to end",
           installed[signal.SIGTERM](signal.SIGTERM, None) is None)
 
-    cli_module._restore_signal_handlers(previous)
+    clisignals.restore(previous)
     check("the previous handlers are back", installed[signal.SIGTERM] == "before",
           f"({installed[signal.SIGTERM]!r})")
 
@@ -1170,7 +1170,7 @@ def _run_cli_catching(argv, **kwargs):
     out, err = io.StringIO(), io.StringIO()
     try:
         code = run_cli(argv, out=out, err=err, **kwargs)
-    except (KeyboardInterrupt, _Terminated) as exc:
+    except (KeyboardInterrupt, Terminated) as exc:
         code = f"escaped: {type(exc).__name__}"
     return code, out.getvalue(), err.getvalue()
 
@@ -1243,18 +1243,18 @@ def test_a_ctrl_c_during_the_cleanup_still_puts_the_handlers_back(monkeypatch):
 
 def _a_signal_on_the_first_gate_close(monkeypatch):
     """Where a pending SIGTERM lands on the way out: CPython runs a pending handler
-    when a function is entered, so in ``_close_signal_gate()`` itself, with the
+    when a function is entered, so in ``clisignals.close_gate()`` itself, with the
     gate still open. The handler closes the gate and raises, and that is what the
     first call does here. Returns the list of calls."""
-    real, calls = cli_module._close_signal_gate, []
+    real, calls = clisignals.close_gate, []
 
     def close():
         calls.append(1)
         if len(calls) == 1:
-            cli_module._signal_gate[0] = False
-            raise _Terminated("SIGTERM")
+            clisignals._gate[0] = False
+            raise Terminated("SIGTERM")
         real()
-    monkeypatch.setattr(cli_module, "_close_signal_gate", close)
+    monkeypatch.setattr(clisignals, "close_gate", close)
     return calls
 
 
@@ -1287,7 +1287,7 @@ def test_a_signal_on_the_way_out_is_still_a_coded_exit_with_its_cleanup(monkeypa
     gate_when_reported = []
     real_error = CliLog.error
     monkeypatch.setattr(CliLog, "error", lambda self, msg: gate_when_reported.append(
-        cli_module._signal_gate[0]) or real_error(self, msg))
+        clisignals._gate[0]) or real_error(self, msg))
     code, _, err = _run_cli_catching(["--gui", "--loss", "30"])
     check("a usage error is still a usage error", code == exitcodes.USAGE,
           f"(code={code!r}, err={err!r})")
@@ -1328,7 +1328,7 @@ def test_a_signal_while_the_capture_starts_stops_the_engine_before_the_driver_go
     ``engine.start`` returned was caught as an ordinary failure - exit 1 with
     "cannot start the capture: " and nothing after the colon - and the engine was
     still running when ``run_cli`` returned."""
-    _signal_after(monkeypatch, "start", _Terminated())
+    _signal_after(monkeypatch, "start", Terminated())
     code, _, err, running = _run_watching_the_release(
         monkeypatch, ["--simulate", "--duration", "5"])
     check("a signal is a terminated run", code == exitcodes.TERMINATED, f"(code={code})")
@@ -1358,13 +1358,13 @@ def _console_stand_ins(monkeypatch):
     signal it asked the main thread for, and how long it held the process."""
     signal, installed = _record_signal_handlers(monkeypatch)
     registered, asked, held = [], [], []
-    monkeypatch.setattr(cli_module, "_console_token", [None])
-    monkeypatch.setattr(cli_module, "_console_active", [False])
-    monkeypatch.setattr(cli_module, "_console_label", [None])
+    monkeypatch.setattr(clisignals, "_console_token", [None])
+    monkeypatch.setattr(clisignals, "_console_active", [False])
+    monkeypatch.setattr(clisignals, "_console_label", [None])
     monkeypatch.setattr(cli_module.winenv, "add_console_ctrl_handler",
                         lambda handler: registered.append(handler) or "token")
-    monkeypatch.setattr(cli_module, "_interrupt_main", asked.append)
-    monkeypatch.setattr(cli_module, "_hold_the_process", held.append)
+    monkeypatch.setattr(clisignals, "_interrupt_main", asked.append)
+    monkeypatch.setattr(clisignals, "_hold_the_process", held.append)
     return signal, installed, registered, asked, held
 
 
@@ -1402,7 +1402,7 @@ def test_closing_the_console_ends_the_run_with_its_cleanup(monkeypatch):
                if '"summary"' in line]
     check("the handler is registered for the run", len(registered) == 1, f"({registered})")
     check("it takes the close and holds the process open",
-          answers == [True] and held == [cli_module._CONSOLE_HOLD_S], f"({answers}, {held})")
+          answers == [True] and held == [clisignals._CONSOLE_HOLD_S], f"({answers}, {held})")
     check("as a SIGBREAK for the main thread", asked == [signal.SIGBREAK], f"({asked})")
     check("the run ends terminated: 143", code == exitcodes.TERMINATED,
           f"(code={code}, err={err.getvalue()!r})")
@@ -1434,17 +1434,17 @@ def test_the_console_handler_takes_only_a_close_during_a_run(monkeypatch):
     must go on, and so must logoff and shutdown (a run under a service must not
     end because somebody logged off). Outside a run nothing is taken either."""
     signal, _, _, asked, held = _console_stand_ins(monkeypatch)
-    cli_module._console_active[0] = True
+    clisignals._console_active[0] = True
     for ctrl_type in (0, 1, 5, 6):       # Ctrl+C, Ctrl+Break, logoff, shutdown
-        check(f"event {ctrl_type} goes on", cli_module._on_console_event(ctrl_type) is False)
+        check(f"event {ctrl_type} goes on", clisignals._on_console_event(ctrl_type) is False)
     check("and asks nothing of the main thread", asked == [] and held == [],
           f"({asked}, {held})")
-    check("a close is taken", cli_module._on_console_event(2) is True)
+    check("a close is taken", clisignals._on_console_event(2) is True)
     check("handed over as SIGBREAK, named, with the process held",
-          asked == [signal.SIGBREAK] and held == [cli_module._CONSOLE_HOLD_S]
-          and cli_module._console_label[0] == "console window closed", f"({asked}, {held})")
-    cli_module._console_active[0] = False
-    check("outside a run a close goes on too", cli_module._on_console_event(2) is False)
+          asked == [signal.SIGBREAK] and held == [clisignals._CONSOLE_HOLD_S]
+          and clisignals._console_label[0] == "console window closed", f"({asked}, {held})")
+    clisignals._console_active[0] = False
+    check("outside a run a close goes on too", clisignals._on_console_event(2) is False)
     check("without a word to the main thread", asked == [signal.SIGBREAK], f"({asked})")
 
 
@@ -1457,7 +1457,7 @@ def test_a_signal_or_ctrl_c_while_the_scenario_starts_is_an_ordinary_interrupted
     the loop."""
     scen = _scenario_file(tmp_path, "two.json", {"loop": False, "steps": [
         {"at": 0, "settings": {"loss": 5}}, {"at": 5, "settings": {"loss": 50}}]})
-    for exc, want, reason in ((_Terminated(), exitcodes.TERMINATED, "terminated"),
+    for exc, want, reason in ((Terminated(), exitcodes.TERMINATED, "terminated"),
                               (KeyboardInterrupt(), exitcodes.INTERRUPTED, "interrupted")):
         monkeypatch.undo()               # the real start_scenario under each patch
         _signal_after(monkeypatch, "start_scenario", exc)
