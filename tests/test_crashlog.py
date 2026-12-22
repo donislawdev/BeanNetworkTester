@@ -282,10 +282,10 @@ def test_a_gui_crash_report_repeats_the_session_not_the_form(isolated):
         from beantester.synthetic import SyntheticDivert
 
         app.vars["loss"].set("5")
-        app._pending_start_settings = app._settings_from_widgets()
+        app.session.starting_with = app._settings_from_widgets()
         app.engine.start("test", divert=SyntheticDivert(gen_kbps=300, seed=3))
         try:
-            app._finish_start(None)
+            app.session._finish_start(None)
             app.vars["loss"].set("abc")          # an edit, invalid, never applied
             app._tick()                          # the main thread copies the form
             context = gui_crash.context(app)

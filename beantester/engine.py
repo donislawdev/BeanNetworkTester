@@ -1412,7 +1412,7 @@ class BeanEngine:
 
         So the very first packet is tested against a populated port set instead of
         an empty one. Safe to block here: start() already runs off the UI thread
-        (the GUI drives it through _begin_transition), and this is the only place
+        (the GUI drives it through gui/session_control.py), and this is the only place
         the resolution is allowed to be synchronous. It is the slowest step of a
         START - 30-36 ms cold and elevated (measured 2026-09-30) - which is why
         start() runs it before the handle opens.

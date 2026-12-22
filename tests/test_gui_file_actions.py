@@ -302,11 +302,11 @@ def test_the_repro_describes_the_session_the_engine_ran_not_the_form():
             return [line for line in app._log_lines if "--seed 4242" in line][-1]
 
         app.vars["loss"].set("5")
-        app._pending_start_settings = app._settings_from_widgets()
+        app.session.starting_with = app._settings_from_widgets()
         app.engine.set_seed(4242)
         app.engine.start("test", divert=SyntheticDivert(gen_kbps=300, seed=3))
         try:
-            app._finish_start(None)
+            app.session._finish_start(None)
             app.vars["loss"].set("20")                  # typed, NOT applied
             assert "--loss 5 " in command() and "--loss 20" not in command(), command()
 
@@ -326,8 +326,8 @@ def test_the_repro_describes_the_session_the_engine_ran_not_the_form():
 
             shown = []
             dialogs.show_error = lambda *a, **k: shown.append(a)
-            app._pending_start_settings = dict(app._settings_from_widgets(), loss=77)
-            app._finish_start(OSError("the driver refused"))
+            app.session.starting_with = dict(app._settings_from_widgets(), loss=77)
+            app.session._finish_start(OSError("the driver refused"))
             assert shown, "the failed start must be reported"
             assert "--loss 20" in command(), ("a failed START records nothing", command())
         finally:
@@ -351,10 +351,10 @@ def test_apply_during_a_running_scenario_is_what_repeats_the_session():
             os.path.join(scenarios_dir(), "cafe-wifi.json"), app.log)
         app.loop_var.set(True)
         app.vars["loss"].set("5")
-        app._pending_start_settings = app._settings_from_widgets()
+        app.session.starting_with = app._settings_from_widgets()
         app.engine.start("test", divert=SyntheticDivert(gen_kbps=300, seed=3))
         try:
-            app._finish_start(None)                     # starts the scenario as well
+            app.session._finish_start(None)                     # starts the scenario as well
             assert app.engine._scenario_runner.running()
             app.vars["loss"].set("20")
             app.apply_if_running()
@@ -391,10 +391,10 @@ def test_the_step_after_an_apply_builds_on_what_apply_set():
             json.dump({"steps": [{"at": 0, "settings": {"latency": 40}},
                                  {"at": 0.6, "settings": {"latency": 80}}]}, f)
         app._scenario = session_repro.read_scenario(path, app.log)
-        app._pending_start_settings = app._settings_from_widgets()
+        app.session.starting_with = app._settings_from_widgets()
         app.engine.start("test", divert=SyntheticDivert(gen_kbps=300, seed=3))
         try:
-            app._finish_start(None)                     # starts the scenario as well
+            app.session._finish_start(None)                     # starts the scenario as well
             app.vars["jitter"].set("7")
             app.apply_if_running()
             steps = []
@@ -422,15 +422,15 @@ def test_an_apply_while_stop_is_under_way_does_not_rewrite_the_session():
         from beantester.synthetic import SyntheticDivert
 
         app.vars["loss"].set("5")
-        app._pending_start_settings = app._settings_from_widgets()
+        app.session.starting_with = app._settings_from_widgets()
         app.engine.start("test", divert=SyntheticDivert(gen_kbps=300, seed=3))
-        app._finish_start(None)
+        app.session._finish_start(None)
         app.engine.stop()                   # the transition worker's half of STOP
         assert app.running and not app.engine.is_running()
         app.vars["loss"].set("20")
-        app.apply_if_running()              # lands before _finish_stop
+        app.apply_if_running()              # lands before the stop finishes
         assert session_repro.settings_of(app)["loss"] == 5, session_repro.settings_of(app)
-        app._finish_stop(None)
+        app.session.ended()
         app.copy_repro_cli()
         app._logview.drain()
         line = [l for l in app._log_lines if "--seed" in l][-1]

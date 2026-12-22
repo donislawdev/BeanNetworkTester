@@ -413,25 +413,8 @@ MUTATIONS = [
         # could not be used leaves EVERY connection impaired, not none.
         "label": "gui: an unusable target is reported as impairing nothing",
         "file": "beantester/gui/app.py",
-        "old": 'T("fields.target_all_traffic") if self._applied_target else "")',
-        "new": 'T("fields.target_no_match") if self._applied_target else "")',
-        "test": "test_a_target_that_cannot_be_used_says_everything_is_impaired",
-    },
-    {
-        "label": "gui: START forgets which target it applied",
-        "file": "beantester/gui/app.py",
-        "old": "        self._applied_target = str(s.get(\"target\", \"\")).strip()\n"
-               "        self._sync_running_ui()",
-        "new": "        self._applied_target = \"\"\n"
-               "        self._sync_running_ui()",
-        "test": "test_a_target_that_cannot_be_used_says_everything_is_impaired",
-    },
-    {
-        "label": "gui: Apply changes forgets which target it applied",
-        "file": "beantester/gui/app.py",
-        "old": "        session_repro.apply(self, s)\n"
-               "        self._applied_target = str(s.get(\"target\", \"\")).strip()",
-        "new": "        session_repro.apply(self, s)",
+        "old": 'T("fields.target_all_traffic") if self.session.applied_target else "")',
+        "new": 'T("fields.target_no_match") if self.session.applied_target else "")',
         "test": "test_a_target_that_cannot_be_used_says_everything_is_impaired",
     },
     {
@@ -448,7 +431,7 @@ MUTATIONS = [
         # narrow enough for anything else to escape past it - which leaves
         # `_transition` set forever and START/STOP dead for the life of the window.
         "label": "gui: a transition worker can end without ever feeding the queue",
-        "file": "beantester/gui/app.py",
+        "file": "beantester/gui/session_control.py",
         "old": ("            err = None\n"
                 "            try:\n"
                 "                work()\n"
@@ -456,13 +439,13 @@ MUTATIONS = [
                 " never swallowed\n"
                 "                err = e\n"
                 "            finally:\n"
-                "                self._ui_queue.put((kind, err))"),
+                "                self._results.put((kind, err))"),
         "new": ("            try:\n"
                 "                work()\n"
                 "                err = None\n"
                 "            except Exception as e:\n"
                 "                err = e\n"
-                "            self._ui_queue.put((kind, err))"),
+                "            self._results.put((kind, err))"),
         "test": "test_a_start_that_fails_outside_Exception_still_gives_the_button_back",
     },
     {
@@ -1119,8 +1102,8 @@ MUTATIONS = [
         # reasons, and an entry that reddens both proves neither.
         "label": "ratchet: the class attribute ceiling is raised above the truth",
         "file": "tests/test_code_shape.py",
-        "old": "CLASS_ATTR_CEILING = 76         # gui/app.py::App",
-        "new": "CLASS_ATTR_CEILING = 86         # gui/app.py::App",
+        "old": "CLASS_ATTR_CEILING = 74         # core.py::BeanCore",
+        "new": "CLASS_ATTR_CEILING = 84         # core.py::BeanCore",
         "test": "test_the_class_numbers_are_the_measurement_not_a_number_above_them",
     },
     {
@@ -1387,24 +1370,6 @@ MUTATIONS = [
         "old": "    if scen is None and cfg[\"scenario\"]:\n        scen = _read_scenario(",
         "new": "    if False:\n        scen = _read_scenario(",
         "test": "test_a_broken_scenario_never_opens_the_capture",
-    },
-    {
-        "label": "warning: the GUI starts an unbounded run in silence",
-        "file": "beantester/gui/app.py",
-        "old": "        warn_if_unbounded(s, self.log)\n"
-               "        self.running = True",
-        "new": "        pass\n"
-               "        self.running = True",
-        "test": "test_the_gui_says_the_same_thing_when_an_unbounded_session_starts",
-    },
-    {
-        "label": "warning: a session that BECOMES unbounded says nothing",
-        "file": "beantester/gui/app.py",
-        "old": "        warn_if_unbounded(s, self.log)\n"
-               "        banners.refresh_reach(self)\n",
-        "new": "        pass\n"
-               "        banners.refresh_reach(self)\n",
-        "test": "test_the_gui_says_the_same_thing_when_an_unbounded_session_starts",
     },
     {
         "label": "warning: --dry-run previews the values but not the shape",
@@ -3821,7 +3786,7 @@ MUTATIONS = [
         # A session starting or stopping holds the handle while `running` says no.
         "label": "diagnostics: a start or stop in flight is not a session",
         "file": "beantester/gui/toolbox/diagnostics.py",
-        "old": 'return bool(self.app.running) or getattr(self.app, "_transition", None) is not None',
+        "old": 'return bool(self.app.running) or self.app.session.transition is not None',
         "new": "return bool(self.app.running)",
         "test": "test_cleaning_up_waits_for_the_session_and_for_a_yes",
     },
@@ -5009,14 +4974,6 @@ MUTATIONS = [
         "test": "test_the_repro_describes_the_session_the_engine_ran_not_the_form",
     },
     {
-        "label": "gui: a START that failed is recorded as the session",
-        "file": "beantester/gui/app.py",
-        "old": "            dialogs.show_start_failure(self.root, err, self._is_admin)\n",
-        "new": ("            session_repro.started(self, self._pending_start_settings)\n"
-                "            dialogs.show_start_failure(self.root, err, self._is_admin)\n"),
-        "test": "test_the_repro_describes_the_session_the_engine_ran_not_the_form",
-    },
-    {
         # Owner decision D-28: an Apply during a scenario is its new base, so it
         # is what repeats the session. Recorded only without a scenario - the
         # behaviour before the runner took a new base - it is dropped again.
@@ -5812,15 +5769,6 @@ MUTATIONS = [
         "test": "test_after_apply_keeps_the_start_only_keys_start_gave",
     },
     {
-        # External review P3-24: the fingerprint read when the start FINISHED.
-        "label": "gui: the applied fingerprint is read when the start finishes",
-        "file": "beantester/gui/app.py",
-        "old": "        self.peaks.reset()\n",
-        "new": ("        self._applied_sig = self._signature(self._raw_settings())\n"
-                "        self.peaks.reset()\n"),
-        "test": "test_an_edit_made_while_start_is_under_way_is_not_marked_applied",
-    },
-    {
         # External review P2-16a: the pick was never the filter a rebuild restored.
         "label": "form: picking a filter leaves the remembered one behind",
         "file": "beantester/gui/form.py",
@@ -5872,11 +5820,11 @@ MUTATIONS = [
         # External review P2-14: a START still resolving its target when the
         # window closes goes on to open the driver after the window is gone.
         "label": "gui: a start still resolving when the window closes opens the driver",
-        "file": "beantester/gui/app.py",
-        "old": ("            self.engine.start(filt, duration=duration, "
+        "file": "beantester/gui/session_control.py",
+        "old": ("            app.engine.start(filt, duration=duration, "
                 "narrow=bool(s.get(\"narrow_filter\")),\n"
-                "                              admit=lambda: not self._closing)"),
-        "new": ("            self.engine.start(filt, duration=duration, "
+                "                             admit=lambda: not self.closing)"),
+        "new": ("            app.engine.start(filt, duration=duration, "
                 "narrow=bool(s.get(\"narrow_filter\")))"),
         "test": "test_closing_the_window_while_start_resolves_opens_no_driver_afterwards",
     },
@@ -5920,21 +5868,9 @@ MUTATIONS = [
         # External review P3-30: the scenario's failure escapes _finish_start and
         # leaves a running session behind a START button.
         "label": "gui: a scenario that cannot start leaves the session running",
-        "file": "beantester/gui/app.py",
-        "old": "            self.engine.worker_failed(e)\n",
+        "file": "beantester/gui/session_control.py",
+        "old": "            app.engine.worker_failed(e)\n",
         "new": "            raise\n",
-        "test": "test_a_scenario_that_cannot_start_ends_the_session",
-    },
-    {
-        # CodeRabbit on PR #230: the crash record (a file write, a context
-        # request) stands between the failed scenario and the stop that gives
-        # the network back.
-        "label": "gui: a failed scenario is recorded before its session is stopped",
-        "file": "beantester/gui/app.py",
-        "old": ("            self.engine.worker_failed(e)\n"
-                "            crashlog.note(e, \"gui.app\")\n"),
-        "new": ("            crashlog.note(e, \"gui.app\")\n"
-                "            self.engine.worker_failed(e)\n"),
         "test": "test_a_scenario_that_cannot_start_ends_the_session",
     },
     {

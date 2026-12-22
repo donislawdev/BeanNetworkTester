@@ -92,7 +92,7 @@ def test_a_refused_field_at_start_sounds_the_failure():
         def refuse():
             raise ValueError("no")
         app._settings_from_widgets = refuse
-        app._start()
+        app.session.start()
         assert played == ["error"], played
         assert not app.running
     """)

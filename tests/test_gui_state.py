@@ -113,7 +113,7 @@ def test_preset_and_lan_do_not_auto_apply():
     """Nothing applies itself: the form fills, "Apply changes" pushes."""
     run_gui("""
         app.running = True
-        app._applied_sig = app._signature(app._raw_settings())
+        app.session.applied_sig = app._signature(app._raw_settings())
         assert app._is_dirty() is False
 
         app.profile_var.set(bnt.T("presets.terrible"))
@@ -122,7 +122,7 @@ def test_preset_and_lan_do_not_auto_apply():
         assert app._is_dirty() is True               # form differs from the engine
         assert app.engine.core.loss == 0.0           # ...and the engine was NOT touched
 
-        app._applied_sig = app._signature(app._raw_settings())
+        app.session.applied_sig = app._signature(app._raw_settings())
         app.lan_var.set(True)
         app.on_form_changed()
         assert app._is_dirty() is True
@@ -133,7 +133,7 @@ def test_preset_and_lan_do_not_auto_apply():
 def test_apply_clears_the_dirty_flag():
     run_gui("""
         app.running = True
-        app._applied_sig = app._signature(app._raw_settings())
+        app.session.applied_sig = app._signature(app._raw_settings())
         app.loss_var.set("7")
         app.on_form_changed()
         assert app._is_dirty() is True
@@ -151,11 +151,11 @@ def test_an_edit_made_while_start_is_under_way_is_not_marked_applied():
         import threading
         loading = threading.Event()              # the driver load, held open
         app.engine.start = lambda filt, divert=None, duration=0, **kw: loading.wait(5)
-        app._start()
-        assert app._transition is not None, "the start must still be under way"
+        app.session.start()
+        assert app.session.transition is not None, "the start must still be under way"
         app.loss_var.set("33")                   # typed while the driver loads
         loading.set()
-        app._settle_transition()
+        app.session.wait_until_settled()
         assert app.running is True
         assert app._is_dirty() is True, "the edit never reached the engine"
     """)
@@ -171,14 +171,14 @@ def test_apply_leaves_the_start_only_keys_as_start_gave_them():
     """
     run_gui("""
         app.engine.start = lambda filt, divert=None, duration=0, **kw: None
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         start_filter = app._filter_cli_key()
 
         app.set_filter_cli_key("udp")            # what a "Load config" does to it
         app.loss_var.set("5")
         app.on_form_changed()
         app.apply_if_running()
-        applied = dict(app._applied_sig)
+        applied = dict(app.session.applied_sig)
         assert applied["filter"] == start_filter, applied["filter"]
         assert applied["loss"] == "5", applied["loss"]
         assert app._is_dirty() is True, "the form holds a filter the session is not using"
@@ -198,7 +198,7 @@ def test_summary_prefix_tells_the_truth_about_the_session():
         assert app._summary_text.startswith(bnt.T("summary.prefix_preview")), app._summary_text
 
         app.running = True
-        app._applied_sig = app._signature(app._raw_settings())
+        app.session.applied_sig = app._signature(app._raw_settings())
         app._form_changed = True
         app._refresh_summary()
         assert app._summary_text.startswith(bnt.T("summary.prefix")), app._summary_text
@@ -221,12 +221,12 @@ def test_a_button_that_needs_a_session_is_off_without_one():
         stats.refresh_session()
         assert stats.mark_btn.kw.get("state") == "disabled", stats.mark_btn.kw
 
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         assert app.btn_apply.kw.get("state") == "normal", app.btn_apply.kw
         stats.refresh_session()
         assert stats.mark_btn.kw.get("state") == "normal", stats.mark_btn.kw
 
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
         assert app.btn_apply.kw.get("state") == "disabled", app.btn_apply.kw
 
         stats.refresh_events()
@@ -245,7 +245,7 @@ def test_during_a_session_the_strip_says_what_runs_and_what_waits_apart():
         app.engine.start = lambda *a, **k: None
         app.engine.is_running = lambda: True
         app.vars["latency"].set("200")
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         app._form_changed = True
         app._refresh_summary()
         active = bnt.T("summary.prefix") + bnt.T("summary.latency", v="200") + "."
@@ -263,7 +263,7 @@ def test_during_a_session_the_strip_says_what_runs_and_what_waits_apart():
         assert app._summary_text.startswith(bnt.T("summary.prefix")), app._summary_text
         assert bnt.T("summary.prefix_pending") not in app._summary_text, app._summary_text
 
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
         for key in ("latency", "loss"):
             app.vars[key].set("0")
         app.on_form_changed()
@@ -769,7 +769,7 @@ def test_target_verdict_is_recorded_not_rendered_off_the_main_thread():
         # raises the "your target catches nothing" banner
         from beantester.settings import apply_targeting
         apply_targeting(app.engine, "no_such_process_anywhere_xyz", announce=False)
-        app._applied_target = "no_such_process_anywhere_xyz"
+        app.session.applied_target = "no_such_process_anywhere_xyz"
 
         worker = threading.Thread(target=app._refresh_target_verdict,
                                   name="target-refresher")
@@ -858,7 +858,7 @@ def test_a_gui_session_keeps_the_target_banner_honest():
     measurement worth knowing but not worth spending in every suite run.
     """
     run_gui(_TARGET_SESSION + """
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         assert app.running is True, "the GUI did not start"
         settle(0.3)
         assert app.engine.resolver().is_running(), "no resolver for the session"
@@ -871,7 +871,7 @@ def test_a_gui_session_keeps_the_target_banner_honest():
         app.apply_if_running()
         settle(1.0)
         tg = app.engine.targeting()
-        assert app._applied_target == "no_such_process_xyz", app._applied_target
+        assert app.session.applied_target == "no_such_process_xyz", app.session.applied_target
         assert tg is not None and tg.refreshes > 0, "the resolver never resolved it"
         assert app._pending_target_warning == bnt.T("fields.target_no_match"), \
             "banner should shout: %r" % app._pending_target_warning
@@ -913,7 +913,7 @@ def test_a_gui_session_keeps_the_target_banner_honest():
         assert app.engine.stats_snapshot()["seen"] > seen1, "traffic stalled"
 
         t0 = time.monotonic()
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
         stop_ms = (time.monotonic() - t0) * 1000
         assert app.running is False, "the GUI did not stop"
         assert stop_ms < 900, "STOP took %.0f ms" % stop_ms
@@ -940,7 +940,7 @@ def test_a_target_that_dies_mid_session_raises_the_banner_without_being_retyped(
     back is the same lie in the other direction.
     """
     run_gui(_TARGET_SESSION + """
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         app.vars["target"].set("realapp")
         app.apply_if_running()
         settle(1.0)
@@ -948,12 +948,12 @@ def test_a_target_that_dies_mid_session_raises_the_banner_without_being_retyped(
         assert app._pending_target_warning == "", app._pending_target_warning
 
         # The program exits. NOBODY touches the field.
-        typed = app._applied_target
+        typed = app.session.applied_target
         table.ports.clear()
         table.info.clear()
         settle(1.0)
-        assert app._applied_target == typed, \\
-            "the expression moved, so this is the old test again: %r" % app._applied_target
+        assert app.session.applied_target == typed, \\
+            "the expression moved, so this is the old test again: %r" % app.session.applied_target
         assert app.engine.targeting().matched is False, "the target still matches nothing"
         assert app._pending_target_warning == bnt.T("fields.target_no_match"), \\
             "a target that died must raise the banner: %r" % app._pending_target_warning
@@ -971,7 +971,7 @@ def test_a_target_that_dies_mid_session_raises_the_banner_without_being_retyped(
             "the banner outlived the problem: %r" % app._pending_target_warning
         assert app._shown_target_warning == "", "the banner was not taken down"
 
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
     """)
 
 
@@ -1058,7 +1058,7 @@ def test_the_gui_says_the_same_thing_when_an_unbounded_session_starts():
             app.clear_log()
             for key, value in values.items():
                 app.vars[key].set(value)
-            app._start(); app._settle_transition()
+            app.session.start(); app.session.wait_until_settled()
             return list(app._log_lines)
 
         warning = bnt.T("warn.global_impairment")
@@ -1120,7 +1120,7 @@ def test_a_session_that_reaches_every_connection_says_so_above_every_page():
         def start_with(**values):
             for key, value in values.items():
                 app.vars[key].set(value)
-            app._start(); app._settle_transition()
+            app.session.start(); app.session.wait_until_settled()
 
         assert not shown(), "a stopped window warned about a session"
         start_with(loss=30, target="", duration=0)
@@ -1141,7 +1141,7 @@ def test_a_session_that_reaches_every_connection_says_so_above_every_page():
         app._switch_language()
         assert shown(), "the banner was lost in the rebuild"
 
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
         assert not app.running and not shown(), "the banner outlived the session"
 
         start_with(loss=30, target="", duration=60)

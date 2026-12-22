@@ -124,7 +124,7 @@ def adopt_scenario(app, path):
     and ``ValueError`` during a session: a global shortcut or an AI assistant can start
     one while the window that leads here is open, and the page would then name a
     scenario the session does not play. The file stays as it is."""
-    if app.running or app._transition is not None:
+    if app.running or app.session.transition is not None:
         raise ValueError(T("dialogs.scenario_session_runs", file=os.path.basename(path),
                            button=T("buttons.load_scenario")))
     scen = read_scenario(path, app.log)

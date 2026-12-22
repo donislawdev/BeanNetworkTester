@@ -135,7 +135,7 @@ def test_confirm_close_switch_is_honoured():
         assert asked, "confirm_close on must prompt while running"
 
         asked.clear()
-        app._closing = False
+        app.session.closing = False
         app.running = True
         app.set_pref("confirm_close", False)
         app.on_close()                       # must NOT ask

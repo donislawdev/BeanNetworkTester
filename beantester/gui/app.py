@@ -15,8 +15,6 @@ Notable behaviour (all deliberate, see PROJECT_NOTES):
   * every visible text is looked up through ``T()`` at widget-build time.
 """
 import os
-import queue
-import threading
 import time
 from collections import deque
 
@@ -30,16 +28,15 @@ from ..fields import CHOICE as F_CHOICE
 from ..fields import NUMBER as F_NUMBER
 from ..fields import SEED as F_SEED
 from ..fields import FIELD_DEFS, SECTION_BY_ID, SECTIONS, off_value, widget_value
-from ..filters import cli_key_for, i18n_key_for, i18n_keys, windivert_for
+from ..filters import cli_key_for, i18n_key_for, i18n_keys
 from .. import capture_backend, crashlog, driver, winenv
 from . import csv_export
 from ..i18n import (FALLBACK_LANGUAGE, T, available_languages, current_language,
                     set_language)
 from ..paths import prepare_user_data, scenarios_dir
 from ..presets import PRESETS, preset_to_settings
-from ..settings import (DEFAULT_SETTINGS, apply_settings, load_config_file,
-                        save_config_file, settings_from_raw, warn_if_unbounded)
-from ..summary import settings_summary
+from ..settings import (DEFAULT_SETTINGS, load_config_file, save_config_file,
+                        settings_from_raw)
 from ..utils import number_string
 from . import crash as gui_crash
 from . import (applied, assistant_link, banners, clipboard, configure, dialogs, keymap, links,
@@ -52,6 +49,7 @@ from .logview import LogView
 from .pages import PAGES, teardown as teardown_pages
 from .profiles import ProfileStore
 from .rates import SessionPeaks
+from .session_control import SessionControl
 from . import scope, toolbox
 from .scaling import (init_scaling, max_window_size, min_window_size, restored_geometry,
                       scaled)
@@ -125,19 +123,8 @@ class App:
         self._ui_errors_shown = set()
         self.engine = BeanEngine(self.log)
         self.running = False
-        # The target the user last APPLIED (START / "Apply changes"), not what the
-        # field holds now. Only the banner reads it - see _refresh_target_verdict.
-        self._applied_target = ""
-        # Start/stop run their blocking parts (WinDivert driver load ~0.5-1 s, and
-        # the worker-thread joins on stop) OFF the UI thread, so the window never
-        # freezes. The worker leaves its result in _ui_queue and the main thread
-        # applies it in _tick (convention 26: a worker never touches a widget).
-        # _transition is None | "starting" | "stopping" while one is in flight.
-        self._ui_queue = queue.Queue()
-        self._transition = None
-        self._transition_thread = None
-        self._pending_start_settings = None
-        self._closing = False
+        # START, STOP and "Apply changes", and what the session was given.
+        self.session = SessionControl(self)
         # The refresher thread's verdict on the target ("matches nothing", or ""),
         # handed to the main thread the same way log lines are: the thread writes a
         # plain string, _tick() puts it on the widget. It used to call
@@ -194,7 +181,6 @@ class App:
         self.conn_sort = dict(self.ui.get("conn_sort"))
         self.event_sort = dict(self.ui.get("event_sort"))
         self._page_id = self.ui.get("page", "control")
-        self._applied_sig = None
         self._form_changed = True
         self._summary_text = None
         self._dirty_style = None
@@ -784,9 +770,10 @@ class App:
     _signature = staticmethod(applied.signature)     # the rule lives in gui/applied.py
 
     def _is_dirty(self):
-        if not self.running or self._applied_sig is None:
+        given = self.session.applied_sig
+        if not self.running or given is None:
             return False
-        return self._signature(self._raw_settings()) != self._applied_sig
+        return self._signature(self._raw_settings()) != given
 
     def _refresh_dirty(self):
         style = "Dirty.TButton" if self._is_dirty() else "TButton"
@@ -809,7 +796,7 @@ class App:
         form = getattr(self, "form", None)
         if btn is None or form is None:
             return
-        if self._transition is not None:
+        if self.session.transition is not None:
             return                      # a start/stop is in flight: button stays transitional
         blocked = form.has_errors() and not self.running
         try:                            # every keystroke: unchanged = no re-layout
@@ -963,29 +950,7 @@ class App:
 
     # -- apply / start / stop -------------------------------------------------------- #
     def apply_if_running(self, *_, announce=False):
-        if not self.running:
-            if announce:
-                self.log(T("log.apply_needs_start"))
-            return
-        try:
-            s = self._settings_from_widgets()
-        except ValueError as e:
-            self.log(f"{T('log.error')}: {e}")
-            return
-        session_repro.apply(self, s)
-        self._applied_target = str(s.get("target", "")).strip()
-        # A session can BECOME unbounded: clear the target, press "Apply changes",
-        # and from that moment everything on the machine is in scope. Warning only
-        # at START would mean the one path that reaches this state in silence is
-        # the one the user takes deliberately.
-        warn_if_unbounded(s, self.log)
-        banners.refresh_reach(self)
-        self.engine.log_event("CHANGE", settings_summary(s, "en"))
-        self.log(f"{T('log.applied_changes')}: {settings_summary(s, self._lang)}")
-        self._applied_sig = applied.after_apply(self._applied_sig, self._raw_settings())
-        self._form_changed = True
-        self._refresh_dirty()
-        assistant_link.person_applied(self)     # an AI assistant's test is the person's now
+        self.session.apply(announce)
 
     def reset_now_click(self):
         if not self.running:
@@ -1053,7 +1018,7 @@ class App:
             # refused at apply time - and then EVERY connection is impaired. The
             # banner used to say "traffic is NOT being impaired" here.
             self._pending_target_warning = (
-                T("fields.target_all_traffic") if self._applied_target else "")
+                T("fields.target_all_traffic") if self.session.applied_target else "")
             return
         if targeting.refreshes == 0:
             if self.engine.is_running():
@@ -1075,198 +1040,7 @@ class App:
             "" if targeting.matched else T("fields.target_no_match"))
 
     def toggle(self):
-        self._stop() if self.running else self._start()
-
-    def _start(self):
-        if self._transition is not None:
-            return                      # a start/stop is already in flight
-        try:
-            s = self._settings_from_widgets()
-        except ValueError as e:
-            session_feedback.start_failed(self)       # before the modal dialog
-            dialogs.show_error(self.root, T("log.error"), str(e))
-            return
-        self.engine.set_seed(s.get("seed", -1))
-        self._pending_start_settings = s
-        # What the engine gets, read NOW: read when the start finished (0.5-2 s
-        # later), it marked an edit typed meanwhile as applied (review P3-24).
-        self._applied_sig = self._signature(self._raw_settings())
-        filt = windivert_for(s["filter"])
-        duration = s.get("duration", 0)
-        # Immediate feedback: the psutil target resolution and the WinDivert driver
-        # load (~0.5-1 s) run on the worker thread below, so without this the click
-        # feels dead until the driver is up. Log now, on the UI thread, before work.
-        self.log(T("log.starting"))
-
-        def work():
-            # Both the psutil target resolution and the WinDivert driver load
-            # (~0.5-1 s) run here, on the worker thread, so the UI never freezes.
-            # duration is a START-time setting (like the traffic filter): the
-            # engine owns the deadline and stops itself when it is reached.
-            apply_settings(self.engine, s, self.log)
-            # Not if the window closed meanwhile (external review P2-14): the
-            # target resolution above can take seconds, and on_close has stopped
-            # an engine that was not running yet and released a driver nobody had
-            # loaded - a start from here would open one that nothing unloads.
-            # Asked by the engine under the lock its stop takes (see `admit`), not
-            # here: checked here, a close could still land between the answer and
-            # the start. `narrow` is start-only, like `filter` and `duration`: it
-            # decides what the DRIVER hands over, and a handle's filter is fixed
-            # when it opens.
-            self.engine.start(filt, duration=duration, narrow=bool(s.get("narrow_filter")),
-                              admit=lambda: not self._closing)
-
-        self._begin_transition("starting", work)
-
-    def _finish_start(self, err):
-        """Apply the result of an async start. Main thread only (from _tick)."""
-        if err is not None:
-            # Which dialog, and what advice, is the dialogs' call (shared with the
-            # CLI through the backend's open_failure_hint). `_is_admin` is the same flag
-            # that drives the banner above - the one thing this object knows that
-            # the message needs. An AI assistant's start: no dialog, its log line says it.
-            if not assistant_link.start_failed(self, err):
-                session_feedback.start_failed(self)
-                dialogs.show_start_failure(self.root, err, self._is_admin)
-            self._sync_running_ui()     # button back to START
-            return
-        if self._closing:
-            # the window is going away; on_close already stops the engine, so do
-            # not resurrect a UI nobody is driving any more
-            return
-        s = self._pending_start_settings
-        session_repro.started(self, s)
-        # Same sentence the CLI prints, from the same condition and the same
-        # function: nothing narrows this run and nothing ends it, so every
-        # connection on the machine is in scope. Said once the session RUNS, and
-        # the banner (gui/banners.py) keeps saying it: before the driver opened, a
-        # START refused for missing rights logged "affects every connection" over
-        # a run that never touched one (UX audit 2026-11-13, UX-GUI-019).
-        warn_if_unbounded(s, self.log)
-        self.running = True
-        self.peaks.reset()
-        try:
-            if self._scenario is not None:
-                self._scenario.loop = self.loop_var.get()
-                self.engine.start_scenario(self._scenario, s, log=self.log)
-        except Exception as e:
-            # A timeline that cannot start is a failed session, as it is on the
-            # command line (external review P3-30). Raised out of here, it skipped
-            # the UI sync below and left a running session behind a START button
-            # that stopped it. worker_failed stops it right here without a new
-            # thread, which matters: the likely reason a runner cannot start is
-            # that no new thread could be had. The tick then turns the UI round the
-            # way it does for any other fault. Recorded as well: out of threads is
-            # not an ordinary event - but AFTER the stop, which is what gives the
-            # network back. A record writes a file and asks for context, and neither
-            # may stand between the fault and the stop (the rule of _stop_locked).
-            self.engine.worker_failed(e)
-            crashlog.note(e, "gui.app")
-        note = scope.capture_scope_note(s, self.engine.capture_narrowed())
-        if note:
-            self.log(T(note))
-        # What START applied (the worker ran apply_settings with `s`), not what
-        # the field holds now - an edit made while the driver loaded is unapplied.
-        self._applied_target = str(s.get("target", "")).strip()
-        self._sync_running_ui()
-
-    def _stop(self):
-        if self._transition is not None:
-            return
-        self.log(T("log.stopping"))     # immediate feedback (see _start)
-        self._begin_transition("stopping", self.engine.stop)
-
-    def _finish_stop(self, _err):
-        """Apply the result of an async stop. Main thread only (from _tick).
-
-        engine.stop() joins its own workers and is best-effort; even if it raised,
-        the session is over and the watchdog + atexit still release the divert
-        (fail-open, convention 20), so there is nothing to undo here.
-        """
-        self._on_engine_stopped()
-
-    def _begin_transition(self, kind, work):
-        """Run a blocking engine call (start/stop) OFF the UI thread.
-
-        ``work`` is a zero-arg callable run on a worker thread; its outcome - None
-        on success or the exception on failure - is handed back to the main thread
-        through ``_ui_queue`` and applied on the UI thread (``_poll_transition``,
-        with ``_tick`` as a backstop). NO WIDGET is touched from the worker
-        (convention 26). The button keeps showing START/STOP the whole time - the
-        work is normally milliseconds, and a second click is a no-op while a
-        transition is in flight, so there is nothing to relabel or disable.
-        """
-        self._transition = kind
-
-        def run():
-            # The `put` is in a `finally` and the catch is BaseException, and both
-            # halves are load-bearing. `_transition` is only ever cleared by
-            # `_poll_transition` reading this queue, so a `run()` that ends without
-            # putting leaves the flag on "starting" or "stopping" FOREVER: `_start`
-            # and `_stop` return immediately while a transition is in flight, and
-            # `_poll_transition` re-arms `root.after(30, ...)` in a loop. START and
-            # STOP are then dead for the life of the window, with a divert possibly
-            # still open - which is the one control a network tester must never
-            # take away. A one-line escape past a bare `except Exception` was all it
-            # took, so the queue is fed no matter how this ends.
-            err = None
-            try:
-                work()
-            except BaseException as e:  # carried to the main thread, never swallowed
-                err = e
-            finally:
-                self._ui_queue.put((kind, err))
-
-        self._transition_thread = threading.Thread(target=run, daemon=True)
-        self._transition_thread.start()
-        self._poll_transition()
-
-    def _poll_transition(self):
-        """Flip the button as soon as the worker finishes, not on the next _tick.
-
-        Runs on the UI thread; while a transition is in flight it re-arms itself via
-        root.after so START/STOP updates feel instant even though the driver load /
-        thread join ran on a worker thread. _tick drains the same queue as a backstop
-        (and in the fake-tk tests, where timers never fire on their own).
-        """
-        self._drain_ui_queue()
-        if self._transition is not None:
-            self.root.after(30, self._poll_transition)
-
-    def _drain_ui_queue(self):
-        """Apply finished start/stop transitions. Main thread only (from _tick)."""
-        while True:
-            try:
-                kind, err = self._ui_queue.get_nowait()
-            except queue.Empty:
-                return
-            self._transition = None
-            self._transition_thread = None
-            if kind == "starting":
-                self._finish_start(err)
-            else:
-                self._finish_stop(err)
-
-    def _settle_transition(self):
-        """Block until an in-flight start/stop has been applied.
-
-        The live UI drains _ui_queue from _tick and never needs this; it exists so
-        a headless test can drive the async start/stop deterministically.
-        """
-        t = self._transition_thread
-        if t is not None:
-            t.join()
-        self._drain_ui_queue()
-
-    def _on_engine_stopped(self):
-        """The engine stopped itself: the deadline was reached, or a worker died.
-
-        The engine already logged why (and released the divert - the network is
-        back to normal); the UI only has to stop lying about the session.
-        """
-        self.running = False
-        self._applied_sig = None
-        self._sync_running_ui()
+        self.session.toggle()
 
     def _on_ui_exception(self, exc, value, tb):
         """Tk callback crashed: say so instead of swallowing it.
@@ -1382,7 +1156,7 @@ class App:
         # below takes, so a start still resolving its target is told "no" after
         # this line, and one already opening the driver holds that lock - the stop
         # waits for it, and the driver release comes after both.
-        self._closing = True
+        self.session.closing = True
         with crashlog.quiet("gui.app"):
             # the Tools tab's runs (Ping, NAT and STUN) send nothing more: their
             # workers would go on until the process ends
@@ -1548,7 +1322,7 @@ class App:
         froze while the engine kept running.
         """
         try:
-            self._drain_ui_queue()      # finished async start/stop (main thread only)
+            self.session.drain()        # finished async start/stop (main thread only)
             gui_crash.leave_breadcrumb(self)   # state a NATIVE crash cannot write
             self._logview.drain()       # worker-thread log lines (main thread only)
             self._drain_target_warning()   # render the target verdict (main thread)
@@ -1560,8 +1334,9 @@ class App:
                 self._refresh_target_verdict()
             else:
                 self._pending_target_warning = ""   # nothing is impaired when stopped
-            if self._transition is None and self.running and not self.engine.is_running():
-                self._on_engine_stopped()      # deadline reached / worker fault
+            if (self.session.transition is None and self.running
+                    and not self.engine.is_running()):
+                self.session.ended()           # deadline reached / worker fault
             if self._visible():
                 page = self.current_page()
                 if page is not None:

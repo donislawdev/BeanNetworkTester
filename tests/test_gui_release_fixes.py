@@ -260,14 +260,14 @@ def test_a_target_that_matches_nothing_says_so_on_the_page():
         from beantester.settings import apply_targeting
 
         apply_targeting(app.engine, "definitely-no-such-process", announce=False)
-        app._applied_target = "definitely-no-such-process"
+        app.session.applied_target = "definitely-no-such-process"
         app._refresh_target_verdict()
         app._drain_target_warning()          # what _tick() does on the main thread
         assert app.target_warning.kw.get("text") == bnt.T("fields.target_no_match")
         assert app.target_warning.winfo_ismapped()
 
         apply_targeting(app.engine, "", announce=False)
-        app._applied_target = ""
+        app.session.applied_target = ""
         app._refresh_target_verdict()
         app._drain_target_warning()
         assert app.target_warning.kw.get("text") == ""
@@ -293,15 +293,15 @@ def test_a_call_scope_that_meets_no_call_says_so_in_its_card():
         page = app.pages["control"]
         assert app.current_page() is page
 
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         app._tick()
         line = page._call_note
         assert line.kw.get("text") == "", "a line with no call scope"
         assert not line.winfo_ismapped()
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
 
         app.vars["call_checks"].set(True)
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         app._tick()
         assert line.kw.get("text") == note, line.kw
         assert line.winfo_ismapped()
@@ -314,7 +314,7 @@ def test_a_call_scope_that_meets_no_call_says_so_in_its_card():
         app.engine.core.call_met = False
         app._tick()
         assert line.kw.get("text") == note
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
         app._tick()
         assert line.kw.get("text") == "", "the line outlived the session"
         assert not line.winfo_ismapped()
@@ -344,7 +344,7 @@ def test_a_target_that_cannot_be_used_says_everything_is_impaired():
         everything = bnt.T("fields.target_all_traffic")
 
         app.vars["target"].set("chrome.exe")
-        app._start(); app._settle_transition()
+        app.session.start(); app.session.wait_until_settled()
         assert app.running and app.engine.targeting() is None
         app._tick(); app._tick()     # verdict, then render
         assert app._pending_target_warning == everything, app._pending_target_warning
@@ -360,7 +360,7 @@ def test_a_target_that_cannot_be_used_says_everything_is_impaired():
         app._tick(); app._tick()     # verdict, then render
         assert app._pending_target_warning == everything, app._pending_target_warning
 
-        app._stop(); app._settle_transition()
+        app.session.stop(); app.session.wait_until_settled()
         app._tick(); app._tick()     # verdict, then render
         assert app._pending_target_warning == "", "the banner outlived the session"
         assert not app.target_warning.winfo_ismapped()
