@@ -29,13 +29,13 @@ def build(app):
                                  style="Author.TLabel")
     app.author_label.pack(side="left", padx=(scaled(10), 0),
                           anchor="s", pady=(0, scaled(3)))
-    app._author_shown = True       # our own state: see ``fit``
+    app.author_shown = True       # our own state: see ``fit``
     app.status = ttk.Label(header, text=T("app.status.stopped"),
                            style="Status.Bad.TLabel")
     app.status.pack(side="right")
     add_tooltip(app.status, "tips.status")
     langs = available_languages()
-    app._lang_name2code = {name: code for code, name in langs}
+    app.lang_name2code = {name: code for code, name in langs}
     current_name = next((name for code, name in langs if code == app._lang), app._lang)
     # The language box lives in the Settings window, but the App owns
     # the variable and the name<->code map: the Settings combobox binds to
@@ -101,12 +101,12 @@ def fit(app, header, width):
         return
     with crashlog.quiet(AREA):
         clipped = links.clipped(buttons)
-        if clipped and app._author_shown:
+        if clipped and app.author_shown:
             label.pack_forget()
-            app._author_shown = False
-        elif not app._author_shown and not clipped:
+            app.author_shown = False
+        elif not app.author_shown and not clipped:
             spare = width - header.winfo_reqwidth()
             if spare > label.winfo_reqwidth() + scaled(24):
                 label.pack(side="left", padx=(scaled(10), 0), anchor="s",
                            pady=(0, scaled(3)), before=app.status)
-                app._author_shown = True
+                app.author_shown = True

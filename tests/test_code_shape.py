@@ -808,6 +808,67 @@ def test_the_class_numbers_are_the_measurement_not_a_number_above_them():
           f"{CLASS_ATTR_CEILING} - move the ceiling to {attributes[0][0]})")
 
 
+# The window's back door. An underscore says "only App touches this", and these names are used
+# from other modules all the same, so nobody can change one by reading `gui/app.py` alone. The
+# list is today's measurement (2026-12-22) and only gets shorter: a name leaves it when it moves
+# to the module that uses it, or gets a public name because it IS part of the window's surface.
+APP_BACK_DOOR = frozenset({
+    "_filter_cli_key", "_filter_key", "_form_changed", "_is_admin", "_is_dirty", "_lang",
+    "_log_lines", "_page_id", "_profile_key", "_raw_settings", "_refresh_dirty", "_scenario",
+    "_scenario_name", "_settings_for_form", "_settings_from_widgets", "_settings_to_widgets",
+    "_shown_engine_warning", "_shown_target_warning", "_summary_text", "_switch_language",
+    "_sync_profile_widgets", "_sync_running_ui", "_update_scenario_label", "_visible",
+})
+
+
+def _private_names_of_app(sources):
+    """{private name: the files that use it on ``app``}, for {file: source text}.
+
+    ``app`` is a parameter or an attribute (``self.app``, ``page.app``); a name given as text
+    (``getattr(app, "_x")``) reaches in just the same.
+    """
+    def is_app(node):
+        return (isinstance(node, ast.Name) and node.id == "app"
+                or isinstance(node, ast.Attribute) and node.attr == "app")
+
+    found = {}
+    for name, source in sources.items():
+        for node in ast.walk(ast.parse(source)):
+            used = None
+            if isinstance(node, ast.Attribute) and is_app(node.value):
+                used = node.attr
+            elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                    and node.func.id in ("getattr", "setattr", "hasattr", "delattr")
+                    and len(node.args) > 1 and is_app(node.args[0])
+                    and isinstance(node.args[1], ast.Constant)):
+                used = str(node.args[1].value)
+            if used and used.startswith("_") and not used.startswith("__"):
+                found.setdefault(used, set()).add(name)
+    return found
+
+
+def test_no_module_takes_a_new_private_name_from_the_window():
+    planted = _private_names_of_app({
+        "a.py": "def f(app):\n    app._one()\n    app.public()\n    other._two()\n",
+        "b.py": "class P:\n    def g(self):\n        self.app._one = getattr(self.app, '_three', None)\n"})
+    check("the scan sees a planted use, by attribute and by text, and nothing else",
+          planted == {"_one": {"a.py", "b.py"}, "_three": {"b.py"}}, f"({planted})")
+
+    sources = {}
+    for path in _package_files():
+        name = os.path.relpath(path, ROOT).replace(os.sep, "/")
+        if name != "beantester/gui/app.py":
+            with open(path, encoding="utf-8") as handle:
+                sources[name] = handle.read()
+    found = _private_names_of_app(sources)
+
+    new = {name: sorted(files) for name, files in found.items() if name not in APP_BACK_DOOR}
+    check("no module uses a private name of App it did not use before", not new,
+          f"({new} - give it a public name, or keep the state in the module that uses it)")
+    gone = sorted(APP_BACK_DOOR - set(found))
+    check("a name nobody uses from outside any more leaves the list", not gone, f"({gone})")
+
+
 # --------------------------------------------------------------------------- #
 # THE SUITE ITSELF. Everything above measures `beantester/` and nothing has ever
 # measured `tests/`, which is 23 359 logic lines against the package's 5 290 -

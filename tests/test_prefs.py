@@ -475,7 +475,7 @@ def test_a_hidden_search_bar_survives_a_language_switch():
         app.set_pref("show_control_search", False)
         app.pages["control"].on_pref_changed("show_control_search")
 
-        app.lang_var.set(app._lang_name2code and "English" or "English")
+        app.lang_var.set(app.lang_name2code and "English" or "English")
         app._switch_language()
 
         page = app.pages["control"]

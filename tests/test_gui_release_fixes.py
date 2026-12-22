@@ -152,7 +152,7 @@ def test_short_dropdowns_do_not_spawn_a_popdown_scrollbar():
     run_gui("""
         assert app.filter_cb.kw.get("height") == len(app.filter_display), app.filter_cb.kw
         app.open_window("settings")      # the language box lives in Settings now
-        assert app.lang_cb.kw.get("height") == len(app._lang_name2code), app.lang_cb.kw
+        assert app.lang_cb.kw.get("height") == len(app.lang_name2code), app.lang_cb.kw
     """)
 
 
@@ -738,9 +738,9 @@ def test_the_header_never_clips_a_page_button():
             button.winfo_width = lambda: 143
         for cut in (donate, github):
             cut.winfo_width = lambda: 64
-            app._author_shown = True
+            app.author_shown = True
             fit(app, header, 762)
-            assert not app._author_shown, (
+            assert not app.author_shown, (
                 "the author line must give way, not " + cut.kw["text"])
             cut.winfo_width = lambda: 143
 
@@ -758,9 +758,9 @@ def test_the_header_never_clips_a_page_button():
         app.author_label.winfo_reqwidth = lambda: 115
         header.winfo_reqwidth = lambda: 560
         fit(app, header, 600)
-        assert not app._author_shown, "no room for it at 600 px - it stays hidden"
+        assert not app.author_shown, "no room for it at 600 px - it stays hidden"
         fit(app, header, 732)
-        assert app._author_shown, "the author line must return when it fits"
+        assert app.author_shown, "the author line must return when it fits"
     """)
 
 

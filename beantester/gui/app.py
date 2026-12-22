@@ -182,7 +182,7 @@ class App:
         self._dirty_style = None
         # Made on every build of the window: gui/header.py, summary_strip.py, bottom_bar.py.
         self.status = self.author_label = self.btn_gear = self.link_btns = None
-        self.lang_var = self._lang_name2code = self._author_shown = None
+        self.lang_var = self.lang_name2code = self.author_shown = None
         self.summary = self.summary_holder = None
         self.btn_start = self.btn_apply = self.btn_load = self.btn_save = self.log_wrap = None
         self.scenario_lbl = None
@@ -396,7 +396,7 @@ class App:
 
     # -- language --------------------------------------------------------------- #
     def _switch_language(self):
-        new = self._lang_name2code.get(self.lang_var.get(), FALLBACK_LANGUAGE)
+        new = self.lang_name2code.get(self.lang_var.get(), FALLBACK_LANGUAGE)
         if new == self._lang:
             return
         self._filter_key = self._filter_cli_key()      # display names are localised
