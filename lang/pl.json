@@ -105,6 +105,7 @@
   "dialogs.delete_profile_title": "Usuń profil",
   "dialogs.driver_blocked": "Coś na tej maszynie nie pozwala załadować sterownika WinDivert. Robi tak oprogramowanie ochronne i część maszyn wirtualnych.",
   "dialogs.driver_busy": "Sterownik WinDivert jest właśnie wyłączany, zwykle dlatego, że przed chwilą zamknęła się druga kopia tego narzędzia. Odczekaj kilka sekund i naciśnij START jeszcze raz.",
+  "dialogs.driver_disabled": "Windows nie uruchomi sterownika WinDivert, bo jego usługa jest wyłączona. Na karcie Narzędzia, w sekcji Diagnostyka, naciśnij „Wyczyść sterownik”, a potem jeszcze raz START. W wierszu poleceń użyj --cleanup-driver.",
   "dialogs.driver_missing": "Nie ma plików sterownika WinDivert tam, gdzie program ich szuka. Ponowna instalacja programu je przywraca.",
   "dialogs.driver_signature": "Windows nie załadował sterownika WinDivert z powodu jego podpisu. Zwykle stoi za tym Secure Boot albo zasada podpisywania sterowników.",
   "dialogs.ebpf_filter_refused": "Sterownik przechwytu nie przyjął filtra ruchu. Sprawdź wyrażenie filtra i spróbuj ponownie.",

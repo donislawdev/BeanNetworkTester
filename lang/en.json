@@ -105,6 +105,7 @@
   "dialogs.delete_profile_title": "Delete profile",
   "dialogs.driver_blocked": "Something on this machine is stopping the WinDivert driver from loading. Security software and some virtual machines do this.",
   "dialogs.driver_busy": "The WinDivert driver is being shut down right now, usually because another copy of this tool has just closed. Wait a few seconds and press START again.",
+  "dialogs.driver_disabled": "Windows will not start the WinDivert driver because its service is switched off (disabled). On the Tools tab, under Diagnostics, press \"Clean up the driver\", then press START again. On the command line, use --cleanup-driver.",
   "dialogs.driver_missing": "The WinDivert driver files are not where the program expects them. Reinstalling the program puts them back.",
   "dialogs.driver_signature": "Windows would not load the WinDivert driver because of its signature. Secure Boot or a driver signing policy usually causes this.",
   "dialogs.ebpf_filter_refused": "The capture driver would not accept the traffic filter. Check the filter expression and try again.",

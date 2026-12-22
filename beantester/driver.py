@@ -746,6 +746,10 @@ OPEN_ERROR_HINTS = {
     5: "dialogs.run_as_admin",         # ERROR_ACCESS_DENIED - the ONE rights problem
     87: "dialogs.filter_refused",      # ERROR_INVALID_PARAMETER - the filter expression
     433: "dialogs.driver_busy",        # ERROR_NO_SUCH_DEVICE - measured above
+    # Reached only when the retries of ``still_unloading`` did not help, so the service
+    # really is disabled. MEASURED 2026-12-22 (Server 2025): in one window every START
+    # then fails, and the clean-up named in the advice makes the next one work.
+    ERROR_SERVICE_DISABLED: "dialogs.driver_disabled",
     577: "dialogs.driver_signature",   # ERROR_INVALID_IMAGE_HASH
     1275: "dialogs.driver_blocked",    # ERROR_DRIVER_BLOCKED - security software, VMs
 }

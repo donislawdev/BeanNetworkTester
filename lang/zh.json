@@ -105,6 +105,7 @@
   "dialogs.delete_profile_title": "删除配置方案",
   "dialogs.driver_blocked": "本机上的某个程序阻止了 WinDivert 驱动加载。安全软件和部分虚拟机可能导致此问题。",
   "dialogs.driver_busy": "WinDivert 驱动正在关闭，通常是因为本工具的另一个实例刚刚退出。请稍等几秒后再次点击“开始”。",
+  "dialogs.driver_disabled": "Windows 不会启动 WinDivert 驱动，因为它的服务已被禁用。请在“工具”标签页的“诊断”中点击“清理驱动”，然后再次点击“开始”。在命令行中请使用 --cleanup-driver。",
   "dialogs.driver_missing": "程序未在预期位置找到 WinDivert 驱动文件。重新安装程序可恢复这些文件。",
   "dialogs.driver_signature": "Windows 因签名问题拒绝加载 WinDivert 驱动，通常与安全启动或驱动签名策略有关。",
   "dialogs.ebpf_filter_refused": "抓包驱动不接受该流量过滤器。请检查过滤表达式后重试。",

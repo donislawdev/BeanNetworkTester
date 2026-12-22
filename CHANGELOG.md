@@ -29,6 +29,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **A session started right after another one ended no longer fails now and then on Windows** with
   "[WinError 1058] The service cannot be started". It mostly hit scripts that run one session
   after another.
+- **When Windows has the WinDivert driver's service disabled, the program now says what to do.**
+  Until now it showed only the Windows error, and START kept failing until you closed the window.
 
 ## [1.2.0] - 2026-12-14
 

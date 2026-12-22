@@ -869,6 +869,25 @@ def test_a_driver_error_is_never_answered_with_the_elevation_advice(monkeypatch)
           == "dialogs.filter_refused")
 
 
+def test_a_disabled_service_is_answered_with_the_button_that_clears_it():
+    """1058 that outlived the retries: the service is disabled, and START never works again
+    in that window until the clean-up. The advice has to name the button as the screen
+    does, in every language - a renamed button would send the reader looking."""
+    import json
+    import os
+
+    key = driver.open_failure_hint(_OpenError(1058), elevated=True)
+    check("1058 has advice of its own", key == "dialogs.driver_disabled", f"({key!r})")
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for code in LANGS:
+        with open(os.path.join(root, "lang", f"{code}.json"), encoding="utf-8") as f:
+            texts = json.load(f)
+        for name in ("tools.diagnostics.clean", "tools.diagnostics.tab", "app.tabs.tools",
+                     "buttons.start"):
+            check(f"{code}: the advice names {name} as the screen does",
+                  texts[name] in texts[key], f"({texts[name]!r} not in {texts[key]!r})")
+
+
 def test_an_unrecognised_failure_only_suggests_elevation_when_it_could_help():
     """The fallback is a guess, so it must not be made against the facts."""
     unknown = _OpenError(1234567)
