@@ -762,9 +762,9 @@ def test_the_flow_table_age_window_can_be_lowered_again_not_only_raised():
     rest of the session that table aged out nothing and was freed only by its SIZE
     ceiling. Every GUI "Apply" runs these setters, so toggling NAT off was enough.
     """
-    from beantester.core import FLOW_ROTATE_S, _FlowTable
+    from beantester.flow_table import FLOW_ROTATE_S, FlowTable
 
-    table = _FlowTable(limit=1000, rotate_s=FLOW_ROTATE_S)
+    table = FlowTable(limit=1000, rotate_s=FLOW_ROTATE_S)
     table.set("a", 1.0)
     table.maybe_rotate(100.0)
 

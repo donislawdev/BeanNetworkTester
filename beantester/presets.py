@@ -4,6 +4,7 @@ The GUI list and the CLI ``--preset`` order follow this dict's key order.
 Keys are canonical i18n ids (``presets.*``); display names come from the
 language files, and ``resolve_preset`` accepts either form.
 """
+import math
 import unicodedata
 
 from .fields import FIELD_DEFS
@@ -381,7 +382,7 @@ def profile_values(values):
         # the form cannot produce one, and since 2026-08-26 neither can the
         # reader (jsonfile rejects the JSON constants). This is the third lock
         # on the same door, because this one runs on a file somebody was sent.
-        if value != value or value in (float("inf"), float("-inf")):
+        if not math.isfinite(value):
             return None
         out[key] = value
     return out

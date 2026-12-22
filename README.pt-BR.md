@@ -24,7 +24,7 @@
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/donislawdev/BeanNetworkTester/badge)](https://scorecard.dev/viewer/?uri=github.com/donislawdev/BeanNetworkTester)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14154/badge)](https://www.bestpractices.dev/projects/14154)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
-![Platform: Linux (experimental)](https://img.shields.io/badge/platform-Linux%20%28experimental%29-FCC624)
+![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624)
 
 O **Bean Network Tester** é uma ferramenta para testadores e desenvolvedores: veja como o seu
 aplicativo se comporta em uma conexão ruim. Como o Clumsy ou o NetLimiter, ele permite degradar a
@@ -45,8 +45,8 @@ dele fica sabendo que existe.
   adiciona atraso de fila antes de começar a descartar.
 - **Derruba conexões** - resets de TCP, um link morto ou novas conexões que nunca se estabelecem.
 - **Faz o link oscilar entre ligado e desligado** - quedas que vão e vêm.
-- **Quebra o caminho, não só os pacotes** - um buraco negro de MTU e timeouts de inatividade no
-  estilo NAT.
+- **Quebra o caminho, não só os pacotes** - um buraco negro de MTU, timeouts de inatividade no
+  estilo NAT e um NAT que só deixa entrar respostas.
 - **Bloqueia portas ou IPs** - um pequeno firewall embutido, além do modo LAN (sem internet) e do
   modo somente internet (sem rede local).
 - **Mira em um aplicativo** - por nome de processo, PID, IP, porta ou uma família de endereços.
@@ -180,12 +180,12 @@ operacional, e o direcionamento continua funcionando mesmo com o `psutil` removi
 (medido: 310 portas mapeadas, 37 de 37 nomes resolvidos). Ele é o recurso alternativo para todo o
 resto, e é assim que os testes do motor rodam no Linux, sem driver nenhum.
 
-### Imagem Docker (experimental)
+### Imagem Docker
 
 Desde a 1.1.0, toda versão estável também é uma imagem de contêiner,
 `ghcr.io/donislawdev/beannetworktester`, marcada com a sua versão e `latest`. Versões candidatas
-não têm. É o pacote para Linux, sem mudanças, sobre o Ubuntu 24.04, para x86_64, e experimental
-como ele. Traz só a linha de comando: a janela não está nela, e sem argumentos a imagem mostra
+não têm. É o pacote para Linux, sem mudanças, sobre o Ubuntu 24.04, para x86_64.
+Traz só a linha de comando: a janela não está nela, e sem argumentos a imagem mostra
 `--help`.
 
 Uma captura precisa de três capacidades além das padrão do Docker, e não de `--privileged`. Para
@@ -606,6 +606,15 @@ acima são aleatórias e curtas, no meio de um tráfego que de resto é normal.
   túneis/VPN/atrás de NAT (os pequenos passam, os grandes somem). 0 = desativado.
 - *NAT timeout* - se uma conexão fica em silêncio por mais de N segundos, o próximo pacote de entrada
   é descartado (o mapeamento "desaparece"). Um teste de keep-alive. 0 = desativado.
+- *Let in only answers to what this computer sent (NAT filtering)* - descarta o que entra sem ser
+  chamado, como faz um roteador doméstico: o UDP só entra vindo de um endereço e uma porta para os
+  quais este computador enviou primeiro, a partir da mesma porta, e uma conexão TCP só se este
+  computador tentou abri-la. Respostas e conexões já abertas passam, assim como loopback e DHCP.
+  Serve para testar se uma chamada ponto a ponto ou um jogo multijogador ainda conecta quando o
+  outro lado não consegue iniciar a conversa. *Let in any port of an address this computer sent to*
+  deixa qualquer porta desse endereço responder, como fazem alguns roteadores. Aponte-o para o
+  computador com que você testa (*Target destination*): sem destino, ele também barra qualquer outro
+  computador que tente alcançar este primeiro. Contado como "NAT filtered".
 - *TCP tear-down (RST)* - porcentagem de conexões derrubadas abruptamente com um pacote RST. Força
   reconexões. **Somente TCP** (RST é um conceito do TCP, o UDP não pode ser "derrubado" - use perda
   ou oscilação do link). O botão **Tear down TCP now** reseta todas as conexões TCP ativas por ~3 s.
@@ -633,6 +642,9 @@ acima são aleatórias e curtas, no meio de um tráfego que de resto é normal.
   upload interrompido no meio, backend/API bloqueado). "Load scenario...", "Clear" e "Loop" agem no
   START, então ficam travados enquanto uma sessão roda. "Apply changes" durante um cenário funciona:
   veja [Formato do arquivo de cenário](#formato-do-arquivo-de-cenário).
+- *Path ladder...* - escreve um cenário para testar chamadas: bloqueia um a um os caminhos que uma
+  chamada percorre pela rede e depois os abre de novo. Veja
+  [Uma escada de caminhos para chamadas](#uma-escada-de-caminhos-para-chamadas).
 
 **Profiles** - perfis prontos **ordenados do melhor (topo) ao pior (base)**: Perfect network, Good
 Wi-Fi, 5G network, Home DSL (VDSL), LTE/4G, Satellite (low orbit), Distant server (another
@@ -885,7 +897,7 @@ essa perda chegou - veja "Losses in a row"), Corrupted, Duplicated, Buffer overf
 quando a ferramenta está sobrecarregada), Dropped at stop (ainda estavam na fila quando o STOP foi
 pressionado), Send failed (a ferramenta os capturou, mas não conseguiu devolvê-los ao fio - a conexão
 caiu ou o driver recusou), Rate-limit drop (descartados por um buffer cheio do limite de velocidade -
-contado separadamente da perda e do "Buffer overflow"), SYN dropped, MTU dropped, NAT expired, RST
+contado separadamente da perda e do "Buffer overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST
 torn, LAN: internet cut off, Local network cut, RST sent.
 
 **Copiando os números.** Clique com o botão direito em qualquer valor em "Live" ou "Session" para
@@ -919,7 +931,7 @@ Projetado para que, depois de um bug, você possa recriar exatamente as mesmas c
 - **O que a "Effective loss" conta** - a parcela do tráfego que você mirou e que **esta ferramenta**
   quebrou, em **todas** as degradações: a Loss configurada mais descartes por limite de velocidade,
   bloqueio, corte de LAN, corte da rede local, quedas do link, resets de conexão, descartes de SYN,
-  descartes por MTU e expiração de NAT. Com um alvo definido, só o tráfego do alvo conta, então
+  descartes por MTU, expiração de NAT e filtragem de NAT. Com um alvo definido, só o tráfego do alvo conta, então
   outros aplicativos não conseguem diluí-la. Os pacotes que a **ferramenta** jogou fora ficam de fora
   de propósito - "Buffer overflow", "Dropped at stop" e "Send failed" são falhas dela, não do link, e
   têm os seus próprios contadores. O `effective_loss_pct` do relatório é o mesmo número, ao lado de
@@ -1048,6 +1060,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | porcentagem de pacotes TCP SYN descartados |
 | `--max-size` | B | "buraco negro de MTU" - descarta pacotes maiores que N bytes (0 = desligado) |
 | `--nat-timeout` | s | depois de N s de silêncio, o mapeamento do NAT "desaparece" (0 = desligado) |
+| `--nat-filter` `--nat-filter-any-port` | - | deixar entrar só respostas, como um roteador doméstico: o UDP vindo de onde este computador não enviou primeiro e as conexões TCP que ele não abriu são descartados (contados como "NAT filtered"). Com `--nat-filter-any-port` junto (sozinho, não muda nada), qualquer porta de um endereço para o qual este computador enviou pode responder. Aponte com `--dst-ip` |
 | `--rst-prob` `--rst-cooldown` | % / s | porcentagem de conexões derrubadas com RST e por quanto tempo a derrubada é mantida |
 | `--flap-period` `--flap-down` | s / % | queda cíclica do link: com que frequência e por qual fração do período |
 | `--rate-schedule` | - | vazão variável: `"time:download:upload,..."` em KB/s, em laço. Tempo acima de 0 e no máximo 86400 s, velocidades de 0 (sem limite) a 10000000 |
@@ -1058,7 +1071,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--ipv4-only` `--ipv6-only` | - | degrada apenas uma família de endereços. A outra continua fluindo intacta - isso mira a ferramenta, não bloqueia um protocolo. Funciona também com `--dst-ip` vazio, que significa todos os endereços. As duas flags juntas se excluem, nada é degradado, e o log avisa |
 | `--lan-mode` | - | modo LAN: corta a internet (endereços públicos), mantém a rede local |
 | `--internet-only` | - | o espelho: corta a rede local (10.x, 172.16-31.x, 192.168.x, link-local, CGNAT), mantém a internet. O loopback continua funcionando. Cuidado: o DNS perguntado ao seu roteador é tráfego local, então a internet pode parar de funcionar junto |
-| `--narrow-filter` | - | empurra `--dst-ip`/`--dst-port` para dentro do filtro do WinDivert, para que o driver nunca entregue tráfego que não poderia ser degradado (bem mais rápido em altas taxas de pacotes). Apenas no START. Enquanto está ligada, as estatísticas e as conexões cobrem somente o tráfego restrito |
+| `--narrow-filter` | - | empurra `--dst-ip`/`--dst-port` para dentro do filtro do WinDivert, para que o driver nunca entregue tráfego que não poderia ser degradado (bem mais rápido em altas taxas de pacotes). Apenas no START. Enquanto está ligada, as estatísticas e as conexões cobrem somente o tráfego restrito. Com `--nat-filter-any-port`, a restrição é por endereço, não por porta |
 
 **Direcionamento** (as três aceitam a [sintaxe de filtros](#sintaxe-de-filtros-processo--ip--porta)
 completa: listas, faixas, `!`, `>`, `<`, `>=`, `<=`, curingas, `re:`, e `--dst-ip` também aceita CIDR)
@@ -1358,6 +1371,7 @@ jeito** - ele muda o que o `packets_seen` contou desde o início - por isso toda
 | `dropped_syn` | TCP SYNs descartados ("conexões que nunca abrem") |
 | `dropped_mtu` | descartados por excederem o tamanho máximo (buraco negro de MTU) |
 | `dropped_nat` | descartados porque o mapeamento do NAT havia expirado |
+| `dropped_nat_filter` | chegaram de onde este computador não tinha enviado primeiro, então a filtragem de NAT os descartou |
 | `dropped_rst` | tráfego engolido enquanto uma conexão era mantida derrubada depois de um reset |
 | `dropped_lan` | descartados pelo modo LAN (internet cortada, rede local viva) |
 | `dropped_local_network` | descartados por "Internet only" (rede local cortada, internet e loopback vivos) |
@@ -1472,6 +1486,22 @@ Todos repetem em laço, exceto `upload-drop-midway.json`, então você pode inic
 | `same-loss-in-runs.json` | Os mesmos 5% de perda durante toda a execução, chegando de quatro maneiras diferentes: distribuídos uniformemente e depois em rajadas de 5, 15 e 40 pacotes. Mais nada muda, então o que quebrar é a FORMA da perda, e não quanto dela existe. O cenário para descobrir se o seu caminho de reconexão funciona. |
 | `upload-drop-midway.json` | **Não repete em laço** - um disparo único: um upload que começa saudável, se degrada, é **cortado a zero no meio da transferência** com um reset de TCP e depois se recupera parcialmente. Para testar uploads retomáveis e barras de progresso que mentem. |
 | `blocked-endpoint.json` | Um backend (`203.0.113.0/24`) é **bloqueado** aos 20 s enquanto todo o resto continua funcionando, e depois desbloqueado. Para testar timeouts, novas tentativas e alternativas contra uma única dependência. |
+
+### Uma escada de caminhos para chamadas
+
+*Path ladder...* na página de controle, ao lado de "Load scenario...", escreve um cenário para
+testar uma chamada entre este computador e outro. Uma chamada tem vários caminhos pela rede:
+direto pela rede local, pelo roteador (STUN) e por um relay (TURN). O cenário os bloqueia um a um -
+primeiro os endereços do outro computador, depois o endereço público desta rede e depois o servidor
+TURN -, abre esses endereços de novo e termina um passo depois, para que você tenha tempo de ver se
+a chamada volta. Só o endereço do outro computador é obrigatório, e cada
+passo dura 60 segundos, a menos que você escolha outro tempo (de 5 a 3600). A janela preenche o que
+a página Connections e a ferramenta NAT and STUN já viram, e avisa quando um endereço é o roteador
+deste computador, porque bloquear o roteador também bloqueia o que este computador pede a ele, como
+nomes (DNS). Inicie a chamada, inicie a sessão e observe se a chamada passa para o próximo caminho
+ou falha. Os passos mudam só os endereços IP de Blocking, então as portas bloqueadas ali continuam
+bloqueadas. O arquivo salvo é um cenário comum: `--scenario path-ladder.json` o executa na linha de
+comando, e um assistente de IA cria o mesmo com a ferramenta MCP `path_ladder`.
 
 ## Receitas de CI/CD
 
@@ -1659,7 +1689,7 @@ Todos os jobs desse workflow, e o que significa quando um deles fica vermelho:
 | `mutations` | quebra cada comportamento protegido e prova que o seu teste fica vermelho. Um pull request executa as entradas que tocou, a execução semanal executa todas |
 | `audit` | **pip-audit** contra o conjunto fixado. Semanalmente, para perguntar se o mundo se moveu sob versões que não mudaram, e em um pull request que edita um arquivo de requisitos, para perguntar se o conjunto se moveu. A execução semanal abre uma issue, e um pull request que fixa algo vulnerável simplesmente falha |
 | `tests` | a suíte, o smoke da interface gráfica, a verificação de renderização com o Tk real e as verificações da CLI, em Linux e Windows |
-| `linux-capture` | a captura experimental no Linux em um kernel real: a linha de comando como root, dentro de um namespace de rede próprio. A latência e a perda precisam chegar ao alvo e a nada mais. Não é obrigatório para o merge |
+| `linux-capture` | a captura no Linux em um kernel real: a linha de comando como root, dentro de um namespace de rede próprio. A latência e a perda precisam chegar ao alvo e a nada mais. Não é obrigatório para o merge |
 | `build` | o executável do Windows, com smoke test, com a verificação do driver e a varredura do registro de licenças |
 | `cron-issue` | abre uma issue quando a execução semanal fica vermelha, sem duplicar conforme os jobs que falharam. Um cron é fácil de passar despercebido e nada mais anuncia um. Também responde a uma execução disparada à mão, que é a única forma de exercitá-lo sem esperar por uma segunda-feira vermelha. Nunca roda em um pull request e nunca fecha uma issue sozinho |
 <!-- ci-jobs:end -->
@@ -1716,6 +1746,7 @@ sem mudanças.
 bean_network_tester.py   inicializador + fachada de compatibilidade (reexporta a API pública)
 beantester/              o pacote de implementação
   core.py                núcleo puro de decisão por pacote (BeanCore)
+  flow_table.py          registro de fluxos com limite fixo de tamanho, para NAT e resets (puro)
   damage.py              quanto uma sessão degradou: motivos de descarte, parcelas de perda/corrupção
   engine.py              threads de captura/injeção, estatísticas (BeanEngine)
   connlog.py             o registro de conexões da sessão: uma linha por fluxo, e o seu limite
@@ -1744,6 +1775,7 @@ beantester/              o pacote de implementação
   target_resolver.py     reconstrói esse conjunto de portas em uma thread própria, fora do caminho dos pacotes
   socketwatch.py         porta local -> PID ao vivo a partir de eventos SOCKET do WinDivert (fonte orientada a eventos)
   jsonfile.py            gravação atômica + quarentena de arquivos do usuário corrompidos
+  ladder.py              a escada de caminhos: quais endereços o cenário de uma chamada bloqueia, passo a passo (puro)
   crashlog.py            registro de falhas: quiet/note/once, quarentena, relatório em segundo plano
   appinfo.py             identidade do app e leitor de versão (uma só fonte: VERSION.txt)
   i18n.py  paths.py  utils.py  processes.py  synthetic.py  legal.py  scenario_runner.py
@@ -1771,6 +1803,7 @@ beantester/              o pacote de implementação
     model_worker.py      reconstrói o modelo de uma tabela em uma thread de trabalho (a UI nunca trava)
     windows.py           classe base e registro das janelas secundárias
     dialogs.py           substitutos escuros, dentro do app, para messagebox/simpledialog
+    ladder_dialog.py     a janela "Path ladder" e o que ela preenche
     rates.py             média de vazão e pico de cada visão (pura, testável)
     scope.py             o que os números na tela cobrem (um veredito puro)
     crash.py             o que a GUI informa ao registro de falhas: contexto do relatório, breadcrumb
@@ -1802,8 +1835,8 @@ com semente).
 - Ping = ICMP: para afetá-lo, escolha um filtro que inclua ICMP.
 - Um limite de velocidade é difícil de ver no ping (pacotes pequenos) - teste com o download de um
   arquivo.
-- A captura e a injeção reais de RST só funcionam no Windows com o WinDivert. A lógica é confirmada
-  por testes que rodam em qualquer lugar.
+- Derrubar uma conexão real (RST) precisa de um driver de captura: WinDivert no Windows,
+  eBPFDivert no Linux. A lógica é confirmada por testes que rodam em qualquer lugar.
 - Uma ferramenta para testar os seus próprios aplicativos e redes.
 
 ### Comportamentos que vale conhecer

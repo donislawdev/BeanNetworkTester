@@ -18,6 +18,7 @@ from ... import crashlog
 from ...fields import BOOL, FIELDS
 from ...i18n import T
 from .. import form_search as search
+from .. import ladder_dialog
 from ..form import ControlForm
 from ..labels import show_banner, wrapping_label
 from ..scaling import scaled
@@ -498,11 +499,15 @@ class ControlPage:
         clear.pack(side="right", padx=scaled(6))
         load = ttk.Button(row, text=T("buttons.load_scenario"), command=app.load_scenario)
         load.pack(side="right")
+        ladder = ttk.Button(row, text=T("buttons.path_ladder"),
+                            command=lambda: ladder_dialog.open_ladder(app))
+        ladder.pack(side="right", padx=(0, scaled(6)))
         for w in (loop, clear, load):
             add_tooltip(w, "tips.scenario")
-        # All three act at START only, so the form locks them while a session runs
+        add_tooltip(ladder, "tips.path_ladder")
+        # All four act at START only, so the form locks them while a session runs
         # (ControlForm.run_locked).
-        return loop, clear, load
+        return loop, clear, load, ladder
 
     def _build_profiles(self, body):
         app = self.app

@@ -793,7 +793,7 @@ def doctor():
     backend = capture_backend.current()
     note = None if is_windows() else backend.platform_note()
     checks = [("python", "ok", platform.python_version()),
-              ("platform", "ok" if is_windows() else "warn",
+              ("platform", "ok" if is_windows() or note is not None else "warn",
                f"{platform.system()} {platform.release()}"
                + ("" if is_windows() else
                   note if note is not None else " - capture needs Windows or Linux; use --simulate")),

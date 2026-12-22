@@ -24,7 +24,7 @@
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/donislawdev/BeanNetworkTester/badge)](https://scorecard.dev/viewer/?uri=github.com/donislawdev/BeanNetworkTester)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/14154/badge)](https://www.bestpractices.dev/projects/14154)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
-![Platform: Linux (experimental)](https://img.shields.io/badge/platform-Linux%20%28experimental%29-FCC624)
+![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624)
 
 **Bean Network Tester**는 테스터와 개발자를 위한 도구로, 나쁜 연결 환경에서 애플리케이션이 어떻게
 동작하는지 확인할 수 있습니다. Clumsy나 NetLimiter처럼 네트워크를 일부러 열화시킬 수 있습니다.
@@ -43,7 +43,7 @@
   더하는 버퍼가 있습니다.
 - **연결 끊기** - TCP 리셋, 끊어진 링크, 아예 맺어지지 않는 새 연결.
 - **링크를 껐다 켜기** - 끊겼다 돌아오기를 반복하는 장애.
-- **패킷만이 아니라 경로도 망가뜨리기** - MTU 블랙홀과 NAT 방식의 유휴 타임아웃.
+- **패킷만이 아니라 경로도 망가뜨리기** - MTU 블랙홀, NAT 방식의 유휴 타임아웃, 응답만 들여보내는 NAT.
 - **포트 또는 IP 차단** - 작은 내장 방화벽, 그리고 LAN 모드(인터넷 없음)와 인터넷 전용(로컬 네트워크
   없음).
 - **앱 하나만 겨냥** - 프로세스 이름, PID, IP, 포트 또는 주소 체계 하나로 지정합니다.
@@ -166,11 +166,11 @@ Windows에서는 소켓 표와 프로세스 이름을 OS에서 직접 가져오�
 계속 동작합니다(측정 결과: 포트 310개가 매핑되었고, 이름 37개 중 37개가 확인되었습니다). `psutil`은
 그 밖의 모든 환경을 위한 대체 수단이며, 엔진 테스트가 드라이버 없이 Linux에서 실행되는 것도 그 덕분입니다.
 
-### Docker 이미지 (실험 단계)
+### Docker 이미지
 
 1.1.0부터 모든 안정 버전은 컨테이너 이미지 `ghcr.io/donislawdev/beannetworktester`로도 나오며,
 버전과 `latest` 태그가 붙습니다. 릴리스 후보에는 없습니다. Linux 패키지를 그대로 Ubuntu 24.04에
-올린 x86_64용이며, 패키지와 마찬가지로 실험 단계입니다. 명령줄만 들어 있고 창은 없으며, 인수 없이
+올린 x86_64용입니다. 명령줄만 들어 있고 창은 없으며, 인수 없이
 실행하면 `--help`를 출력합니다.
 
 캡처에는 Docker 기본값 외에 세 가지 capability가 필요하고 `--privileged`는 필요 없습니다. 이름이
@@ -546,6 +546,14 @@ order"인 까닭이기도 합니다. 스파이크가 걸린 패킷은 그보다 
   통과하고 큰 패킷은 사라짐)을 재현합니다. 0 = 사용 안 함.
 - *NAT timeout* - 연결이 N초보다 오래 조용하면 그다음에 들어오는 패킷을 버립니다(매핑이 "사라집니다").
   keep-alive 테스트입니다. 0 = 사용 안 함.
+- *Let in only answers to what this computer sent (NAT filtering)* - 가정용 라우터처럼 청하지 않은
+  채 들어오는 것을 버립니다. UDP는 이 컴퓨터가 같은 포트에서 먼저 보낸 주소와 포트에서 온 것만
+  들어오고, TCP 연결은 이 컴퓨터가 직접 연결하려고 한 경우에만 들어옵니다. 응답과 이미 열린 연결은
+  통과하고, 루프백과 DHCP도 통과합니다. 상대편이 대화를 시작할 수 없을 때 P2P 통화나 멀티플레이어
+  게임이 여전히 연결되는지 시험하는 용도입니다. *Let in any port of an address this computer sent
+  to*는 일부 라우터처럼 그 주소의 모든 포트가 응답하게 합니다. 테스트에 쓰는 컴퓨터를 겨냥하세요
+  (*Target destination*). 대상이 없으면 이 컴퓨터에 먼저 연결하려는 다른 모든 컴퓨터도 막습니다.
+  "NAT filtered"로 집계됩니다.
 - *TCP tear-down (RST)* - RST 패킷으로 갑자기 끊어지는 연결의 비율입니다. 재연결을 강제합니다. **TCP
   전용**입니다(RST는 TCP의 개념이고 UDP는 "끊을" 수 없으므로 손실이나 링크 플래핑을 쓰세요).
   **Tear down TCP now** 버튼은 활성 TCP 연결을 모두 ~3초 동안 리셋합니다.
@@ -569,6 +577,8 @@ order"인 까닭이기도 합니다. 스파이크가 걸린 패킷은 그보다 
   VPN, 실패하는 DNS, 과부하 게임 서버, 도중에 끊긴 업로드, 차단된 백엔드/API). "Load scenario...",
   "Clear", "Loop"는 START할 때 동작하므로 세션이 실행되는 동안 잠깁니다. 시나리오 도중의 "Apply
   changes"는 동작합니다. [시나리오 파일 형식](#시나리오-파일-형식)을 참고하세요.
+- *Path ladder...* - 통화를 테스트하는 시나리오를 씁니다. 통화가 네트워크를 지나는 경로를 하나씩
+  차단한 뒤 다시 엽니다. [통화를 위한 경로 사다리](#통화를-위한-경로-사다리)를 참고하세요.
 
 **Profiles** - 준비된 프리셋을 **가장 좋은 것(위)부터 가장 나쁜 것(아래)까지 정렬**했습니다. Perfect
 network, Good Wi-Fi, 5G network, Home DSL (VDSL), LTE/4G, Satellite (low orbit), Distant server (another
@@ -805,7 +815,7 @@ Download/Upload(실시간 KB/s), Packets(통과한 수), Queued(대기 중 - 지
 Loss runs(그 손실이 몇 번의 연속으로 도착했는지 - "Losses in a row" 참고), Corrupted, Duplicated,
 Buffer overflow(도구가 과부하일 때 버려짐), Dropped at stop(STOP을 눌렀을 때 아직 큐에 있었음), Send failed
 (도구가 캡처했지만 다시 회선에 내보내지 못함 - 연결이 끊겼거나 드라이버가 거부함), Rate-limit drop(가득 찬
-속도 제한 버퍼가 버림 - 손실과 "Buffer overflow"와 따로 집계됨), SYN dropped, MTU dropped, NAT expired,
+속도 제한 버퍼가 버림 - 손실과 "Buffer overflow"와 따로 집계됨), SYN dropped, MTU dropped, NAT expired, NAT filtered,
 RST torn, LAN: internet cut off, Local network cut, RST sent가 있습니다.
 
 **수치 복사하기.** "Live"나 "Session"의 값을 마우스 오른쪽 버튼으로 누르면 그 값이나 탭 전체를 복사할 수
@@ -834,7 +844,7 @@ details"는 화면에 보이는 그대로 모든 행을 복사하며, 캡션과 
 - **Start / Duration / Effective loss / Queue peak / Down-up peak** - 실행의 개요를 보여 줍니다.
 - **"Effective loss"가 세는 것** - 겨냥한 트래픽 중 **이 도구**가 망가뜨린 몫이며, **모든** 열화를
   합칩니다. 설정한 Loss에 속도 제한 버림, 차단, LAN 차단, 로컬 네트워크 차단, 링크 장애, 연결 리셋, SYN
-  버림, MTU 버림, NAT 만료를 더한 것입니다. 대상을 설정하면 대상의 트래픽만 세므로 다른 애플리케이션이
+  버림, MTU 버림, NAT 만료, NAT 필터링을 더한 것입니다. 대상을 설정하면 대상의 트래픽만 세므로 다른 애플리케이션이
   비율을 희석할 수 없습니다. **도구**가 버린 패킷은 의도적으로 제외됩니다. "Buffer overflow",
   "Dropped at stop", "Send failed"는 링크가 아니라 도구 자신의 실패이며, 자체 카운터가 있습니다.
   보고서의 `effective_loss_pct`는 같은 숫자이고 `packets_in_scope` 옆에 있습니다.
@@ -956,6 +966,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--syn-drop` | % | 버려지는 TCP SYN 패킷의 비율 |
 | `--max-size` | B | "MTU 블랙홀" - N바이트보다 큰 패킷을 버립니다(0 = 끔) |
 | `--nat-timeout` | s | N초 동안 조용하면 NAT 매핑이 "사라집니다"(0 = 끔) |
+| `--nat-filter` `--nat-filter-any-port` | - | 가정용 라우터처럼 응답만 들여보냅니다. 이 컴퓨터가 먼저 보내지 않은 곳에서 온 UDP와 이 컴퓨터가 열지 않은 TCP 연결은 버려집니다("NAT filtered"로 집계). `--nat-filter-any-port`를 함께 쓰면(단독으로는 아무것도 바뀌지 않습니다) 이 컴퓨터가 보낸 주소의 모든 포트가 응답할 수 있습니다. `--dst-ip`로 겨냥하세요 |
 | `--rst-prob` `--rst-cooldown` | % / s | RST로 끊어지는 연결의 비율, 그리고 끊은 상태를 유지하는 시간 |
 | `--flap-period` `--flap-down` | s / % | 주기적인 링크 장애: 얼마나 자주, 그리고 주기의 얼마만큼 동안 |
 | `--rate-schedule` | - | 변하는 처리량: KB/s 단위의 `"time:download:upload,..."`이며 반복됩니다. 시간은 0보다 크고 86400 s 이하, 속도는 0(제한 없음)에서 10000000 |
@@ -966,7 +977,7 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--ipv4-only` `--ipv6-only` | - | 한 주소 체계만 열화합니다. 다른 쪽은 손대지 않고 계속 흐릅니다. 도구의 대상을 정하는 것이지 프로토콜을 차단하는 것이 아닙니다. `--dst-ip`가 비어 있어도 동작하며, 이는 모든 주소를 뜻합니다. 두 플래그를 함께 주면 서로를 배제하여 아무것도 열화되지 않으며, 로그가 그렇다고 알려 줍니다 |
 | `--lan-mode` | - | LAN 모드: 인터넷(공용 주소)을 끊고 로컬 네트워크는 유지합니다 |
 | `--internet-only` | - | 그 반대: 로컬 네트워크(10.x, 172.16-31.x, 192.168.x, 링크 로컬, CGNAT)를 끊고 인터넷은 유지합니다. 루프백은 계속 동작합니다. 주의: 라우터에 묻는 DNS는 로컬 트래픽이므로 인터넷이 함께 멈출 수 있습니다 |
-| `--narrow-filter` | - | `--dst-ip`/`--dst-port`를 WinDivert 필터에 밀어 넣어, 열화할 수 없는 트래픽을 드라이버가 아예 넘겨주지 않게 합니다(패킷 속도가 높을 때 훨씬 빠릅니다). START할 때만 적용됩니다. 켜져 있는 동안 통계와 연결은 좁혀진 트래픽만 다룹니다 |
+| `--narrow-filter` | - | `--dst-ip`/`--dst-port`를 WinDivert 필터에 밀어 넣어, 열화할 수 없는 트래픽을 드라이버가 아예 넘겨주지 않게 합니다(패킷 속도가 높을 때 훨씬 빠릅니다). START할 때만 적용됩니다. 켜져 있는 동안 통계와 연결은 좁혀진 트래픽만 다룹니다. `--nat-filter-any-port`와 함께 쓰면 포트가 아니라 주소로만 좁힙니다 |
 
 **대상 지정** (세 가지 모두 전체 [필터 구문](#필터-구문-프로세스--ip--포트)을 받습니다: 목록,
 범위, `!`, `>`, `<`, `>=`, `<=`, 와일드카드, `re:`, 그리고 `--dst-ip`는 추가로 CIDR)
@@ -1249,6 +1260,7 @@ CSV 내보내기는 영향을 받지 않으며, 둘 다 셀의 텍스트가 아�
 | `dropped_syn` | 버려진 TCP SYN("절대 열리지 않는 연결") |
 | `dropped_mtu` | 최대 크기를 초과하여 버려진 패킷(MTU 블랙홀) |
 | `dropped_nat` | NAT 매핑이 만료되어 버려진 패킷 |
+| `dropped_nat_filter` | 이 컴퓨터가 먼저 보내지 않은 곳에서 들어와 NAT 필터링이 버린 패킷 |
 | `dropped_rst` | 리셋 뒤 연결이 끊긴 상태로 유지되는 동안 삼켜진 트래픽 |
 | `dropped_lan` | LAN 모드로 버려진 패킷(인터넷은 끊기고 로컬 네트워크는 살아 있음) |
 | `dropped_local_network` | "Internet only"로 버려진 패킷(로컬 네트워크는 끊기고 인터넷과 루프백은 살아 있음) |
@@ -1356,6 +1368,22 @@ CSV 내보내기는 영향을 받지 않으며, 둘 다 셀의 텍스트가 아�
 | `same-loss-in-runs.json` | 실행 내내 같은 5% 손실이 네 가지 다른 방식으로 도착합니다. 고르게 분산, 그다음 5, 15, 40패킷의 연속입니다. 다른 것은 아무것도 바뀌지 않으므로, 무엇이 깨지든 그것은 손실의 양이 아니라 손실의 형태 때문입니다. 재연결 경로가 동작하는지 알아내는 시나리오입니다. |
 | `upload-drop-midway.json` | **반복하지 않습니다** - 한 번만 실행됩니다. 정상적으로 시작한 업로드가 나빠지다가 전송 도중 TCP 리셋과 함께 **0으로 끊기고** 부분적으로 회복됩니다. 이어 올리기와 거짓말하는 진행률 표시줄을 테스트하는 시나리오입니다. |
 | `blocked-endpoint.json` | 백엔드 하나(`203.0.113.0/24`)가 20초에 **차단되고** 나머지는 모두 계속 동작하다가 차단이 풀립니다. 단일 의존성에 대한 타임아웃, 재시도, 대체 경로를 테스트하는 시나리오입니다. |
+
+### 통화를 위한 경로 사다리
+
+Control 페이지의 "Load scenario..." 옆에 있는 *Path ladder...*는 이 컴퓨터와 다른 컴퓨터 사이의
+통화를 테스트하는 시나리오를 씁니다. 통화에는 네트워크를 지나는 경로가 여러 개 있습니다. 로컬
+네트워크를 바로 건너는 경로, 라우터를 거치는 경로(STUN), 릴레이를 거치는 경로(TURN)입니다.
+시나리오는 이 경로를 하나씩 차단합니다. 먼저 상대 컴퓨터의 주소, 다음으로 이 네트워크의 공인
+주소, 그다음 TURN 서버이며, 이어서 이 주소들을 다시 열고 한 단계 뒤에 끝나므로 통화가 돌아오는지
+볼 시간이 있습니다. 필수는 상대 컴퓨터의 주소뿐이고,
+각 단계는 다른 시간(5~3600)을 고르지 않으면 60초 동안 이어집니다. 창은 Connections 페이지와 NAT
+and STUN 도구가 이미 본 것을 채워 넣고, 주소가 이 컴퓨터의 라우터이면 경고합니다. 라우터를
+차단하면 이 컴퓨터가 라우터에 묻는 것, 예를 들어 이름(DNS)도 차단되기 때문입니다. 통화를 시작하고
+세션을 시작한 다음, 통화가 다음 경로로 옮겨 가는지 실패하는지 지켜보세요. 단계는 Blocking의 IP
+주소만 바꾸므로 거기서 차단한 포트는 계속 차단됩니다. 저장된 파일은 평범한 시나리오입니다.
+`--scenario path-ladder.json`으로 명령줄에서 실행할 수 있고, AI 어시스턴트는 MCP 도구
+`path_ladder`로 같은 시나리오를 만듭니다.
 
 ## CI/CD 활용 예시
 
@@ -1529,7 +1557,7 @@ python -m pytest tests
 | `mutations` | 보호되는 동작을 하나씩 깨뜨려서 그 테스트가 빨간불이 되는지 증명합니다. 풀 리퀘스트는 건드린 항목만 실행하고, 주간 실행은 전부 실행합니다 |
 | `audit` | 고정된 집합에 대한 **pip-audit**. 주간으로 실행하여 바뀌지 않은 버전 아래에서 세상이 움직였는지 묻고, requirements 파일을 수정하는 풀 리퀘스트에서는 집합이 움직였는지 묻습니다. 주간 실행은 이슈를 열고, 취약한 것을 고정하는 풀 리퀘스트는 그냥 실패합니다 |
 | `tests` | Linux와 Windows에서 스위트, GUI 스모크, 실제 Tk 렌더 검사, CLI 검증 |
-| `linux-capture` | 실제 커널에서 실행하는 실험적 Linux 캡처: root 권한의 명령줄을 전용 네트워크 네임스페이스 안에서 실행하며, 지연과 손실이 대상에만 적용되어야 한다. 병합에 필수는 아님 |
+| `linux-capture` | 실제 커널에서 실행하는 Linux 캡처: root 권한의 명령줄을 전용 네트워크 네임스페이스 안에서 실행하며, 지연과 손실이 대상에만 적용되어야 한다. 병합에 필수는 아님 |
 | `build` | 스모크 테스트를 거친 Windows 실행 파일과, 드라이버 검사 및 라이선스 레지스트리 스캔 |
 | `cron-issue` | 주간 실행이 빨간불이 되면 이슈를 열며, 어떤 작업이 실패했는지에 따라 중복을 제거합니다. 크론은 놓치기 쉽고 다른 어떤 것도 그것을 알려 주지 않습니다. 수동으로 실행한 경우에도 응답하는데, 빨간 월요일을 기다리지 않고 이 작업을 시험해 볼 수 있는 유일한 방법입니다. 풀 리퀘스트에서는 절대 실행되지 않고, 스스로 이슈를 닫지도 않습니다 |
 <!-- ci-jobs:end -->
@@ -1577,6 +1605,7 @@ Windows Installer는 `-rc.1`을 무시하므로 후보와 그 릴리스를 같�
 bean_network_tester.py   실행기 + 호환성 파사드(공개 API를 다시 내보냄)
 beantester/              구현 패키지
   core.py                패킷별 결정을 내리는 순수 코어(BeanCore)
+  flow_table.py          크기 상한이 있는 흐름 기록표, NAT와 리셋용 (순수)
   damage.py              세션이 입힌 피해: 버림 이유, 손실/손상 비율
   engine.py              캡처/주입 스레드, 통계(BeanEngine)
   connlog.py             세션의 연결 로그: 흐름당 한 행, 그리고 그 상한
@@ -1605,6 +1634,7 @@ beantester/              구현 패키지
   target_resolver.py     그 포트 집합을 패킷 경로 밖의 자체 스레드에서 재구성
   socketwatch.py         WinDivert SOCKET 이벤트에서 얻는 실시간 로컬 포트 -> PID (이벤트 기반 소스)
   jsonfile.py            원자적 쓰기 + 손상된 사용자 파일 격리
+  ladder.py              경로 사다리: 통화 시나리오가 단계마다 차단하는 주소 (순수)
   crashlog.py            비정상 종료 로거: quiet/note/once, 격리, 백그라운드 보고
   appinfo.py             앱 식별 정보와 버전 리더(단일 출처: VERSION.txt)
   i18n.py  paths.py  utils.py  processes.py  synthetic.py  legal.py  scenario_runner.py
@@ -1632,6 +1662,7 @@ beantester/              구현 패키지
     model_worker.py      표의 모델을 작업 스레드에서 재구성(UI가 막히지 않음)
     windows.py           보조 창의 기반 클래스와 레지스트리
     dialogs.py           messagebox/simpledialog를 대체하는 어두운 앱 내부 대화 상자
+    ladder_dialog.py     "Path ladder" 창과 자동으로 채우는 내용
     rates.py             처리량 평균과 각 보기의 최고치(순수, 테스트 가능)
     scope.py             화면의 숫자가 다루는 범위(순수한 판정 하나)
     crash.py             GUI가 비정상 종료 로거에 전달하는 것: 보고 맥락, 브레드크럼
@@ -1661,7 +1692,8 @@ BeanNetworkTester.spec   빌드 레시피(onedir, console, asInvoker)
   쓰세요.
 - Ping = ICMP: 영향을 주려면 ICMP를 포함하는 필터를 고르세요.
 - 속도 제한은 ping(작은 패킷)에서는 보기 어렵습니다. 파일 다운로드로 테스트하세요.
-- 실제 RST 캡처와 주입은 WinDivert가 있는 Windows에서만 동작합니다. 논리는 어디서나 실행되는
+- 실제 연결을 끊으려면(RST) 캡처 드라이버가 필요합니다. Windows에서는 WinDivert, Linux에서는
+  eBPFDivert입니다. 논리는 어디서나 실행되는
   테스트로 확인됩니다.
 - 자신의 애플리케이션과 네트워크를 테스트하기 위한 도구입니다.
 

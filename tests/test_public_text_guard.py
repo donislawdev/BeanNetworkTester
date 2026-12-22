@@ -114,6 +114,11 @@ def test_the_same_address_in_prose_is_still_caught(tmp_path):
         "Signed-off-by: someone" + AT + "example.invalid\n", tmp_path)
     check("a sign-off without the angle brackets is not a trailer", code != 0,
           f"({output.strip()[:120]!r})")
+    code, output = _scan(
+        "Signed-off-by: Someone <one" + AT + "example.invalid> <two" + AT
+        + "example.invalid>\n", tmp_path)
+    check("a sign-off with a second address is not a trailer", code != 0,
+          f"({output.strip()[:120]!r})")
 
 
 def test_a_literal_from_the_private_list_is_caught_without_being_printed(tmp_path):

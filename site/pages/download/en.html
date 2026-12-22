@@ -1,8 +1,7 @@
 <section class="hero">
   <h1>Download Bean Network Tester</h1>
   <p class="lead">For Windows, a zip that runs without installing anything, or an installer for
-  everyone on the computer. Either way, the program asks for administrator rights itself. For
-  Linux there is a package too, as an experiment.</p>
+  everyone on the computer. Either way, the program asks for administrator rights itself. For Linux there is a package too.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
   </p>
@@ -12,8 +11,7 @@
   <h2>The facts, in one place</h2>
   <ul class="facts">
     <li><strong>Price:</strong> free, and free software - GNU GPL v3.</li>
-    <li><strong>Runs on:</strong> Windows 10 and Windows 11, 64-bit. Linux, as an experiment:
-    64-bit (x86_64), checked on Ubuntu 24.04 and 26.04.</li>
+    <li><strong>Runs on:</strong> Windows 10 and Windows 11, 64-bit. Linux: 64-bit (x86_64), checked on Ubuntu 24.04 and 26.04.</li>
     <li><strong>Needs:</strong> administrator rights, because traffic is captured by a driver. On
     Linux, root rights and kernel 5.10 or newer.</li>
     <li><strong>Install:</strong> not needed. Unpack the zip anywhere and run it. Or use the
@@ -34,8 +32,7 @@
     <li><strong>the zip</strong> - the program and the driver it uses, together in one folder;</li>
     <li><strong>the .msi installer</strong> - the same program, installed for everyone on the
     computer, with a Start Menu entry;</li>
-    <li><strong>the .tar.gz</strong> - the program for Linux, with its own Python, as an
-    experiment;</li>
+    <li><strong>the .tar.gz</strong> - the program for Linux, with its own Python;</li>
     <li><strong>SHA256SUMS.txt</strong> - the checksums of the zip, the installer and the Linux
     package;</li>
     <li><strong>two SBOMs</strong> - a standard list of every component inside, with versions and
@@ -83,7 +80,5 @@ cd BeanNetworkTester
 ./BeanNetworkTester</code></pre>
   <p>Started without <code>sudo</code>, the window asks for an administrator's password in the
   desktop's own dialog. The package needs glibc 2.38 or newer, so Ubuntu 22.04 and Debian 12 are
-  too old for it. Linux support is an experiment, and the
-  <a href="{{site.repo_url}}#linux-package-experimental">README</a> says where it differs from
-  Windows.</p>
+  too old for it. The <a href="{{site.repo_url}}#linux-package">README</a> says where the Linux version differs from Windows.</p>
 </section>

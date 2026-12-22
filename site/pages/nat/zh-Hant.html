@@ -42,6 +42,7 @@
 <section>
   <h2>接著在弱網下測試通話</h2>
   <p>知道通話走哪條路之後，控制頁可以把延遲與封包遺失只加在其中一部分：{{app.fields.call_checks}}、{{app.fields.call_turn_control}} 或 {{app.fields.call_media}}。這樣你就能看到，在不損壞媒體的情況下，通話能否撐過緩慢的連線檢查，反過來也一樣。其餘的指定方式請見<a href="../zhendui-yige-yingyong/">只針對一個應用程式</a>。</p>
+  <p>想知道在只放行回覆的路由器後面，通話或遊戲能否連上，請在 {{app.frames.advanced}} 中開啟 <strong>{{app.fields.nat_filter}}</strong>。想知道一條路被封住時通話能否找到另一條，請使用<a href="../dingshi-changjing/">通話階梯</a>。</p>
 </section>
 
 <section class="closing">

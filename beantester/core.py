@@ -3,8 +3,9 @@
 ``BeanCore.decide()`` inspects a single packet's metadata - and its bytes, for the
 scope that impairs only part of a call - and returns a ``Decision``. The pipeline
 order (numbered below) is part of the contract:
-1) process targeting -> 2) destination targeting -> 2b) LAN mode / Internet only
--> 2c) blocking (firewall) -> 3) NAT -> 4) RST -> 5) flapping -> 6) MTU
+0) note where this computer sends, in scope or not (step 3 filters by it)
+-> 1) process targeting -> 2) destination targeting -> 2b) LAN mode / Internet only
+-> 2c) blocking (firewall) -> 3) NAT (filtering, then mapping expiry) -> 4) RST -> 5) flapping -> 6) MTU
 -> 7) SYN -> 8) loss -> 9) corruption -> 10) latency/jitter/spike
 -> 11) bandwidth (per-direction token bucket) -> 12) duplication.
 """
@@ -16,11 +17,19 @@ import time
 from contextlib import contextmanager
 from typing import List, NamedTuple, Optional
 
+from .flow_table import FlowTable
 from .ice import CALL_CHECKS, CALL_LOOKS_MEDIA, CALL_MEDIA, CALL_TURN_CONTROL, call_part
 from .matchers import (KIND_INT, KIND_IP, PAYLOAD_BOUNDS, PORT_BOUNDS, Matcher,
                        parse_matcher, port_expression)
-from .utils import clamp01, is_lan_ip, is_local_ip
+from .utils import clamp01, is_lan_ip, is_local_ip, is_loopback_ip
 from .wire import payload_length
+
+# The local ports of a DHCP client (IPv4, IPv6). NAT filtering never drops what comes
+# in to them: the answer to a DHCP broadcast comes from the server's own address, not
+# from the broadcast address the client sent to, so it is never "asked for" - and a
+# computer that joins a network mid-session would be left without an address. No
+# home router stands between a computer and its DHCP server.
+DHCP_CLIENT_PORTS = frozenset({68, 546})
 
 
 class Decision(NamedTuple):
@@ -120,177 +129,6 @@ def burst_loss_params(loss, mean_burst):
         # single packet, which is the most this run length can deliver.
         return (1.0, r, 1.0 / (1.0 + r))
     return (p, r, loss)
-
-
-MAX_FLOWS = 200_000         # hard ceiling on each flow table (see _FlowTable)
-FLOW_ROTATE_S = 30.0        # a flow survives at least this long without traffic
-
-
-class _FlowTable:
-    """Flow bookkeeping that is bounded in SIZE, not only in age, and evicts in O(1).
-
-    Two things have to be true of this table at once, and the old dict was only
-    ever one of them:
-
-    * **It must not grow without a ceiling.** The previous version pruned by AGE
-      only (drop anything idle for 60 s), so its steady state was
-      ``(new flows per second) x 60`` with no upper bound at all. For a browser
-      that is a few thousand entries. But this is a network TESTER - it gets
-      pointed at load generators, port scans and connection-churn tests, which
-      open tens of thousands of short-lived flows a second. Measured: at 50 000
-      new flows/s the table settled at **3.2 million entries and 779 MB**.
-
-    * **It must never do O(n) work in the packet hot path.** The age prune rebuilt
-      the whole dict, INSIDE ``decide()``, under ``core._lock``. Measured: 30 ms at
-      100 000 entries, 124 ms at 640 000, and **1001 ms at 3.2 million - a full
-      second with the capture thread frozen, every 5 seconds**. A frozen capture
-      thread means WinDivert is queueing the user's packets into a void, which is
-      the exact failure FAIL-OPEN exists to prevent. The memory was the symptom;
-      this was the disease.
-
-    So: two generations. Writes always land in ``_new``; lookups check ``_new``
-    then ``_old``. When ``_new`` fills its half of the budget (or the age window
-    passes), ``_old`` is **dropped whole** and ``_new`` takes its place. That is a
-    dict deallocation - O(1) - instead of a rebuild, and total residency is capped
-    at ``limit``.
-
-    The trade: under heavy churn a flow can be forgotten before it is ``limit``
-    seconds old. That is the SAFE direction. A forgotten flow reads back as
-    ``None``, which the NAT check treats as "never seen" - so the packet passes.
-    Eviction can therefore cost a missed NAT-expiry drop (a false negative); it can
-    never invent one (a false positive). Losing an impairment is acceptable; a
-    frozen capture thread is not.
-
-    That trade is about the SIZE path. It used to apply to the AGE path as well,
-    and there it was not a trade at all but a silent cap: an impairment configured
-    to hold longer than the rotation window simply stopped early, with nothing said.
-    An ``rst_cooldown`` of 120 s resumed traffic after 30 s; a NAT blackhole ended at
-    the first rotation. The age window therefore follows the configuration now -
-    see :meth:`keep_for`, called from ``set_rst`` and ``set_nat``. The size ceiling
-    is unchanged and still checked on every write, so this can only make the table
-    older, never bigger.
-
-    🔴 ``BeanCore.decide`` reads ``_new`` and ``_old`` DIRECTLY to ask "is this table
-    empty?" without a Python call per packet (performance review W-A7). A generation
-    added or renamed here has to be added there, or the packet path stops pruning
-    or stops seeing RST cooldowns.
-    """
-
-    __slots__ = ("_new", "_old", "_limit", "_half", "_rotate_s", "_last_rotate",
-                 "_retired")
-
-    def __init__(self, limit=MAX_FLOWS, rotate_s=FLOW_ROTATE_S):
-        self._limit = max(2, int(limit))
-        self._half = max(1, self._limit // 2)
-        self._rotate_s = float(rotate_s)
-        self._new = {}
-        self._old = {}
-        # WHEN the last rotation happened, not when the next one is DUE. The
-        # deadline used to be cached as an absolute time, and ``keep_for`` changed
-        # the window without touching it - so a window that had been RAISED could
-        # never be lowered again for the life of the session. Measured: set_nat(5)
-        # (which raises the window to infinity) followed by set_nat(0) left the
-        # table with no age rotation at all, freed only by the SIZE ceiling. Derived
-        # live, a change to _rotate_s takes effect on the very next call.
-        self._last_rotate = 0.0
-        # Retired generations wait here to be freed by the WATCHDOG, not by the
-        # capture thread. Dropping the last reference to a dict is O(1) in Python
-        # but O(n) in CPython's teardown: freeing a 200 000-entry generation costs
-        # ~7 ms (measured), and up to 22 ms in the engine. That is a stall in the
-        # packet hot path, inside core._lock - in a tool whose entire job is to
-        # inject a PRECISE amount of latency. So the rotation only moves a
-        # reference; somebody else pays for the funeral.
-        self._retired = []
-
-    def get(self, key, default=None):
-        value = self._new.get(key)
-        if value is not None:
-            return value
-        value = self._old.get(key)
-        return default if value is None else value
-
-    def set(self, key, value):
-        self._new[key] = value
-        self._enforce_ceiling()
-
-    def _rotate(self):
-        """Retire a generation. Truly O(1): nothing is freed on this thread."""
-        if self._old:
-            self._retired.append(self._old)    # the watchdog frees it
-        self._old = self._new
-        self._new = {}
-
-    def _enforce_ceiling(self):
-        """The SIZE bound is checked on every write - a ``len()`` and a compare.
-
-        It used to be checked only from ``_prune()``, which is throttled to once a
-        second, so between two checks the table could take on a whole second of
-        churn unopposed. Measured at 150 000 new flows/s: the table peaked at
-        299 999 entries against a 200 000 ceiling - bounded, but 50% over the
-        number the tests assert. A ceiling that only holds at the churn rates we
-        happened to test is not a ceiling.
-
-        The AGE rotation stays throttled (``maybe_rotate``): time passing is not
-        urgent, a table filling up is.
-        """
-        if len(self._new) >= self._half:
-            self._rotate()
-
-    def keep_for(self, seconds):
-        """Set the AGE window so a record survives at least ``seconds``.
-
-        Takes effect at once, in BOTH directions. It used to only ever raise: the
-        rotation deadline was cached as an absolute time and this never touched it,
-        so once ``set_nat`` had pushed the window to infinity, ``set_nat(0)`` -
-        which plainly means "back to the default" - could not bring it down again
-        for the rest of the session, and the table was then freed only by its SIZE
-        ceiling. Every GUI "Apply" runs these setters, so toggling NAT off was
-        enough. See ``_last_rotate``.
-
-
-        A record lives through one rotation and dies at the next, so the window is
-        the MINIMUM lifetime: with the default 30 s an entry survives 30-60 s. That
-        was fine while nothing configurable outlived it, and wrong the moment an
-        impairment could be set to hold longer than the table remembers - a
-        ``rst_cooldown`` of 120 s was measured resuming traffic after 30 s, because
-        the record that said "still cut" had been retired.
-
-        The SIZE ceiling is untouched and still enforced on every write, so a longer
-        window cannot make the table bigger, only older: under churn it rotates on
-        size long before the age window matters. That is why this is safe to raise
-        as far as the field bounds allow (``nat_timeout`` reaches 24 h).
-        """
-        self._rotate_s = max(FLOW_ROTATE_S, float(seconds or 0.0))
-
-    def maybe_rotate(self, now):
-        """Retire a generation on AGE. O(1): the old dict is handed to the watchdog."""
-        if len(self._new) < self._half and (now - self._last_rotate) < self._rotate_s:
-            return False
-        self._rotate()
-        self._last_rotate = now
-        return True
-
-    def drain_retired(self):
-        """Hand the retired generations to the caller, who pays for freeing them."""
-        retired, self._retired = self._retired, []
-        return retired
-
-    def clear(self):
-        # the caller may be the capture thread (reset_buckets), so the generations
-        # go to the graveyard rather than being freed here
-        if self._new:
-            self._retired.append(self._new)
-        if self._old:
-            self._retired.append(self._old)
-        self._new = {}
-        self._old = {}
-        self._last_rotate = 0.0
-
-    def __len__(self):
-        return len(self._new) + len(self._old)
-
-    def __contains__(self, key):
-        return key in self._new or key in self._old
 
 
 def compile_endpoint(ip, port):
@@ -562,6 +400,12 @@ class BeanCore:
         self.spike_up_s = 0.0       #    direction, read only when asymmetric
         # NAT mapping expiry
         self.nat_timeout_s = 0.0    # >0 => after this many idle s the mapping disappears
+        # NAT filtering: what comes in passes only from where this computer sent
+        # (see _nat_cut). ``nat_filter_port`` False = any port of that address.
+        # ``_nat_on``: either NAT impairment is on, so step 3 runs at all - kept by
+        # their two setters, the only code that may write any of these.
+        self.nat_filter = self._nat_on = False
+        self.nat_filter_port = True
         # RST injection (connection reset)
         self.rst_prob = 0.0         # chance a TCP packet resets its own flow
         self.rst_cooldown_s = 3.0
@@ -570,11 +414,16 @@ class BeanCore:
         self.schedule = []
         self._sched_total = 0.0
         self._sched_ends = []       # cumulative end of every step (see _current_rates)
-        self._sched_start = 0.0
-        self._session_start = 0.0   # session clock zero (see reset_buckets)
-        # flow state - BOUNDED (size and age); see _FlowTable
-        self._flow_last = _FlowTable()      # flowkey -> last activity
-        self._reset_until = _FlowTable()    # flowkey -> RST cooldown deadline
+        # the schedule's and the session's clock zero (see reset_buckets)
+        self._sched_start = self._session_start = 0.0
+        # flow state - BOUNDED (size and age); see FlowTable
+        self._flow_last = FlowTable()      # flowkey -> last activity
+        self._reset_until = FlowTable()    # flowkey -> RST cooldown deadline
+        # (local port, remote address, remote port or False, is_tcp) -> when this
+        # computer last sent there. NOT aged - _prune never rotates it, only the size
+        # ceiling retires a generation: how long a mapping lives is the NAT
+        # timeout's question, asked of _flow_last; this one only knows WHERE.
+        self._holes = FlowTable()
         self._prune_next = 0.0      # earliest time the next rotation may run
         # Derived, never set from outside: one resolved value set per direction,
         # indexed by ``is_outbound`` exactly like ``_bucket`` and ``_loss_bad``.
@@ -1124,10 +973,32 @@ class BeanCore:
             #
             # So while NAT is on the age rotation is off for this table and records
             # are kept until the SIZE ceiling needs the space - which is the real
-            # memory bound anyway (see _FlowTable), is enforced on every write, and
+            # memory bound anyway (see FlowTable), is enforced on every write, and
             # arrives quickly under the flow churn that would otherwise be the
             # argument for ageing.
             self._flow_last.keep_for(float("inf") if self.nat_timeout_s > 0 else 0.0)
+            self._nat_on = self.nat_timeout_s > 0 or self.nat_filter
+
+    def set_nat_filter(self, on, any_port=False):
+        """NAT filtering: drop what comes in unless this computer sent there first.
+
+        ``any_port`` lets in every port of an address it sent to (address-dependent
+        filtering, RFC 4787); without it the port must match too, as behind most
+        home routers (address and port-dependent).
+
+        The table of where this computer sent is forgotten only when the setting
+        really CHANGES. Every "Apply changes" and every scenario step calls this with
+        the values it already has, and forgetting then would drop the answers to
+        everything sent so far - after every step of a path ladder. On a change it
+        must go: a record of the other variant has the other shape, and one left from
+        before the switch went off stopped being written then.
+        """
+        with self._lock:
+            on, by_port = bool(on), not any_port
+            if (on, by_port) != (self.nat_filter, self.nat_filter_port):
+                self._holes.clear()
+            self.nat_filter, self.nat_filter_port = on, by_port
+            self._nat_on = self.nat_timeout_s > 0 or on
 
     def set_rst(self, prob_pct, cooldown_s):
         with self._lock:
@@ -1172,6 +1043,7 @@ class BeanCore:
             self._reset_now_deadline = 0.0
             self._flow_last.clear()
             self._reset_until.clear()
+            self._holes.clear()
             self._prune_next = 0.0
             # A session that ended mid-run must not start the next one inside it:
             # the same reason the schedule and the token buckets restart here.
@@ -1230,10 +1102,11 @@ class BeanCore:
         in a tool whose job is to inject a precise amount of latency.
         """
         with self._lock:
-            return self._flow_last.drain_retired() + self._reset_until.drain_retired()
+            return (self._flow_last.drain_retired() + self._reset_until.drain_retired()
+                    + self._holes.drain_retired())
 
     def _prune(self, now):
-        """Keep the flow tables bounded. O(1) - see :class:`_FlowTable`.
+        """Keep the flow tables bounded. O(1) - see :class:`FlowTable`.
 
         This used to rebuild both dicts (``{k: v for ...}``) from inside
         ``decide()``, under the lock: 124 ms at 640 000 entries, 1001 ms at 3.2
@@ -1331,10 +1204,113 @@ class BeanCore:
             return None
         return finish + (release - now)
 
+    def _nat_cut(self, key, is_outbound, is_syn, now):
+        """Step 3 for one packet: ``"nat_filter"``, ``"nat"`` or ``None``.
+
+        Called only while one of the two NAT impairments is on (``_nat_on``), which is
+        why both live here: as two gates in ``decide`` they cost it two more points of
+        complexity under the ceiling pinned in pyproject.toml, and one gate costs one
+        fewer than the timeout alone did. The call costs a session with the timeout on
+        about 5% of ``decide`` (~0.1 us, measured 2026-12-21) and every other session
+        nothing. Assumes ``self._lock`` is held.
+
+        **Filtering first.** What comes in passes only from where this computer sent:
+        a UDP packet from the address and port (or, ``nat_filter_port`` off, any port
+        of the address) that this local port sent to, and a TCP connection - a SYN -
+        only from where this port tried to connect itself, which is also what lets a
+        simultaneous open through (RFC 5382). Everything else of TCP passes: an answer
+        to our own SYN, and the packets of a connection that was there before the
+        switch, whose start this table never saw. Step 0 in ``decide`` writes the
+        table, for every packet going out, in scope or not. Spared: loopback (no NAT
+        stands between a computer and itself; Windows hands both halves over as
+        outbound anyway, Linux does not), and DHCP (``DHCP_CLIENT_PORTS``).
+
+        🔴 The one table in this class where FORGETTING drops rather than passes. A
+        record the SIZE ceiling evicts - under more than 100 000 newer destinations -
+        reads as "never sent there", and the next packet from there is dropped until
+        the application sends again. That is what a NAT whose table is full does, and
+        it is said here because every other table's eviction is the safe direction.
+        The local address is not part of the key: a hole opened through one network
+        card lets in through another, which no test of this tool can tell apart.
+
+        **Then mapping expiry** (keep-alive test). The flow table is maintained ONLY
+        when the timeout is switched on. It used to be written for every packet
+        whether or not anything read it - and this check is its only reader, and the
+        timeout is off by default. So the common configuration paid for a table it
+        never looked at: 50 000 packets left 50 000 entries behind, for nothing.
+
+        A DROPPED packet must not refresh the mapping. This used to be a single
+        `touch()` (read the old stamp, write the new one), so the very packet being
+        dropped for "your mapping is gone" wrote the stamp that brought it back: after
+        the first drop, inbound traffic flowed again for a whole further timeout window
+        with nothing outbound in between. Measured before the split (timeout 5 s, one
+        outbound at t=0, inbound only): drop at t=10, then PASS at t=11, t=12, t=13,
+        drop at t=20 - i.e. one lost packet per timeout instead of a direction that
+        stays shut until the application sends something. That "does the app send its
+        keep-alives" test is the entire point of this impairment, and it could not
+        fail.
+
+        Split into get + set so the write is skipped on the drop path. Same cost:
+        `touch` was a get plus this same write (measured 160 ns/op both ways,
+        difference below the noise floor at 200k iterations).
+
+        Bounded honesty: the stamp lives in a FlowTable, and a retired record reads
+        back as "never seen", so the direction CAN reopen with no outbound packet at
+        all. While the timeout is on the age rotation is therefore switched off for
+        this table (set_nat -> FlowTable.keep_for), so the blackhole lasts until the
+        application sends instead of ending at the next 30 s rotation - measured before
+        that: a 5 s timeout blackholed for 20 s and then let traffic through at t=30,
+        and a 30 s one never blackholed at all. What remains is the SIZE path: under
+        enough flow churn the record is evicted early and the direction reopens. That
+        is the table's documented safe direction (it can lose an impairment, never
+        invent one), and it is NOT the resurrection above - there the dropped packet
+        did the reopening itself, once per timeout, for as long as traffic kept coming.
+
+        Known and left (D-56): a flow that leaves the scope checked in ``decide`` and
+        comes back keeps the stamp from before it left - an out-of-scope packet returns
+        before this step - so its inbound packets can be dropped until it next sends,
+        although it sent all along. Stamping out-of-scope packets would put this table
+        on the path of every packet the session does not touch; leaving the scope takes
+        an Apply. (Filtering learns out of scope on purpose, in step 0, and pays for it
+        only while it is on.)
+        """
+        if self.nat_filter and not is_outbound and (is_syn or not key[3]):
+            local_port, remote_ip, remote_port, is_tcp = key
+            hole = (local_port, remote_ip, self.nat_filter_port and remote_port, is_tcp)
+            # The generations read directly, as decide() reads them (W-A7): `in` on a
+            # FlowTable is one more Python call per packet coming in.
+            holes = self._holes
+            if (hole not in holes._new and hole not in holes._old
+                    and local_port not in DHCP_CLIENT_PORTS and not is_loopback_ip(remote_ip)):
+                return "nat_filter"
+        if self.nat_timeout_s > 0:
+            flows = self._flow_last
+            last = flows._new.get(key)      # read directly, as the holes are above
+            if last is None:
+                last = flows._old.get(key)
+            if last is not None and (now - last) > self.nat_timeout_s and not is_outbound:
+                return "nat"
+            flows.set(key, now)
+        return None
+
     def decide(self, size, is_outbound, local_port, now, rng,
                remote_ip=None, remote_port=None, is_syn=False, is_tcp=False, is_synack=False,
                raw=None):
         with self._lock:
+            # 0) NAT filtering learns where this computer sends: every UDP packet and
+            # every TCP SYN going out, BEFORE the targeting below. Whether the
+            # computer sent somewhere does not depend on what the session aims at - a
+            # packet out of scope, blocked or lost further on was still sent, and a
+            # real NAT opens the mapping before the link loses anything. Learnt only
+            # in scope, the scopes judged packet by packet would invent drops: with
+            # --payload-udp '>100' a small DNS query would leave its large answer
+            # unasked for. ``remote_port`` is there exactly when both ports and the
+            # address are (TCP and UDP); ``nat_filter_port and remote_port`` is
+            # False in the any-port variant, so one key shape serves both.
+            if self.nat_filter and is_outbound and (is_syn or not is_tcp) and (
+                    remote_port is not None):
+                self._holes.set((local_port, remote_ip,
+                                 self.nat_filter_port and remote_port, is_tcp), now)
             # 1) process targeting
             if self.target_active and local_port not in self.target_ports:
                 # The port set is rebuilt on another thread, so a socket opened
@@ -1441,63 +1417,19 @@ class BeanCore:
 
             key = self._flowkey(local_port, remote_ip, remote_port, is_tcp)
 
-            # 3) NAT mapping expiry (keep-alive test)
-            #
-            # The flow table is maintained ONLY when NAT is switched on. It used to
-            # be written for every packet whether or not anything read it - and the
-            # NAT check is its only reader, and NAT is off by default. So the common
-            # configuration paid for a table it never looked at: 50 000 packets left
-            # 50 000 entries behind, for nothing.
-            #
-            # A DROPPED packet must not refresh the mapping. This used to be a
-            # single `touch()` (read the old stamp, write the new one), so the very
-            # packet being dropped for "your mapping is gone" wrote the stamp that
-            # brought it back: after the first drop, inbound traffic flowed again for
-            # a whole further timeout window with nothing outbound in between.
-            # Measured before the split (timeout 5 s, one outbound at t=0, inbound
-            # only): drop at t=10, then PASS at t=11, t=12, t=13, drop at t=20 - i.e.
-            # one lost packet per timeout instead of a direction that stays shut
-            # until the application sends something. That "does the app send its
-            # keep-alives" test is the entire point of this impairment, and it could
-            # not fail.
-            #
-            # Split into get + set so the write is skipped on the drop path. Same
-            # cost: `touch` was a get plus this same write (measured 160 ns/op both
-            # ways, difference below the noise floor at 200k iterations).
-            #
-            # Bounded honesty: the stamp lives in a _FlowTable, and a retired record
-            # reads back as "never seen", so the direction CAN reopen with no
-            # outbound packet at all. While NAT is on the age rotation is therefore
-            # switched off for this table (set_nat -> _FlowTable.keep_for), so the
-            # blackhole lasts until the application sends instead of ending at the
-            # next 30 s rotation - measured before that: a 5 s timeout blackholed for
-            # 20 s and then let traffic through at t=30, and a 30 s one never
-            # blackholed at all. What remains is the SIZE path: under enough flow churn
-            # the record is evicted early and the direction reopens. That is the
-            # table's documented safe direction (it can lose an impairment, never
-            # invent one), and it is NOT the resurrection above - there the dropped
-            # packet did the reopening itself, once per timeout, for as long as
-            # traffic kept coming.
-            #
-            # Known and left (D-56): a flow that leaves the scope checked above and
-            # comes back keeps the stamp from before it left - an out-of-scope
-            # packet returns before this step - so its inbound packets can be
-            # dropped until it next sends, although it sent all along. Stamping
-            # out-of-scope packets would put this table on the path of every packet
-            # the session does not touch; leaving the scope takes an Apply.
-            if self.nat_timeout_s > 0 and key is not None:
-                last = self._flow_last.get(key)
-                expired = last is not None and (now - last) > self.nat_timeout_s
-                if expired and not is_outbound:
-                    return Decision(True, False, [], "nat")
-                self._flow_last.set(key, now)
+            # 3) NAT: filtering, then mapping expiry - one gate and one call, see
+            # _nat_cut. ``_nat_on`` is either of the two switched on, so the default
+            # path reads one attribute here, as it did when this asked the timeout.
+            if self._nat_on and key is not None and (
+                    cut := self._nat_cut(key, is_outbound, is_syn, now)):
+                return Decision(True, False, [], cut)
 
-            # Rotate the bounded tables. O(1) (see _FlowTable) and throttled, so it
+            # Rotate the bounded tables. O(1) (see FlowTable) and throttled, so it
             # is safe to call from the hot path - which is the point: the tables must
             # stay bounded even in a session that runs for days.
             #
             # The generations are read directly: a table is non-empty exactly when
-            # one of them is, and `len()` on a _FlowTable is a Python call - two per
+            # one of them is, and `len()` on a FlowTable is a Python call - two per
             # packet, on the default path where both tables are empty (performance
             # review 2026-09-26, W-A7).
             if key is not None and (self._flow_last._new or self._flow_last._old

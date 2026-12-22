@@ -78,6 +78,7 @@ CELLS = (
     ("drop_syn", "stats.syn_dropped", "", "tips.stat_syn"),
     ("drop_mtu", "stats.mtu_dropped", "", "tips.stat_mtu"),
     ("drop_nat", "stats.nat_expired", "", "tips.stat_nat"),
+    ("drop_nat_filter", "stats.nat_filtered", "", "tips.stat_nat_filter"),
     ("drop_rst", "stats.rst_reset", "", "tips.stat_rst"),
     ("drop_lan", "stats.lan_cut", "", "tips.stat_lan"),
     ("drop_internet_only", "stats.local_cut", "", "tips.stat_local"),

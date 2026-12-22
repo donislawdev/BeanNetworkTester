@@ -179,7 +179,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$VENV_PYTHON" -m pip install playwright==1.65.2
+          "$VENV_PYTHON" -m pip install playwright==1.66.0
           "$VENV_PYTHON" -m playwright install --with-deps chromium
 
       - name: a real session, through the pytest fixture
@@ -258,8 +258,11 @@ jobs:
           set -euo pipefail
           archive=mcp-publisher_linux_amd64.tar.gz
           base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
-          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
-          curl --fail --location --silent --show-error --output "$archive.sigstore.json" \
+          # --proto: a redirect may lead to another host, never away from HTTPS.
+          curl --fail --location --proto '=https' --silent --show-error \
+            --output "$archive" "$base/$archive"
+          curl --fail --location --proto '=https' --silent --show-error \
+            --output "$archive.sigstore.json" \
             "$base/$archive.sigstore.json"
           echo "$MCP_PUBLISHER_SHA256  $archive" | sha256sum -c -
           cosign verify-blob --bundle "$archive.sigstore.json" \

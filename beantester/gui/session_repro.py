@@ -118,6 +118,21 @@ def use_scenario(app, scenario, label):
     app._update_scenario_label()
 
 
+def adopt_scenario(app, path):
+    """Read the scenario file at ``path`` and make it the one START plays - "Load
+    scenario..." and the path ladder's "Save and use...". Raises what reading raises,
+    and ``ValueError`` during a session: a global shortcut or an AI assistant can start
+    one while the window that leads here is open, and the page would then name a
+    scenario the session does not play. The file stays as it is."""
+    if app.running or app._transition is not None:
+        raise ValueError(T("dialogs.scenario_session_runs", file=os.path.basename(path),
+                           button=T("buttons.load_scenario")))
+    scen = read_scenario(path, app.log)
+    app.loop_var.set(scen.loop or app.loop_var.get())
+    use_scenario(app, scen, scenario_label(os.path.basename(path), scen))
+    app.log(f"{T('log.scenario_loaded')}: {os.path.basename(path)}")
+
+
 def read_scenario(path, log):
     """Load a scenario picked in the file dialog, named the way a command names it.
 

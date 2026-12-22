@@ -10,7 +10,7 @@ import time
 import pytest
 
 from beantester import BeanCore, Decision
-from beantester.core import MAX_FLOWS
+from beantester.flow_table import MAX_FLOWS
 from fakes import FakePacket, check
 
 
@@ -959,9 +959,9 @@ def test_flow_table_is_bounded_in_size_not_only_in_age():
     from inside ``decide()`` under the lock - 1001 ms at that size, every 5 seconds,
     with the capture thread frozen the whole time.
     """
-    from beantester.core import _FlowTable
+    from beantester.flow_table import FlowTable
 
-    table = _FlowTable(limit=1000, rotate_s=30.0)
+    table = FlowTable(limit=1000, rotate_s=30.0)
     for i in range(5000):
         table.set((i, "1.1.1.1", 80), float(i))
         table.maybe_rotate(0.0)
@@ -988,7 +988,7 @@ def test_no_flow_tracking_at_all_when_nat_is_off():
     """
     core = BeanCore()
     core.reset_buckets(0.0)
-    core.nat_timeout_s = 0.0                    # the default
+    core.set_nat(0.0)                           # the default
     rng = random.Random(0)
     for i in range(2000):
         core.decide(500, True, 1024 + i, 1.0, rng,
@@ -997,7 +997,7 @@ def test_no_flow_tracking_at_all_when_nat_is_off():
           f"(len={len(core._flow_last)})")
 
     # ...but with NAT on it IS tracked, and it still works
-    core.nat_timeout_s = 30.0
+    core.set_nat(30.0)
     core.decide(500, True, 5000, 100.0, rng,
                 remote_ip="8.8.8.8", remote_port=443, is_tcp=False)
     check("NAT on: the flow is remembered", len(core._flow_last) == 1)
@@ -1326,11 +1326,11 @@ def test_flow_table_stays_bounded_under_heavy_churn():
     all. It now has one, and a session that opens flows as fast as it can must not
     push past it.
     """
-    from beantester.core import MAX_FLOWS
+    from beantester.flow_table import MAX_FLOWS
 
     core = BeanCore()
     core.reset_buckets(0.0)
-    core.nat_timeout_s = 30.0               # the only thing that makes it track
+    core.set_nat(30.0)                      # the only thing that makes it track
     rng = random.Random(1)
 
     # 500 000 brand-new flows inside ONE simulated second. This is the case that
@@ -1350,9 +1350,11 @@ def test_flow_table_stays_bounded_under_heavy_churn():
             peak = max(peak, len(core._flow_last))
     peak = max(peak, len(core._flow_last))
 
+    check("the flows were really tracked (an empty table respects any ceiling)",
+          peak > MAX_FLOWS // 4, f"(peak={peak:,})")
     check("the flow table has a ceiling and respects it EVEN inside one second",
           peak <= MAX_FLOWS, f"(peak={peak:,} vs ceiling {MAX_FLOWS:,})")
-    check("and it is a _FlowTable, not a bare dict that rebuilds itself",
+    check("and it is a FlowTable, not a bare dict that rebuilds itself",
           not isinstance(core._flow_last, dict))
 
 
@@ -1368,9 +1370,9 @@ def test_rotation_is_o1_not_a_rebuild():
     """
     import time
 
-    from beantester.core import _FlowTable
+    from beantester.flow_table import FlowTable
 
-    table = _FlowTable(limit=400_000, rotate_s=1.0)
+    table = FlowTable(limit=400_000, rotate_s=1.0)
     for i in range(200_000):
         table.set((i, "1.1.1.1", 80), 1.0)
 
@@ -1395,9 +1397,9 @@ def test_rotation_is_o1_not_a_rebuild():
 def test_the_size_ceiling_holds_inside_a_single_second():
     """The ceiling used to be checked only from the throttled prune (once a second),
     so a whole second of churn could land between two checks."""
-    from beantester.core import _FlowTable
+    from beantester.flow_table import FlowTable
 
-    table = _FlowTable(limit=1000, rotate_s=30.0)
+    table = FlowTable(limit=1000, rotate_s=30.0)
     peak = 0
     for i in range(50_000):                 # 50x the ceiling, no time passing at all
         table.set((i, "1.1.1.1", 80), 1.0)

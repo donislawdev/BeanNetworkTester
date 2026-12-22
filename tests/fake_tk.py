@@ -30,12 +30,19 @@ class TclError(Exception):
 class Var:
     def __init__(self, master=None, value=""):
         self._v = value
+        self._on_write = []
 
     def get(self):
         return self._v
 
     def set(self, v):
         self._v = v
+        for callback in list(self._on_write):
+            callback("", "", "write")
+
+    def trace_add(self, mode, callback):
+        assert mode == "write", f"the fake only traces writes, not {mode!r}"
+        self._on_write.append(callback)
 
 
 class W:

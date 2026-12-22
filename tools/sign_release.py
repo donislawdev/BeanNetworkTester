@@ -53,6 +53,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -173,6 +174,15 @@ def expected_assets(tag, expect_msi):
     """The names of every asset a complete draft of ``tag`` carries."""
     names = [name.format(tag=tag) for name in EXPECTED_ASSETS]
     return names + ([MSI_ASSET.format(tag=tag)] if expect_msi else [])
+
+
+def release_tag(text):
+    """The tag argument, or argparse's refusal of it. The tag names a folder this script
+    empties before anything else, so ``../..`` would take the whole checkout with it."""
+    if not re.fullmatch(r"v[0-9]+[.][0-9]+[.][0-9]+(-rc[.][0-9]+)?", text):
+        raise argparse.ArgumentTypeError(
+            "%r is not a release tag, such as v1.2.0 or v1.2.0-rc.1" % text)
+    return text
 
 
 def is_release_candidate(tag):
@@ -394,7 +404,7 @@ def sha256_of(path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("tag", help="the release tag, e.g. v0.5.0-rc.2")
+    parser.add_argument("tag", type=release_tag, help="the release tag, e.g. v0.5.0-rc.2")
     parser.add_argument("--dry-run", action="store_true",
                         help="do everything except sign, upload and dispatch")
     parser.add_argument("--work", default=os.path.join(ROOT, "build", "signing"),

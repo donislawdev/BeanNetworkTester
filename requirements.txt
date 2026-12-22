@@ -1,4 +1,4 @@
-# Runtime dependencies (traffic capture: Windows, and Linux experimentally).
+# Runtime dependencies (traffic capture: Windows and Linux).
 #
 # 🔴 PINNED, and the pin is the point. Measured 2026-08-11: with `pydivert` and
 # `psutil` unpinned, an SBOM scanner reads this file and reports NOTHING - not a
@@ -12,10 +12,9 @@
 # bumping it changes what we ship to users and what THIRD-PARTY-NOTICES.md has to
 # say. Check the notices and `beantester/legal.py` in the same change.
 #
-# Linux too since 2026-10-20 (stage 1 of Linux support, experimental): its wheel
-# carries libebpfdivert instead, with libbpf, libelf, zstd and zlib linked in. The
-# hashes already cover it - tools/pin_hashes.py writes every artefact of the
-# version. Nothing is shipped for Linux yet, so its notices wait for a Linux build.
+# Linux too since 2026-10-20: its wheel carries libebpfdivert instead, with libbpf,
+# libelf, zstd and zlib linked in. The hashes already cover it - tools/pin_hashes.py
+# writes every artefact of the version.
 pydivert==4.0.1; sys_platform == "win32" or sys_platform == "linux" \
     --hash=sha256:1985fc89d2ec495ecd180ae679375b90636ffb8f6983502e8da3a701b13d457a \
     --hash=sha256:73eb86a3d311660fe35f22c3f91eb5479ddc8416fe4c4d57f2c5ad15daeeb46f \

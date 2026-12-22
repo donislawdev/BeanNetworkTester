@@ -55,6 +55,14 @@
 </section>
 
 <section>
+  <h2>Aramalar için merdiven: her seferinde bir yol kapanır</h2>
+  <p>Aynı ağdaki iki bilgisayar arasındaki bir arama doğrudan ağ üzerinden, yönlendirici üzerinden ya da bir aktarıcı (TURN sunucusu) üzerinden gidebilir. {{app.frames.repro}} altındaki <strong>{{app.buttons.path_ladder}}</strong>, bu yolları teker teker kapatan ve sonra hepsini yeniden açan bir senaryo yazar. Bir arama başlatın, ardından oturumu, ve aramanın her seferinde bir sonraki yolu bulup bulmadığını izleyin.</p>
+  <p>Pencere bildiği adresleri doldurur, ötekileri siz yazarsınız. Kaydettiği şey sıradan bir senaryo dosyasıdır, bu yüzden bir betik de onu oynatabilir:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>Bunu sizin için bir yapay zeka asistanı da hazırlayabilir: <a href="../ag-testi-mcp-sunucusu/">ondan neler isteyebilirsiniz</a>.</p>
+</section>
+
+<section>
   <h2>Değişim elde etmenin iki daha basit yolu</h2>
   <p>Sıra önemli olduğunda bir senaryo yazmaya değer. Önemli olmadığında iki ayar kendiliğinden değişir:</p>
   <ul>

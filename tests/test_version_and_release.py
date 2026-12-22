@@ -4,12 +4,14 @@ These guard the things that are easy to get subtly wrong at release time and
 impossible to notice by looking: a version number that drifted between two files,
 a licence that did not make it into the tree, a VERSION.txt in the wrong shape.
 """
+import argparse
 import glob
 import os
 import re
 import subprocess
 import sys
 
+import pytest
 from fakes import ROOT, check
 
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
@@ -1411,6 +1413,32 @@ def _job(text, name):
 def _needs(block):
     found = re.search(r"^    needs: \[?([^\]\n]*)\]?\s*$", block, re.M)
     return [n.strip() for n in found.group(1).split(",")] if found else []
+
+
+def test_signing_empties_only_a_folder_named_after_a_release(tmp_path, monkeypatch):
+    """The script deletes ``<work>/<tag>`` first, so the tag has to be one.
+
+    ``..`` alone is run for real: on the code without the check it empties a folder of
+    this test, and a longer path would reach other tests' folders.
+    """
+    module = _sign_release()
+    for good in ("v1.2.0", "v1.10.0-rc.12"):
+        check(f"{good} is a release tag", module.release_tag(good) == good)
+    for text in ("..", "../..", ".", "", "1.2.0", "v1.2", "v1.2.0/..", "v1.2.0-rc", "v1.2.0\n"):
+        with pytest.raises(argparse.ArgumentTypeError):
+            module.release_tag(text)
+
+    def no_network(argv, **_kw):
+        raise AssertionError(f"started {argv}")
+    monkeypatch.setattr(module, "run", no_network)
+    kept = tmp_path / "kept.txt"
+    kept.write_text("x", encoding="utf-8")
+    (tmp_path / "work").mkdir()
+    with pytest.raises(SystemExit) as refused:
+        module.main(["..", "--work", str(tmp_path / "work")])
+    check("a tag that is a path is refused by the argument itself", refused.value.code == 2,
+          f"({refused.value.code!r})")
+    check("and nothing was deleted", kept.exists())
 
 
 def _sign_release():

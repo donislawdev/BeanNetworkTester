@@ -53,7 +53,7 @@
     <li>Avvia <code>BeanNetworkTester.exe</code>. Chiede da solo i privilegi di amministratore, perché catturare il traffico li richiede.</li>
     <li>Scegli un profilo pronto come «{{app.presets.3g}}», premi {{app.buttons.start}} e usa la tua app.</li>
   </ol>
-  <p>Gira anche su Linux, in via sperimentale, da un pacchetto .tar.gz. <a href="simulare-la-rete-su-linux/">Rete scadente su Linux</a> spiega cosa gli serve e cosa cambia lì.</p>
+  <p>Gira anche su Linux, da un pacchetto .tar.gz. <a href="simulare-la-rete-su-linux/">Rete scadente su Linux</a> spiega cosa gli serve e cosa cambia lì.</p>
   <p>Nello stesso file c’è una modalità testo, quindi tutto funziona anche in una pipeline. Basta un solo comando per verificare che il tuo servizio sopravviva al 10% di perdita di pacchetti:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target myapp.exe --duration 60</code></pre>
   <p>Si ferma da solo quando il tempo è scaduto, quindi un passaggio bloccato non può lasciarsi dietro una rete rotta. Aggiungi <code>--simulate</code> per provare un comando senza toccare il traffico reale.</p>

@@ -193,6 +193,8 @@ SPACE = {
     # browser instead of a window. The 22 the donate button stood off by in
     # `gui/app.py` before it moved to `gui/links.py`.
     "apart": 22,
+    # Above a dialog's row of buttons: the 18 every dialog in `gui/dialogs.py` uses.
+    "bar": 18,
 }
 
 # The ``pad`` of a wrapping label packed with ``padx=space("page")``, as its parts in
@@ -206,6 +208,9 @@ WRAP = {
     # what the system said after a shortcut from any program (gui/global_rows.py):
     # the longest answer is wider than its column
     "status": 170,
+    # a dialog's prose: the path ladder's (gui/ladder_dialog.py), as wide as its
+    # fields with their labels, so the text and the form beneath it end together
+    "dialog": 460,
 }
 # The inner padding of a section card's body (``gui/accordion.py``, x and y) and of a
 # secondary window's content (``gui/windows.py``), in design pixels. A wrapping label
@@ -291,6 +296,11 @@ CHARS = {
     # Settings, AI assistants: which app the setup text is for ("Claude Desktop",
     # and "Inna aplikacja" in Polish, the longest).
     "assistant_app": 18,
+    # The path ladder: a field of addresses holds an IPv4 one and an IPv6 one side
+    # by side ("192.168.1.20, fd00::20"; a longer list scrolls), and the seconds a
+    # step lasts take four digits.
+    "addresses": 34,
+    "seconds": 6,
 }
 
 # How many rows a table shows before it scrolls: the connection table's 18. The

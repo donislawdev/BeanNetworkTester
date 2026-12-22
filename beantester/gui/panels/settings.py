@@ -21,7 +21,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from ...fields import SETTINGS_SECTIONS
-from ...filters import narrowed_filter, windivert_for
+from ...filters import narrowed_filter, narrowing_port, windivert_for
 from ...i18n import T, available_languages
 from ...matchers import KIND_INT, KIND_IP, PORT_BOUNDS, parse_matcher, port_expression
 from ...settings import setting_expression
@@ -174,6 +174,7 @@ class SettingsWindow(PanelWindow):
             # A half-typed expression is the form's business, not this line's -
             # it is already flagged in red under the field it belongs to.
             return None
+        port = narrowing_port(port, raw.get("nat_filter"), raw.get("nat_filter_any_port"))
         return narrowed_filter(windivert_for(raw.get("filter")), ip, port)[1]
 
     def _sync_scope_status(self):
@@ -188,7 +189,8 @@ class SettingsWindow(PanelWindow):
         app = self.app
         raw = app._raw_settings()
         inputs = (bool(raw.get("narrow_filter")), raw.get("dst_ip"),
-                  raw.get("dst_port"), raw.get("filter"), app.running,
+                  raw.get("dst_port"), raw.get("filter"), raw.get("nat_filter"),
+                  raw.get("nat_filter_any_port"), app.running,
                   app.engine.capture_narrowed())
         if inputs == self._scope_inputs:
             return

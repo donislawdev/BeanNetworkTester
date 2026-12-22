@@ -248,7 +248,7 @@ def test_the_default_path_does_no_flow_table_or_schedule_work(monkeypatch):
     flow tables, a lookup in an empty RST table, and a call for the constant rates.
     The second half arms each one and proves the counters can see the work.
     """
-    tables = _count_methods(monkeypatch, core_mod._FlowTable, ("__len__", "get"))
+    tables = _count_methods(monkeypatch, core_mod.FlowTable, ("__len__", "get"))
     core_calls = _count_methods(monkeypatch, BeanCore, ("_current_rates", "_prune"))
     _tcp_packets(BeanCore(), 1000)
     check("1000 default decisions ask no flow table how long it is",

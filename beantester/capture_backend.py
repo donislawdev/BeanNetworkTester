@@ -233,7 +233,7 @@ class WinDivertBackend:
 
 
 class EBPFDivertBackend:
-    """Linux (experimental): eBPFDivert, through ``pydivert.EBPFDivert`` (pydivert 4).
+    """Linux: eBPFDivert, through ``pydivert.EBPFDivert`` (pydivert 4).
 
     eBPFDivert runs WinDivert's filter language and packet semantics on eBPF: TC
     hooks for the NETWORK layer, cgroup programs for the event layers. Both it
@@ -405,7 +405,7 @@ class EBPFDivertBackend:
             return ""
         return "" if _capabilities("/", None) & (1 << _CAP_NET_RAW) else cls.SEND_REFUSED_HINT
 
-    PLATFORM_NOTE = " - capture is experimental (eBPFDivert), and --simulate needs none of the rows below"
+    PLATFORM_NOTE = " - captures through eBPFDivert, and --simulate needs none of the rows below"
 
     @staticmethod
     def doctor_rows(release=None, root="/", euid=None, status=None):
@@ -454,7 +454,7 @@ class EBPFDivertBackend:
     @staticmethod
     def startup_note(has_rights):
         if has_rights:
-            return "log.ebpf_note_experimental"
+            return None
         return "log.ebpf_note_root_without_caps" if _euid() == 0 else "log.ebpf_note_root"
 
     @staticmethod

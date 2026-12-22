@@ -66,6 +66,7 @@ from fakes import FakeDivert, FakePacket, check
 IMPAIRMENT_OFF = dict(
     {key: off_value(FIELDS[key]) for key in IMPAIRING_KEYS + NARROWING_KEYS},
     spike_ms=0, flap_down=0, flap_hold=False, loss_burst=0, block_reject=False,
+    nat_filter_any_port=False,
     # The upload spike's size, for the same reason as spike_ms beside it: it sits
     # behind its own probability's gate, so it arms nothing, and 0 really is its
     # cold value. The upload IMPAIRMENTS need no line here - they declare
@@ -279,7 +280,8 @@ def test_default_core_is_pass_through_across_a_deterministic_sweep():
 # --------------------------------------------------------------------------- #
 DAMAGE_COUNTERS = ["drop_loss", "drop_flap", "drop_lan", "drop_internet_only",
                    "drop_block", "drop_mtu",
-                   "drop_nat", "drop_rst", "drop_syn", "drop_overflow", "drop_rate",
+                   "drop_nat", "drop_nat_filter", "drop_rst", "drop_syn",
+                   "drop_overflow", "drop_rate",
                    "corrupted", "duplicated", "rst_sent", "loss_bursts"]
 
 

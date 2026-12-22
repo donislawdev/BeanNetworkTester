@@ -60,6 +60,14 @@
 </section>
 
 <section>
+  <h2>A ladder for calls: one way blocked at a time</h2>
+  <p>A call between two computers in one network can go straight across it, through the router, or through a relay (a TURN server). <strong>{{app.buttons.path_ladder}}</strong>, under {{app.frames.repro}}, writes a scenario that blocks these ways one at a time and then opens them all again. Start a call, then the session, and watch whether the call finds the next way each time.</p>
+  <p>The window fills in the addresses it knows and you type the others. What it saves is an ordinary scenario file, so a script can play it too:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>An AI assistant can also build one for you: <a href="../network-testing-mcp-server/">what you can ask it</a>.</p>
+</section>
+
+<section>
   <h2>Two simpler ways to get change</h2>
   <p>A scenario is worth writing when the sequence matters. When it does not, two settings vary on
   their own:</p>

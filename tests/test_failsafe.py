@@ -446,9 +446,15 @@ def test_a_linux_window_says_what_capturing_needs_and_the_advice_that_fits():
         app._finish_start(refused)
         assert bnt.T("dialogs.ebpf_refused_as_root") in shown[-1], shown[-1]
         assert bnt.T("dialogs.ebpf_needs_root_window") not in shown[-1], shown[-1]
+        # a window that can capture has nothing to be told at the start
+        logged = len(app._log_lines)
         app._check_environment()
         app._logview.drain()
-        assert any(bnt.T("log.ebpf_note_experimental") in line for line in app._log_lines)
+        fresh = list(app._log_lines)[logged:]
+        assert any(bnt.T("log.ready") in line or bnt.T("log.no_pydivert") in line
+                   for line in fresh), fresh
+        assert not any(bnt.T(key) in line for line in fresh
+                       for key in ("log.ebpf_note_root", "log.ebpf_note_root_without_caps")), fresh
         assert app.running is False
 
         # root that a container started without the capabilities: told that, and

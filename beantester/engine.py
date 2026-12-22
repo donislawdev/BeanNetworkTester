@@ -277,7 +277,8 @@ class BeanEngine:
         self._socketwatch = None
         self._driver_queue = None   # WinDivert's queue settings, read at start()
         # Set at start(); an explicit attribute so session_info() can report it
-        # before the first session as well as after one.
+        # before the first session as well as after one. False, or what the driver's
+        # filter took: filters.BY_ADDRESS, or BY_PORT once the ports are in it.
         self._narrowed = False
         # How the session RAN, as only the engine knows it, for the command that
         # repeats it (repro.session_command): on a stand-in for the driver
@@ -418,6 +419,11 @@ class BeanEngine:
         they cover has to keep describing the session that produced them.
         """
         return bool(self._narrowed)
+
+    def capture_narrowed_to_port(self):
+        """Does the driver hand over the targeted PORTS only? ``capture_narrowed``'s
+        fact about one half of the destination, kept as long."""
+        return self._narrowed == filters.BY_PORT
 
     # WinDivert's own queue, the one BEFORE ours. Nothing in this program used to
     # read it, so a session's numbers could not be interpreted: with QUEUE_TIME at
@@ -645,6 +651,9 @@ class BeanEngine:
     def set_nat(self, timeout_s):
         self.core.set_nat(timeout_s)
 
+    def set_nat_filter(self, on, any_port=False):
+        self.core.set_nat_filter(on, any_port)
+
     def set_rst(self, prob_pct, cooldown_s):
         self.core.set_rst(prob_pct, cooldown_s)
 
@@ -747,7 +756,7 @@ class BeanEngine:
                            # here describes the ordering effect of latency,
                            # jitter and the latency spike.
                            reordered=0,
-                           drop_syn=0, drop_mtu=0, drop_nat=0,
+                           drop_syn=0, drop_mtu=0, drop_nat=0, drop_nat_filter=0,
                            drop_rst=0, drop_lan=0, drop_internet_only=0,
                            drop_block=0, drop_flap=0,
                            # Packets an outage HELD instead of dropping, so the
@@ -1046,8 +1055,12 @@ class BeanEngine:
         # changing a single packet - the kind of cosmetic lie this project hunts.
         self._narrowed = False
         if real_windivert and narrow and self.core.dst_active:
-            filt, self._narrowed = filters.narrowed_filter(
-                filt, self.core.dst_ip_matcher, self.core.dst_port_matcher)
+            port = filters.narrowing_port(self.core.dst_port_matcher, self.core.nat_filter,
+                                          not self.core.nat_filter_port)
+            filt, narrowed = filters.narrowed_filter(filt, self.core.dst_ip_matcher, port)
+            if narrowed:
+                self._narrowed = (filters.BY_PORT if filters.can_narrow(port)
+                                  else filters.BY_ADDRESS)
         if divert is None:
             # The platform's capture driver, built where the choice is made once
             # (capture_backend.py) - on Windows, pydivert.WinDivert plus the

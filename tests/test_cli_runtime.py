@@ -349,6 +349,7 @@ class _TargetedEngine:
     def set_advanced(self, *_a, **_k): pass
     def set_spike(self, *_a, **_k): pass
     def set_nat(self, *_a, **_k): pass
+    def set_nat_filter(self, *_a, **_k): pass
     def set_rst(self, *_a, **_k): pass
     def set_flap(self, *_a, **_k): pass
     def set_schedule(self, *_a, **_k): pass
@@ -1624,6 +1625,7 @@ def test_logs_go_to_stderr_and_data_to_stdout():
 
 # The text line's label for each drop counter. "rst" carries "drops/sent".
 SAMPLE_TEXT_LABELS = {"drop_loss": "loss", "drop_syn": "syn", "drop_nat": "nat",
+                      "drop_nat_filter": "natf",
                       "drop_rst": "rst", "drop_lan": "lan", "drop_internet_only": "localnet",
                       "drop_block": "block", "drop_mtu": "mtu", "drop_flap": "flap",
                       "drop_rate": "rate"}

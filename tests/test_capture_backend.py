@@ -591,8 +591,8 @@ def test_the_linux_backend_reads_rights_the_way_the_doctor_row_does(monkeypatch)
         row = capture_backend._privileges_row(euid, "/", status)
         check("and the doctor row agrees", (row[1] == "ok") is expected, f"({row})")
     monkeypatch.setattr(capture_backend, "_euid", lambda: 1000)
-    check("the note for a window that can capture",
-          EBPFDivertBackend.startup_note(True) == "log.ebpf_note_experimental")
+    check("no note for a window that can capture",
+          EBPFDivertBackend.startup_note(True) is None)
     check("and for one that cannot", EBPFDivertBackend.startup_note(False) == "log.ebpf_note_root")
     check("its own banner", EBPFDivertBackend.rights_banner() == "warn.ebpf_not_root")
     monkeypatch.setattr(capture_backend, "_euid", lambda: 0)
@@ -705,13 +705,13 @@ def test_doctor_off_windows_takes_the_linux_backends_rows(monkeypatch, tmp_path)
     ok, checks = driver.doctor()
     names = [c[0] for c in checks]
     platform_row = next(c for c in checks if c[0] == "platform")
-    check("the platform row says Linux capture is experimental",
-          "experimental" in platform_row[2] and platform_row[1] == "warn", f"({platform_row})")
+    check("the platform row is no warning, and names the driver",
+          "eBPFDivert" in platform_row[2] and platform_row[1] == "ok", f"({platform_row})")
     check("and does not tell root to use sudo", "sudo" not in platform_row[2], f"({platform_row})")
     check("the Linux rows follow", {"kernel", "btf", "privileges", "pydivert"} <= set(names),
           f"({names})")
     check("and nothing on the Windows path is asked", "windivert driver" not in names)
-    check("a ready machine as root: the verdict is healthy (the platform warns only)", ok)
+    check("a ready machine as root: the verdict is healthy", ok)
 
     class _NotRoot(EBPFDivertBackend):
         @staticmethod

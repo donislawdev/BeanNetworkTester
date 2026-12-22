@@ -56,6 +56,14 @@
 </section>
 
 <section>
+  <h2>Une échelle pour les appels : un chemin bloqué à la fois</h2>
+  <p>Un appel entre deux ordinateurs d’un même réseau peut passer directement par ce réseau, par le routeur ou par un relais (un serveur TURN). <strong>{{app.buttons.path_ladder}}</strong>, sous {{app.frames.repro}}, écrit un scénario qui bloque ces chemins un par un, puis les rouvre tous. Lancez un appel, puis la session, et regardez si l’appel trouve chaque fois le chemin suivant.</p>
+  <p>La fenêtre remplit les adresses qu’elle connaît et vous saisissez les autres. Elle enregistre un fichier de scénario ordinaire, qu’un script peut donc jouer aussi :</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>Un assistant IA peut aussi la construire pour vous : <a href="../serveur-mcp-test-reseau/">ce que vous pouvez lui demander</a>.</p>
+</section>
+
+<section>
   <h2>Deux façons plus simples d’obtenir du changement</h2>
   <p>Un scénario vaut la peine d’être écrit quand l’enchaînement compte. Quand ce n’est pas le cas, deux réglages varient d’eux-mêmes :</p>
   <ul>

@@ -55,6 +55,14 @@
 </section>
 
 <section>
+  <h2>Una escalera para las llamadas: un camino bloqueado cada vez</h2>
+  <p>Una llamada entre dos equipos de una misma red puede ir directamente por ella, a través del router o a través de un relé (un servidor TURN). <strong>{{app.buttons.path_ladder}}</strong>, en {{app.frames.repro}}, escribe un escenario que bloquea esos caminos uno por uno y después los abre todos de nuevo. Inicie una llamada, luego la sesión, y observe si la llamada encuentra cada vez el siguiente camino.</p>
+  <p>La ventana rellena las direcciones que conoce y usted escribe las demás. Lo que guarda es un archivo de escenario normal, así que también puede reproducirlo un script:</p>
+<pre><code>BeanNetworkTester.exe --scenario path-ladder.json</code></pre>
+  <p>Un asistente de IA también puede crearla: <a href="../servidor-mcp-pruebas-de-red/">qué se le puede pedir</a>.</p>
+</section>
+
+<section>
   <h2>Dos formas más sencillas de obtener cambio</h2>
   <p>Merece la pena escribir un escenario cuando importa la secuencia. Cuando no, dos ajustes varían por su cuenta:</p>
   <ul>

@@ -146,6 +146,27 @@ def filter_compiles(text: str) -> bool:
     return current().filter_compiles(text)
 
 
+def narrowing_port(port_matcher: Optional[Any], nat_filter: bool,
+                   any_port: bool) -> Optional[Any]:
+    """The port a capture may be narrowed to: ``port_matcher``, or none while NAT
+    filtering lets in any port of an address. It learns the address from what this
+    computer sends to ANY of its ports, and a capture narrowed to one port would hide
+    the rest - an answer the switch promises to let in would be dropped. Read once, at
+    START; ``settings.apply_settings`` says what switching it on later cannot do."""
+    return None if nat_filter and any_port else port_matcher
+
+
+# What a narrowed capture was narrowed by: the address alone, or the port (with or
+# without an address).
+BY_ADDRESS, BY_PORT = "address", "port"
+
+
+def can_narrow(matcher: Optional[Any]) -> bool:
+    """Can the driver be asked for what ``matcher`` matches (``narrowed_filter``)?"""
+    from .matchers import windivert_fragment          # local: keeps imports flat
+    return windivert_fragment(matcher) is not None
+
+
 def narrowed_filter(base: str, dst_ip_matcher: Optional[Any] = None,
                     dst_port_matcher: Optional[Any] = None) -> Tuple[str, bool]:
     """``base`` AND the destination expressions, when that can be PROVEN safe.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A real capture on Linux (experimental, eBPFDivert): the impairment arrives, and only where it was aimed.
+"""A real capture on Linux (eBPFDivert): the impairment arrives, and only where it was aimed.
 
 Why this exists
 ---------------
