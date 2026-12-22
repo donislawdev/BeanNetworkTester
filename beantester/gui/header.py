@@ -13,8 +13,7 @@ from ..appinfo import APP_NAME, AUTHOR
 from ..i18n import T, available_languages
 from . import links
 from .icon import gear_button
-from .scaling import scaled
-from .theme import MUT, space
+from .theme import MUT, size, space
 from .tooltip import add_tooltip
 
 AREA = "gui.header"
@@ -23,12 +22,12 @@ AREA = "gui.header"
 def build(app):
     """The header of a fresh build, and the two ways ``fit`` gets to look at it."""
     header = ttk.Frame(app.root)
-    header.pack(side="top", fill="x", padx=space("window"), pady=(scaled(12), scaled(2)))
+    header.pack(side="top", fill="x", padx=space("window"), pady=(space("title"), space("hair")))
     ttk.Label(header, text=APP_NAME, style="Title.TLabel").pack(side="left")
     app.author_label = ttk.Label(header, text=T("app.author", author=AUTHOR),
                                  style="Author.TLabel")
-    app.author_label.pack(side="left", padx=(scaled(10), 0),
-                          anchor="s", pady=(0, scaled(3)))
+    app.author_label.pack(side="left", padx=(space("aside"), 0),
+                          anchor="s", pady=(0, space("baseline")))
     app.author_shown = True       # our own state: see ``fit``
     app.status = ttk.Label(header, text=T("app.status.stopped"),
                            style="Status.Bad.TLabel")
@@ -47,9 +46,9 @@ def build(app):
     # Header entry point to the Settings window: a gear where the language box
     # used to sit. Icon-only keeps the header narrow (the donate button already
     # clips at 1366x768 - see ``fit``) and is language-proof.
-    gear = gear_button(header, MUT, scaled(20), T("buttons.settings"),
+    gear = gear_button(header, MUT, size("gear"), T("buttons.settings"),
                        lambda: app.open_window("settings"))
-    gear.pack(side="right", padx=(0, scaled(10)))
+    gear.pack(side="right", padx=(0, space("aside")))
     app.btn_gear = add_tooltip(gear, "tips.settings")
     # Donate and GitHub (gui/links.py). Visible, but deliberately NOT next to
     # the language box: a mis-click on a button that opens a browser is worse
@@ -106,7 +105,7 @@ def fit(app, header, width):
             app.author_shown = False
         elif not app.author_shown and not clipped:
             spare = width - header.winfo_reqwidth()
-            if spare > label.winfo_reqwidth() + scaled(24):
-                label.pack(side="left", padx=(scaled(10), 0), anchor="s",
-                           pady=(0, scaled(3)), before=app.status)
+            if spare > label.winfo_reqwidth() + space("slack"):
+                label.pack(side="left", padx=(space("aside"), 0), anchor="s",
+                           pady=(0, space("baseline")), before=app.status)
                 app.author_shown = True

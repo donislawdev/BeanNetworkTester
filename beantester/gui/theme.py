@@ -195,6 +195,13 @@ SPACE = {
     "apart": 22,
     # Above a dialog's row of buttons: the 18 every dialog in `gui/dialogs.py` uses.
     "bar": 18,
+    # The top line of the main window (gui/header.py).
+    "title": 12,        # above the program's name, from the top edge
+    "aside": 10,        # before what only accompanies its neighbour: the author, the gear
+    "baseline": 3,      # under small text beside large text, so both sit on one line
+    "slack": 24,        # what the line must have to spare before the author comes back
+    # Around the main window's buttons and between those on the right (gui/bottom_bar.py).
+    "button": 6,
 }
 
 # The ``pad`` of a wrapping label packed with ``padx=space("page")``, as its parts in
@@ -211,6 +218,8 @@ WRAP = {
     # a dialog's prose: the path ladder's (gui/ladder_dialog.py), as wide as its
     # fields with their labels, so the text and the form beneath it end together
     "dialog": 460,
+    # the summary under the program's name, until the window knows its own width
+    "summary": 620,
 }
 # The inner padding of a section card's body (``gui/accordion.py``, x and y) and of a
 # secondary window's content (``gui/windows.py``), in design pixels. A wrapping label
@@ -323,10 +332,13 @@ ROWS = {
 # the 760 px window a 1366x768 screen opened then (rendered 2026-10-19 in en/pl/zh: about
 # six detail rows, nothing cut but the table's own sideways scroll). Stacked under
 # the details instead, the chart left them ONE pixel. `chart`: the least height of
-# a chart's canvas.
+# a chart's canvas. `gear`: the settings button in the header. `unlaid`: a strip narrower
+# than this has not been laid out yet, so its width says nothing.
 SIZE = {
     "side_chart": 230,
     "chart": 110,
+    "gear": 20,
+    "unlaid": 80,
 }
 
 
@@ -817,6 +829,13 @@ def apply_dark_titlebar(window):
     except Exception as _exc:
         crashlog.note(_exc, "gui.theme")
     return False
+
+
+def style_text_box(box):
+    """The look of a read-only ``tk.Text`` (the log, the licence list): ttk styles do not
+    reach it."""
+    box.configure(font=(MONO_FONT, 9), background=FIELD, foreground=MUT, insertbackground=FG,
+                  relief="flat", borderwidth=0, highlightthickness=0)
 
 
 def style_menu(menu):

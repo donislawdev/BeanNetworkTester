@@ -38,7 +38,10 @@ SCOPE = ("beantester/gui/toolbox/**/*.py", "beantester/gui/pages/toolbox.py",
          "beantester/gui/shortcut_rows.py", "beantester/gui/global_rows.py",
          "beantester/gui/overlay.py", "beantester/gui/session_feedback.py",
          # the path ladder window
-         "beantester/gui/ladder_dialog.py")
+         "beantester/gui/ladder_dialog.py",
+         # the frame of the main window, split off gui/app.py
+         "beantester/gui/header.py", "beantester/gui/bottom_bar.py",
+         "beantester/gui/summary_strip.py", "beantester/gui/session_control.py")
 
 SIZE_OPTIONS = {"padx", "pady", "ipadx", "ipady", "width", "height", "wraplength",
                 "pad", "minsize", "borderwidth", "highlightthickness", "length"}

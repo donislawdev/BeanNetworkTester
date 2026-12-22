@@ -32,7 +32,7 @@ from ...paths import user_data_dir
 from .. import links
 from ..labels import wrapping_label
 from ..scaling import scaled
-from ..theme import FIELD, FG, MONO_FONT, MUT, SPACE, WINDOW_PADDING
+from ..theme import SPACE, WINDOW_PADDING, style_text_box
 from ..windows import PanelWindow, register_window
 
 
@@ -104,9 +104,8 @@ class AboutWindow(PanelWindow):
         wrap.pack(side="top", fill="both", expand=True, padx=pad, pady=(scaled(4), 0))
         bar = ttk.Scrollbar(wrap, orient="vertical")
         bar.pack(side="right", fill="y")
-        text = tk.Text(wrap, height=8, font=(MONO_FONT, 9), bg=FIELD, fg=MUT,
-                       insertbackground=FG, relief="flat", borderwidth=0,
-                       highlightthickness=0, wrap="none", yscrollcommand=bar.set)
+        text = tk.Text(wrap, height=8, wrap="none", yscrollcommand=bar.set)
+        style_text_box(text)
         text.pack(side="left", fill="both", expand=True)
         bar.config(command=text.yview)
         for name, version, licence, url in legal.component_rows():

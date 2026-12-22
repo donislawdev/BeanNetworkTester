@@ -31,8 +31,9 @@ from ..settings import DEFAULT_SETTINGS
 from ..summary import settings_summary
 from . import session_repro
 from .applied import START_ONLY_KEYS
-from .scaling import line_height, scaled
-from .theme import space
+from .scaling import line_height
+from .theme import size, space
+from .theme import wrap as wrap_width
 from .tooltip import add_tooltip, tooltip_text
 
 # The strip's height is fixed, in lines of its text: a strip that grew with its text
@@ -59,11 +60,11 @@ def build(app):
     summary (after picking a worse preset, say) grew it by a line, the notebook below was
     resized, and the whole page visibly jumped. Its height is reserved up front."""
     app.summary_holder = ttk.Frame(app.root, height=height())
-    app.summary_holder.pack(side="top", fill="x", padx=space("window"), pady=(0, scaled(4)))
+    app.summary_holder.pack(side="top", fill="x", padx=space("window"), pady=(0, space("tight")))
     app.summary_holder.pack_propagate(False)
     app.summary = ttk.Label(app.summary_holder, text=T("summary.none_preview"),
                            style="Muted.TLabel", justify="left", anchor="nw",
-                           wraplength=scaled(620))
+                           wraplength=wrap_width("summary"))
     # Packed to its TEXT, not to the strip. Filling the (full-width, fixed-height)
     # holder made the label 500 px wider than its own sentence, and a tooltip
     # covers the WIDGET - so the bubble fired over empty background halfway
@@ -140,9 +141,9 @@ def wrap(app):
     """Follow the strip's width (the window's resize): the lines wrap at it, and a
     text cut at the old width is cut again at the new one."""
     width = app.summary_holder.winfo_width()
-    if not width or width <= scaled(80):
+    if not width or width <= size("unlaid"):
         return
-    wraplength = width - scaled(8)
+    wraplength = width - space("inline")
     if str(app.summary.cget("wraplength")) != str(wraplength):
         app.summary.config(wraplength=wraplength)
         fit(app)
