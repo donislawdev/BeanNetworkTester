@@ -1125,10 +1125,10 @@ def test_engine_records_a_broken_port_table_instead_of_going_quiet(monkeypatch):
 
     recorded = _spy_on_crashlog(monkeypatch)
     engine = BeanEngine()
-    engine._ports = _Broken()
+    engine._owners.table = _Broken()
 
-    check("a failed name lookup still yields a blank", engine._process_for(1234) == "")
-    check("a failed pid lookup still yields None", engine._pid_for(1234) is None)
+    check("a failed name lookup still yields a blank", engine._owners.process_for(1234) == "")
+    check("a failed pid lookup still yields None", engine._owners.pid_for(1234) is None)
     check("both failures were recorded", len(recorded) == 2, f"({recorded})")
     check("recorded as hot-path, so they cost one traceback each",
           all(kw.get("source") == "hot-path" for kw in recorded), f"({recorded})")
@@ -1496,7 +1496,7 @@ def test_applying_the_same_pid_again_does_not_hand_it_to_its_next_holder(monkeyp
     world.procs[1234] = ("target.exe", 1); world.created[1234] = now - 300
     world.ports = {5000: 1234}
     engine = BeanEngine()
-    engine._ports = table
+    engine._owners.table = table
     first = apply_targeting(engine, "1234")
     check("the target is in scope", first.ports() == {5000}, f"({sorted(first.ports())})")
     first._set_at = now - 120              # it was set two minutes ago...
@@ -1865,7 +1865,7 @@ def test_created_of_answers_for_the_process_holding_the_number_now(monkeypatch):
 # -- the refresh lock: the capture thread waits on exactly what it holds ------- #
 def test_the_socket_table_is_collected_without_holding_the_lock():
     """The CAPTURE THREAD takes this lock too - ``name_of(cheap=True)`` -> ``info()``
-    in ``engine._process_for`` - so whatever ``refresh()`` holds it for, the packet
+    in ``engine._owners.process_for`` - so whatever ``refresh()`` holds it for, the packet
     path can be made to wait for, and a stalled capture thread means WinDivert is
     queueing the user's packets (convention 20).
 

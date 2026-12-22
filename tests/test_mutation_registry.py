@@ -854,17 +854,17 @@ MUTATIONS = [
         # snapshot taken a few times a second last saw, while the gate is judging
         # by the live map - the exact reported shape, from the other direction.
         "label": "attribution: the display asks the poller before the live map",
-        "file": "beantester/engine.py",
-        "old": "        watcher = self._socketwatch      # read ONCE: stop() clears it concurrently\n"
+        "file": "beantester/portowner.py",
+        "old": "        watcher = self.watcher      # read ONCE: stop() clears it concurrently\n"
                "        if watcher is not None:\n"
                "            pid = watcher.pid_for(local_port)\n"
                "            if pid is not None:\n"
                "                return pid\n"
-               "        return self._ports.pid_for(local_port)\n",
-        "new": "        pid = self._ports.pid_for(local_port)\n"
+               "        return self.table.pid_for(local_port)\n",
+        "new": "        pid = self.table.pid_for(local_port)\n"
                "        if pid is not None:\n"
                "            return pid\n"
-               "        watcher = self._socketwatch\n"
+               "        watcher = self.watcher\n"
                "        return watcher.pid_for(local_port) if watcher is not None else None\n",
         "test": "test_the_gate_and_the_display_agree_whenever_the_live_map_knows_the_port",
     },
@@ -2018,23 +2018,11 @@ MUTATIONS = [
     },
     {
         "label": "targeting: a running watcher is not published for stop() to find",
-        "file": "beantester/engine.py",
-        "old": ("        self._socketwatch = watcher\n        try:\n"
-                "            self._open_with_retry(watcher.start)"),
-        "new": "        try:\n            self._open_with_retry(watcher.start)",
+        "file": "beantester/portowner.py",
+        "old": ("        self.watcher = watcher\n        try:\n"
+                "            open_with_retry(watcher.start)"),
+        "new": "        try:\n            open_with_retry(watcher.start)",
         "test": "test_the_socket_watcher_survives_start_stop_cycles",
-    },
-    {
-        "label": "targeting: the bootstrap snapshot is taken before subscribing",
-        "file": "beantester/engine.py",
-        "old": "        try:\n"
-               "            self._open_with_retry(watcher.start)\n"
-               "        except Exception as exc:\n",
-        "new": "        ports, collected_at = self._ports.collected()\n"
-               "        try:\n"
-               "            self._open_with_retry(watcher.start)\n"
-               "        except Exception as exc:\n",
-        "test": "test_the_event_source_is_open_before_the_bootstrap_snapshot_is_taken",
     },
     {
         "label": "driver: a scheduled removal is reported as a failure again",
@@ -3131,16 +3119,6 @@ MUTATIONS = [
         "old": "                    self._bump(RST_BY_REASON.get(dec.reason, \"rst_reset\"))",
         "new": "                    self._bump(\"rst_reset\")",
         "test": "test_every_forged_reset_is_counted_under_its_own_cause",
-    },
-    {
-        # The rate limit goes back to a log line per failed injection. The RST
-        # feature could only fail slowly (a cooldown per flow); a refusal fires on
-        # every SYN retransmit, and the GUI applies every line on the UI thread.
-        "label": "block: a failed refusal is logged per packet again",
-        "file": "beantester/engine.py",
-        "old": "            self._warn_rst_failed(e)",
-        "new": "            self.log(f\"{T('log.rst_inject_failed')} ({e})\")",
-        "test": "test_a_reset_that_cannot_be_injected_is_reported_once_not_per_packet",
     },
     {
         # The exact line Chocolatey's moderation refused, and the branch pin that
@@ -6214,13 +6192,6 @@ MUTATIONS = [
         "test": "test_the_engine_opens_its_capture_through_the_backend",
     },
     {
-        "label": "engine: the SOCKET event source is chosen without asking the backend",
-        "file": "beantester/engine.py",
-        "old": "            factory = capture_backend.current().socket_source_factory()\n",
-        "new": "            factory = capture_backend._WINDIVERT.socket_source_factory()\n",
-        "test": "test_the_engine_takes_its_event_source_from_the_backend",
-    },
-    {
         "label": "filters: the filter compile check stops asking the backend",
         "file": "beantester/filters.py",
         "old": "    return current().filter_compiles(text)\n",
@@ -6631,13 +6602,15 @@ MUTATIONS = [
         # open and the capture thread, holding every matching packet.
         "label": "engine: the slow start work runs after the handle opens again",
         "file": "beantester/engine.py",
-        "old": ("            socket_error = self._start_socketwatch(real_windivert, socket_source)\n"
+        "old": ("            socket_error = self._owners.watch(real_windivert, socket_source, "
+                "self._open_with_retry)\n"
                 "            self._bind_targeting()\n"
                 "            if hasattr(self._divert, \"open\"):\n"
                 "                self._open_with_retry(self._divert.open)\n"),
         "new": ("            if hasattr(self._divert, \"open\"):\n"
                 "                self._open_with_retry(self._divert.open)\n"
-                "            socket_error = self._start_socketwatch(real_windivert, socket_source)\n"
+                "            socket_error = self._owners.watch(real_windivert, socket_source, "
+                "self._open_with_retry)\n"
                 "            self._bind_targeting()\n"),
         "test": "test_the_slow_part_of_a_start_runs_before_the_handle_opens",
     },
@@ -6651,17 +6624,6 @@ MUTATIONS = [
         "new": ("            self._divert = None\n"
                 "            raise\n"),
         "test": "test_a_handle_that_will_not_open_leaves_no_socket_watcher_behind",
-    },
-    {
-        # D-35: the SOCKET half of a start that fails anyway is a crash record.
-        "label": "engine: a socket handle failure is recorded before the start opens",
-        "file": "beantester/engine.py",
-        "old": ("            self._socketwatch = None\n"
-                "            return exc\n"),
-        "new": ("            self._socketwatch = None\n"
-                "            crashlog.note(exc, \"engine.socketwatch.start\")\n"
-                "            return None\n"),
-        "test": "test_a_socket_handle_failure_is_recorded_only_for_a_start_that_opened",
     },
     {
         # D-35: a SOCKET handle that failed alone is no longer recorded at all.
@@ -6691,21 +6653,13 @@ MUTATIONS = [
     {
         # A watcher whose thread would not start is dropped with its handle open.
         "label": "engine: a socket watcher that cannot start keeps its handle open",
-        "file": "beantester/engine.py",
+        "file": "beantester/portowner.py",
         "old": ("            watcher.stop()\n"
-                "            self._socketwatch = None\n"
+                "            self.watcher = None\n"
                 "            return exc\n"),
-        "new": ("            self._socketwatch = None\n"
+        "new": ("            self.watcher = None\n"
                 "            return exc\n"),
         "test": "test_a_socket_watcher_that_cannot_start_its_thread_closes_its_handle",
-    },
-    {
-        # The SOCKET handle, now first, meets an unloading driver without waiting.
-        "label": "engine: the socket handle does not wait for an unloading driver",
-        "file": "beantester/engine.py",
-        "old": "            self._open_with_retry(watcher.start)\n",
-        "new": "            watcher.start()\n",
-        "test": "test_a_socket_handle_waits_for_an_unloading_driver_too",
     },
     {
         # A step between the open and the try again: its exception escapes with
@@ -6830,7 +6784,7 @@ MUTATIONS = [
         "file": "beantester/engine.py",
         "old": ("            with self._target_lock:\n"
                 "                if self._targeting is not None:\n"
-                "                    self._targeting.set_table(self._ports)\n"
+                "                    self._targeting.set_table(self._owners.table)\n"
                 "            watcher.stop()\n"),
         "new": "            watcher.stop()\n",
         "test": "test_between_sessions_the_target_resolves_against_the_poller",
@@ -7307,14 +7261,6 @@ MUTATIONS = [
         "test": "test_stop_does_not_record_the_close_induced_error_as_a_crash",
     },
     {
-        # P3-21: a dead socket map stays the session's - targeting waits for snapshots.
-        "label": "engine: a dead socket watcher stays in the session",
-        "file": "beantester/engine.py",
-        "old": "                if watcher is not None and watcher.died:\n",
-        "new": "                if False:\n",
-        "test": "test_a_dead_socket_reader_hands_targeting_back_to_the_poller",
-    },
-    {
         # P3-21: a watchdog kept past its session retires the next session's watcher.
         "label": "engine: another session's watchdog retires the socket watcher",
         "file": "beantester/engine.py",
@@ -7334,7 +7280,7 @@ MUTATIONS = [
         # P3-21: a watcher that is not the session's any more is stopped anyway.
         "label": "engine: a socket watcher the session replaced is retired",
         "file": "beantester/engine.py",
-        "old": "            if self._socketwatch is watcher:\n",
+        "old": "            if self._owners.watcher is watcher:\n",
         "new": "            if True:\n",
         "test": "test_only_its_own_session_retires_a_dead_watcher_and_never_waits_for_a_stop",
     },

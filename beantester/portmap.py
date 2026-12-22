@@ -1125,7 +1125,7 @@ class PortTable:
         diff. Only the reference swap and the name-cache pruning are taken under it.
 
         That split matters because the CAPTURE THREAD holds this same lock, through
-        ``name_of(cheap=True)`` -> ``info()`` in ``engine._process_for``: whatever this
+        ``name_of(cheap=True)`` -> ``info()`` in ``PortOwners.process_for``: whatever this
         method holds the lock for, the packet path can be made to wait for, and a
         stalled capture thread means WinDivert is queueing the user's packets into a
         void (convention 20). MEASURED 2026-07-25 (Win11, CPython 3.14, elevated) with

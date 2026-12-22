@@ -865,7 +865,7 @@ def test_a_process_already_running_when_the_session_starts_is_in_scope_at_once()
     ones - so the bootstrap snapshot is what has to cover them, before the first
     packet is judged."""
     eng = BeanEngine()
-    eng._ports = _FakePorts({5000: 100})          # chrome is already connected
+    eng._owners.table = _FakePorts({5000: 100})          # chrome is already connected
     targeting = eng.target_for(bnt.parse_target("chrome"))
     eng.set_target(True, targeting)
     eng.start("true", divert=FakeDivert([]), socket_source=_Source([]))
@@ -882,34 +882,34 @@ def test_the_engine_wires_the_live_map_to_targeting_and_unwires_it():
     so both paths have to do the wiring - and removing the target has to undo it,
     or the watcher keeps calling into an orphan."""
     eng = BeanEngine()
-    eng._ports = _FakePorts({})
+    eng._owners.table = _FakePorts({})
     targeting = eng.target_for(bnt.parse_target("chrome"))
     eng.set_target(True, targeting)                 # target first, no session yet
     eng.start("true", divert=FakeDivert([]), socket_source=_Source([]))
     try:
         check("start wired the map to the target",
-              eng._socketwatch._on_socket == targeting.note_socket)
+              eng._owners.watcher._on_socket == targeting.note_socket)
         eng.set_target(False)
         check("removing the target detaches the listener",
-              eng._socketwatch._on_socket is None)
+              eng._owners.watcher._on_socket is None)
         again = eng.target_for(bnt.parse_target("firefox"))
         eng.set_target(True, again)
         check("installing one mid-session wires it up",
-              eng._socketwatch._on_socket == again.note_socket)
+              eng._owners.watcher._on_socket == again.note_socket)
     finally:
         eng.stop()
 
 
 def test_engine_binds_targeting_to_the_watcher_when_present():
     eng = BeanEngine()
-    eng._ports = _FakePorts({})
+    eng._owners.table = _FakePorts({})
     targeting = eng.target_for(bnt.parse_target("chrome"))     # built before start
-    check("built against the poller before start", targeting.table is eng._ports)
+    check("built against the poller before start", targeting.table is eng._owners.table)
     eng.set_target(True, targeting)
     eng.start("true", divert=FakeDivert([]), socket_source=_Source([]))
     try:
         check("start rebound targeting to the live watcher",
-              targeting.table is eng._socketwatch and eng._socketwatch is not None)
+              targeting.table is eng._owners.watcher and eng._owners.watcher is not None)
     finally:
         eng.stop()
 
@@ -917,12 +917,12 @@ def test_engine_binds_targeting_to_the_watcher_when_present():
 def test_engine_keeps_targeting_on_the_poller_without_a_watcher():
     """Synthetic/simulate path: no watcher, so targeting stays on the poller."""
     eng = BeanEngine()
-    eng._ports = _FakePorts({})
+    eng._owners.table = _FakePorts({})
     targeting = eng.target_for(bnt.parse_target("chrome"))
     eng.set_target(True, targeting)
     eng.start("true", divert=FakeDivert([]))                   # no socket source
     try:
-        check("no watcher on the synthetic path", eng._socketwatch is None)
-        check("targeting stays on the poller", targeting.table is eng._ports)
+        check("no watcher on the synthetic path", eng._owners.watcher is None)
+        check("targeting stays on the poller", targeting.table is eng._owners.table)
     finally:
         eng.stop()

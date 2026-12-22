@@ -429,14 +429,13 @@ SILENT_BROAD_HANDLERS = {
     # 5 until 2026-09-29: the run and --dry-run each carried a copy of the scenario
     # reader, and R-13a made them one (`_read_scenario`).
     "cli.py": 4,
-    # 5 until 2026-09-29: the RST builder's two identical handlers (the divert's own
-    # `make_rst` and the pydivert fallback) became one when the builder moved to core.
-    # 5 again from 2026-09-30, on purpose (external review P1-5, decision D-35): the
-    # SOCKET handle now opens BEFORE the NETWORK one, and `_start_socketwatch` hands
-    # its failure back instead of recording it - start() records it once the NETWORK
-    # handle has opened. A start that fails there failed the SOCKET handle for the
-    # same reason, and a crash record of that would be noise the dialog explains.
-    "engine.py": 5,
+    "engine.py": 4,
+    # Moved out of engine.py, not new (external review P1-5, decision D-35): the SOCKET
+    # handle opens BEFORE the NETWORK one, and `PortOwners.watch` hands its failure back
+    # instead of recording it - the engine records it once the NETWORK handle has opened.
+    # A start that fails there failed the SOCKET handle for the same reason, and a crash
+    # record of that would be noise the dialog explains.
+    "portowner.py": 1,
     "gui/tooltip.py": 4,
     "legal.py": 4,
     "winenv.py": 4,

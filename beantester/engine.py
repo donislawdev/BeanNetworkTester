@@ -104,13 +104,14 @@ import weakref
 
 from . import capture_backend
 from . import filters
-from . import portmap
 from . import winenv
 from .connlog import ConnectionLog
 from .core import FLAP_HOLD_MAX, BeanCore
 from .damage import DROP_BY_REASON, RST_BY_REASON
 from .i18n import T
 from .matchers import Matcher
+from .ownloss import OwnLoss
+from .portowner import PortOwners
 from .scenario_runner import ScenarioRunner
 from .target_resolver import TargetResolver
 from . import crashlog
@@ -226,18 +227,15 @@ class BeanEngine:
         self.max_queue = 20000
         self._slock = threading.Lock()
         # The session's flow rows, their lock and their cap policy (connlog.py).
-        # The two resolvers are passed as bound methods rather than moved in with
-        # the rows: they read _ports and _socketwatch, which this class swaps at
-        # start and stop, so a second reference kept over there would be a new way
-        # for the two to disagree.
-        self._conns_log = ConnectionLog(self._process_for, self._pid_for)
+        # The two resolvers are passed as bound methods rather than the table and the
+        # live map themselves: the map is swapped at start and stop, so a second
+        # reference kept over there would be a new way for the two to disagree.
+        self._owners = PortOwners()
+        self._conns_log = ConnectionLog(self._owners.process_for, self._owners.pid_for)
         # Whether a flow has carried STUN, for the call scope (decide() step 2): the
         # ICE labels live with these rows. Once per engine, because neither the core,
         # the log nor its dict is ever replaced; every start empties the dict in place.
         self.core.read_call_flows_from(self._conns_log.rows.get)
-        self._overflow_warned = 0.0     # rate-limit for the queue-overflow warning
-        self._send_warned = 0.0         # rate-limit for the failed-injection warning
-        self._rst_warned = 0.0          # rate-limit for the failed-reset warning
         self._seed = None           # None => random; int => reproducible
         self._rng = random
         self._effective_seed = None  # actually used seed (always concrete after start)
@@ -268,13 +266,6 @@ class BeanEngine:
         # Resolves the targeted port set OFF the capture thread (see
         # target_resolver.py). One per engine, retargeted rather than restarted.
         self._resolver = TargetResolver()
-        self._ports = portmap.default_table()   # local port -> process (capture time)
-        # Live local_port -> pid map from WinDivert SOCKET events. Created in
-        # start() only on the real-WinDivert path (or when a source is injected);
-        # None on the synthetic/simulate path, where targeting falls back to the
-        # poller. See _start_socketwatch. Targeting resolves against it whenever a
-        # session has one - the choice is made in _targeting_table().
-        self._socketwatch = None
         self._driver_queue = None   # WinDivert's queue settings, read at start()
         # Set at start(); an explicit attribute so session_info() can report it
         # before the first session as well as after one. False, or what the driver's
@@ -292,6 +283,7 @@ class BeanEngine:
         # seams, sample clock, warning and peak (driverwait.py). Before
         # reset_stats() below, which resets it with the counters.
         self._driver_wait = driverwait.DriverWait(self.log, self.log_event)
+        self._own_loss = OwnLoss(self.log, self.log_event)      # reset there too
         # True while this session holds a fine Windows timer tick (see start()).
         # Tracked rather than released blindly: the OS refcounts the requests per
         # process, so releasing one we were never granted unbalances the count.
@@ -536,7 +528,7 @@ class BeanEngine:
         not open), and then this is a no-op: targeting falls back to what it always
         did, the resolver's own tick.
         """
-        watcher = self._socketwatch      # read ONCE: stop() clears it concurrently
+        watcher = self._owners.watcher      # read ONCE: stop() clears it concurrently
         if watcher is None:
             return
         targeting = self._targeting
@@ -549,13 +541,6 @@ class BeanEngine:
     def resolver(self):
         """The background resolver that keeps the port set fresh."""
         return self._resolver
-
-    def _targeting_table(self):
-        """The socket table targeting resolves against: the live SOCKET-event map
-        when this session has one, else the polling port table (no real WinDivert,
-        or the SOCKET handle could not open). Both expose the same read surface, so
-        this is the single place the choice is made."""
-        return self._socketwatch if self._socketwatch is not None else self._ports
 
     def target_for(self, matcher):
         """Live targeting for a compiled matcher (reused while the expression holds).
@@ -580,7 +565,7 @@ class BeanEngine:
                 # the poller otherwise (2c). If targeting is built before start(), the
                 # watcher does not exist yet -> poller now, rebound to the watcher in
                 # _start_locked.
-                current = ProcessTargeting(matcher, table=self._targeting_table())
+                current = ProcessTargeting(matcher, table=self._owners.source())
                 self._targeting = current
         # Pointing the RESOLVER at it is set_target's job (one place, one
         # responsibility) and start() reconciles the two either way.
@@ -814,9 +799,7 @@ class BeanEngine:
         # both before the workers are spawned).
         self._counter = itertools.count()
         self._last_sent = {True: -1, False: -1}
-        self._overflow_warned = 0.0
-        self._send_warned = 0.0
-        self._rst_warned = 0.0
+        self._own_loss.reset()
         self._driver_wait.reset()
         self._conns_log.clear()
 
@@ -888,84 +871,6 @@ class BeanEngine:
         else:
             st["bytes_in_scoped"] = st["bytes_in_scoped"] + size
 
-    def _process_for(self, local_port):
-        """Process name owning ``local_port`` right now ("" when unknown).
-
-        Resolved HERE, at capture time, and stored in the connection record: the
-        GUI used to look the port up when it *displayed* the row, seconds later,
-        by which time the socket was long closed - which is why the process
-        column was mostly "?" even when running as Administrator.
-        """
-        try:
-            # NOTHING here may reach the OS - this is the capture thread. The pid comes
-            # from _pid_for (live socket map first, poller second) and the NAME comes
-            # from the cache with cheap=True: never a refresh, never a psutil call.
-            # process_for_port() used to be called instead, and its allow_refresh=False
-            # was load-bearing for the same reason - left on, it would call
-            # refresh_if_stale(miss=True) for every unknown port, i.e. four iphlpapi
-            # calls (sometimes a psutil walk) in the packet path, measured at ~16 a
-            # second against synthetic traffic. The watchdog keeps the table fresh and
-            # warms the names instead, exactly as it already does eviction and rotation.
-            #
-            # A brand-new pid can therefore reach the row BEFORE its name does: the
-            # watcher supplies the pid instantly, while the name waits for the
-            # watchdog's warm_names. That is the honest split - a PID with no name yet
-            # is still an answer, and _log_conn keeps retrying the name while packets
-            # arrive, so the row fills itself in rather than staying "?" for ever.
-            pid = self._live_pid(local_port)
-            if pid is None:
-                return ""
-            return self._ports.name_of(pid, cheap=True)
-        except Exception as _exc:
-            # once(), not note(): this is the capture thread. A port table that
-            # started failing turns every row's process into "?" - worth one
-            # traceback, not one per packet.
-            crashlog.once("engine.ports", _exc)
-            return ""
-
-    def _pid_for(self, local_port):
-        """PID owning ``local_port`` right now (None when unknown).
-
-        Resolved at capture time and stored, because the socket is usually gone by the
-        time the row is displayed - and asked of the LIVE socket-event map first, the
-        poller second. That order is the point: the poller is a snapshot taken a few
-        times a second, so a flow that opens AND finishes inside one refresh interval
-        left a row with no owner at all, and short-lived connections are exactly what
-        this tool gets pointed at. The watcher is told the owner BEFORE the SYN reaches
-        the NETWORK layer - measured 2026-07-28 at 0.018-0.027 ms ahead, 10 runs out of
-        10 - so the row can usually be stamped from its first packet. "Usually": that
-        margin is the gap at the DRIVER, and whether the watcher's own handling fits
-        inside a few tens of microseconds is not measured (see socketwatch.py).
-
-        Neither path may touch the OS from here - this is the capture thread. The
-        watcher lookup is a lock-free dict read (see ``SocketWatcher.pid_for``) and the
-        poller's is a plain ``get`` on an already-cached map. Guarded by
-        ``tests/test_hot_path.py``.
-        """
-        try:
-            return self._live_pid(local_port)
-        except Exception as _exc:
-            crashlog.once("engine.ports.pid", _exc)
-            return None
-
-    def _live_pid(self, local_port):
-        """The owning pid: live socket map first, poller second. MAY RAISE.
-
-        Deliberately without a handler of its own, because its two callers are two
-        different FAILURE DOMAINS and each has to be able to report for itself: a
-        broken pid lookup is ``engine.ports.pid``, a broken name lookup is
-        ``engine.ports``. Wrapping it here collapsed both into one record and
-        ``tests/test_processes.py::test_engine_records_a_broken_port_table_instead_of_going_quiet``
-        caught exactly that - a port table that broke would have reported half of what
-        it does now.
-        """
-        watcher = self._socketwatch      # read ONCE: stop() clears it concurrently
-        if watcher is not None:
-            pid = watcher.pid_for(local_port)
-            if pid is not None:
-                return pid
-        return self._ports.pid_for(local_port)
-
     def stats_snapshot(self):
         with self._slock:
             s = dict(self.st)
@@ -1005,7 +910,7 @@ class BeanEngine:
         ``duration``      - seconds after which the engine stops itself (0 = no limit),
         ``socket_source`` - optional injected event source (or factory) for the
                             SocketWatcher (tests); on the real path it is opened from
-                            WinDivert. See ``_start_socketwatch``.
+                            WinDivert. See ``PortOwners.watch``.
         ``narrow``        - fold the destination expressions into the DRIVER's filter
                             when that can be proven safe, so traffic that could never
                             be impaired is not handed to this process at all. Start-only
@@ -1090,7 +995,7 @@ class BeanEngine:
         # Starting the capture thread first instead is not an option - the first
         # packet has to meet a resolved target (_bind_targeting).
         try:
-            socket_error = self._start_socketwatch(real_windivert, socket_source)
+            socket_error = self._owners.watch(real_windivert, socket_source, self._open_with_retry)
             self._bind_targeting()
             if hasattr(self._divert, "open"):
                 self._open_with_retry(self._divert.open)
@@ -1303,77 +1208,6 @@ class BeanEngine:
                     said = True
             time.sleep(delay)
 
-    def _start_socketwatch(self, real_windivert, socket_source):
-        """Start the live socket-event map for this session, when one is available.
-
-        Runs only on the REAL WinDivert path (or with an injected source, for
-        tests): the SOCKET-layer handle needs the same driver the NETWORK handle
-        does. On the synthetic/simulate path there is nothing to open, so the engine
-        keeps using the polling port table - the testable-without-WinDivert contract
-        holds. This method only keeps the map LIVE; pointing targeting at it is
-        _bind_targeting's job (see _targeting_table).
-
-        Failure to open the SOCKET handle DEGRADES to the poller; it does not fail
-        the session. A tester who cannot open a second handle still gets impairment
-        via the (racier) polling path, not a dead session - and it is recorded, not
-        swallowed: the failure is RETURNED, and start() records it once the NETWORK
-        handle has opened and the capture thread drains it (see there for why not
-        before). None otherwise.
-        """
-        factory = None
-        if socket_source is not None:
-            factory = socket_source if callable(socket_source) else (lambda: socket_source)
-        elif real_windivert:
-            # None when the platform's driver has no event source this map can
-            # rest on - then the session polls the table, as it does on any path
-            # without one (see capture_backend).
-            factory = capture_backend.current().socket_source_factory()
-        if factory is None:
-            self._socketwatch = None
-            return None
-        from .socketwatch import SocketWatcher
-        watcher = SocketWatcher(names=self._ports, source_factory=factory)
-        # SUBSCRIBE FIRST, THEN SNAPSHOT. The other order looks equally sensible and
-        # has a hole in it: a socket created between the snapshot being collected and
-        # the event source being opened is in NEITHER - the snapshot predates it and
-        # no event announced it - so it stays unknown until a later reconcile, which
-        # for a short-lived connection is for ever. REPRODUCED 2026-08-04 by opening
-        # a connection inside that window: the flow was never in scope, while the
-        # connection table still named an owner for it (from the poller), which is
-        # exactly the reported symptom.
-        #
-        # This order has no hole: anything created before the snapshot is IN the
-        # snapshot, anything created after it is announced by an event. The overlap
-        # is already handled - reconcile applies a snapshot entry only when the
-        # snapshot was collected after whatever an event last said about that port.
-        #
-        # ...and PUBLISHED BEFORE THE THREAD EXISTS, which is what makes that
-        # reordering safe. `stop()` stops whatever `self._socketwatch` points at, so
-        # a watcher running while the attribute is still None is a thread with an
-        # open WinDivert handle that nothing will ever stop - precisely the leak
-        # convention 20 exists to prevent. Assigning after the bootstrap widened
-        # that window from one statement to a whole port-table walk, and
-        # `test_concurrency_chaos.py::test_the_socket_watcher_survives_start_stop_cycles`
-        # caught it. Same shape as `_LIVE_ENGINES.add(self)` in start().
-        self._socketwatch = watcher
-        try:
-            self._open_with_retry(watcher.start)
-        except Exception as exc:
-            # Stopped, not only dropped: a start that failed past the open (its
-            # thread would not start) holds an open handle nothing else will close.
-            watcher.stop()
-            self._socketwatch = None
-            return exc
-        # Bootstrap from the current socket table, so connections OPEN before this
-        # session are known from the first packet (events only announce NEW sockets).
-        with crashlog.quiet("engine.socketwatch.bootstrap"):
-            self._ports.refresh(force=True)
-            # collected(), not snapshot(): the watcher weighs this data against what
-            # its own events say, so it needs to know WHEN the data was gathered.
-            ports, collected_at = self._ports.collected()
-            watcher.reconcile(ports, collected_at)
-        return None
-
     def _stop_socketwatch(self):
         """Stop this session's live socket map, if it has one: it holds a WinDivert
         handle and a thread, and nothing may be left sniffing after the session.
@@ -1383,11 +1217,11 @@ class BeanEngine:
         the "Targeting" line of the next START counted those. Under _target_lock,
         so a target_for() racing this cannot leave a new targeting on the watcher.
         """
-        watcher, self._socketwatch = self._socketwatch, None
+        watcher = self._owners.detach()
         if watcher is not None:
             with self._target_lock:
                 if self._targeting is not None:
-                    self._targeting.set_table(self._ports)
+                    self._targeting.set_table(self._owners.table)
             watcher.stop()
 
     def _retire_socketwatch(self, watcher, session):
@@ -1402,7 +1236,7 @@ class BeanEngine:
         if session is not self._session or not self._stop_lock.acquire(blocking=False):
             return
         try:
-            if self._socketwatch is watcher:
+            if self._owners.watcher is watcher:
                 self._stop_socketwatch()
         finally:
             self._stop_lock.release()
@@ -1443,7 +1277,7 @@ class BeanEngine:
             # applies it first), against the poller, so this is where it is
             # (re)bound to whatever this session actually has - which is why the
             # socket watcher starts first.
-            targeting.set_table(self._targeting_table())
+            targeting.set_table(self._owners.source())
             with crashlog.quiet("engine.target"):
                 targeting.refresh()
             # Reconcile: whichever path installed the target (target_for alone, or
@@ -1739,10 +1573,7 @@ class BeanEngine:
                 return
             # bounded memory is this thread's job now, so the capture thread never
             # pays for it (see _trim_conns)
-            # Keeping the socket table fresh is maintenance, so it belongs here for
-            # the same reason eviction does: the capture thread must not pay for it.
-            # _process_for() reads the table without ever rebuilding it, so this
-            # tick is what makes the connection log's process column work at all.
+            # The same goes for the socket table, whose names and owners the rows show.
             #
             # Its OWN try block, and deliberately after the memory work below would
             # be wrong too - this is cosmetic (process names) while trimming is
@@ -1751,35 +1582,9 @@ class BeanEngine:
             # so the connection log would grow unbounded because a NAME lookup
             # failed. Different jobs, different failure domains.
             try:
-                self._ports.refresh_if_stale()
-                # ...and put the NAMES in the cache too, because the capture thread
-                # is only allowed to read it, never to fill it. Without this the
-                # connection log's process column is empty for every session that
-                # has no target set - which is most of them, and which is the exact
-                # bug the column was added to fix.
-                self._ports.warm_names()
-                # Safety net for the socket map: fold the fresh snapshot in, so a
-                # missed CLOSE ages out and a connection open before the watcher (or
-                # dropped under load) is still picked up. The events are the live
-                # signal; this is the belt to their braces.
-                #
-                # Half of these ticks hand over a snapshot the PREVIOUS tick already
-                # applied (measured: 10 of 20, because refresh_if_stale rebuilds every
-                # 0.30 s while this loop runs every 0.20 s), so the collection time
-                # travels with the data, and both halves skip a collection they have
-                # already been through: warm_names by the map, SocketWatcher.reconcile
-                # by its time (performance review W-B4). collected() is a reference.
-                #
-                # Read ONCE into a local, like _live_pid does: stop() clears this
-                # attribute from another thread, and reading it twice lets the
-                # second read be None. The AttributeError landed in the tick's
-                # except and left a crash record for an ORDINARY stop.
-                watcher = self._socketwatch
-                if watcher is not None and watcher.died:
-                    self._retire_socketwatch(watcher, session)
-                elif watcher is not None:
-                    ports, collected_at = self._ports.collected()
-                    watcher.reconcile(ports, collected_at)
+                died = self._owners.keep_fresh()
+                if died is not None:
+                    self._retire_socketwatch(died, session)
             except Exception as _exc:
                 crashlog.note(_exc, "engine.ports")
             try:
@@ -2094,9 +1899,9 @@ class BeanEngine:
             # the SYN - MEASURED 2026-09-05: five SYNs, five resets, in two seconds
             # for ONE connect() - so a client that reconnects in a loop turns a busy
             # driver into a log line per packet. The engine already learned this
-            # above OVERFLOW_WARN_S: "a per-packet log line becomes the second bug",
+            # about its own losses (ownloss.py): "a line per packet would become the second bug",
             # and the GUI applies every queued line on the UI thread.
-            self._warn_rst_failed(e)
+            self._own_loss.reset_failed(e)
 
     def _build_rst_packet(self, packet, fields):
         """Construct the RST packet to inject; ``None`` if it cannot be built.
@@ -2116,51 +1921,6 @@ class BeanEngine:
                 self.log(f"{T('log.rst_inject_failed')} ({e})")
             return None
 
-    # A queue overflow means the TOOL is dropping the user's packets - packets they
-    # did not ask to lose. Their measured loss is then not their application's loss,
-    # it is ours, and a tester who does not know that will file a bug against the
-    # wrong thing. So it has to be loud. But it can happen 150 000 times a second,
-    # so it must also be rate-limited, or the log becomes the second bug.
-    OVERFLOW_WARN_S = 5.0
-
-    def _warn_overflow(self):
-        """Say - once every OVERFLOW_WARN_S - that we are losing packets ourselves."""
-        now = time.monotonic()
-        if now - self._overflow_warned < self.OVERFLOW_WARN_S:
-            return
-        first = self._overflow_warned == 0.0
-        self._overflow_warned = now
-        with self._slock:
-            dropped = self.st["drop_overflow"]
-        self.log(T("log.queue_overflow", n=dropped, q=self.max_queue))
-        if first:
-            # in the event log too, so it lands in the repro report: a run whose
-            # numbers are wrong must say so in the artefact people read later
-            self.log_event("WARN", "events.queue_overflow")
-
-    # A failed injection is the same kind of event as a queue overflow: the TOOL
-    # lost a packet the user did not ask to lose. It is rate-limited for the same
-    # reason, and the reason is written above OVERFLOW_WARN_S - a per-packet log
-    # line "becomes the second bug". This path had no limit at all, and the GUI
-    # applies EVERY queued line to the text widget on the UI thread
-    # (App._drain_log), so a burst of failures froze the window on top of losing
-    # the packets.
-    SEND_WARN_S = 5.0
-
-    def _warn_rst_failed(self, exc):
-        """Say - once every SEND_WARN_S - that a forged reset would not go out.
-
-        Its own timestamp rather than ``_send_warned``: these are different
-        failures with different consequences (a lost packet against a connection
-        that hangs instead of being refused), and sharing one clock would let a
-        burst of the common one silence the rare one entirely.
-        """
-        now = time.monotonic()
-        if now - self._rst_warned < self.SEND_WARN_S:
-            return
-        self._rst_warned = now
-        self.log(f"{T('log.rst_inject_failed')} ({exc})")
-
     def _send_failed(self, exc, session):
         """A packet could not be put back: warn - or stop, when none ever will be.
 
@@ -2176,22 +1936,7 @@ class BeanEngine:
         if refused:
             self._fail_stop(exc, lead=(T(refused),), session=session, rights_missing=True)
         else:
-            self._warn_send_failed(exc)
-
-    def _warn_send_failed(self, exc):
-        """Say - once every SEND_WARN_S - that injection is failing, and how often."""
-        now = time.monotonic()
-        if now - self._send_warned < self.SEND_WARN_S:
-            return
-        first = self._send_warned == 0.0
-        self._send_warned = now
-        with self._slock:
-            failed = self.st["drop_send"]
-        self.log(T(capture_backend.current().text("send_failed"), n=failed, e=exc))
-        if first:
-            # into the event log too, so it reaches the repro report: a session
-            # whose delivered counts are short must say why in the artefact
-            self.log_event("WARN", "events.send_failed")
+            self._own_loss.send_failed(self.st, exc)
 
     def _enqueue(self, release, packet, copy=False, key=None, modified=False,
                  scoped=False):
@@ -2276,7 +2021,8 @@ class BeanEngine:
                 if wake:
                     self._cv.notify()
         if overflowed:
-            self._warn_overflow()       # outside the lock: it logs, and logging waits
+            # outside the lock: it logs, and logging waits
+            self._own_loss.overflow(self.st, self.max_queue)
         return queued
 
     def _note_order(self, arrived, is_out, copy=False):

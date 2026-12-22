@@ -660,7 +660,7 @@ def test_a_handle_that_will_not_open_leaves_no_socket_watcher_behind(monkeypatch
     check("the start fails with the handle's own error",
           getattr(raised, "winerror", None) == 433, f"({raised!r})")
     check("the socket watcher's handle is closed with it", source.closed.is_set())
-    check("and the engine keeps no watcher", eng._socketwatch is None)
+    check("and the engine keeps no watcher", eng._owners.watcher is None)
     check("and nothing runs", eng.is_running() is False)
 
 
@@ -739,7 +739,7 @@ def test_a_socket_watcher_that_cannot_start_its_thread_closes_its_handle(monkeyp
     eng = BeanEngine()
     eng.start("test", divert=QuietDivert(), socket_source=lambda: source)
     try:
-        closed, watcher, running = source.closed.is_set(), eng._socketwatch, eng.is_running()
+        closed, watcher, running = source.closed.is_set(), eng._owners.watcher, eng.is_running()
     finally:
         monkeypatch.undo()
         eng.stop()
@@ -768,7 +768,7 @@ def test_a_socket_handle_waits_for_an_unloading_driver_too(monkeypatch):
     eng = BeanEngine(log_fn=lines.append)
     eng.start("test", divert=QuietDivert(), socket_source=unloading_then_ready)
     try:
-        watcher = eng._socketwatch
+        watcher = eng._owners.watcher
         live = watcher is not None and watcher.is_running()
     finally:
         eng.stop()

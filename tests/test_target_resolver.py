@@ -52,7 +52,7 @@ class _CountingTable:
         engine silently (the exception is swallowed into crashlog)."""
         return None
 
-    # the engine's side of the PortTable surface (see _process_for / _pid_for)
+    # the engine's side of the PortTable surface (see portowner.py)
     def refresh_if_stale(self, now=None, miss=False):
         return self.refresh(now=now, force=True)
 
@@ -552,7 +552,7 @@ def test_the_capture_thread_never_touches_the_socket_table():
     earlier version of this test gave the counting table only to the targeting and
     left the engine on ``portmap.default_table()`` - so it watched an object the
     capture thread never used, passed, and missed the fact that ``_log_conn`` ->
-    ``_process_for`` -> ``process_for_port`` was still rebuilding the real table
+    ``process_for`` -> ``process_for_port`` was still rebuilding the real table
     about sixteen times a second on that very thread. A live run caught what the
     test could not; the test now watches what the engine actually uses.
     """
@@ -560,7 +560,7 @@ def test_the_capture_thread_never_touches_the_socket_table():
     targeting = ProcessTargeting(bnt.parse_target("chrome"), table=table)
 
     engine = BeanEngine()
-    engine._ports = table                       # the table the capture thread reads
+    engine._owners.table = table                       # the table the capture thread reads
     engine.set_target(True, targeting)
     engine.start("true", divert=SyntheticDivert(seed=7))
     try:
@@ -592,7 +592,7 @@ def test_a_target_applied_mid_session_still_gets_a_live_port_set():
     table = _CountingTable(ports={5001: 200}, info={200: ("chrome.exe", 1),
                                                     201: ("chrome.exe", 1)})
     engine = BeanEngine()
-    engine._ports = table
+    engine._owners.table = table
 
     engine.start("true", divert=SyntheticDivert(seed=13))       # no target yet
     try:

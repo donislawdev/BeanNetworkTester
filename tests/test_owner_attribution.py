@@ -3,12 +3,12 @@
 Two sides of the tool ask that question and they do NOT ask it the same way:
 
 * the impairment **GATE** resolves against ONE table - the live SOCKET-event map
-  in a real session (``engine._targeting_table``). ``ProcessTargeting.refresh``
+  in a real session (``engine._owners.source``). ``ProcessTargeting.refresh``
   builds its port set from that table's snapshot and ``owner_targeted`` reads that
   table's ``pid_for``. Nothing else is consulted;
 * the **DISPLAY** (the process and PID columns, the CSV export, the repro report,
   and the row actions that write a process NAME back into the target field) goes
-  through ``engine._live_pid``, which asks the live map first and the POLLER
+  through ``engine._owners.live_pid``, which asks the live map first and the POLLER
   second - and then the GUI has a third source of its own (``views.connection_proc``
   falling back to ``App.proc_map``).
 
@@ -28,7 +28,7 @@ a snapshot of today and the drift it would hide is silent - a row naming a
 process the gate never impaired reads exactly like a tool that is not working.
 
 The third test is the one that has to survive future sessions: a NEW caller of
-``_live_pid`` that nobody thought about reddens it, which is the difference
+``live_pid`` that nobody thought about reddens it, which is the difference
 between guarding the rule and guarding two examples (PROJECT_NOTES rule 2.6).
 """
 import ast
@@ -36,6 +36,7 @@ import os
 
 import bean_network_tester as bnt
 from beantester.engine import BeanEngine
+from beantester.portowner import PortOwners
 from beantester.targeting import ProcessTargeting
 from fakes import ROOT, check
 
@@ -45,7 +46,7 @@ LIVE_PID, POLLER_PID, PORT = 100, 200, 51000
 # The scan at the bottom checks this list against the code, so a consumer added
 # without a decision about its source cannot slip in silently.
 GATE_CONSUMERS = ("owner_targeted", "__contains__")
-DISPLAY_CONSUMERS = ("_process_for", "_pid_for")
+DISPLAY_CONSUMERS = ("process_for", "pid_for")
 
 
 class _Names:
@@ -74,8 +75,8 @@ class _Table(_Names):
 
 def _engine(live, poller):
     engine = BeanEngine(log_fn=lambda _line: None)
-    engine._socketwatch = _Table(live)
-    engine._ports = _Table(poller)
+    engine._owners.watcher = _Table(live)
+    engine._owners.table = _Table(poller)
     return engine
 
 
@@ -100,9 +101,9 @@ def test_the_gate_and_the_display_agree_whenever_the_live_map_knows_the_port():
     check("gate: owner_targeted follows the live map", targeting.owner_targeted(PORT))
     check("gate: the resolved port set contains it", PORT in targeting)
     check("display: the pid column is the live map's",
-          engine._pid_for(PORT) == LIVE_PID, f"({engine._pid_for(PORT)})")
+          engine._owners.pid_for(PORT) == LIVE_PID, f"({engine._owners.pid_for(PORT)})")
     check("display: the process column is the live map's",
-          engine._process_for(PORT) == "chrome.exe", f"({engine._process_for(PORT)!r})")
+          engine._owners.process_for(PORT) == "chrome.exe", f"({engine._owners.process_for(PORT)!r})")
 
 
 def test_the_display_still_names_a_port_the_live_map_has_forgotten():
@@ -120,53 +121,54 @@ def test_the_display_still_names_a_port_the_live_map_has_forgotten():
     check("gate: an unknown port is not targeted", not targeting.owner_targeted(PORT))
     check("gate: and it is not in the resolved set", PORT not in targeting)
     check("display: falls back to the poller's answer",
-          engine._pid_for(PORT) == POLLER_PID, f"({engine._pid_for(PORT)})")
-    check("display: and names it", engine._process_for(PORT) == "svchost.exe",
-          f"({engine._process_for(PORT)!r})")
+          engine._owners.pid_for(PORT) == POLLER_PID, f"({engine._owners.pid_for(PORT)})")
+    check("display: and names it", engine._owners.process_for(PORT) == "svchost.exe",
+          f"({engine._owners.process_for(PORT)!r})")
 
 
 def test_the_fallback_is_never_preferred_over_the_live_map():
     """Order, not merely presence.
 
-    ``_live_pid`` asking the poller FIRST would pass the test above and reverse
+    ``live_pid`` asking the poller FIRST would pass the test above and reverse
     the tool's whole attribution story - the poller is a snapshot taken a few
     times a second, and the live map is what the gate uses.
     """
     engine = _engine({PORT: LIVE_PID}, {PORT: POLLER_PID})
-    check("the live map wins when both answer", engine._live_pid(PORT) == LIVE_PID,
-          f"({engine._live_pid(PORT)})")
+    check("the live map wins when both answer", engine._owners.live_pid(PORT) == LIVE_PID,
+          f"({engine._owners.live_pid(PORT)})")
 
     engine_without_watcher = _engine({}, {PORT: POLLER_PID})
-    engine_without_watcher._socketwatch = None
+    engine_without_watcher._owners.watcher = None
     check("with no watcher at all the poller still answers "
           "(--simulate and the no-WinDivert path)",
-          engine_without_watcher._live_pid(PORT) == POLLER_PID)
+          engine_without_watcher._owners.live_pid(PORT) == POLLER_PID)
 
 
 def test_every_consumer_of_the_owner_lookup_is_one_this_file_knows_about():
     """The guard that has to outlive this session.
 
-    A fifth consumer of ``_live_pid`` - a new column, an export, a decision - would
+    A fifth consumer of ``live_pid`` - a new column, an export, a decision - would
     inherit the fallback silently, and the failure it can produce (a row naming a
     process nothing impaired) is exactly the report this work started from. Read
     off the SOURCE, so adding one without a line here goes red.
     """
-    path = os.path.join(ROOT, "beantester", "engine.py")
-    with open(path, encoding="utf-8") as handle:
-        tree = ast.parse(handle.read())
+    nodes = []
+    for name in ("portowner.py", "engine.py", "connlog.py"):
+        with open(os.path.join(ROOT, "beantester", name), encoding="utf-8") as handle:
+            nodes += ast.walk(ast.parse(handle.read()))
 
     callers = set()
-    for node in ast.walk(tree):
+    for node in nodes:
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         for inner in ast.walk(node):
             if (isinstance(inner, ast.Call)
                     and isinstance(inner.func, ast.Attribute)
-                    and inner.func.attr == "_live_pid"):
+                    and inner.func.attr == "live_pid"):
                 callers.add(node.name)
     check("the scan found the lookup at all (an empty scan passes everything)",
           callers, f"{callers}")
-    check("every caller of _live_pid has a declared source",
+    check("every caller of live_pid has a declared source",
           callers == set(DISPLAY_CONSUMERS),
           f"(found {sorted(callers)}, declared {sorted(DISPLAY_CONSUMERS)}) - "
           "a new consumer inherits the poller fallback; decide about it here")
@@ -200,3 +202,23 @@ def test_the_gate_resolves_against_exactly_one_table():
 
     for name in GATE_CONSUMERS:
         check(f"the gate still exposes {name}", hasattr(ProcessTargeting, name))
+
+
+def test_the_table_for_targeting_is_never_none_while_a_stop_clears_the_live_map():
+    """``source()`` read the watcher twice, once to test it and once to return it. A STOP
+    clears it from another thread, and between the two reads targeting was handed None."""
+    class _ClearedAfterOneRead(PortOwners):
+        reads = 0
+
+        @property
+        def watcher(self):
+            self.reads += 1
+            return "the live map" if self.reads == 1 else None
+
+        @watcher.setter
+        def watcher(self, value):
+            pass
+
+    owners = _ClearedAfterOneRead()
+    found = owners.source()
+    check("one of the two real tables", found in ("the live map", owners.table), f"({found!r})")

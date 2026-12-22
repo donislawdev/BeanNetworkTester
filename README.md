@@ -2156,6 +2156,8 @@ beantester/              the implementation package
   wire.py                how many bytes of data a captured packet carries (payload size targeting)
   stun.py                STUN and TURN messages written and read for the NAT and STUN tool (pure)
   driverwait.py          how long packets waited in the driver's queue before the tool got them
+  ownloss.py             the warnings about packets the tool itself lost, each kind at most once in 5 s
+  portowner.py           whose a local port is right now: the polled table or the live socket map
   capture_backend.py     which packet-capture driver this platform uses - the one place that knows
   capabilities.py        which system APIs the Tools tab's tools find here - the one place that asks
   matchers.py            filter expressions (list/range/!/>/</wildcard/re:) - shared
