@@ -2263,6 +2263,8 @@ beantester/              the implementation package
     session_repro.py     what the session ran with: the repro report and "Copy CLI command"
     profile_actions.py   the profile picker: what it lists and shows, save, delete
     summary_strip.py     the sentence(s) in the strip under the title
+    header.py            the top line: name, author, running state, settings, Donate and GitHub
+    bottom_bar.py        START/STOP with the buttons beside it, and the message log
     banners.py           the red lines under that strip: rights, dropped packets, reach,
                          a test an AI assistant started
     applied.py           what "Apply changes" compares the form with (a pure helper)

@@ -23,6 +23,8 @@ then carries all of it (``fit``).
 Out of ``gui/app.py``, which sits on the file-size ratchet: ``App._refresh_summary``
 asks ``text`` and hands it to ``fit``; the window's resize hands its width to ``wrap``.
 """
+from tkinter import ttk
+
 from .. import crashlog
 from ..i18n import T
 from ..settings import DEFAULT_SETTINGS
@@ -31,7 +33,7 @@ from . import session_repro
 from .applied import START_ONLY_KEYS
 from .scaling import line_height, scaled
 from .theme import space
-from .tooltip import tooltip_text
+from .tooltip import add_tooltip, tooltip_text
 
 # The strip's height is fixed, in lines of its text: a strip that grew with its text
 # resized the notebook under it and the page jumped - while typing, mid-session. Two
@@ -48,6 +50,26 @@ ELLIPSIS = "\N{HORIZONTAL ELLIPSIS}"
 def height():
     """The strip's fixed height in pixels."""
     return line_height() * STRIP_LINES + space("tight")
+
+
+def build(app):
+    """The strip of a fresh build: a fixed-height holder and the sentence in it.
+
+    It used to be a wrapping label of variable height inside the pack chain: a longer
+    summary (after picking a worse preset, say) grew it by a line, the notebook below was
+    resized, and the whole page visibly jumped. Its height is reserved up front."""
+    app.summary_holder = ttk.Frame(app.root, height=height())
+    app.summary_holder.pack(side="top", fill="x", padx=space("window"), pady=(0, scaled(4)))
+    app.summary_holder.pack_propagate(False)
+    app.summary = ttk.Label(app.summary_holder, text=T("summary.none_preview"),
+                           style="Muted.TLabel", justify="left", anchor="nw",
+                           wraplength=scaled(620))
+    # Packed to its TEXT, not to the strip. Filling the (full-width, fixed-height)
+    # holder made the label 500 px wider than its own sentence, and a tooltip
+    # covers the WIDGET - so the bubble fired over empty background halfway
+    # across the header, nowhere near the line it explains.
+    app.summary.pack(side="left", anchor="nw")
+    add_tooltip(app.summary, "tips.summary")
 
 
 def _described(app):

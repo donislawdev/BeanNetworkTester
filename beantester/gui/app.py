@@ -21,7 +21,7 @@ from collections import deque
 import tkinter as tk
 from tkinter import ttk, filedialog
 
-from ..appinfo import APP_NAME, AUTHOR
+from ..appinfo import APP_NAME
 from ..engine import BeanEngine
 from ..fields import BOOL as F_BOOL
 from ..fields import CHOICE as F_CHOICE
@@ -31,19 +31,17 @@ from ..fields import FIELD_DEFS, SECTION_BY_ID, SECTIONS, off_value, widget_valu
 from ..filters import cli_key_for, i18n_key_for, i18n_keys
 from .. import capture_backend, crashlog, driver, winenv
 from . import csv_export
-from ..i18n import (FALLBACK_LANGUAGE, T, available_languages, current_language,
-                    set_language)
+from ..i18n import FALLBACK_LANGUAGE, T, current_language, set_language
 from ..paths import prepare_user_data, scenarios_dir
 from ..presets import PRESETS, preset_to_settings
 from ..settings import (DEFAULT_SETTINGS, load_config_file, save_config_file,
                         settings_from_raw)
 from ..utils import number_string
 from . import crash as gui_crash
-from . import (applied, assistant_link, banners, clipboard, configure, dialogs, keymap, links,
-               profile_actions, session_feedback, session_repro, summary_strip)
+from . import (applied, assistant_link, banners, bottom_bar, clipboard, configure, dialogs,
+               header, keymap, profile_actions, session_feedback, session_repro, summary_strip)
 from .profile_actions import DEFAULT_PROFILE
-from .icon import (apply_window_icon, gear_button, show_idle_icon,
-                   show_running_icon)
+from .icon import apply_window_icon, show_idle_icon, show_running_icon
 from .labels import show_banner
 from .logview import LogView
 from .pages import PAGES, teardown as teardown_pages
@@ -54,9 +52,8 @@ from . import scope, toolbox
 from .scaling import (init_scaling, max_window_size, min_window_size, restored_geometry,
                       scaled)
 from .scrollable import WheelDispatcher
-from .theme import (BG, FIELD, FG, MONO_FONT, MUT, apply_dark_titlebar,
-                    disable_maximize, init_style, space, unhighlight_combobox)
-from .tooltip import add_tooltip
+from .theme import (BG, apply_dark_titlebar, disable_maximize, init_style, space,
+                    unhighlight_combobox)
 from .ui_state import DEFAULTS as UI_DEFAULTS, UiStateStore
 from . import prefs
 from .prefs import PREFS_BY_KEY
@@ -64,7 +61,6 @@ from . import panels          # noqa: F401  (importing it REGISTERS the windows)
 from .windows import WindowManager
 
 TICK_MS = 700                      # UI refresh period
-LOG_LINES = 6                      # height of the log strip, in text lines
 CHART_SAMPLES = 120                # throughput history length (~80 s at 0.7 s)
 # On a FRESH install (no saved ui state) the advanced sections start collapsed:
 # opening the tool on a dozen expanded panels of NAT/MTU/schedule jargon is a wall
@@ -184,6 +180,11 @@ class App:
         self._form_changed = True
         self._summary_text = None
         self._dirty_style = None
+        # Made on every build of the window: gui/header.py, summary_strip.py, bottom_bar.py.
+        self.status = self.author_label = self.btn_gear = self.link_btns = None
+        self.lang_var = self._lang_name2code = self._author_shown = None
+        self.summary = self.summary_holder = None
+        self.btn_start = self.btn_apply = self.btn_load = self.btn_save = self.log_wrap = None
         self.scenario_lbl = None
         self.profile_cb = None        # the profile picker (the same widget as the filter)
         self.btn_delete_profile = None
@@ -314,134 +315,21 @@ class App:
                 continue
             widget.destroy()
 
-        pad = space("window")
-        header = ttk.Frame(root)
-        header.pack(side="top", fill="x", padx=pad, pady=(scaled(12), scaled(2)))
-        ttk.Label(header, text=APP_NAME, style="Title.TLabel").pack(side="left")
-        self.author_label = ttk.Label(header, text=T("app.author", author=AUTHOR),
-                                      style="Author.TLabel")
-        self.author_label.pack(side="left", padx=(scaled(10), 0),
-                               anchor="s", pady=(0, scaled(3)))
-        self._author_shown = True       # our own state: see _fit_header
-        self.status = ttk.Label(header, text=T("app.status.stopped"),
-                                style="Status.Bad.TLabel")
-        self.status.pack(side="right")
-        add_tooltip(self.status, "tips.status")
-        langs = available_languages()
-        self._lang_name2code = {name: code for code, name in langs}
-        current_name = next((name for code, name in langs if code == self._lang), self._lang)
-        # The language box moved into the Settings window, but the App still owns
-        # the variable and the name<->code map: the Settings combobox binds to
-        # lang_var, and smoke / _switch_language rely on it existing even when the
-        # window is closed. lang_cb is set by the Settings window while it is open
-        # (and back to None on close) - see _sync_running_chrome.
-        self.lang_var = tk.StringVar(value=current_name)
-        self.lang_cb = None
-        # Header entry point to the Settings window: a gear where the language box
-        # used to sit. Icon-only keeps the header narrow (the donate button already
-        # clips at 1366x768 - see _fit_header) and is language-proof.
-        gear = gear_button(header, MUT, scaled(20), T("buttons.settings"),
-                           lambda: self.open_window("settings"))
-        gear.pack(side="right", padx=(0, scaled(10)))
-        self.btn_gear = add_tooltip(gear, "tips.settings")
-        # Donate and GitHub (gui/links.py). Visible, but deliberately NOT next to
-        # the language box: a mis-click on a button that opens a browser is worse
-        # than one that changes a combobox.
-        self.link_btns = links.header_buttons(header, self.log)
-        # Tk's pack gives the LAST widget packed whatever space is left, so on a
-        # narrow header a page button is the one that gets clipped: at 1366x768
-        # - the minimum resolution this tool documents - the Polish "Wesprzyj
-        # projekt" rendered as "Wesp". (English "Donate" fits, which is why nothing
-        # caught it.) Rather than pick a width per language, drop the one element
-        # that is purely decorative: the author line. See _fit_header.
-        # ...once pack has laid the children out at the new width. Handled in the
-        # event itself, the buttons still reported the OLD layout's widths: MEASURED
-        # on real Tk, one jump from 760 to 620 px left the author line up and the
-        # Polish "Wesprzyj projekt" cut to 107/121, and the jump back hid the line.
-        header.bind("<Configure>", lambda e: self.root.after_idle(
-            self._fit_header, header, e.width), add="+")
-        # ...and once more when the geometry has actually settled: the first
-        # <Configure> arrives before anything is laid out
-        self.root.after_idle(
-            lambda: self._fit_header(header, header.winfo_width()))
-
-        # Fixed-height summary strip. It used to be a wrapping label of variable
-        # height inside the pack chain: a longer summary (e.g. after picking a
-        # worse preset) grew it by a line, the notebook below was resized, and the
-        # whole page visibly jumped. Its height is now reserved up front.
-        self.summary_holder = ttk.Frame(root, height=summary_strip.height())
-        self.summary_holder.pack(side="top", fill="x", padx=pad, pady=(0, scaled(4)))
-        self.summary_holder.pack_propagate(False)
-        self.summary = ttk.Label(self.summary_holder, text=T("summary.none_preview"),
-                                 style="Muted.TLabel", justify="left", anchor="nw",
-                                 wraplength=scaled(620))
-        # Packed to its TEXT, not to the strip. Filling the (full-width, fixed-height)
-        # holder made the label 500 px wider than its own sentence, and a tooltip
-        # covers the WIDGET - so the bubble fired over empty background halfway
-        # across the header, nowhere near the line it explains.
-        self.summary.pack(side="left", anchor="nw")
-        add_tooltip(self.summary, "tips.summary")
+        header.build(self)
+        summary_strip.build(self)
         # The red lines under it: no rights to capture, the tool dropping packets,
         # a session that reaches every connection (gui/banners.py makes them).
         self.admin_warning = self.engine_warning = self.reach_warning = None
         self._shown_engine_warning = None
         banners.build(self)
 
-        # The bottom strip (START/STOP + log) is packed FIRST, against the bottom
-        # edge, so the notebook can never take its space. It used to share a
-        # ttk.PanedWindow with the notebook: whenever a page changed its
-        # requested height (switching tabs, expanding a section) the sash was
-        # pushed down and the bottom pane collapsed to zero - START, "Apply
-        # changes" and the log simply vanished. ttk.Panedwindow has no per-pane
-        # minsize, so there is no safe way to hold it back.
-        bottom = ttk.Frame(root)
-        bottom.pack(side="bottom", fill="x", padx=pad, pady=(0, scaled(10)))
-
-        bar = ttk.Frame(bottom)
-        bar.pack(side="top", fill="x", pady=(scaled(6), scaled(6)))
-        self.btn_start = ttk.Button(bar, text=T("buttons.start"), style="Accent.TButton",
-                                    command=self.toggle)
-        self.btn_start.pack(side="left")
-        add_tooltip(self.btn_start, "tips.start")
-        self.btn_apply = ttk.Button(bar, text=T("buttons.apply"),
-                                    command=lambda: self.apply_if_running(announce=True))
-        self.btn_apply.pack(side="left", padx=scaled(8))
-        add_tooltip(self.btn_apply, "tips.apply")
-        session_feedback.build(self, bar)      # the clock, beside the two buttons
-        # Kept on self (like btn_start/btn_apply): keymap.ADVERTISED words their
-        # tooltips with the person's chord, and the convention-40 guard reads them.
-        self.btn_load = ttk.Button(bar, text=T("buttons.load_file"),
-                                   command=self.load_config_file)
-        self.btn_load.pack(side="right")
-        self.btn_save = ttk.Button(bar, text=T("buttons.save_file"),
-                                   command=self.save_config_file)
-        self.btn_save.pack(side="right", padx=scaled(6))
-        add_tooltip(self.btn_load, "tips.load_config")
-        add_tooltip(self.btn_save, "tips.save_config")
-        # "About" lives HERE, not in the header. The header is where the donate
-        # button already gets clipped at 1366x768 (see _fit_header), and the one
-        # window carrying our LGPL notice may not be the one that falls off the
-        # edge of a small screen.
-        about = ttk.Button(bar, text=T("buttons.about"),
-                           command=lambda: self.open_window("about"))
-        about.pack(side="right", padx=(0, scaled(6)))
-        add_tooltip(about, "tips.about")
-
-        self.log_wrap = ttk.Frame(bottom)
-        self.log_wrap.pack(side="top", fill="x")
-        log_sb = ttk.Scrollbar(self.log_wrap, orient="vertical")
-        log_sb.pack(side="right", fill="y")
-        log_box = tk.Text(self.log_wrap, height=LOG_LINES, state="disabled",
-                          font=(MONO_FONT, 9), bg=FIELD, fg=MUT,
-                          insertbackground=FG, relief="flat", borderwidth=0,
-                          highlightthickness=0, wrap="word",
-                          yscrollcommand=log_sb.set)
-        log_box.pack(side="left", fill="both", expand=True)
-        log_sb.config(command=log_box.yview)
+        # Packed before the notebook, against the bottom edge, so it can never lose its
+        # space (gui/bottom_bar.py).
+        log_box = bottom_bar.build(self)
 
         # ...and only then the notebook, which takes whatever is left
         nb_holder = ttk.Frame(root)
-        nb_holder.pack(side="top", fill="both", expand=True, padx=pad,
+        nb_holder.pack(side="top", fill="both", expand=True, padx=space("window"),
                        pady=(0, scaled(4)))
         self.nb = ttk.Notebook(nb_holder)
         self.nb.pack(fill="both", expand=True)
@@ -569,52 +457,6 @@ class App:
             var.set(T(i18n_key_for(self._filter_key)))
 
     # -- settings <-> widgets ----------------------------------------------------- #
-    def _fit_header(self, header, width):
-        """Hide the author line when the header cannot fit everything else.
-
-        Tk's pack gives the LAST widget packed whatever space is left over, and the
-        page buttons (Donate, GitHub) are last - so on a narrow header one of THEM
-        is what gets clipped. At 1366x768 (the minimum resolution this tool
-        documents) the Polish "Wesprzyj projekt" rendered as "Wesp": the button
-        asked for 143 px and was given 64. English "Donate" fits, which is why
-        nothing caught it. With GitHub added, the one cut is GitHub (packed last),
-        so the check covers every page button, not the first.
-
-        The fix drops the one element up there that is purely decorative - the
-        author line. Two things make this fiddly, and both were bugs first:
-
-        * "does it fit" is not arithmetic - ``links.clipped`` asks the widgets.
-        * ``winfo_ismapped()`` is NOT the state to branch on. The first
-          ``<Configure>`` arrives before the header has been laid out - the button
-          reports a width of 1 and the label is not mapped yet - so a check for
-          "is the label showing" answers *no* and the hide branch never runs. We
-          track it ourselves.
-
-        That first ``<Configure>`` therefore always hides the line, and getting it
-        BACK is the half that went wrong with the second button. The room left over
-        is what the header ASKS Tk for (``winfo_reqwidth`` of the frame: the packed
-        children with their padding - the hidden line is not one of them) against
-        what it has. It used to be the sum of every child's request, which counted
-        the hidden line too and then asked for its width again on top: MEASURED on
-        real Tk at 760 px, the line never came back in any language once GitHub
-        was there, though it fits with 15 px (pl), 47 (en) and 66 (zh) to spare.
-        """
-        label = getattr(self, "author_label", None)
-        buttons = getattr(self, "link_btns", None)
-        if label is None or not buttons or width <= 1:
-            return
-        with crashlog.quiet("gui.header"):
-            clipped = links.clipped(buttons)
-            if clipped and self._author_shown:
-                label.pack_forget()
-                self._author_shown = False
-            elif not self._author_shown and not clipped:
-                spare = width - header.winfo_reqwidth()
-                if spare > label.winfo_reqwidth() + scaled(24):
-                    label.pack(side="left", padx=(scaled(10), 0), anchor="s",
-                               pady=(0, scaled(3)), before=self.status)
-                    self._author_shown = True
-
     def open_window(self, window_id):
         """Open (or raise) a registered secondary window - see ``gui/windows.py``.
 

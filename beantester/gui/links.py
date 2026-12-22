@@ -86,7 +86,7 @@ def header_buttons(header, log):
     """The header's page buttons, packed right to left after the settings gear.
 
     The first one stands ``apart`` from the gear: a mis-click there opens a
-    browser instead of a window. Returned in packing order, for ``App._fit_header``.
+    browser instead of a window. Returned in packing order, for ``header.fit``.
     """
     return _row(header, log, "right", space("apart"))
 

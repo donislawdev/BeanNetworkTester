@@ -726,6 +726,7 @@ def test_the_header_never_clips_a_page_button():
     looked at Donate.
     """
     run_gui("""
+        from beantester.gui.header import fit
         donate, github = app.link_btns
         header = donate.master
 
@@ -738,7 +739,7 @@ def test_the_header_never_clips_a_page_button():
         for cut in (donate, github):
             cut.winfo_width = lambda: 64
             app._author_shown = True
-            app._fit_header(header, 762)
+            fit(app, header, 762)
             assert not app._author_shown, (
                 "the author line must give way, not " + cut.kw["text"])
             cut.winfo_width = lambda: 143
@@ -756,9 +757,9 @@ def test_the_header_never_clips_a_page_button():
                 child.winfo_reqwidth = lambda: 105      # title, status, gear
         app.author_label.winfo_reqwidth = lambda: 115
         header.winfo_reqwidth = lambda: 560
-        app._fit_header(header, 600)
+        fit(app, header, 600)
         assert not app._author_shown, "no room for it at 600 px - it stays hidden"
-        app._fit_header(header, 732)
+        fit(app, header, 732)
         assert app._author_shown, "the author line must return when it fits"
     """)
 

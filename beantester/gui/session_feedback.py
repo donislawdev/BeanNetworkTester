@@ -3,7 +3,7 @@
 * The clock beside START / "Apply changes": "4:32 left" while the run time counts
   down, "12:03 so far" when the session has no time limit, nothing when stopped.
   Beside the button rather than in the header's "Running": the header shows and
-  hides the author's name by its spare width (``App._fit_header``), and a text whose
+  hides the author's name by its spare width (``gui/header.py``), and a text whose
   width moves every second would make it flicker.
 * The always-on-top window (``gui/overlay.py``): off by design, and even when turned
   on in Settings it is on the screen only while a session runs.

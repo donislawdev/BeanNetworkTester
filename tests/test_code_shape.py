@@ -53,7 +53,7 @@ from fakes import ROOT, check
 # longest function always have ZERO room, by construction: code goes in only when other
 # code goes out. Down is routine, up is a decision. How the numbers moved, and what each
 # move carved out, is in the git history of this file.
-FUNCTION_CEILING = 104          # beantester/gui/app.py::_build_ui
+FUNCTION_CEILING = 91           # beantester/cliargs.py::build_arg_parser
 FILE_CEILING = 846              # beantester/engine.py
 
 # 🔴 THE SECOND KNOB. A ceiling on the worst single item sees one thing growing
@@ -74,8 +74,8 @@ FILE_CEILING = 846              # beantester/engine.py
 FILE_LINE = 663
 FUNCTION_LINE = 73
 FILES_NEAR_CEILING = 4          # gui/app.py, engine.py, portmap.py, nettools/nat.py
-FUNCTIONS_NEAR_CEILING = 5      # _build_ui, App.__init__, build_arg_parser,
-#                                 _start_locked, toolbox/sockets.py __init__
+FUNCTIONS_NEAR_CEILING = 4      # build_arg_parser, App.__init__, _start_locked,
+#                                 toolbox/sockets.py __init__
 
 # 🔴 THE THIRD AXIS, added 2026-08-21 - and this file used to say, in the paragraph
 # above, that nesting depth was not measured. It is now, because nothing else can

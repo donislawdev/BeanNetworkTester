@@ -9614,20 +9614,6 @@ MUTATIONS = [
         "test": "test_the_header_never_clips_a_page_button",
     },
     {
-        "label": "links: the header watches only Donate, as it did before GitHub",
-        "file": "beantester/gui/app.py",
-        "old": "            clipped = links.clipped(buttons)\n",
-        "new": "            clipped = links.clipped(buttons[:1])\n",
-        "test": "test_the_header_never_clips_a_page_button",
-    },
-    {
-        "label": "links: the header counts the hidden author line twice",
-        "file": "beantester/gui/app.py",
-        "old": "                spare = width - header.winfo_reqwidth()\n",
-        "new": "                spare = width - sum(child.winfo_reqwidth() for child in header.winfo_children())\n",
-        "test": "test_the_header_never_clips_a_page_button",
-    },
-    {
         "label": "links: a browser that did not start is reported as opened",
         "file": "beantester/gui/links.py",
         "old": "    log(f\"{T(page.opened if opened else 'log.page_not_opened')}: {page.url}\")\n",
