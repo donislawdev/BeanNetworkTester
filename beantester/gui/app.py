@@ -1187,6 +1187,7 @@ class App:
                 self._refresh_summary()
                 self._refresh_dirty()
         except Exception as e:                 # pragma: no cover - defensive
+            crashlog.note(e, "gui.tick")       # the line below names no place; a repeat costs ~5 us
             self.log(T("log.ui_error", e=e))
         finally:
             self.root.after(TICK_MS, self._tick)

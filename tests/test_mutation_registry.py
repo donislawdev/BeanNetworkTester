@@ -935,8 +935,8 @@ MUTATIONS = [
         # the notice itself exists to cure, one level up.
         "label": "cron notice: a job drops out of what the weekly notice watches",
         "file": ".github/workflows/ci.yml",
-        "old": "    needs: [public-text, lint, types, semgrep, audit, mutations, tests, linux-capture, build, build-linux]",
-        "new": "    needs: [public-text, lint, types, semgrep, audit, mutations, tests, linux-capture, build]",
+        "old": "    needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]",
+        "new": "    needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build]",
         "test": "test_the_cron_notice_watches_every_job_in_the_workflow",
     },
     {

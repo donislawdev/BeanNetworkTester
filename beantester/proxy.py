@@ -316,7 +316,7 @@ def _value(text):
     an array of them - and what follows it."""
     text = text.lstrip()
     if text.startswith("@"):                # a type written before an empty value: @as []
-        text = text.split(None, 1)[1] if " " in text else ""
+        text = text.partition(" ")[2].lstrip()
     if text[:1] in ("'", '"'):
         return _string(text)
     if text.startswith("["):

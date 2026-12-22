@@ -851,6 +851,9 @@ def test_a_number_too_large_for_a_float_is_refused_not_a_crash(tmp_path):
     NOWE-3-1). Each is a refusal naming the setting now, in a file and in a step."""
     message = _refused(_config, tmp_path, json.dumps({"loss": 10 ** 400}))
     check("config: a 400-digit loss is refused, named", "loss" in message, f"({message})")
+    from beantester.settings import settings_from_raw
+    message = _refused(settings_from_raw, _config(tmp_path, {"block_port": 10 ** 400}))
+    check("config: a 400-digit port is refused as out of range", "65535" in message, f"({message[-80:]})")
     for key in ("target", "dst_port", "lan_mode", "seed"):
         message = _refused(_config, tmp_path, '{"%s": 1e400}' % key)
         check(f"config: {key} = 1e400 is refused, named", key in message, f"({message})")

@@ -1066,8 +1066,8 @@ def port_expression(value):
     """
     if value is None or isinstance(value, bool):
         return ""
-    if isinstance(value, (int, float)):
-        if float(value) == 0.0:
-            return ""
-        return str(int(value)) if float(value).is_integer() else str(value)
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if value == 0:
+        return ""
     return str(value).strip()

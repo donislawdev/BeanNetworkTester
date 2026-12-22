@@ -9,10 +9,10 @@ wrong here would fail the CRC before any assertion about it.
 import random
 
 from hypothesis import given
-from hypothesis import settings as hypothesis_settings
 from hypothesis import strategies as st
 
 from beantester import ice, stun
+from fuzzing import inputs
 
 TRANSACTION = bytes.fromhex("b7e7a701bc34d686fa87dfae")
 
@@ -209,7 +209,7 @@ def test_stream_length_cuts_one_message_out_of_a_tcp_stream():
     assert stun.stream_length(odd) is None
 
 
-@hypothesis_settings(max_examples=400, deadline=None)
+@inputs(400)
 @given(st.binary(max_size=200))
 def test_any_bytes_decode_to_a_message_or_none_and_never_raise(data):
     message = stun.decode(data)

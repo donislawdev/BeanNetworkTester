@@ -15,12 +15,13 @@ These tests assert the contract itself:
 import io
 
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from beantester import exitcodes
 from beantester.cli import run_cli
 from beantester.fields import FIELD_DEFS
+from fuzzing import inputs
 
 # every flag the registry declares, so a new field is fuzzed the day it is added
 FLAGS = sorted(f"--{f.cli}" for f in FIELD_DEFS if f.cli)
@@ -32,8 +33,7 @@ VALUES = ["", "0", "-1", "1e400", "abc", "999999999999", "NaN", "inf", "-inf",
 
 ACCEPTABLE = {exitcodes.OK, exitcodes.USAGE, exitcodes.CONFIG}
 
-FUZZ = settings(max_examples=200, deadline=None,
-                suppress_health_check=[HealthCheck.function_scoped_fixture])
+FUZZ = inputs(200)
 
 
 def _run(argv):

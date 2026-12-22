@@ -645,6 +645,36 @@ jobs:
   #
   # Its last step is the window's way to root on Linux (linuxenv.py), for the same
   # reason: only a real pkexec and polkitd show what pkexec does to the program.
+  # The random-input tests again, many times deeper and with NEW inputs each week. On a
+  # pull request Hypothesis repeats the same inputs on every run (its `ci` profile), so
+  # a change never goes red over an input it has nothing to do with - and never looks
+  # any further either. `tests/fuzzing.py` turns the depth below into both: more inputs,
+  # and the randomness back on. A failing input is printed in the log, and becomes an
+  # ordinary test with that input written out.
+  fuzz:
+    name: random inputs, deeper (${{ matrix.os }})
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.15"
+          check-latest: true  # newest 3.15.x, not the runner image's cached one
+      - name: Install dependencies
+        run: |
+          pip install --require-hashes -r requirements.txt
+          pip install -r requirements-dev.txt
+      - name: Random inputs, 15 times as many
+        env:
+          BEAN_FUZZ_DEPTH: "15"
+        run: python -m pytest tests -m hypothesis --durations=10
+
   linux-capture:
     name: Linux capture (real kernel)
     runs-on: ubuntu-latest
@@ -876,7 +906,7 @@ jobs:
   # case a second time, in tests/test_cron_issue.py.
   cron-issue:
     name: open an issue when the weekly run is red
-    needs: [public-text, lint, types, semgrep, audit, mutations, tests, linux-capture, build, build-linux]
+    needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]
     # 🔴 `workflow_dispatch` is here so this path can be PROVEN. Until it was
     # added, the only way to find out whether `gh issue create` works with these
     # permissions was a red Monday - which is to say, the notice that exists

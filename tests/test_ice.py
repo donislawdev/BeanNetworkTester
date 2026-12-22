@@ -10,7 +10,6 @@ import random
 import struct
 
 from hypothesis import given
-from hypothesis import settings as hypothesis_settings
 from hypothesis import strategies as st
 
 from beantester import BeanEngine, crashlog, ice
@@ -18,6 +17,7 @@ from beantester.connlog import ConnectionLog
 from beantester.ice import IceWatch
 from beantester.settings import DEFAULT_SETTINGS, apply_settings
 from fakes import FakeDivert, check, wait_until
+from fuzzing import inputs
 
 # RFC 5769, 2.1: a Binding request with PRIORITY, ICE-CONTROLLED, USERNAME,
 # MESSAGE-INTEGRITY and FINGERPRINT.
@@ -606,7 +606,7 @@ def test_what_cannot_be_read_is_no_part_of_a_call():
 STUN_BODIES = st.lists(st.binary(min_size=4, max_size=4), max_size=24).map(b"".join)
 
 
-@hypothesis_settings(max_examples=400, deadline=None)
+@inputs(400)
 @given(st.one_of(
     st.binary(max_size=120),
     st.binary(max_size=90).map(lambda p: udp4(HOME, PEER_LAN, p)),
@@ -847,7 +847,7 @@ def test_two_flows_to_one_far_end_are_summed():
           f"({events})")
 
 
-@hypothesis_settings(max_examples=150, deadline=None)
+@inputs(150)
 @given(st.lists(st.tuples(st.integers(0, 3), st.integers(0, 80_000)), min_size=1,
                 max_size=120))
 def test_no_line_names_one_path_on_both_sides(steps):

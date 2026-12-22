@@ -7,11 +7,12 @@ traffic the session was told to spare.
 """
 import struct
 
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from beantester.wire import MIN_PACKET, payload_length
 from fakes import check
+from fuzzing import inputs
 from test_ice import HOME, PEER_LAN, udp4, udp6
 
 HOME6, PEER6 = "fd00::1", "fd00::2"
@@ -153,14 +154,14 @@ def test_a_length_that_does_not_fit_is_not_believed():
           payload_length(bytes([0x4F]) + udp4(HOME, PEER_LAN, b"")[1:], False) == -1)
 
 
-@settings(max_examples=400, deadline=None)
+@inputs(400)
 @given(st.binary(max_size=120), st.booleans())
 def test_arbitrary_bytes_never_raise_and_never_exceed_the_packet(raw, is_tcp):
     answer = payload_length(raw, is_tcp)
     assert -1 <= answer <= len(raw), (answer, len(raw))
 
 
-@settings(max_examples=300, deadline=None)
+@inputs(300)
 @given(st.binary(min_size=1, max_size=80), st.integers(0, 59), st.integers(0, 255),
        st.booleans())
 def test_a_damaged_real_packet_never_raises_either(data, index, value, is_tcp):
