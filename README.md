@@ -2242,7 +2242,7 @@ beantester/              the implementation package
     assistant_rows.py    the Settings card of AI assistants: two switches and the setup text
     assistant_link.py    the window's side of that channel: an assistant's test runs through
                          the window's own form and START, and the person's STOP ends it
-    session_control.py   START, STOP and "Apply changes", run off the window's thread
+    session_control.py   START and STOP (off the window's thread), "Apply changes", what a session runs with
     session_feedback.py  the session's clock beside START, the floating window and the tones
     overlay.py           the small always-on-top window: state, time left, STOP
     sound.py             plays the tones off the window's thread (Linux: via person_helper)

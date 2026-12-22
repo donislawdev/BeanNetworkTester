@@ -205,8 +205,9 @@ def test_the_gate_resolves_against_exactly_one_table():
 
 
 def test_the_table_for_targeting_is_never_none_while_a_stop_clears_the_live_map():
-    """``source()`` read the watcher twice, once to test it and once to return it. A STOP
-    clears it from another thread, and between the two reads targeting was handed None."""
+    """``source()`` reads the watcher once. Two reads, one to test it and one to return it,
+    give None when a STOP clears it in between. ``ProcessTargeting`` takes the default table
+    for None, so nobody noticed; the next caller may not."""
     class _ClearedAfterOneRead(PortOwners):
         reads = 0
 

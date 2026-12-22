@@ -875,7 +875,7 @@ MUTATIONS = [
         "file": "beantester/engine.py",
         "old": "    def stats_snapshot(self):\n",
         "new": "    def owner_hint(self, port):\n"
-               "        return self._live_pid(port)\n\n"
+               "        return self._owners.live_pid(port)\n\n"
                "    def stats_snapshot(self):\n",
         "test": "test_every_consumer_of_the_owner_lookup_is_one_this_file_knows_about",
     },
@@ -1088,12 +1088,14 @@ MUTATIONS = [
         # exists for: three carves out of `app.py` moved the file ratchet every
         # time and left `App` at the same 96 methods, so the object a reader has
         # to hold in their head was never once measured.
+        # It has to grow the LARGEST class: one method more on any other stays under
+        # the ceiling.
         "label": "ratchet: a class quietly grows another method",
-        "file": "beantester/gui/app.py",
-        "old": "    def _reveal(self):\n",
+        "file": "beantester/engine.py",
+        "old": "    def stats_snapshot(self):\n",
         "new": "    def _ratchet_probe(self):\n"
                "        return None\n\n"
-               "    def _reveal(self):\n",
+               "    def stats_snapshot(self):\n",
         "test": "test_no_class_has_grown_past_the_ratchet",
     },
     {

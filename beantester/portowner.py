@@ -29,8 +29,7 @@ class PortOwners:
         or the SOCKET handle could not open). Both expose the same read surface, so
         this is the single place the choice is made.
 
-        Read ONCE: a STOP clears the watcher from another thread, and a second read
-        would hand targeting None for a table.
+        Read ONCE: a STOP clears the watcher from another thread between two reads.
         """
         watcher = self.watcher
         return self.table if watcher is None else watcher
