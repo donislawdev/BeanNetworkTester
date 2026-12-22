@@ -18,10 +18,9 @@ function. So comments and docstrings are free; only executable lines count.
 
 Where the numbers come from
 ---------------------------
-They are today's maxima, not a textbook figure: ``init_style`` at 167 logic lines and
-``gui/app.py`` at 1299. Nothing has to be rewritten to make this pass, which is the
-point - a ceiling picked out of the air either fails on day one or is set so loose it
-never fires.
+They are today's maxima, not a textbook figure. Nothing has to be rewritten to make this
+pass, which is the point - a ceiling picked out of the air either fails on day one or is
+set so loose it never fires.
 
 **Lowering these is ordinary work. Raising either is the owner's decision, not a way
 to get unblocked** - a threshold bent to fit the code has stopped being a threshold.
@@ -47,151 +46,33 @@ import pytest
 
 from fakes import ROOT, check
 
-# Today's maxima, measured 2026-08-02. Ratchet: down is routine, up is a decision.
-# Lowered 2026-08-10 from 167 (`gui/theme.py::init_style`) after that function was
-# split by style family. The ceiling had been pinned to it exactly, so ANY change to
-# the theme reddened the suite - and the ratchet's own answer to that is to move code
-# out, not to raise the number. Down is routine: this took the routine door.
-#
-# 🔴 BOTH ARE PINNED TO TODAY'S MEASUREMENT, and a test below enforces that. A
-# ceiling standing ABOVE the truth is a knob that has quietly loosened: it grants
-# headroom nobody decided to grant, and the next arrival slips in under it in
-# silence. This one had drifted - `FILE_CEILING` stayed at 1299 after `gui/crash.py`
-# was carved out of `app.py` and left it at 1287, so twelve lines of allowance sat
-# there for a week and were found only because somebody printed the numbers. That is
-# the same defect the crowd counts below exist to catch, one level up.
-# Lowered 2026-09-06 from 133 (`cli.py::_run_session`), the routine door again:
-# that function was split into the three phases it always had - open, drive,
-# report - which each have a different FAILURE contract, and the largest function
-# in the package is now `gui/app.py::_build_ui`.
-# 🔴 There is NO headroom downwards here, and the arithmetic is worth stating
-# because it is not obvious: the band is 70% of the ceiling, and the two runners-up
-# (`app.py::__init__` and `core.decide`) both sit at exactly 86. 86 / 0.7 = 122.9,
-# so the moment `_build_ui` loses a single line the band drops under 86 and BOTH
-# of them join the crowd, taking the count from 2 to 4. Carving `_build_ui`
-# therefore has to happen in the same change as carving one of those two.
-#
-# 🔴 MEASURED 2026-09-06, before anyone spends a day on the wrong one of them: the
-# headroom is `123 - max(decide, __init__) / 0.7`, so it is set by the LARGER of
-# the pair and cutting only one buys nothing. Taking `core.decide` from 86 to 50
-# moves the headroom from 0.1 lines to 0.1 lines, because `App.__init__` still
-# stands at 86 - which means a hot-path change to the decision core would be paid
-# for a return of zero.
-#
-# And `App.__init__` cannot be cut on its own terms: 86 logic lines of which only
-# two are a block, the rest being one `self.x = ...` after another. That is not a
-# function that can be split, it is the 80-attribute god object showing through.
-# So this ceiling is unblocked by narrowing `App`'s contract and by nothing else -
-# it is the same work as H2.3, wearing a different hat.
-# Lowered 2026-10-14 from 123: the header's donate button (five lines) became one
-# call that builds both page buttons (`gui/links.py`, with GitHub). The band falls
-# to 83.3 and `App.__init__` is 82 - 1.3 lines clear, so the arithmetic above now
-# bites at the next line `__init__` gains, not the next `_build_ui` loses.
-# Lowered 2026-11-13 from 119: the window's three red banners went to
-# `gui/banners.py` (UX audit, the reach banner joined them), so `_build_ui` is 112
-# and the ceiling is the next function down, `cli.build_arg_parser`. The band falls
-# to 81.2 and `App.__init__` is 81 - its next line puts it in the crowd.
-# Lowered 2026-11-25 from 116: `--stop-on-stdin-close` took `build_arg_parser` to 120,
-# so it was split along seams its comments already drew - the output and CI/CD
-# groups, the upload-direction flags, and (from `_add_scope_arguments`) the flags that
-# look inside a packet. `_build_ui` is the ceiling again, the band falls to 78.4 and
-# the crowd is `_build_ui` and `App.__init__` at 81, with `build_arg_parser` at 77.
-# 112 -> 104 on 2026-12-01: the gear button went to `icon.gear_button` (issue #311).
+# THE TWO CEILINGS. Each IS today's measurement, and a test below enforces that: a
+# ceiling standing above the truth grants headroom nobody decided to grant (FILE_CEILING
+# once stood twelve lines above `gui/app.py` for a week). So the largest file and the
+# longest function always have ZERO room, by construction: code goes in only when other
+# code goes out. Down is routine, up is a decision. How the numbers moved, and what each
+# move carved out, is in the git history of this file.
 FUNCTION_CEILING = 104          # beantester/gui/app.py::_build_ui
-# Lowered 2026-09-02 from 1192, the routine door again: the four GUI lifecycle fixes
-# needed room in `app.py`, which was pinned to the ceiling exactly, so the log box's
-# own bookkeeping moved to `gui/logview.py` and the fixes went in under the number
-# instead of over it. 🔴 The band matters more than usual now: at 1166 it sits at
-# 816, and `engine.py` is 808 after gaining the capture-thread pulse, so there are
-# EIGHT lines between it and joining `FILES_NEAR_CEILING`. Carving more out of
-# `app.py` from here does not buy room - it lowers the band onto `engine.py` and
-# forces the crowd count up, which is the one direction these numbers may not go.
-# Lowered 2026-08-19 from 1202: fifteen compatibility aliases assigned one per line
-# became a loop over their names, which is also what mypy asked for (a class does not
-# grow attributes from outside its own body). Ten lines out, ten lines off the ceiling.
-# Lowered 2026-08-12 from 1287, the same routine door: moving the user files out of
-# the install directory needed three lines in `app.py`, which was pinned to the
-# ceiling exactly, so the two CSV exports moved to `gui/csv_export.py` instead of the
-# number moving up. The crowd band below was re-measured after the drop (`engine.py`
-# is 779, still clear of it) - lowering a ceiling tightens that band too.
-# Lowered 2026-09-28 from 1166: the target field stopped being applied from the
-# tick (convention 15), which took `_snapshot_target` and half of the old
-# `_refresh_target` out of `app.py`.
-# Lowered 2026-09-29 from 1150: the repro report and "Copy CLI command" moved to
-# `gui/session_repro.py` with the record of the session's settings they are now
-# built from (external review, P2-15). The band falls to 791; `engine.py` is 768
-# after gaining the session facts the repro command needs - 23 lines clear.
-# Lowered 2026-09-29 from 1130: "Apply changes" hands the settings to
-# `session_repro.apply`, which also rebases a running scenario (external review
-# P2-17), so two lines in `app.py` became one.
-# Lowered 2026-09-29 from 1129: the peak throughput moved to `gui/rates.py`
-# (`SessionPeaks`, one peak per view - external review P3-26) and the "applied"
-# fingerprint to `gui/applied.py` (P2-16c, P3-24), which paid for the two lines
-# "Reset layout" needed to reset the live table sorts (NOWE-1-1).
-# Lowered 2026-09-30 from 1120: closing the window no longer waits for a START in
-# flight - the engine asks the start's `admit` under its own stop lock (external
-# review P2-14). The band falls to 781.9; `engine.py` is 780 after taking `admit`.
-# Lowered 2026-10-02 from 1117: writing the clipboard moved to `gui/clipboard.py`
-# (`put`, which leaves the clipboard alone for an empty text - external review
-# P3-31), so `App.copy_to_clipboard` is one line. The band falls to 779.1;
-# `engine.py` is 775, four lines clear - the next engine change pays for itself.
-# Lowered 2026-10-02 from 1113: the startup check asks `driver.pydivert_available(
-# load=False)` instead of importing pydivert in a try (performance review W-D5),
-# five lines become one. The band falls to 776.3, and `engine.py` paid in advance:
-# its header-cache drop (W-A1) cost four lines, the packet reads moved to
-# `BeanCore.packet_meta` gave back 24, so it is 755 - 21 lines clear.
-# Lowered 2026-10-03 from 1109: the port -> process map moved to the one page
-# that reads it (performance review W-B3, five lines out) and the engine banner
-# reads the tick's own snapshot (W-C6, one out); the root <Configure> filter
-# took two back. The band falls to 773.5; `engine.py` is 766 after taking
-# `connections_settled` (W-C1), seven lines clear.
-# Lowered 2026-10-14 from 1105: the donate button and `open_donate` moved to
-# `gui/links.py` with the new GitHub button, and `_fit_header` asks it whether a
-# page button is cut and Tk how wide the header asks to be. Fourteen lines out,
-# and the band falls to 763.7 - UNDER
-# `engine.py` (766), which joins the crowd. FILES_NEAR_CEILING went from 1 to 2 for
-# that, by the OWNER's decision of the same day, over the alternative of keeping
-# three lines in `app.py` written longer than they need to be to hold the count.
-# `cli.py` is 757, seven lines under the band. 1086 -> 1083 on 2026-10-27: the choice
-# of the geometry the window opens with moved into `scaling.restored_geometry`.
-# 1083 -> 1073 on 2026-11-09: the "matches nothing" banner's packing moved into
-# `labels.show_banner`, shared with the call card's line.
-# 1073 -> 966 on 2026-11-13: the UX audit's fixes needed room in `app.py`, pinned to
-# the ceiling exactly, so the profile picker's actions went to `gui/profile_actions.py`,
-# the summary strip's sentences to `gui/summary_strip.py` and the banners to
-# `gui/banners.py`. The band falls to 676.2, onto `portmap.py` (693) and
-# `nettools/nat.py` (678), neither of which grew - see FILES_NEAR_CEILING.
-# 966 -> 964 the same day: the strip's wrap width went to `summary_strip.wrap`.
-# 964 -> 963 the same day: the section lookup `app.py` and `form.py` each built for
-# themselves became one, `fields.SECTION_BY_ID`.
-# 963 -> 947 on 2026-12-01 (issue #311): the shortcuts went to `gui/keymap.py` and the
-# gear button to `icon.gear_button`, less the clock and tone hooks that came in.
-FILE_CEILING = 946              # beantester/gui/app.py
+FILE_CEILING = 946              # beantester/cli.py
 
 # 🔴 THE SECOND KNOB. A ceiling on the worst single item sees one thing growing
 # to a record and is blind to everything creeping upward together: five files at
 # ninety percent of the limit pass it exactly as cleanly as five files at ten.
 #
-# So the count of items already in the top band is a ratchet of its own. It may
-# fall, and raising it is the same act as raising a ceiling - a decision, not a
-# way to get unblocked.
+# So the count of items past a LINE below the ceiling is a ratchet of its own. It may
+# fall, and raising it is the same act as raising a ceiling - a decision, not a way to
+# get unblocked.
 #
-# The band is 70%, measured rather than picked (2026-08-06). The distribution
-# here is steeply skewed: one file sits at the ceiling and the next is at 60% of
-# it, so a tighter band would be a constant 1 and would say nothing. At 70% the
-# counts are small and the next candidate is real - `engine.py` has about 130
-# lines of headroom before it joins the count.
-CROWD_BAND = 0.70
-# 2 -> 3 on 2026-10-20, the owner's decision: `app.py` lost 5 lines when the window's
-# rights questions moved into `capture_backend` (Linux stage 2a), the ceiling followed
-# it to 1086 and the band to 760.2 - and `cli.py`, 761 since Linux stage 1, is in it.
-# 3 -> 5 on 2026-11-13, the owner's decision, for the reason of 2026-10-14: the band
-# came down onto two files when `app.py` lost 107 lines, and the alternative was an
-# `app.py` kept longer than it needs to be to hold the count.
+# 🔴 THE LINES STAND STILL (the owner's decision, 2026-12-22). A line may be lowered, which
+# asks for a new count under it; raising one is a decision like the rest. Until then a
+# line was 70% of the ceiling above it, so every cut of the largest file pulled it down
+# onto files that had not grown: the counts went up four times for code getting smaller,
+# and shortening the three largest files would have taken 5 files to 8 and 6 functions
+# to 12. A guard that goes red when code shrinks teaches people to leave it long. The
+# values are the 70% lines of the day they stopped.
+FILE_LINE = 663
+FUNCTION_LINE = 73
 FILES_NEAR_CEILING = 5          # gui/app.py, cli.py, engine.py, portmap.py, nettools/nat.py
-# 2 -> 6 on 2026-12-02, the owner's decision, for the same reason: `_build_ui` lost its
-# gear button (112 -> 104, issue #311), the band came down to 72.8 and took in four
-# functions that did not grow. The alternative was a `_build_ui` kept longer.
 FUNCTIONS_NEAR_CEILING = 6      # _build_ui, App.__init__, build_arg_parser,
 #                                 _start_locked, decide, toolbox/sockets.py __init__
 
@@ -215,31 +96,9 @@ FUNCTIONS_NEAR_CEILING = 6      # _build_ui, App.__init__, build_arg_parser,
 # came back as three - which is the entire reason the three metric tests below were
 # written before the constants were filled in rather than after.
 #
-# The band here is ABSOLUTE, not the 70% the size counts use, and that is measured
-# rather than lazy: 70% of 5 is 3.5, so the band would be "4 or more" today - the
-# same as below - but the moment the ceiling dropped to 4 it would become "3 or
-# more" and the count would jump from 12 to 82. A band that reshapes itself under
-# the thing it is watching says nothing. Percentages need a range to be a
-# percentage OF, and depth here runs 0 to 5.
+# The line is 4 (DEPTH_BAND): one level lower the count would be dozens and say nothing.
 DEPTH_CEILING = 5               # beantester/gui/icon.py::make_gear_icon
-DEPTH_BAND = 4                  # absolute: see above
-# Lowered 2026-09-06 from 12, the routine direction: `core.decide` gave the
-# token bucket its own function, which took `core.py::decide` out of the band
-# without anyone aiming at this axis. Lowering a crowd count is free; the test
-# below is what forces it, and that is the whole point of pinning it. 11 -> 10 on
-# 2026-09-29 the same way: the scenario reader nested inside the --dry-run branch
-# of `cli.py` became one function for both doors (R-13a). 10 -> 9 on 2026-09-30:
-# the target binding left `engine._start_locked` for its own method when the start
-# order changed (external review P1-5). 9 -> 8 on 2026-09-30: the snapshot merge
-# left `portmap.PortTable.info` for a function of its own (external review P2-9).
-# 8 -> 7 on 2026-10-02: the packet reads left `engine._capture_loop` for
-# `BeanCore.packet_meta` (performance review R-1). 7 -> 6 the same day: the queue
-# peak in `engine._enqueue` stopped taking a lock of its own (performance review
-# R-2, W-A6), and the block that held it was the function's deepest. 6 -> 5 on
-# 2026-11-11: the user files adopted from beside a frozen program stopped cleaning
-# up their own temp file in a nested try (`paths.write_atomically` does it).
-# 5 -> 4 on 2026-11-13: the banner packing left `App._drain_engine_warning` for
-# `gui/banners.show`, which is shallower.
+DEPTH_BAND = 4                  # stands still, see FILE_LINE
 DEPTHS_NEAR_CEILING = 4         # make_gear_icon at 5, three more at 4
 
 
@@ -538,47 +397,64 @@ def test_the_metric_still_counts_code(tmp_path):
           f"(bare {len(live_bare)}, with code {len(live_code)})")
 
 
+def _crowd(rows, line):
+    """The items at or past ``line``, as text for a message."""
+    return [f"{name} ({size})" for size, name in rows if size >= line]
+
+
+def _check_crowd(what, rows, line, allowed):
+    """No more items past the line than ``allowed`` - and no fewer, or it is loose.
+
+    The count must be EXACT: frozen one above the truth it would let the next arrival in
+    silently, which is the failure it exists to prevent, wearing its own badge.
+    """
+    crowd = _crowd(rows, line)
+    check(f"at most {allowed} {what} at {line} or more - split one before adding another",
+          len(crowd) <= allowed, f"({crowd})")
+    check(f"the count of {what} near the ceiling is today's measurement, not a looser one",
+          len(crowd) == allowed, f"(measured {len(crowd)}, frozen at {allowed} - lower it)")
+
+
 def test_nothing_else_is_creeping_up_on_the_ceilings():
-    """THE SECOND KNOB - see CROWD_BAND for why one is not enough.
+    """THE SECOND KNOB - see FILE_LINE for why one is not enough.
 
     A ceiling on the worst item watches one thing. It cannot see the shape this
     project actually drifts into: several files climbing together, none of them a
-    record, all of them past the point where a person can follow them. The count
-    of items already in the top band is the ratchet for that, and like every
-    ratchet here it may fall and may not rise without a decision.
+    record, all of them past the point where a person can follow them.
     """
     files, functions, seen = _sizes()
     check("the shape scan actually read the package", seen >= 30, f"({seen} files)")
-
-    file_band = FILE_CEILING * CROWD_BAND
-    crowded_files = [f"{name} ({n})" for n, name in files if n >= file_band]
-    check(f"at most {FILES_NEAR_CEILING} module(s) within {CROWD_BAND:.0%} of the "
-          f"ceiling ({file_band:.0f} lines) - split one before adding another",
-          len(crowded_files) <= FILES_NEAR_CEILING, f"({crowded_files})")
-
-    function_band = FUNCTION_CEILING * CROWD_BAND
-    crowded_functions = [f"{name} ({n})" for n, name in functions if n >= function_band]
-    check(f"at most {FUNCTIONS_NEAR_CEILING} function(s) within {CROWD_BAND:.0%} of "
-          f"the ceiling ({function_band:.0f} lines)",
-          len(crowded_functions) <= FUNCTIONS_NEAR_CEILING, f"({crowded_functions})")
+    _check_crowd("modules", files, FILE_LINE, FILES_NEAR_CEILING)
+    _check_crowd("functions", functions, FUNCTION_LINE, FUNCTIONS_NEAR_CEILING)
 
 
-def test_the_crowd_counts_are_not_set_so_loosely_that_they_never_fire():
-    """A ratchet parked far above the current state is a ratchet that never moves.
+@pytest.mark.parametrize("allowed", [1, 3])
+def test_the_crowd_check_goes_red_both_ways(allowed):
+    """The canary: two items past the line pass neither a count of one nor of three."""
+    rows = [(90, "leader"), (70, "just there"), (69, "one short")]
+    check("an item exactly on the line counts, one short of it does not",
+          _crowd(rows, 70) == ["leader (90)", "just there (70)"])
+    _check_crowd("things", rows, 70, 2)
+    with pytest.raises(AssertionError):
+        _check_crowd("things", rows, 70, allowed)
 
-    The counts above are today's measurements, so they must be EXACT, not
-    generous. Frozen one above the truth, the guard would allow the next arrival
-    silently - which is the failure it exists to prevent, wearing its own badge.
+
+def test_every_line_sits_under_its_ceiling():
+    """A line at or above its ceiling counts at most the leader and watches nobody else.
+
+    Shrinking the leader is what brings it there, and then it is the LINE's turn.
     """
-    files, functions, _ = _sizes()
-    actual_files = sum(1 for n, _ in files if n >= FILE_CEILING * CROWD_BAND)
-    actual_functions = sum(1 for n, _ in functions if n >= FUNCTION_CEILING * CROWD_BAND)
-    check("the module count is today's measurement, not a looser number",
-          actual_files == FILES_NEAR_CEILING,
-          f"(measured {actual_files}, frozen at {FILES_NEAR_CEILING} - lower it)")
-    check("the function count is today's measurement, not a looser number",
-          actual_functions == FUNCTIONS_NEAR_CEILING,
-          f"(measured {actual_functions}, frozen at {FUNCTIONS_NEAR_CEILING} - lower it)")
+    for name, line, ceiling in (
+            ("FILE_LINE", FILE_LINE, FILE_CEILING),
+            ("FUNCTION_LINE", FUNCTION_LINE, FUNCTION_CEILING),
+            ("COMPLEX_LINE", COMPLEX_LINE, _max_complexity()),
+            ("CLASS_METHOD_LINE", CLASS_METHOD_LINE, CLASS_METHOD_CEILING),
+            ("CLASS_ATTR_LINE", CLASS_ATTR_LINE, CLASS_ATTR_CEILING),
+            ("DEPTH_BAND", DEPTH_BAND, DEPTH_CEILING),
+            ("TEST_FUNCTION_LINE", TEST_FUNCTION_LINE, TEST_FUNCTION_CEILING),
+            ("TEST_DEPTH_BAND", TEST_DEPTH_BAND, TEST_DEPTH_CEILING)):
+        check(f"{name} ({line}) is under the ceiling it watches ({ceiling})", line < ceiling,
+              "(lower the line, and measure the count again)")
 
 
 def test_the_ceilings_are_not_set_so_loosely_that_they_never_fire():
@@ -619,36 +495,9 @@ def test_the_ceilings_are_not_set_so_loosely_that_they_never_fire():
 # `cli._run_session` could go from 27 to 29 across three sessions and every gate in
 # this repository would stay green the whole way.
 #
-# Today's measurement, same 70% band as the size counts (CROWD_BAND): three
-# functions reach 21 or more - `core.decide` (29), `cli._run_session` (27) and
-# `summary.settings_summary` (25). `engine._capture_loop` is next at 20, roughly
-# one branch of headroom, which is what makes this band a real one rather than a
-# number that can never fire.
-#
-# Measured over the WHOLE tree, like the ceiling above it and unlike the size
-# counts, which walk the package only. That is deliberate: the ceiling this band
-# hangs from is repo-wide, so a band scoped to the package would be measuring a
-# different thing from the number it is a percentage of.
-# 🔴 5 since 2026-08-31, and the reason matters more than the number: NOTHING grew
-# into this band. The band came down to two functions that were already there.
-# `core.decide` was split for the address-family gate, which lowered the ceiling
-# from 29 to 27 (the rule beside max-complexity), and 70% of 27 is 18 where 70% of
-# 29 was 20 - so `engine._capture_loop` at 20 and `test_layering._module_level` at
-# 19 are in the band without either of them changing by a line.
-#
-# That is worth writing down because the count alone reads like a regression and
-# is the opposite: `decide` went 29 -> 27 and `summary.settings_summary` came back
-# to 25 from the 27 the same change had pushed it to. Lowering a ceiling tightens
-# the band that hangs off it, and this number has to be re-measured when it moves,
-# exactly like the ceiling itself.
-# 5 -> 4 on 2026-09-06: `_run_session` left the band by being split into three
-# phases. `decide` is not split to move this number - its twelve steps are a
-# pipeline whose ORDER is a contract pinned by two other tests, so splitting it to
-# move a metric would be damaging something that works in order to make a number
-# look better. (It is 24 today and `summary.settings_summary` holds the ceiling of
-# 26 - measured with ruff 2026-10-01; read them there, a comment does not move.)
-# 4 -> 3 on 2026-10-02: `_capture_loop` left the band when its packet reads moved
-# to `BeanCore.packet_meta` (performance review R-1).
+# Measured over the WHOLE tree, like the ceiling above it and unlike the size counts,
+# which walk the package only.
+COMPLEX_LINE = 19               # stands still, see FILE_LINE
 COMPLEX_NEAR_CEILING = 3    # decide, settings_summary, test_layering._module_level
 
 
@@ -681,6 +530,12 @@ def _ruff_complexity_findings(limit):
     return _ruff_findings("C901", "lint.mccabe.max-complexity", limit)
 
 
+def _max_complexity():
+    import tomllib
+    with open(os.path.join(ROOT, "pyproject.toml"), "rb") as handle:
+        return tomllib.load(handle)["tool"]["ruff"]["lint"]["mccabe"]["max-complexity"]
+
+
 def test_the_complexity_ceiling_is_the_measurement_not_a_number_above_it():
     """The same rule the file and function ceilings live by, on the third axis.
 
@@ -693,10 +548,7 @@ def test_the_complexity_ceiling_is_the_measurement_not_a_number_above_it():
     is, and the two do not move together - a hundred lines of straight-line setup
     is readable, forty lines with eight nested branches is not.
     """
-    import tomllib
-    with open(os.path.join(ROOT, "pyproject.toml"), "rb") as handle:
-        ceiling = tomllib.load(handle)["tool"]["ruff"]["lint"]["mccabe"]["max-complexity"]
-
+    ceiling = _max_complexity()
     at_ceiling = _ruff_complexity_findings(ceiling)
     if at_ceiling is None:
         pytest.skip("ruff is not installed here, so this guard measured nothing")
@@ -719,19 +571,14 @@ def test_nothing_else_is_creeping_up_on_the_complexity_ceiling():
     sentences. `check` gives each half its own wording, which is what the split was
     ever for.
     """
-    import tomllib
-    with open(os.path.join(ROOT, "pyproject.toml"), "rb") as handle:
-        ceiling = tomllib.load(handle)["tool"]["ruff"]["lint"]["mccabe"]["max-complexity"]
-
-    band = int(ceiling * CROWD_BAND)
-    crowded = _ruff_complexity_findings(band)
+    crowded = _ruff_complexity_findings(COMPLEX_LINE - 1)
     if crowded is None:
         pytest.skip("ruff is not installed here, so this guard measured nothing")
 
-    check(f"at most {COMPLEX_NEAR_CEILING} function(s) within {CROWD_BAND:.0%} of "
-          f"max-complexity ({band + 1} or more) - simplify one before adding another",
+    check(f"at most {COMPLEX_NEAR_CEILING} function(s) of complexity {COMPLEX_LINE} or more "
+          "- simplify one before adding another",
           crowded <= COMPLEX_NEAR_CEILING,
-          f"({crowded} in the band, COMPLEX_NEAR_CEILING is {COMPLEX_NEAR_CEILING})")
+          f"({crowded} there, COMPLEX_NEAR_CEILING is {COMPLEX_NEAR_CEILING})")
     check("the complexity crowd count is today's measurement, not a looser number",
           crowded == COMPLEX_NEAR_CEILING,
           f"(measured {crowded}, frozen at {COMPLEX_NEAR_CEILING} - lower it)")
@@ -881,21 +728,13 @@ def test_the_strictly_typed_modules_only_ever_grow():
 # in this file: down is routine, up is the owner's decision, and the numbers must
 # BE the measurement rather than sit above it (two tests below enforce that, the
 # same pair that guards the ceilings).
-# Lowered 2026-10-14 from 93: `App.open_donate` went to `gui/links.py` with the
-# GitHub button. The band falls to 64.4 and `SortableTree` is 64 - it has NO method
-# left to gain before it joins the crowd.
-# 92 -> 85 on 2026-11-13: six profile helpers left App with `gui/profile_actions.py`
-# (UX audit), and `_short_label` is an alias of its function now. The band falls to
-# 59.5 and takes `SortableTree` (64) in - see CLASSES_NEAR_METHOD_CEILING.
-# 85 -> 84 on 2026-12-01: `_bind_shortcuts` became `gui/keymap.py` (issue #311).
-CLASS_METHOD_CEILING = 84       # gui/app.py::App (95 until 2026-09-29: _peak_rates, _signature)
-CLASS_ATTR_CEILING = 76         # gui/app.py::App (77 until 2026-10-03: _proc_refresh_t)
-# The crowd counts, on the same 70% band as the sizes. Methods: App (92) and
-# BeanEngine (75) against a band of 64.4. Attributes: App (76) and BeanCore (57)
-# against a band of 53.2 - and BeanCore is the interesting one, because it is a
-# 485-line file that no size ratchet has ever had a reason to look at. Fifty-seven
-# attributes is what a decision core with twelve pipeline steps accumulates.
-# 2 -> 3 on 2026-11-13, the owner's decision: SortableTree did not grow, the band fell.
+CLASS_METHOD_CEILING = 84       # gui/app.py::App
+CLASS_ATTR_CEILING = 76         # gui/app.py::App
+# The crowd counts, past lines that stand still (see FILE_LINE). `BeanCore` is the
+# interesting one: a file no size ratchet has had a reason to look at, whose attributes
+# are what a decision core with twelve pipeline steps accumulates.
+CLASS_METHOD_LINE = 59
+CLASS_ATTR_LINE = 54
 CLASSES_NEAR_METHOD_CEILING = 3     # App, BeanEngine, SortableTree
 CLASSES_NEAR_ATTR_CEILING = 2       # App, BeanCore
 
@@ -949,29 +788,19 @@ def test_no_class_has_grown_past_the_ratchet():
 
 
 def test_no_second_class_is_creeping_up_on_the_class_ceilings():
-    """The crowd knob for this axis, for the reason written above CROWD_BAND.
+    """The crowd knob for this axis, for the reason written above FILE_LINE.
 
     A ceiling watches the worst class. It cannot see two classes climbing
     together, which is the shape this package actually drifts into: `App` and
     `BeanEngine` have been the top two on both counts for every release measured.
     """
     methods, attributes = _classes()
-    method_band = CLASS_METHOD_CEILING * CROWD_BAND
-    crowded = [f"{name} ({n})" for n, name in methods if n >= method_band]
-    check(f"at most {CLASSES_NEAR_METHOD_CEILING} class(es) within "
-          f"{CROWD_BAND:.0%} of the method ceiling ({method_band:.0f})",
-          len(crowded) <= CLASSES_NEAR_METHOD_CEILING, f"({crowded})")
-
-    attr_band = CLASS_ATTR_CEILING * CROWD_BAND
-    crowded = [f"{name} ({n})" for n, name in attributes if n >= attr_band]
-    check(f"at most {CLASSES_NEAR_ATTR_CEILING} class(es) within "
-          f"{CROWD_BAND:.0%} of the attribute ceiling ({attr_band:.0f})",
-          len(crowded) <= CLASSES_NEAR_ATTR_CEILING, f"({crowded})")
+    _check_crowd("classes by methods", methods, CLASS_METHOD_LINE, CLASSES_NEAR_METHOD_CEILING)
+    _check_crowd("classes by attributes", attributes, CLASS_ATTR_LINE, CLASSES_NEAR_ATTR_CEILING)
 
 
 def test_the_class_numbers_are_the_measurement_not_a_number_above_them():
-    """Both ceilings and both counts, pinned - the rule that made this axis worth
-    adding in the first place.
+    """Both ceilings, pinned - the rule that made this axis worth adding at all.
 
     A ceiling standing above the truth grants headroom nobody decided to grant,
     and the next arrival slips in under it in silence. That is not hypothetical
@@ -989,17 +818,6 @@ def test_the_class_numbers_are_the_measurement_not_a_number_above_them():
           attributes[0][0] == CLASS_ATTR_CEILING,
           f"({attributes[0][1]} holds {attributes[0][0]}, ceiling is "
           f"{CLASS_ATTR_CEILING} - move the ceiling to {attributes[0][0]})")
-
-    in_method_band = sum(1 for n, _ in methods if n >= CLASS_METHOD_CEILING * CROWD_BAND)
-    in_attr_band = sum(1 for n, _ in attributes if n >= CLASS_ATTR_CEILING * CROWD_BAND)
-    check("the method crowd count is today's measurement, not a looser number",
-          in_method_band == CLASSES_NEAR_METHOD_CEILING,
-          f"(measured {in_method_band}, frozen at {CLASSES_NEAR_METHOD_CEILING} "
-          f"- lower it)")
-    check("the attribute crowd count is today's measurement, not a looser number",
-          in_attr_band == CLASSES_NEAR_ATTR_CEILING,
-          f"(measured {in_attr_band}, frozen at {CLASSES_NEAR_ATTR_CEILING} "
-          f"- lower it)")
 
 
 # --------------------------------------------------------------------------- #
@@ -1025,10 +843,9 @@ def test_the_class_numbers_are_the_measurement_not_a_number_above_them():
 TEST_FUNCTION_CEILING = 94      # test_concurrency_chaos.py::test_the_model_worker_survives...
 TESTS_NEAR_FUNCTION_CEILING = 3     # the above, test_the_whole_stack_survives..., and
                                     # test_the_live_map_pushes_into_targeting...
-# Absolute, like DEPTH_BAND above and for the same reason written there: a
-# percentage of a number this small is noise. Two functions reach 7 - both are
-# property-based sweeps with a matcher loop inside a packet loop - and three more
-# sit at 5.
+TEST_FUNCTION_LINE = 66         # stands still, see FILE_LINE
+# Two functions reach 7 - both are property-based sweeps with a matcher loop inside a
+# packet loop - and three more sit at 5.
 TEST_DEPTH_CEILING = 7
 TEST_DEPTH_BAND = 5
 TESTS_NEAR_DEPTH_CEILING = 5
@@ -1072,18 +889,11 @@ def test_no_test_function_has_grown_past_the_ratchet():
 
 
 def test_nothing_else_in_the_suite_is_creeping_up_on_those_ceilings():
-    """The crowd knob, for the reason written above CROWD_BAND."""
+    """The crowd knob, for the reason written above FILE_LINE."""
     sizes, depths = _suite_functions()
-    band = TEST_FUNCTION_CEILING * CROWD_BAND
-    crowded = [f"{name} ({n})" for n, name in sizes if n >= band]
-    check(f"at most {TESTS_NEAR_FUNCTION_CEILING} test function(s) within "
-          f"{CROWD_BAND:.0%} of {TEST_FUNCTION_CEILING} ({band:.0f} or more)",
-          len(crowded) <= TESTS_NEAR_FUNCTION_CEILING, f"({crowded})")
-
-    deep = [f"{name} ({n})" for n, name in depths if n >= TEST_DEPTH_BAND]
-    check(f"at most {TESTS_NEAR_DEPTH_CEILING} test function(s) at depth "
-          f"{TEST_DEPTH_BAND} or more",
-          len(deep) <= TESTS_NEAR_DEPTH_CEILING, f"({deep})")
+    _check_crowd("test functions by length", sizes, TEST_FUNCTION_LINE,
+                 TESTS_NEAR_FUNCTION_CEILING)
+    _check_crowd("test functions by depth", depths, TEST_DEPTH_BAND, TESTS_NEAR_DEPTH_CEILING)
 
 
 def test_the_suite_ceilings_are_the_measurement_not_a_number_above_them():
@@ -1100,12 +910,3 @@ def test_the_suite_ceilings_are_the_measurement_not_a_number_above_them():
     check("the test-depth ceiling IS the deepest test",
           depths[0][0] == TEST_DEPTH_CEILING,
           f"({depths[0][1]} is {depths[0][0]}, ceiling is {TEST_DEPTH_CEILING})")
-
-    in_size_band = sum(1 for n, _ in sizes if n >= TEST_FUNCTION_CEILING * CROWD_BAND)
-    in_depth_band = sum(1 for n, _ in depths if n >= TEST_DEPTH_BAND)
-    check("the test-size crowd count is today's measurement",
-          in_size_band == TESTS_NEAR_FUNCTION_CEILING,
-          f"(measured {in_size_band}, frozen at {TESTS_NEAR_FUNCTION_CEILING})")
-    check("the test-depth crowd count is today's measurement",
-          in_depth_band == TESTS_NEAR_DEPTH_CEILING,
-          f"(measured {in_depth_band}, frozen at {TESTS_NEAR_DEPTH_CEILING})")
