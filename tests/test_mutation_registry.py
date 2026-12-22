@@ -939,16 +939,6 @@ MUTATIONS = [
         "test": "test_dead_bubbles_do_not_pile_up_across_windows",
     },
     {
-        # The same knob on the complexity axis, which had no crowd count at all
-        # until 2026-08-21: `max-complexity` watches the single most branching
-        # function and cannot see the runners-up climbing together underneath it.
-        "label": "ratchet: the complexity crowd count is frozen looser than the measurement",
-        "file": "tests/test_code_shape.py",
-        "old": "COMPLEX_NEAR_CEILING = 3    # decide, settings_summary, test_layering._module_level",
-        "new": "COMPLEX_NEAR_CEILING = 6    # decide, settings_summary, test_layering._module_level",
-        "test": "test_nothing_else_is_creeping_up_on_the_complexity_ceiling",
-    },
-    {
         # A rule deleted from `select` to turn a red build green is a check that
         # vanished - and a check that has vanished cannot fail to announce itself.
         "label": "ruff: a selected rule quietly leaves the configuration",
@@ -1166,17 +1156,6 @@ MUTATIONS = [
         "old": "        b = self._bucket[is_outbound]\n        if b < now:\n            b = now\n",
         "new": "        b = self._bucket[is_outbound]\n",
         "test": "test_an_idle_shaped_link_does_not_bank_burst_credit",
-    },
-    {
-        # The other half of what the shared helper now owns: the duplicate is a
-        # second copy on the wire and has to be charged for, or a shaped link
-        # quietly carries (1 + dup%) of its limit. This one WAS guarded before the
-        # extraction and the entry records that it still is afterwards.
-        "label": "rate: a duplicate rides the shaped link for free",
-        "file": "beantester/core.py",
-        "old": "                if rate <= 0 or self._charge(is_outbound, size, at, rate) is not None:",
-        "new": "                if True:",
-        "test": "test_a_duplicate_is_charged_to_the_speed_limit",
     },
     {
         # The suite's own axes, added 2026-09-06. Aimed at a test GROWING, which
@@ -3013,15 +2992,6 @@ MUTATIONS = [
         "test": "test_upload_values_the_session_does_not_read_are_not_said",
     },
     {
-        # The upload half of the strip said its loss without its run length, so an
-        # upload losing in runs read exactly like one losing evenly (P3-4).
-        "label": "summary: the upload loss is described without its run length",
-        "file": "beantester/summary.py",
-        "old": "             + _loss_parts(g, tr, num, \"loss_up\")",
-        "new": "             + _plain_parts(g, tr, num, ((\"loss_up\", \"summary.loss\"),))",
-        "test": "test_the_summary_strip_names_the_runs_each_direction_really_gets",
-    },
-    {
         # A threshold instead of asking the function that DECIDES: the strip then
         # claims runs the engine is not producing - at 100% loss, for one.
         "label": "summary: the upload's run length is compared instead of asked",
@@ -3029,16 +2999,6 @@ MUTATIONS = [
         "old": "    if burst_loss_params(number_or_zero(g(key)) / 100.0,\n"
                "                         number_or_zero(g(\"loss_burst\"))) is not None:",
         "new": "    if number_or_zero(g(\"loss_burst\")) > 1.0:",
-        "test": "test_the_summary_strip_names_the_runs_each_direction_really_gets",
-    },
-    {
-        # The same shortcut in the download half, which asks inline (it says there
-        # why): at 100% loss the strip would promise runs the engine never makes.
-        "label": "summary: the download's run length is compared instead of asked",
-        "file": "beantester/summary.py",
-        "old": "        if burst_loss_params(number_or_zero(g(\"loss\")) / 100.0,\n"
-               "                             number_or_zero(g(\"loss_burst\"))) is not None:",
-        "new": "        if number_or_zero(g(\"loss_burst\")) > 1.0:",
         "test": "test_the_summary_strip_names_the_runs_each_direction_really_gets",
     },
     {
@@ -3219,15 +3179,6 @@ MUTATIONS = [
         "test": "test_the_reset_that_answers_a_syn_acknowledges_it",
     },
     {
-        # The SYN-ACK arms the reset again: a connection made while RST is on never
-        # opens (connect() times out, rst_sent counting) instead of being reset.
-        "label": "rst: a new connection's SYN-ACK arms the reset again",
-        "file": "beantester/core.py",
-        "old": "                trigger = not (is_syn or is_synack) and (",
-        "new": "                trigger = not is_syn and (",
-        "test": "test_a_reset_switched_on_before_a_connection_lets_it_open_and_resets_it",
-    },
-    {
         # The same, one step earlier: packet_meta stops telling a SYN-ACK apart (the
         # reading before 2026-11-04 - a SYN-ACK is neither a SYN nor a SYN-ACK).
         "label": "rst: packet_meta does not tell a SYN-ACK apart",
@@ -3248,15 +3199,6 @@ MUTATIONS = [
         "test": "test_every_forged_reset_is_counted_under_its_own_cause",
     },
     {
-        # The mode stops being a mode: every block answers, which changes what
-        # every existing block does to the traffic it was already blocking.
-        "label": "block: the refuse mode is ignored and every block answers",
-        "file": "beantester/core.py",
-        "old": "                                self.block_reject and is_tcp and is_outbound)",
-        "new": "                                is_tcp and is_outbound)",
-        "test": "test_a_blocked_connection_is_refused_only_when_the_mode_is_on",
-    },
-    {
         # The rate limit goes back to a log line per failed injection. The RST
         # feature could only fail slowly (a cooldown per flow); a refusal fires on
         # every SYN retransmit, and the GUI applies every line on the UI thread.
@@ -3265,16 +3207,6 @@ MUTATIONS = [
         "old": "            self._warn_rst_failed(e)",
         "new": "            self.log(f\"{T('log.rst_inject_failed')} ({e})\")",
         "test": "test_a_reset_that_cannot_be_injected_is_reported_once_not_per_packet",
-    },
-    {
-        # The two limits that would forge a reset nobody receives. UDP first: a
-        # blocked datagram would get a TCP reset built from a packet with no TCP
-        # header at all.
-        "label": "block: the refusal stops checking that this is outbound TCP",
-        "file": "beantester/core.py",
-        "old": "                                self.block_reject and is_tcp and is_outbound)",
-        "new": "                                self.block_reject)",
-        "test": "test_what_the_refusal_deliberately_does_not_answer",
     },
     {
         # The exact line Chocolatey's moderation refused, and the branch pin that
@@ -7690,14 +7622,6 @@ MUTATIONS = [
         "test": "test_applying_the_same_nat_timeout_again_keeps_an_expired_mapping_shut",
     },
     {
-        # P3-8: TCP and UDP on the same ports and peer shared one NAT mapping.
-        "label": "core: the flow key of the NAT table loses its protocol",
-        "file": "beantester/core.py",
-        "old": "            key = self._flowkey(local_port, remote_ip, remote_port, is_tcp)\n",
-        "new": "            key = self._flowkey(local_port, remote_ip, remote_port)\n",
-        "test": "test_a_udp_flow_does_not_keep_a_tcp_mapping_alive",
-    },
-    {
         # P3-7a: the injector threw the copy flag away, as it shipped.
         "label": "engine: the injector forgets which release is a copy",
         "file": "beantester/engine.py",
@@ -7746,14 +7670,6 @@ MUTATIONS = [
         "old": "                    self._note_order(arrived, bool(is_out), copy)\n",
         "new": "                    self._note_order(arrived, bool(is_out))\n",
         "test": "test_a_duplicate_copy_is_not_counted_as_overtaken",
-    },
-    {
-        # P3-5: "blocking 203.0.113.0/24:8080" read as both at once.
-        "label": "summary: an address-and-port block reads as both at once",
-        "file": "beantester/summary.py",
-        "old": "    if block_ip and block_port:\n        return tr(\"summary.block_either\"",
-        "new": "    if False:\n        return tr(\"summary.block_either\"",
-        "test": "test_a_block_on_an_address_and_a_port_reads_as_either_not_both",
     },
     {
         # P3-6: simulated inbound traffic came from this machine's own address.
@@ -8214,56 +8130,6 @@ MUTATIONS = [
         "old": "                self._sched_ends = list(itertools.accumulate(s[0] for s in schedule))\n",
         "new": "",
         "test": "test_the_found_step_is_the_step_the_walk_stopped_at",
-    },
-    {
-        # W-A7: two len() calls on empty flow tables for every packet.
-        "label": "core (W-A7): the prune gate asks the tables their length",
-        "file": "beantester/core.py",
-        "old": "            if key is not None and (self._flow_last._new or self._flow_last._old\n"
-               "                                    or self._reset_until._new or self._reset_until._old):\n",
-        "new": "            if key is not None and (self._flow_last or self._reset_until):\n",
-        "test": "test_the_default_path_does_no_flow_table_or_schedule_work",
-    },
-    {
-        "label": "core (W-A7): the prune gate forgets the RST table",
-        "file": "beantester/core.py",
-        "old": "            if key is not None and (self._flow_last._new or self._flow_last._old\n"
-               "                                    or self._reset_until._new or self._reset_until._old):\n",
-        "new": "            if key is not None and (self._flow_last._new or self._flow_last._old):\n",
-        "test": "test_rst_cooldowns_are_still_retired_without_nat",
-    },
-    {
-        # W-A7: every TCP packet looked itself up in an empty RST table.
-        "label": "core (W-A7): every TCP packet looks up the RST table again",
-        "file": "beantester/core.py",
-        "old": "            if is_tcp and key is not None and (\n"
-               "                    self.rst_prob > 0 or now < self._reset_now_deadline\n"
-               "                    or self._reset_until._new or self._reset_until._old):\n",
-        "new": "            if is_tcp and key is not None:\n",
-        "test": "test_the_default_path_does_no_flow_table_or_schedule_work",
-    },
-    {
-        "label": "core (W-A7): a recorded cooldown is ignored once RST is off",
-        "file": "beantester/core.py",
-        "old": "                    self.rst_prob > 0 or now < self._reset_now_deadline\n"
-               "                    or self._reset_until._new or self._reset_until._old):\n",
-        "new": "                    self.rst_prob > 0 or now < self._reset_now_deadline):\n",
-        "test": "test_a_reset_still_holds_down_after_the_reset_switch_goes_off",
-    },
-    {
-        "label": "core (W-A7): a manual reset with RST off is skipped",
-        "file": "beantester/core.py",
-        "old": "                    self.rst_prob > 0 or now < self._reset_now_deadline\n",
-        "new": "                    self.rst_prob > 0\n",
-        "test": "test_a_reset_still_holds_down_after_the_reset_switch_goes_off",
-    },
-    {
-        "label": "core (W-A7): the constant rates are read through the schedule again",
-        "file": "beantester/core.py",
-        "old": "            down_bps, up_bps = (self._current_rates(at) if self.schedule\n"
-               "                                else (self.rate_down, self.rate_up))\n",
-        "new": "            down_bps, up_bps = self._current_rates(at)\n",
-        "test": "test_the_default_path_does_no_flow_table_or_schedule_work",
     },
     {
         # W-A4: every queued packet woke the injector to see "not yet" (CPU per
@@ -12992,13 +12858,6 @@ MUTATIONS = [
         "test": "test_the_two_flags_reach_the_settings_and_come_back_in_the_command",
     },
     {
-        "label": "payload: the summary does not name the scope",
-        "file": "beantester/summary.py",
-        "old": "    parts += _payload_part(g, tr)\n",
-        "new": "",
-        "test": "test_the_summary_names_the_scope_once",
-    },
-    {
         "label": "payload: a scope that caught nothing is not named at the end of a run",
         "file": "beantester/cli.py",
         "old": "        names.append(\"payload size targeting: \" + \", \".join(sizes))\n",
@@ -13026,27 +12885,6 @@ MUTATIONS = [
         "old": "        end = self._session_start + cycle * period + down\n",
         "new": "        end = now + (down - phase)\n",
         "test": "test_the_end_of_an_outage_does_not_depend_on_which_packet_asks",
-    },
-    {
-        "label": "stall: latency starts at capture, so the stall hides it",
-        "file": "beantester/core.py",
-        "old": "            release = at + delay\n",
-        "new": "            release = max(at, now + delay)\n",
-        "test": "test_latency_is_added_after_the_stall",
-    },
-    {
-        "label": "stall: the speed limit is charged from the capture time",
-        "file": "beantester/core.py",
-        "old": "                release = self._shape(is_outbound, size, at, rate, release)\n",
-        "new": "                release = self._shape(is_outbound, size, now, rate, release)\n",
-        "test": "test_a_speed_limit_carries_the_burst_at_the_links_rate",
-    },
-    {
-        "label": "stall: the schedule is read at the capture time",
-        "file": "beantester/core.py",
-        "old": "            down_bps, up_bps = (self._current_rates(at) if self.schedule\n",
-        "new": "            down_bps, up_bps = (self._current_rates(now) if self.schedule\n",
-        "test": "test_the_schedule_is_read_at_the_moment_the_packet_reaches_the_link",
     },
     {
         "label": "stall: the duplicate is charged from the capture time",

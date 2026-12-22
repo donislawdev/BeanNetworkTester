@@ -40,6 +40,7 @@ and a function can be quiet in two of them while failing the third.
 """
 import ast
 import os
+import re
 import sys
 
 import pytest
@@ -73,8 +74,8 @@ FILE_CEILING = 946              # beantester/cli.py
 FILE_LINE = 663
 FUNCTION_LINE = 73
 FILES_NEAR_CEILING = 5          # gui/app.py, cli.py, engine.py, portmap.py, nettools/nat.py
-FUNCTIONS_NEAR_CEILING = 6      # _build_ui, App.__init__, build_arg_parser,
-#                                 _start_locked, decide, toolbox/sockets.py __init__
+FUNCTIONS_NEAR_CEILING = 5      # _build_ui, App.__init__, build_arg_parser,
+#                                 _start_locked, toolbox/sockets.py __init__
 
 # 🔴 THE THIRD AXIS, added 2026-08-21 - and this file used to say, in the paragraph
 # above, that nesting depth was not measured. It is now, because nothing else can
@@ -491,14 +492,12 @@ def test_the_ceilings_are_not_set_so_loosely_that_they_never_fire():
 # FILES_NEAR_CEILING and FUNCTIONS_NEAR_CEILING, and it was missing until
 # 2026-08-21. `max-complexity` watches ONE function: the most branching one in the
 # tree. It is blind to the shape the size ratchet already grew a knob for - the
-# runners-up climbing together, none of them a record. With the ceiling at 29,
-# `cli._run_session` could go from 27 to 29 across three sessions and every gate in
-# this repository would stay green the whole way.
+# runners-up climbing together, none of them a record.
 #
 # Measured over the WHOLE tree, like the ceiling above it and unlike the size counts,
 # which walk the package only.
-COMPLEX_LINE = 19               # stands still, see FILE_LINE
-COMPLEX_NEAR_CEILING = 3    # decide, settings_summary, test_layering._module_level
+COMPLEX_LINE = 18               # stands still, see FILE_LINE
+COMPLEX_NEAR_CEILING = 2        # test_layering._module_level, the live map chaos test
 
 
 # Ruff is not in requirements-dev.txt: it lives in requirements-lint.txt, which a
@@ -507,7 +506,7 @@ COMPLEX_NEAR_CEILING = 3    # decide, settings_summary, test_layering._module_le
 # same reason: a red that means "you did not install a tool" teaches people to
 # ignore red.
 def _ruff_findings(rule, setting, limit):
-    """How many findings ``rule`` raises with ``setting`` at ``limit``.
+    """The findings ``rule`` raises with ``setting`` at ``limit``, one line each.
 
     None when ruff is not installed here, so every caller skips rather than fails.
     """
@@ -522,12 +521,20 @@ def _ruff_findings(rule, setting, limit):
         return None
     if "No module named" in proc.stderr or proc.returncode not in (0, 1):
         return None
-    return len([ln for ln in proc.stdout.splitlines() if rule in ln])
+    return [ln for ln in proc.stdout.splitlines() if rule in ln]
 
 
-def _ruff_complexity_findings(limit):
-    """How many functions ruff reports above ``limit``, or None if ruff is absent."""
-    return _ruff_findings("C901", "lint.mccabe.max-complexity", limit)
+def _complex_functions(limit):
+    """(complexity, "file:line `name`") of every function above ``limit``, or None."""
+    found = _ruff_findings("C901", "lint.mccabe.max-complexity", limit)
+    if found is None:
+        return None
+    rows = []
+    for line in found:
+        where, told = line.split(" C901 ")
+        name, score = re.fullmatch(r"(`\w+`) is too complex \((\d+) > \d+\)", told).groups()
+        rows.append((int(score), f"{where} {name}"))
+    return sorted(rows, reverse=True)
 
 
 def _max_complexity():
@@ -549,39 +556,21 @@ def test_the_complexity_ceiling_is_the_measurement_not_a_number_above_it():
     is readable, forty lines with eight nested branches is not.
     """
     ceiling = _max_complexity()
-    at_ceiling = _ruff_complexity_findings(ceiling)
-    if at_ceiling is None:
+    rows = _complex_functions(ceiling - 1)
+    if rows is None:
         pytest.skip("ruff is not installed here, so this guard measured nothing")
-    check(f"nothing in the tree is more complex than {ceiling}",
-          at_ceiling == 0, f"({at_ceiling} function(s) over the ceiling)")
-
-    below = _ruff_complexity_findings(ceiling - 1)
-    check(f"the ceiling {ceiling} IS a real measurement, not headroom",
-          below and below > 0,
-          f"(nothing reaches {ceiling} - lower max-complexity to the real maximum)")
+    check(f"something in the tree has {ceiling} ways through it, or the ceiling is headroom",
+          rows, "(lower max-complexity to the real maximum)")
+    check(f"nothing in the tree is more complex than {ceiling}", rows[0][0] == ceiling,
+          f"({[row for row in rows if row[0] > ceiling]})")
 
 
 def test_nothing_else_is_creeping_up_on_the_complexity_ceiling():
-    """The crowd count, one axis over - see COMPLEX_NEAR_CEILING for why.
-
-    Both halves live in ONE test on purpose, which is a deviation from the size
-    ratchet above and it is about cost, not tidiness: every reading here is a ruff
-    subprocess over the whole tree (measured 0.6 s warm, 2.4 s cold), and splitting
-    the two questions would pay for the same measurement twice to print two
-    sentences. `check` gives each half its own wording, which is what the split was
-    ever for.
-    """
-    crowded = _ruff_complexity_findings(COMPLEX_LINE - 1)
-    if crowded is None:
+    """The crowd count, one axis over - see COMPLEX_NEAR_CEILING for why."""
+    rows = _complex_functions(COMPLEX_LINE - 1)
+    if rows is None:
         pytest.skip("ruff is not installed here, so this guard measured nothing")
-
-    check(f"at most {COMPLEX_NEAR_CEILING} function(s) of complexity {COMPLEX_LINE} or more "
-          "- simplify one before adding another",
-          crowded <= COMPLEX_NEAR_CEILING,
-          f"({crowded} there, COMPLEX_NEAR_CEILING is {COMPLEX_NEAR_CEILING})")
-    check("the complexity crowd count is today's measurement, not a looser number",
-          crowded == COMPLEX_NEAR_CEILING,
-          f"(measured {crowded}, frozen at {COMPLEX_NEAR_CEILING} - lower it)")
+    _check_crowd("functions by ways through them", rows, COMPLEX_LINE, COMPLEX_NEAR_CEILING)
 
 
 def test_the_argument_ceiling_is_the_measurement_not_a_number_above_it():
@@ -601,11 +590,11 @@ def test_the_argument_ceiling_is_the_measurement_not_a_number_above_it():
         pytest.skip("ruff is not installed here, so this guard measured nothing")
     check(f"no signature takes more than {ceiling} arguments "
           f"(split the call - do not raise the ceiling)",
-          over == 0, f"({over} signature(s) over the ceiling)")
+          not over, f"({over})")
 
     below = _ruff_findings("PLR0913", "lint.pylint.max-args", ceiling - 1)
     check(f"the ceiling {ceiling} IS a real measurement, not headroom",
-          below and below > 0,
+          below,
           f"(nothing reaches {ceiling} - lower max-args to the real maximum)")
 
 
