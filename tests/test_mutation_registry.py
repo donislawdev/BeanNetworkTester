@@ -945,8 +945,8 @@ MUTATIONS = [
         # asked about when it CHANGES, not only when the calendar turns.
         "label": "audit: the pinned set stops being checked when a pull request moves it",
         "file": ".github/workflows/ci.yml",
-        "old": "      || github.event_name == 'pull_request'",
-        "new": "      || false",
+        "old": "      || github.event_name == 'pull_request' && needs.public-text.outputs.pins != 'same')",
+        "new": "      || false)",
         "test": "test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins",
     },
     {
@@ -5573,7 +5573,7 @@ MUTATIONS = [
         # last step's settings and action were due, so they never ran.
         "label": "scenario runner: a loop wraps without playing its last step",
         "file": "beantester/scenario_runner.py",
-        "old": "                self._play(scenario, prev_t, scenario.duration, last, log)\n",
+        "old": "                self._play(run, scenario, prev_t, scenario.duration, last, log)\n",
         "new": "",
         "test": "test_a_loop_plays_its_last_step_before_it_starts_over",
     },
@@ -5676,14 +5676,14 @@ MUTATIONS = [
     {
         "label": "scenario runner: the step after an Apply puts the START base back",
         "file": "beantester/scenario_runner.py",
-        "old": "            self._base = dict(base)\n            return True",
+        "old": "            run.base = dict(base)\n            return True",
         "new": "            return True",
         "test": "test_an_apply_stands_until_the_timeline_moves_and_the_next_step_builds_on_it",
     },
     {
         "label": "scenario runner: an Apply in the tick a step begins swallows the step",
         "file": "beantester/scenario_runner.py",
-        "old": "                moved = scenario.settings_at(t, self._rebased_from) != last",
+        "old": "                moved = scenario.settings_at(t, run.rebased_from) != last",
         "new": "                moved = False",
         "test": "test_an_apply_in_the_tick_a_step_begins_does_not_swallow_the_step",
     },
@@ -5691,8 +5691,8 @@ MUTATIONS = [
         # A fresh lock each time excludes nobody: the step and the Apply race.
         "label": "scenario runner: a step is applied outside the lock an Apply takes",
         "file": "beantester/scenario_runner.py",
-        "old": "        with self._lock:\n            s = scenario.settings_at(t, self._base)",
-        "new": "        with threading.Lock():\n            s = scenario.settings_at(t, self._base)",
+        "old": "        with run.lock:\n            s = scenario.settings_at(t, run.base)",
+        "new": "        with threading.Lock():\n            s = scenario.settings_at(t, run.base)",
         "test": "test_an_apply_waits_for_a_step_being_applied",
     },
     {

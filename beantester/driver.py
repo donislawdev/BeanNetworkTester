@@ -848,30 +848,33 @@ def _platform_check(note):
     return ("platform", "warn", said + " - capture needs Windows or Linux; use --simulate")
 
 
+_DRIVER_ROW = "windivert driver"
+
+
 def _driver_check(drivers):
     """The ``windivert driver`` row for ``installed_drivers()``."""
     if not drivers:
-        return ("windivert driver", "ok", "not loaded")
+        return (_DRIVER_ROW, "ok", "not loaded")
     states = set(drivers.values())
     detail = ", ".join(f"{n}={s}" for n, s in drivers.items())
     if NO_ACCESS in states:
         # "I could not look" must never be printed as a clean bill of health
-        return ("windivert driver", "warn",
+        return (_DRIVER_ROW, "warn",
                 detail + " - the service manager would not report the state; "
                          "re-run as Administrator to be sure")
     if "stop pending" in states:
         # The state a start CANNOT survive: while the service is stopping, every
         # WinDivertOpen on this machine fails with 433 (measured 2026-08-04). A doctor
         # that says the machine is healthy while nothing can start is worse than none.
-        return ("windivert driver", "warn",
+        return (_DRIVER_ROW, "warn",
                 detail + " - the driver is still unloading, so a session cannot "
                          "start yet (WinDivertOpen fails with 433). It finishes "
                          "when the last program using it closes its handle")
     if "running" in states:
-        return ("windivert driver", "warn",
+        return (_DRIVER_ROW, "warn",
                 detail + " - a session may still be active elsewhere; "
                          "use --cleanup-driver if not")
-    return ("windivert driver", "ok", detail)
+    return (_DRIVER_ROW, "ok", detail)
 
 
 def _windows_checks():

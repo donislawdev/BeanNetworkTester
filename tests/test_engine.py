@@ -495,7 +495,7 @@ def test_overflow_counts_packets_lost_not_queue_entries():
 
     ``_enqueue`` runs once per release and duplication adds a second one, so
     charging every release counted the SAME packet twice. The tooltip says
-    "Packets dropped because the queue overflowed", and the "Buffer overflow"
+    "Packets dropped because the queue overflowed", and the "Queue overflow"
     tile could read higher than the "Packets" tile next to it.
 
     Deterministic, not statistical: dup=100% fires on every packet

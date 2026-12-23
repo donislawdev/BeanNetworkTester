@@ -133,7 +133,7 @@ def test_a_connection_is_targeted_the_moment_its_socket_event_arrives():
     watcher = SocketWatcher(names=names, source_factory=lambda: source)
     targeting = ProcessTargeting(bnt.parse_target("chrome"), table=watcher)
 
-    resolver = TargetResolver(interval=5.0, min_interval=0.02)
+    resolver = TargetResolver(interval=120.0, min_interval=0.02)
     watcher.start()
     resolver.retarget(targeting)
     resolver.start()

@@ -64,11 +64,28 @@ jobs:
     name: commit messages and PR description
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    outputs:
+      pins: ${{ steps.pins.outputs.pins }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           # the whole range being merged, not just its tip
           fetch-depth: 0
+      # For the `audit` job, asked here because this runner is up anyway: a pull request
+      # that moves no pin used to wait for a Windows runner only to be told so, and once
+      # ended 22 minutes late for it (2026-12-23). Only "same" spares the audit. A question
+      # that could not be asked fails this step, writes nothing, and the audit runs.
+      - name: Did the pinned set move
+        id: pins
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed="$(git diff --name-only "origin/$BASE_REF...$HEAD_SHA" -- 'requirements*.txt')"
+          echo "requirements files changed: ${changed:-none}"
+          if [ -z "$changed" ]; then
+            echo "pins=same" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
@@ -212,13 +229,15 @@ jobs:
     #     to find out means a merge and possibly a release in between.
     #
     # A pull request that touches no requirements file cannot change the answer,
-    # so the job starts, asks that question cheaply, and stops. It runs rather
-    # than being skipped by a job-level `if:` on purpose: a job that reports
-    # "skipped" is an awkward thing for a required check to be, while one that
-    # reports success after finding nothing to do is not.
+    # so there the job is skipped and takes no runner. `public-text` asks. GitHub
+    # counts a job skipped by its condition as passed for a required check
+    # ("Troubleshooting required status checks", read 2026-12-23) - which is also
+    # why the condition starts with `!cancelled()`: without it a red `public-text`
+    # would skip this job too, and the skip would read as "nothing to report".
+    needs: public-text
     if: >-
-      github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-      || github.event_name == 'pull_request'
+      !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      || github.event_name == 'pull_request' && needs.public-text.outputs.pins != 'same')
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
@@ -230,54 +249,23 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          # The pull-request path diffs against the base branch, and a shallow
-          # clone has no base branch to diff against.
-          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.15"
           check-latest: true  # newest 3.15.x, not the runner image's cached one
-      # 🔴 The cheap question, and the one place this job can go quietly wrong.
-      # If the base cannot be fetched, `git diff` fails and so does this step -
-      # deliberately. The alternative shape ("could not tell, so assume nothing
-      # changed") is the worst failure mode a gate has: green because it could
-      # not look.
-      - name: Is there anything to audit
-        id: scope
-        if: github.event_name == 'pull_request'
-        shell: bash
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          git fetch --no-tags origin "$BASE_REF"
-          changed="$(git diff --name-only "origin/$BASE_REF...HEAD" -- 'requirements*.txt')"
-          if [ -n "$changed" ]; then
-            echo "the pinned set moved:"; echo "$changed"
-            echo "audit=yes" >> "$GITHUB_OUTPUT"
-          else
-            echo "no requirements file changed - the answer cannot have moved"
-            echo "audit=no" >> "$GITHUB_OUTPUT"
-          fi
-      # Every step below is skipped on a pull request that moved no requirements
-      # file. The condition is repeated rather than shared because GitHub Actions
-      # has no way to name one - there are no YAML anchors here.
       - name: Install the auditor
-        if: github.event_name != 'pull_request' || steps.scope.outputs.audit == 'yes'
         run: pip install -r requirements-scan.txt
       # The pinned set, installed exactly as the build installs it, into its own
       # environment - then audited BY PATH. Auditing the requirement files instead
       # silently skips `packaging` and `setuptools` (measured), and a scanner that
       # covers less than it was asked to is worse than no scanner at all.
       - name: Install the pinned set into a clean environment
-        if: github.event_name != 'pull_request' || steps.scope.outputs.audit == 'yes'
         shell: bash
         run: |
           python -m venv audit-env
           audit-env/Scripts/python -m pip install --quiet \
             --require-hashes -r requirements.txt -r requirements-build.txt
       - name: Audit it
-        if: github.event_name != 'pull_request' || steps.scope.outputs.audit == 'yes'
         shell: bash
         # pip-audit exits non-zero when it finds something, and finding something
         # is what the next step is for - so the exit code is captured, not obeyed.
@@ -294,7 +282,7 @@ jobs:
       # read by the same tool, so the two paths cannot disagree about what counts
       # as a finding.
       - name: Refuse a pull request that pins something vulnerable
-        if: github.event_name == 'pull_request' && steps.scope.outputs.audit == 'yes'
+        if: github.event_name == 'pull_request'
         shell: bash
         run: |
           verdict="$(python tools/audit_issue.py --audit audit.json)"

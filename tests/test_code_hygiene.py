@@ -67,16 +67,22 @@ def _reads_a_clock(node):
 
 def _judged_by_the_clock(function):
     """Does the test hold "this moment minus that one" under a few seconds?"""
-    spans = {target.id for node in ast.walk(function) if isinstance(node, ast.Assign)
-             and any(isinstance(part, ast.BinOp) and isinstance(part.op, ast.Sub)
-                     and (_reads_a_clock(part.left) or _reads_a_clock(part.right)) for part in ast.walk(node.value))
-             for target in node.targets if isinstance(target, ast.Name)}
+    given = [(target.id, node.value) for node in ast.walk(function) if isinstance(node, ast.Assign)
+             for target in node.targets if isinstance(target, ast.Name)]
+    moments = {name for name, value in given if _reads_a_clock(value)}
+
+    def moment(node):
+        return _reads_a_clock(node) or isinstance(node, ast.Name) and node.id in moments
+
+    spans = {name for name, value in given
+             if any(isinstance(part, ast.BinOp) and isinstance(part.op, ast.Sub)
+                    and (moment(part.left) or moment(part.right)) for part in ast.walk(value))}
     for node in ast.walk(function):
         if not isinstance(node, ast.Compare):
             continue
         sides = [node.left, *node.comparators]
         timed = any(isinstance(part, ast.Name) and part.id in spans
-                    or isinstance(part, ast.BinOp) and isinstance(part.op, ast.Sub) and _reads_a_clock(part.left)
+                    or isinstance(part, ast.BinOp) and isinstance(part.op, ast.Sub) and moment(part.left)
                     for side in sides for part in ast.walk(side))
         # "< 0.9" on seconds and "< 900" on milliseconds are the same promise.
         limits = [side.value for side, op in zip(node.comparators, node.ops, strict=True)
@@ -99,6 +105,9 @@ def test_a_test_that_measures_time_does_not_run_beside_others():
     planted = ("def test_x():\n    t0 = time.monotonic()\n    work()\n"
                "    took = time.monotonic() - t0\n    check('fast', took < 1.0)\n")
     check("canary: it sees one", _unmarked_clock_tests(planted) == ["test_x"])
+    named = planted.replace("    took = time.monotonic() - t0\n", "    end = time.monotonic()\n    took = end - t0\n")
+    check("canary: both moments under names of their own",
+          named != planted and _unmarked_clock_tests(named) == ["test_x"])
     check("canary: marked, or patient, it is let be",
           not _unmarked_clock_tests("@pytest.mark.clock\n" + planted)
           and not _unmarked_clock_tests(planted.replace("1.0", "8")))

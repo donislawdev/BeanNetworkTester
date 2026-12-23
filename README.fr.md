@@ -559,7 +559,7 @@ le seau à jetons pouvait "s'emballer" et partir des dizaines de secondes dans l
 subissaient des délais extrêmes, et relever la limite en cours de session (par ex. une étape de
 planification "la liaison se rétablit") restait sans effet, car l'arriéré avalait chaque étape plus
 rapide. Avec un tampon de `N` ms, le délai est borné à ~`N` ms, l'excédent part sous
-"Rate-limit drop" (un compteur à part, ni "Loss" ni "Buffer overflow"), et après avoir relevé la
+"Rate-limit drop" (un compteur à part, ni "Loss" ni "Queue overflow"), et après avoir relevé la
 limite, le débit se rétablit en ~`N` ms. 1000 ms par défaut. Actif uniquement lorsqu'une limite de
 téléchargement ou d'envoi ou une planification est définie. Le temps passé dans le tampon s'ajoute à
 la *Latency*, comme sur une vraie liaison : avec 200 ms de latence et un tampon plein de 150 ms, un
@@ -950,10 +950,10 @@ Le graphique de débit a un axe Y avec des valeurs (KB/s), une grille, une éche
 et, dans le coin, les débits courants de réception et d'envoi. Download/Upload (KB/s en direct),
 Packets (combien sont passés), Queued (en attente - augmente avec le délai ou la limite), Lost, Loss
 runs (en combien de SÉQUENCES cette perte est arrivée - voir "Losses in a row"), Corrupted,
-Duplicated, Buffer overflow (abandonnés quand l'outil est surchargé), Dropped at stop (encore en
+Duplicated, Queue overflow (abandonnés quand l'outil est surchargé), Dropped at stop (encore en
 file d'attente quand STOP a été pressé), Send failed (l'outil les avait capturés mais n'a pas pu les
 remettre sur le fil - la connexion est tombée, ou le pilote a refusé), Rate-limit drop (abandonnés
-par un tampon de limite de débit plein - comptés séparément de la perte et de "Buffer overflow"),
+par un tampon de limite de débit plein - comptés séparément de la perte et de "Queue overflow"),
 SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN: internet cut off, Local network cut, RST sent.
 
 **Copier les chiffres.** Faites un clic droit sur n'importe quelle valeur de "Live" ou "Session" pour
@@ -963,7 +963,7 @@ qu'elle se lit à l'écran, avec les légendes et les unités. Pratique pour un 
 panneau de session porte le nom de l'ordinateur, ses adresses, la graine et ce que la capture
 couvrait.
 
-Les trois derniers de cette liste - "Buffer overflow", "Dropped at stop" et "Send failed" - sont des
+Les trois derniers de cette liste - "Queue overflow", "Dropped at stop" et "Send failed" - sont des
 paquets que l'outil vous fait perdre, et non la liaison que vous lui avez demandé de simuler. Ils
 sont comptés, ils maintiennent honnête l'arithmétique vu/livré/abandonné, et ils ne font
 volontairement **pas** partie de la "Effective loss". Si l'un d'eux est différent de zéro, une partie
@@ -1967,7 +1967,7 @@ initialisé par une graine).
   liaison engorgée, la perte effective peut donc alors être supérieure au pourcentage "Loss"
   configuré. Ce n'est qu'avec `--buffer 0` (un tampon illimité) que la file de l'outil grossit jusqu'à
   son plafond strict de **20 000** paquets ou **512 Mo**, et l'excédent est alors compté comme
-  **"Buffer overflow"**. Le trafic hors de la cible dispose d'autant de place en plus et continue
+  **"Queue overflow"**. Le trafic hors de la cible dispose d'autant de place en plus et continue
   donc de passer.
 - **Un champ Seed vide = une graine aléatoire** - le programme tire quand même une valeur concrète et
   l'affiche dans le panneau de session. Dans les fichiers de configuration, la valeur `-1` signifie
@@ -2044,7 +2044,7 @@ initialisé par une graine).
   restreinte *et* où une cible de processus est définie - l'outil capture alors le trafic de votre
   destination venant de tous les processus et dégrade la part d'un seul processus, si bien que les
   compteurs couvrent plus que la dégradation.
-  **Trois compteurs restent sur le trafic complet même avec "Show only" activé** : "Buffer overflow",
+  **Trois compteurs restent sur le trafic complet même avec "Show only" activé** : "Queue overflow",
   "Dropped at stop" et "Send failed" comptent des paquets que *cet outil* a perdus, y compris du
   trafic que vous n'avez jamais ciblé, et les masquer cacherait les propres dégâts de l'outil. Le CSV
   des statistiques ne suit pas non plus l'interrupteur "Show only" - c'est un journal à ajout, il

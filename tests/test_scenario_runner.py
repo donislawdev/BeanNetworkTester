@@ -462,8 +462,7 @@ def _loop_virtually(monkeypatch, ticks):
     runner._wake = _Ticks(clock, engine, ticks)
     runner._stop = False
     runner._thread = threading.current_thread()     # played on this thread
-    runner._base = dict(DEFAULT_SETTINGS)
-    runner._timeline(scenario, lambda *_: None)
+    runner._timeline(scenario_runner._Run(DEFAULT_SETTINGS), scenario, lambda *_: None)
     return applied, resets
 
 
@@ -607,6 +606,26 @@ def test_an_apply_waits_for_a_step_being_applied(monkeypatch):
     check("so the step came first and the Apply's target is what stayed",
           applied.index((5, "a.exe")) < applied.index((20, "b.exe"))
           and applied[-1][1] == "b.exe", f"({applied})")
+
+
+def test_a_step_of_an_earlier_start_leaves_the_base_of_the_new_one_alone(spy_apply):
+    """An Apply marks the base the timeline has to compare with next. A step that
+    outlived the join of the start before it used the same marker, and cleared it."""
+    runner = ScenarioRunner(FakeEngine())
+    runner.start(FakeScenario(loop=True, duration=60.0), base_settings={"loss": 1})
+    earlier = runner._run
+    try:
+        runner.start(FakeScenario(loop=True, duration=60.0), base_settings={"loss": 2})
+        run = runner._run
+        run.rebased_from = {"loss": 3}
+        earlier.rebased_from = {"loss": 4}
+        with run.lock:                      # the new timeline waits meanwhile
+            runner._play(earlier, FakeScenario(), 0.0, 0.0, None, lambda *_: None)
+            check("the new run's marker is still there", run.rebased_from == {"loss": 3}, f"({run.rebased_from})")
+        check("and so is its base", run.base == {"loss": 2}, f"({run.base})")
+        check("the old step used up its own", earlier.rebased_from is None)
+    finally:
+        runner.stop()
 
 
 def test_an_apply_after_the_timeline_ended_is_left_to_the_caller(spy_apply):

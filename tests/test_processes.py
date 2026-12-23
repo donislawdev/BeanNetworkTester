@@ -2004,13 +2004,14 @@ def test_an_older_collection_does_not_overwrite_a_newer_map():
     table.native = True
     slow = threading.Thread(target=lambda: table.refresh(force=True))
     slow.start()
-    time.sleep(0.05)                    # the slow call has taken its generation
-    table._native = _Fast()             # the slow one already captured its own native
-    check("the second refresh installed", table.refresh(force=True) is True)
-    check("...and its map is the one in place", table.snapshot() == fresh,
-          f"({table.snapshot()})")
-
-    gate.set()                          # now let the STALE collection finish
-    slow.join(timeout=30)
+    try:
+        time.sleep(0.05)                # the slow call has taken its generation
+        table._native = _Fast()         # the slow one already captured its own native
+        check("the second refresh installed", table.refresh(force=True) is True)
+        check("...and its map is the one in place", table.snapshot() == fresh,
+              f"({table.snapshot()})")
+    finally:
+        gate.set()                      # now let the STALE collection finish
+        slow.join(timeout=30)
     check("the stale collection did not move the map backwards",
           table.snapshot() == fresh, f"({table.snapshot()})")

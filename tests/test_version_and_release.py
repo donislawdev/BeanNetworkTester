@@ -1353,6 +1353,18 @@ def test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins():
     check("and one of them is a pull request",
           trigger is not None and "pull_request" in trigger.group(1),
           f"({trigger.group(1).strip() if trigger else None})")
+    # A job skipped by its condition counts as passed, so what may skip it is one
+    # answer and nothing else: not a red `public-text`, not a question nobody asked.
+    condition = " ".join(trigger.group(1).split()) if trigger else ""
+    check("a red or cancelled question does not skip the audit",
+          condition.startswith("!cancelled() && (") and "needs.public-text.outputs.pins != 'same'" in condition,
+          f"({condition})")
+    asked = re.search(r"^        id: pins\n.*?^        run: \|\n(.*?)(?=^      - )", text, re.S | re.M)
+    said = asked.group(1) if asked else ""
+    check("\"same\" is said only after git found no requirements file changed",
+          text.count("pins=same") == 1
+          and re.search(r"git diff --name-only .* -- 'requirements\*\.txt'\)\"\n(.*\n)?"
+                        r'\s+if \[ -z "\$changed" \]; then\n\s+echo "pins=same"', said) is not None, f"({said})")
     check("a pull request that pins something vulnerable fails the run",
           "Refuse a pull request that pins something vulnerable" in body)
     check("and the pull-request path never opens an issue",

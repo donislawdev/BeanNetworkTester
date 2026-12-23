@@ -485,7 +485,7 @@ NDJSON 출력이 모두 그 숫자를 쓰기 때문입니다. 단위를 고르�
 버퍼가 없으면 토큰 버킷이 수십 초 앞의 미래로 "폭주"할 수 있었습니다. 패킷이 극단적인 지연을 겪었고,
 세션 도중에 제한을 올려도(예: "링크 복구" 스케줄 단계) 쌓인 백로그가 더 빠른 단계를 모두 삼켜 버려서
 효과가 없었습니다. `N` ms 버퍼가 있으면 지연은 ~`N` ms로 제한되고, 초과분은 "Rate-limit drop"(별도
-카운터이며 "Loss"도 "Buffer overflow"도 아닙니다)으로 처리되며, 제한을 올린 뒤에는 처리량이 ~`N` ms 안에
+카운터이며 "Loss"도 "Queue overflow"도 아닙니다)으로 처리되며, 제한을 올린 뒤에는 처리량이 ~`N` ms 안에
 회복됩니다. 기본값은 1000 ms입니다. 다운로드/업로드 제한이나 스케줄이 설정되어 있을 때만 활성화됩니다.
 버퍼에서 보낸 시간은 실제 링크에서처럼 *Latency*에 더해집니다. 지연이 200 ms이고 버퍼가 150 ms로 가득
 차 있으면 패킷은 약 350 ms 뒤에 도착합니다.
@@ -825,9 +825,9 @@ re:^ch.{1,8}e\.exe$           WRONG - it is split into "re:^ch.{1" and "8}e\.exe
 처리량 차트에는 값이 표시된 Y축, 격자, "보기 좋게" 반올림된 눈금, 모서리의 현재 다운/업 표시값이 있습니다.
 Download/Upload(실시간 KB/s), Packets(통과한 수), Queued(대기 중 - 지연/제한이 있으면 늘어납니다), Lost,
 Loss runs(그 손실이 몇 번의 연속으로 도착했는지 - "Losses in a row" 참고), Corrupted, Duplicated,
-Buffer overflow(도구가 과부하일 때 버려짐), Dropped at stop(STOP을 눌렀을 때 아직 큐에 있었음), Send failed
+Queue overflow(도구가 과부하일 때 버려짐), Dropped at stop(STOP을 눌렀을 때 아직 큐에 있었음), Send failed
 (도구가 캡처했지만 다시 회선에 내보내지 못함 - 연결이 끊겼거나 드라이버가 거부함), Rate-limit drop(가득 찬
-속도 제한 버퍼가 버림 - 손실과 "Buffer overflow"와 따로 집계됨), SYN dropped, MTU dropped, NAT expired, NAT filtered,
+속도 제한 버퍼가 버림 - 손실과 "Queue overflow"와 따로 집계됨), SYN dropped, MTU dropped, NAT expired, NAT filtered,
 RST torn, LAN: internet cut off, Local network cut, RST sent가 있습니다.
 
 **수치 복사하기.** "Live"나 "Session"의 값을 마우스 오른쪽 버튼으로 누르면 그 값이나 탭 전체를 복사할 수
@@ -835,7 +835,7 @@ RST torn, LAN: internet cut off, Local network cut, RST sent가 있습니다.
 details"는 화면에 보이는 그대로 모든 행을 복사하며, 캡션과 단위도 포함합니다. 버그 보고서에 편리합니다.
 세션 패널에는 컴퓨터 이름, 주소, 시드, 캡처가 다룬 범위가 들어 있습니다.
 
-그중 마지막 세 가지, "Buffer overflow", "Dropped at stop", "Send failed"는 시뮬레이션하라고 요청한 링크가
+그중 마지막 세 가지, "Queue overflow", "Dropped at stop", "Send failed"는 시뮬레이션하라고 요청한 링크가
 아니라 도구가 패킷을 잃은 것입니다. 이들은 집계되며, 본 것/전달된 것/버려진 것의 산술을 정직하게
 유지해 주고, 의도적으로 "Effective loss"에 **포함되지 않습니다**. 이 중 하나라도 0이 아니라면 측정 중인
 손실의 일부는 이 도구의 탓입니다.
@@ -857,7 +857,7 @@ details"는 화면에 보이는 그대로 모든 행을 복사하며, 캡션과 
 - **"Effective loss"가 세는 것** - 겨냥한 트래픽 중 **이 도구**가 망가뜨린 몫이며, **모든** 열화를
   합칩니다. 설정한 Loss에 속도 제한 버림, 차단, LAN 차단, 로컬 네트워크 차단, 링크 장애, 연결 리셋, SYN
   버림, MTU 버림, NAT 만료, NAT 필터링을 더한 것입니다. 대상을 설정하면 대상의 트래픽만 세므로 다른 애플리케이션이
-  비율을 희석할 수 없습니다. **도구**가 버린 패킷은 의도적으로 제외됩니다. "Buffer overflow",
+  비율을 희석할 수 없습니다. **도구**가 버린 패킷은 의도적으로 제외됩니다. "Queue overflow",
   "Dropped at stop", "Send failed"는 링크가 아니라 도구 자신의 실패이며, 자체 카운터가 있습니다.
   보고서의 `effective_loss_pct`는 같은 숫자이고 `packets_in_scope` 옆에 있습니다.
 - **Driver queue wait (peak)** - 이 도구가 패킷을 받았을 때 그 패킷이 WinDivert 안에서 **이미** 기다린
@@ -1748,7 +1748,7 @@ BeanNetworkTester.spec   빌드 레시피(onedir, console, asInvoker)
   버려지고 **"Rate-limit drop"** 통계(별도 카운터이며 "Loss"가 아닙니다)에 집계됩니다. 막힌 링크가 동작하는
   방식이므로, 이때 실효 손실은 설정한 "Loss" 비율보다 높을 수 있습니다. `--buffer 0`(무제한 버퍼)일 때만
   도구의 큐가 하드 상한인 **20 000**개 패킷 또는 **512 MB**까지 커지며, 그 뒤의 초과분은
-  **"Buffer overflow"**로 집계됩니다. 대상이 아닌 트래픽에는 같은 크기의 공간이 따로 있어 그대로 통과합니다.
+  **"Queue overflow"**로 집계됩니다. 대상이 아닌 트래픽에는 같은 크기의 공간이 따로 있어 그대로 통과합니다.
 - **비어 있는 Seed 필드 = 무작위 시드** - 프로그램은 그래도 구체적인 값을 뽑아 세션 패널에 보여 줍니다.
   설정 파일에서 값 `-1`은 "무작위로 정함"을 뜻하므로 `-1`을 일반 시드로 쓸 수 없습니다(음수를 포함한
   다른 모든 숫자는 정상적으로 동작합니다).
@@ -1808,7 +1808,7 @@ BeanNetworkTester.spec   빌드 레시피(onedir, console, asInvoker)
   알려 줍니다**. 캡처가 좁혀졌고 *동시에* 프로세스 대상이 설정된 경우도 포함합니다. 이때 도구는 모든
   프로세스의 목적지 트래픽을 캡처하고 한 프로세스의 몫만 열화하므로, 카운터는 열화보다 더 많은 것을
   다룹니다.
-  **"Show only"가 켜져 있어도 카운터 세 개는 전체 트래픽을 유지합니다.** "Buffer overflow", "Dropped at
+  **"Show only"가 켜져 있어도 카운터 세 개는 전체 트래픽을 유지합니다.** "Queue overflow", "Dropped at
   stop", "Send failed"는 대상으로 지정하지 않은 트래픽을 포함해 *이 도구*가 잃은 패킷을 세며, 그것을
   숨기면 도구 자신의 피해를 숨기게 되기 때문입니다. 통계 CSV도 "Show only" 스위치를 따르지 않습니다. 덧붙이는
   로그이므로 두 합계를 별도의 열에 담습니다. 하지만 "Capture only"는 애초에 무엇이 집계되었는지를

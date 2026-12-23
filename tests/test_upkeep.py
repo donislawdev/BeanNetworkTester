@@ -60,7 +60,7 @@ def test_a_slow_chore_does_not_hold_up_the_deadline(chore, monkeypatch):
         check(f"{chore} is held", held.entered.wait(30))
         eng._deadline = time.monotonic()            # it passes now, with the chore held
         check("the session still ended at its deadline",
-              _until(lambda: not eng.is_running(), 3.0), f"(running={eng.is_running()})")
+              _until(lambda: not eng.is_running()), f"(running={eng.is_running()})")
         check("the reason is the deadline", _until(lambda: eng.stop_reason == "duration"), f"({eng.stop_reason})")
         check("and the network is free", _until(lambda: divert.closed))
         check("while the chore was still held", not held.gate.is_set())
@@ -79,7 +79,7 @@ def test_a_slow_chore_does_not_hide_a_dead_worker(monkeypatch):
     try:
         eng.start("test", divert=divert)
         check("the chore is held", held.entered.wait(30))
-        check("the session was stopped", _until(lambda: not eng.is_running(), 3.0))
+        check("the session was stopped", _until(lambda: not eng.is_running()))
         check("as a fault", _until(lambda: eng.stop_reason == "fault"), f"({eng.stop_reason}, {eng.fault})")
         check("and the network is free", _until(lambda: divert.closed))
     finally:

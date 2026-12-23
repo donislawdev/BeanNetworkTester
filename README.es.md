@@ -544,7 +544,7 @@ podía "desbocarse" decenas de segundos hacia el futuro: los paquetes llevaban u
 subir el límite en mitad de una sesión (p. ej. un paso de programación de "el enlace se recupera")
 no tenía efecto, porque la acumulación se tragaba todos los pasos más rápidos. Con un búfer de `N`
 ms, el retardo queda acotado a ~`N` ms, el exceso se contabiliza como "Rate-limit drop" (un contador
-aparte, que no es "Loss" ni "Buffer overflow"), y tras subir el límite el rendimiento se recupera en
+aparte, que no es "Loss" ni "Queue overflow"), y tras subir el límite el rendimiento se recupera en
 ~`N` ms. Por defecto 1000 ms. Solo está activo si hay un límite de descarga/subida o una programación
 definidos. El tiempo en el búfer se suma a *Latency*, como en un enlace real: con 200 ms de latencia
 y un búfer lleno de 150 ms, un paquete llega al cabo de unos 350 ms.
@@ -921,11 +921,11 @@ silencioso "nada funciona".
 El gráfico de rendimiento tiene un eje Y con valores (KB/s), una cuadrícula, una escala redondeada
 "bonita" y lecturas actuales de bajada/subida en la esquina. Download/Upload (KB/s en directo),
 Packets (cuántos pasaron), Queued (en espera: crece con el retardo/límite), Lost, Loss runs (en
-cuántas TANDAS llegó esa pérdida, véase "Losses in a row"), Corrupted, Duplicated, Buffer overflow
+cuántas TANDAS llegó esa pérdida, véase "Losses in a row"), Corrupted, Duplicated, Queue overflow
 (descartados cuando la herramienta está sobrecargada), Dropped at stop (seguían en cola cuando se
 pulsó STOP), Send failed (la herramienta los capturó pero no pudo devolverlos a la red: la conexión
 se cayó o el controlador los rechazó), Rate-limit drop (descartados por un búfer de límite de
-velocidad lleno, contados aparte de la pérdida y de "Buffer overflow"), SYN dropped, MTU dropped, NAT
+velocidad lleno, contados aparte de la pérdida y de "Queue overflow"), SYN dropped, MTU dropped, NAT
 expired, NAT filtered, RST torn, LAN: internet cut off, Local network cut, RST sent.
 
 **Copiar las cifras.** Haga clic con el botón derecho en cualquier valor de "Live" o "Session" para
@@ -935,7 +935,7 @@ exactamente como se lee en pantalla, con sus títulos y unidades. Resulta práct
 error: el panel de sesión incluye el nombre del equipo, sus direcciones, la semilla y lo que abarcó
 la captura.
 
-Los tres últimos de esa lista ("Buffer overflow", "Dropped at stop" y "Send failed") son la
+Los tres últimos de esa lista ("Queue overflow", "Dropped at stop" y "Send failed") son la
 herramienta perdiendo paquetes, no el enlace que se le pidió simular. Se cuentan, mantienen honesta
 la aritmética de visto/entregado/descartado y, a propósito, **no** forman parte de "Effective loss".
 Si cualquiera de ellos es distinto de cero, parte de la pérdida que se está midiendo es nuestra.
@@ -964,7 +964,7 @@ Diseñado para que, tras un error, se puedan recrear exactamente las mismas cond
   enlace, los restablecimientos de conexión, los descartes de SYN, los descartes de MTU, la
   caducidad de NAT y el filtrado de NAT. Con un objetivo definido, solo cuenta el tráfico del objetivo, de modo que otras
   aplicaciones no pueden diluirlo. Los paquetes que descartó la **herramienta** quedan excluidos a
-  propósito: "Buffer overflow", "Dropped at stop" y "Send failed" son fallos suyos, no del enlace, y
+  propósito: "Queue overflow", "Dropped at stop" y "Send failed" son fallos suyos, no del enlace, y
   tienen sus propios contadores. El `effective_loss_pct` del informe es el mismo número, junto a
   `packets_in_scope`.
 - **Driver queue wait (peak)** - lo más que un paquete llevaba **ya** esperando dentro de WinDivert
@@ -1926,7 +1926,7 @@ generador (opcionalmente con semilla).
   **"Rate-limit drop"** (un contador aparte, no "Loss"). Así se comporta un enlace congestionado, de
   modo que la pérdida efectiva puede ser entonces mayor que el porcentaje de "Loss" definido. Solo con
   `--buffer 0` (un búfer sin límite) la cola de la herramienta crece hasta su tope máximo de
-  **20 000** paquetes o **512 MB**, y entonces el exceso se contabiliza como **"Buffer overflow"**.
+  **20 000** paquetes o **512 MB**, y entonces el exceso se contabiliza como **"Queue overflow"**.
   El tráfico ajeno al objetivo tiene otro tanto de espacio, así que sigue pasando.
 - **Un campo Seed vacío = una semilla aleatoria**: el programa sortea igualmente un valor concreto y
   lo muestra en el panel de sesión. En los archivos de configuración el valor `-1` significa

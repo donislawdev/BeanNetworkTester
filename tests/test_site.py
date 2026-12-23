@@ -16,6 +16,7 @@ on the two failure modes that are invisible:
   longer reaches the releases page) - the palette is read out of ``theme.py`` and
   the URLs out of one registry, and these check that it stayed that way.
 """
+import contextlib
 import glob
 import html
 import os
@@ -25,6 +26,8 @@ import shutil
 import subprocess
 import sys
 import urllib.parse
+
+import pytest
 
 from fakes import ROOT, check
 
@@ -39,10 +42,28 @@ EXTERNAL = re.compile(r'(?:href|src|srcset|content)="((?:https?:)?//[^"]+)"')
 CSS_EXTERNAL = re.compile(r'(?:@import\s+|url\()\s*["\']?((?:https?:)?//[^"\')\s]+)')
 
 
-def _build(tmp_path, name="out"):
-    """Build the real site into a temporary directory and return (out, files)."""
-    out = str(tmp_path / name)
-    return out, build_site.build(ROOT, out)
+def _state(folder):
+    """What a folder holds, cheaply: every file with its size and the time it was written."""
+    return {os.path.join(at, name): (os.stat(os.path.join(at, name)).st_size,
+                                     os.stat(os.path.join(at, name)).st_mtime_ns)
+            for at, _, names in os.walk(folder) for name in names}
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    """The real site, built ONCE for every test that only reads it: ``(out, files)``.
+
+    A build writes some seven hundred files, and one for each of these tests was the
+    slowest thing in the whole suite on CI (2026-12-23). A test that writes builds a
+    site of its own, and the comparison at the end names the one that did not.
+    """
+    out = str(tmp_path_factory.mktemp("site") / "out")
+    written = build_site.build(ROOT, out)
+    before = _state(out)
+    yield out, written
+    after = _state(out)
+    changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
+    check("no test changed the site the others read", not changed, f"({changed[:5]})")
 
 
 def _read(path):
@@ -91,6 +112,26 @@ def _fails(root, out, why):
     check("the build refuses when %s" % why, False)
 
 
+@contextlib.contextmanager
+def _broken(root, relpath):
+    """Give the path of one file or folder of a sandbox to break, and put it back afterwards.
+
+    A sandbox is a copy of some seven hundred files, so the faults share one.
+    """
+    path = os.path.join(root, relpath.replace("/", os.sep))
+    kept = os.path.join(root, "kept-aside")
+    copy = shutil.copytree if os.path.isdir(path) else shutil.copyfile
+    copy(path, kept)
+    try:
+        yield path
+    finally:
+        if os.path.isdir(path):
+            shutil.rmtree(path)
+        elif os.path.exists(path):
+            os.remove(path)
+        os.replace(kept, path)
+
+
 def _edit_json(path, mutate):
     import json
     with open(path, encoding="utf-8") as handle:
@@ -102,9 +143,9 @@ def _edit_json(path, mutate):
 
 # -- the output ----------------------------------------------------------------- #
 
-def test_the_builder_writes_a_page_for_every_language(tmp_path):
+def test_the_builder_writes_a_page_for_every_language(built):
     """Every declared language gets a real file, and the default one sits at the root."""
-    out, written = _build(tmp_path)
+    out, written = built
     registry = build_site.load_registry(ROOT)
     check("the build wrote files at all (an empty build passes every check below)",
           len(written) >= 4, f"({written})")
@@ -120,9 +161,9 @@ def test_the_builder_writes_a_page_for_every_language(tmp_path):
               "{{" not in html, f"({[m for m in re.findall(r'{{.*?}}', html)][:3]})")
 
 
-def test_every_page_carries_a_title_and_a_description_search_engines_can_show(tmp_path):
+def test_every_page_carries_a_title_and_a_description_search_engines_can_show(built):
     """Bounds, not presence: a description cut in half is invisible from the source."""
-    out, written = _build(tmp_path)
+    out, written = built
     pages = [p for p in written if p.endswith(".html")]
     check("there are pages to measure", pages, "(none)")
     for rel in pages:
@@ -142,14 +183,14 @@ def test_every_page_carries_a_title_and_a_description_search_engines_can_show(tm
               f"({build_site.display_width(desc.group(1))})")
 
 
-def test_the_download_button_points_at_the_release_page(tmp_path):
+def test_the_download_button_points_at_the_release_page(built):
     """The site has exactly one job: send the visitor to the download.
 
     Pinned to ``/releases/latest`` rather than to an asset file name, because the
     asset carries the version (``BeanNetworkTester-v0.4.0-windows-x64.zip``), so a
     direct link would 404 for every release after the one it was written for.
     """
-    out, written = _build(tmp_path)
+    out, written = built
     expected = "%s/releases/latest" % build_site.load_registry(ROOT)["repo_url"].rstrip("/")
     for rel in [p for p in written if p.endswith("index.html")]:
         html = _read(os.path.join(out, rel.replace("/", os.sep)))
@@ -157,7 +198,7 @@ def test_the_download_button_points_at_the_release_page(tmp_path):
               f"(expected {expected})")
 
 
-def test_the_page_asks_nothing_of_a_third_party(tmp_path):
+def test_the_page_asks_nothing_of_a_third_party(built):
     """No external font, script, image or tracker - measured on the output.
 
     Two reasons, and the second is the one a test can hold: the program sends no
@@ -176,7 +217,7 @@ def test_the_page_asks_nothing_of_a_third_party(tmp_path):
     URL against ours, which a host like `github.com.example.net` satisfies.
     """
     from urllib.parse import urlsplit
-    out, written = _build(tmp_path)
+    out, written = built
     registry = build_site.load_registry(ROOT)
     ours = urlsplit(registry["base_url"]).netloc.lower()
 
@@ -197,7 +238,7 @@ def test_the_page_asks_nothing_of_a_third_party(tmp_path):
               f"(only {ours} may be fetched)")
 
 
-def test_every_outbound_link_goes_somewhere_we_named(tmp_path):
+def test_every_outbound_link_goes_somewhere_we_named(built):
     """Links may leave the site - but only to hosts the registry lists.
 
     The other half of the split above. A page is allowed to point at GitHub and at the
@@ -206,7 +247,7 @@ def test_every_outbound_link_goes_somewhere_we_named(tmp_path):
     rather than ship.
     """
     from urllib.parse import urlsplit
-    out, written = _build(tmp_path, "links")
+    out, written = built
     registry = build_site.load_registry(ROOT)
     allowed = {urlsplit(registry["base_url"]).netloc.lower(),
                urlsplit(registry["repo_url"]).netloc.lower()}
@@ -225,14 +266,14 @@ def test_every_outbound_link_goes_somewhere_we_named(tmp_path):
     check("there were outbound links to check", seen >= 10, f"({seen})")
 
 
-def test_every_page_has_one_headline_and_no_image_without_a_description(tmp_path):
+def test_every_page_has_one_headline_and_no_image_without_a_description(built):
     """Two mechanical rules that no screenshot shows.
 
     A page with two ``h1`` elements, or none, tells a crawler nothing about what it
     is. An image without ``alt`` is invisible to a screen reader and to image search
     alike, and it is the easiest thing in the world to leave out.
     """
-    out, written = _build(tmp_path)
+    out, written = built
     for rel in [p for p in written if p.endswith(".html")]:
         page = _read(os.path.join(out, rel.replace("/", os.sep)))
         # One search, one number. The second copy of the pattern used to live
@@ -245,9 +286,9 @@ def test_every_page_has_one_headline_and_no_image_without_a_description(tmp_path
                   re.search(r'\balt="', tag))
 
 
-def test_the_language_switcher_reaches_every_language_and_marks_the_current_one(tmp_path):
+def test_the_language_switcher_reaches_every_language_and_marks_the_current_one(built):
     """A language nobody can click is a language that does not exist."""
-    out, _ = _build(tmp_path)
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     for lang in registry["languages"]:
         rel = os.path.join(lang["dir"], "index.html") if lang["dir"] else "index.html"
@@ -292,7 +333,7 @@ def test_the_builder_runs_as_a_script(tmp_path):
 
 # -- more than one page: reachability, uniqueness, links ------------------------ #
 
-def test_no_page_is_an_orphan(tmp_path):
+def test_no_page_is_an_orphan(built):
     """Every page is linked from every other page, in its own language.
 
     A page nothing links to is reachable through the sitemap and nowhere else: a
@@ -300,7 +341,7 @@ def test_no_page_is_an_orphan(tmp_path):
     list is generated from the page registry precisely so that adding a page cannot
     forget to link it, and this is the check that the generation really happened.
     """
-    out, written = _build(tmp_path)
+    out, written = built
     registry = build_site.load_registry(ROOT)
     pages = build_site.load_pages(ROOT, registry)
     indexable = [p for p in pages if not p["output"]]
@@ -318,7 +359,7 @@ def test_no_page_is_an_orphan(tmp_path):
                       f">{label}</a>" in text, "(missing from the footer list)")
 
 
-def test_the_list_of_every_page_stays_out_of_the_page_text(tmp_path):
+def test_the_list_of_every_page_stays_out_of_the_page_text(built):
     """The list of every page is in the footer, once, and not inside ``<main>``.
 
     Every guide used to end with a list of all the others inside its text, so each
@@ -327,7 +368,7 @@ def test_the_list_of_every_page_stays_out_of_the_page_text(tmp_path):
     2026-10-19, was not. A page's text links to the pages it talks about. A list of
     half the site or more is the site map, and the footer already has it.
     """
-    out, written = _build(tmp_path)
+    out, written = built
     registry = build_site.load_registry(ROOT)
     pages = build_site.load_pages(ROOT, registry)
     indexable = [p for p in pages if not p["output"]]
@@ -397,7 +438,7 @@ def test_every_translated_page_has_a_translated_address(tmp_path):
                   own and own != english, f"({own!r} vs {english!r})")
 
 
-def test_every_internal_link_reaches_a_page_that_exists(tmp_path):
+def test_every_internal_link_reaches_a_page_that_exists(built):
     """A broken internal link is invisible from the source and obvious to a visitor.
 
     Resolved against the built tree the way a browser would: relative to the
@@ -405,7 +446,7 @@ def test_every_internal_link_reaches_a_page_that_exists(tmp_path):
     the guard that makes localised slugs safe to hand-write - get one wrong and the
     link that names it fails here instead of in production.
     """
-    out, written = _build(tmp_path)
+    out, written = built
     pages = [p for p in written if p.endswith(".html")]
     checked = 0
     for rel in pages:
@@ -519,13 +560,13 @@ def test_the_pages_never_call_a_signed_program_unsigned():
     check("there are pages to read", seen > 20, f"({seen})")
 
 
-def test_the_program_strings_really_reach_the_built_pages(tmp_path):
+def test_the_program_strings_really_reach_the_built_pages(built):
     """The other half: every ``{{app.*}}`` a page uses resolves to the program's text.
 
     Proves the wiring rather than the absence of hand-written copies - so a renamed
     field label shows up on the site, and a key that stops existing fails the build.
     """
-    out, _ = _build(tmp_path, "appstrings")
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     pages = build_site.load_pages(ROOT, registry)
     used = 0
@@ -586,7 +627,7 @@ def test_every_flag_a_page_names_is_one_the_command_line_has():
     check("the pages name flags at all", seen >= 100, f"({seen})")
 
 
-def test_the_exit_codes_on_the_page_are_the_programs_exit_codes(tmp_path):
+def test_the_exit_codes_on_the_page_are_the_programs_exit_codes(built):
     """A hand-written table of exit codes is a second copy of ``exitcodes.py``.
 
     It is on the site because a pipeline author needs it, and it is guarded because
@@ -595,7 +636,7 @@ def test_the_exit_codes_on_the_page_are_the_programs_exit_codes(tmp_path):
     a silent divergence.
     """
     from beantester import exitcodes
-    out, written = _build(tmp_path, "codes")
+    out, written = built
     codes = {value for name, value in vars(exitcodes).items()
              if name.isupper() and isinstance(value, int)}
     check("there are exit codes to look for", len(codes) >= 8, f"({sorted(codes)})")
@@ -618,14 +659,14 @@ def test_the_exit_codes_on_the_page_are_the_programs_exit_codes(tmp_path):
 
 # -- the layer search engines read ---------------------------------------------- #
 
-def test_every_indexable_page_declares_itself_canonical(tmp_path):
+def test_every_indexable_page_declares_itself_canonical(built):
     """One canonical, absolute, and pointing at the page it sits on.
 
     A relative or missing canonical lets a crawler pick which of several addresses
     is the real one, and a canonical copied from another page hands the ranking to
     that page. Both are silent.
     """
-    out, written = _build(tmp_path)
+    out, written = built
     base = build_site.load_registry(ROOT)["base_url"]
     for rel in [p for p in written if p.endswith("index.html")]:
         page = _read(os.path.join(out, rel.replace("/", os.sep)))
@@ -636,7 +677,7 @@ def test_every_indexable_page_declares_itself_canonical(tmp_path):
               f"(got {found[0]}, expected {expected})")
 
 
-def test_the_language_annotations_are_reciprocal_with_one_x_default(tmp_path):
+def test_the_language_annotations_are_reciprocal_with_one_x_default(built):
     """Google's two hard requirements for hreflang, checked across the real files.
 
     Each version must list ITSELF as well as every other, or the whole set can be
@@ -644,7 +685,7 @@ def test_the_language_annotations_are_reciprocal_with_one_x_default(tmp_path):
     that one generator wrote them all the same way. And exactly one ``x-default``,
     because two is undefined behaviour dressed as thoroughness.
     """
-    out, _ = _build(tmp_path)
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     base = registry["base_url"]
     default = registry["default_language"]
@@ -671,9 +712,9 @@ def test_the_language_annotations_are_reciprocal_with_one_x_default(tmp_path):
                   x_default[0] == expected[default], f"({x_default[0]})")
 
 
-def test_the_social_card_says_the_same_thing_as_the_page(tmp_path):
+def test_the_social_card_says_the_same_thing_as_the_page(built):
     """A card that contradicts the page is what gets shared, not the page."""
-    out, written = _build(tmp_path)
+    out, written = built
     for rel in [p for p in written if p.endswith("index.html")]:
         page = _read(os.path.join(out, rel.replace("/", os.sep)))
         title = re.search(r"<title>(.*?)</title>", page, re.S).group(1)
@@ -691,14 +732,14 @@ def test_the_social_card_says_the_same_thing_as_the_page(tmp_path):
             check(f"{rel}: {key} is set", meta.get(key), "(missing)")
 
 
-def test_the_card_image_reports_the_size_the_file_really_has(tmp_path):
+def test_the_card_image_reports_the_size_the_file_really_has(built):
     """Dimensions read from the PNG, not typed next to it.
 
     A number typed into a registry beside an image is a number that stops being true
     the day the image is replaced, and a card with wrong dimensions reflows or crops
     in somebody else's timeline, where we never see it.
     """
-    out, written = _build(tmp_path, "card")
+    out, written = built
     registry = build_site.load_registry(ROOT)
     source = build_site.asset_source(registry, ROOT, registry["og_image"])
     width, height = build_site._png_size(source)
@@ -712,7 +753,7 @@ def test_the_card_image_reports_the_size_the_file_really_has(tmp_path):
               f'content="{height}"' in page, f"({height})")
 
 
-def test_the_card_type_fits_the_shape_of_the_card_image(tmp_path):
+def test_the_card_type_fits_the_shape_of_the_card_image(built):
     """A banner needs the large card and a square icon the small one.
 
     ``summary_large_image`` crops to roughly 2:1 and ``summary`` shows a thumbnail, so a
@@ -720,7 +761,7 @@ def test_the_card_type_fits_the_shape_of_the_card_image(tmp_path):
     in somebody else's timeline, where nobody here sees it. The two are chosen
     together, so this ties them: it fails the day one of them is replaced alone.
     """
-    out, written = _build(tmp_path, "cardtype")
+    out, written = built
     registry = build_site.load_registry(ROOT)
     width, height = build_site._png_size(
         build_site.asset_source(registry, ROOT, registry["og_image"]))
@@ -731,10 +772,10 @@ def test_the_card_type_fits_the_shape_of_the_card_image(tmp_path):
               f'name="twitter:card" content="{expected}"' in page, f"(wanted {expected})")
 
 
-def test_the_browser_chrome_colour_comes_from_the_programs_palette(tmp_path):
+def test_the_browser_chrome_colour_comes_from_the_programs_palette(built):
     """`theme-color` paints the address bar on a phone, so it is a colour like any
     other: it lives in theme.py or it becomes a second dark theme."""
-    out, written = _build(tmp_path, "chrome")
+    out, written = built
     registry = build_site.load_registry(ROOT)
     expected = build_site.palette(ROOT, registry["palette"])["--bg"]
     for rel in [p for p in written if p.endswith(".html")]:
@@ -743,7 +784,7 @@ def test_the_browser_chrome_colour_comes_from_the_programs_palette(tmp_path):
               f'<meta name="theme-color" content="{expected}">' in page, f"({expected})")
 
 
-def test_the_structured_data_invents_neither_a_rating_nor_a_version(tmp_path):
+def test_the_structured_data_invents_neither_a_rating_nor_a_version(built):
     """The honest half of the schema, and the half a later session might "fix".
 
     Google's software-app rich result needs ``aggregateRating`` or ``review``. This
@@ -753,7 +794,7 @@ def test_the_structured_data_invents_neither_a_rating_nor_a_version(tmp_path):
     file naming it names the NEXT release from the moment it is bumped.
     """
     import json as jsonlib
-    out, written = _build(tmp_path)
+    out, written = built
     blocks = 0
     for rel in [p for p in written if p.endswith(".html")]:
         page = _read(os.path.join(out, rel.replace("/", os.sep)))
@@ -781,7 +822,7 @@ def test_the_structured_data_invents_neither_a_rating_nor_a_version(tmp_path):
     check("the site carries structured data at all", blocks >= 1, f"({blocks})")
 
 
-def test_every_guide_carries_the_trail_back_to_the_home_page(tmp_path):
+def test_every_guide_carries_the_trail_back_to_the_home_page(built):
     """A breadcrumb, in the language of the page, generated from the registry.
 
     Found by measuring the built output rather than by reading the plan: the guides
@@ -793,7 +834,7 @@ def test_every_guide_carries_the_trail_back_to_the_home_page(tmp_path):
     must the error page, which asks not to be indexed at all.
     """
     import json as jsonlib
-    out, _ = _build(tmp_path, "crumbs")
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     base = registry["base_url"]
     pages = build_site.load_pages(ROOT, registry)
@@ -837,7 +878,7 @@ def test_every_guide_carries_the_trail_back_to_the_home_page(tmp_path):
     check("there were trails to check", seen >= 4, f"({seen})")
 
 
-def test_the_sitemap_lists_exactly_the_pages_that_may_be_indexed(tmp_path):
+def test_the_sitemap_lists_exactly_the_pages_that_may_be_indexed(built):
     """Both directions: every indexable page is in it, and nothing else is.
 
     A missing page is a page Google finds late. An extra entry is worse - a sitemap
@@ -845,7 +886,7 @@ def test_the_sitemap_lists_exactly_the_pages_that_may_be_indexed(tmp_path):
     and the report is about the sitemap, not about the page.
     """
     from xml.etree import ElementTree
-    out, written = _build(tmp_path)
+    out, written = built
     base = build_site.load_registry(ROOT)["base_url"]
     xml = _read(os.path.join(out, "sitemap.xml"))
     root = ElementTree.fromstring(xml)
@@ -860,7 +901,7 @@ def test_the_sitemap_lists_exactly_the_pages_that_may_be_indexed(tmp_path):
     check("every entry is absolute", all(loc.startswith(base) for loc in listed))
 
 
-def test_the_sitemap_is_the_shape_a_validator_will_accept(tmp_path):
+def test_the_sitemap_is_the_shape_a_validator_will_accept(built):
     """Nothing in the file except the sitemap namespace - no foreign elements.
 
     🔴 This is a fixed bug with a guard, not a precaution. The first sitemap carried
@@ -875,7 +916,7 @@ def test_the_sitemap_is_the_shape_a_validator_will_accept(tmp_path):
     already sits in the head of every page, and one method is what Google asks for.
     """
     from xml.etree import ElementTree
-    out, written = _build(tmp_path, "sitemapshape")
+    out, written = built
     registry = build_site.load_registry(ROOT)
     ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
     root = ElementTree.fromstring(_read(os.path.join(out, "sitemap.xml")))
@@ -904,7 +945,7 @@ def test_the_sitemap_is_the_shape_a_validator_will_accept(tmp_path):
           f"(got {len(locs)})")
 
 
-def test_the_reference_tables_are_generated_from_the_registries(tmp_path):
+def test_the_reference_tables_are_generated_from_the_registries(built):
     """The three tables on the reference page come from the program, not from prose.
 
     This is the drift the site could not otherwise avoid: seventeen profiles,
@@ -912,7 +953,7 @@ def test_the_reference_tables_are_generated_from_the_registries(tmp_path):
     once and then quietly disagrees with the program for years.
     """
     from beantester import exitcodes, fields, presets
-    out, written = _build(tmp_path, "tables")
+    out, written = built
     registry = build_site.load_registry(ROOT)
     ref = next(p for p in build_site.load_pages(ROOT, registry) if p["id"] == "reference")
     for code in ref["codes"]:
@@ -939,7 +980,7 @@ def test_the_reference_tables_are_generated_from_the_registries(tmp_path):
                       "(missing row)")
 
 
-def test_the_scenario_table_lists_exactly_what_ships(tmp_path):
+def test_the_scenario_table_lists_exactly_what_ships(built):
     """Every scenario file appears, and nothing that is not a file does.
 
     The numbers - steps, length, whether it repeats - are read out of the JSON rather
@@ -948,7 +989,7 @@ def test_the_scenario_table_lists_exactly_what_ships(tmp_path):
     up, and a row cannot name a file that is gone.
     """
     import glob
-    out, _ = _build(tmp_path, "scenarios")
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     page = next(p for p in build_site.load_pages(ROOT, registry) if p["id"] == "scenarios")
     shipped = sorted(os.path.basename(p) for p in
@@ -1026,7 +1067,7 @@ def test_every_setting_is_explained_and_every_explanation_names_a_setting():
           not set(fields.FIELDS) - set(written), f"({sorted(set(fields.FIELDS) - set(written))})")
 
 
-def test_every_command_line_option_is_explained_once(tmp_path):
+def test_every_command_line_option_is_explained_once(built):
     """Every option the parser accepts is on the site: a setting's flag on the reference
     page, everything else once on the command-line page, and no sentence is left for an
     option the parser no longer has."""
@@ -1039,7 +1080,7 @@ def test_every_command_line_option_is_explained_once(tmp_path):
     written = {key[len("flag."):] for key in _site_strings("en") if key.startswith("flag.")}
     check("every option has a sentence and every sentence an option",
           written == dests, f"({sorted(written ^ dests)})")
-    out, _ = _build(tmp_path, "cli")
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     page = next(p for p in build_site.load_pages(ROOT, registry) if p["id"] == "cli")
     for code in page["codes"]:
@@ -1216,7 +1257,7 @@ def test_no_translation_is_left_as_the_english_sentence():
         check(f"{code}: every sentence is translated", not left, f"(still English: {left[:6]})")
 
 
-def test_every_home_page_links_the_articles_written_about_the_tool(tmp_path):
+def test_every_home_page_links_the_articles_written_about_the_tool(built):
     """Each article under its own title, a plain link, and its language said where it differs.
 
     A backlink: the sites that wrote about the tool get a link a search engine follows,
@@ -1250,7 +1291,7 @@ def test_every_home_page_links_the_articles_written_about_the_tool(tmp_path):
         except build_site.SiteError:
             pass
     build_site._check_articles([good], ["en", "pl"])
-    out, written = _build(tmp_path, "articles")
+    out, written = built
     homes = [posixpath.join(lang["dir"], "index.html") for lang in registry["languages"]]
     check("every language has a home page", all(h in written for h in homes),
           f"({[h for h in homes if h not in written]})")
@@ -1268,7 +1309,7 @@ def test_every_home_page_links_the_articles_written_about_the_tool(tmp_path):
                       html.unescape(link.group(2)) == entry["title"], f"({link.group(2)})")
 
 
-def test_the_footer_names_the_accounts_and_carries_no_brand_mark(tmp_path):
+def test_the_footer_names_the_accounts_and_carries_no_brand_mark(built):
     """Accounts as text plus a glyph we drew - never somebody else's mark.
 
     Checked at the source (2026-08-11): the GitHub logo and the Octocat are trademarks
@@ -1279,7 +1320,7 @@ def test_the_footer_names_the_accounts_and_carries_no_brand_mark(tmp_path):
     this asserts both halves: the links are there, and no vendored mark is.
     """
     import glob
-    out, written = _build(tmp_path, "footer")
+    out, written = built
     registry = build_site.load_registry(ROOT)
     accounts = registry.get("social", [])
     check("there are accounts to link", len(accounts) >= 3, f"({accounts})")
@@ -1300,7 +1341,7 @@ def test_the_footer_names_the_accounts_and_carries_no_brand_mark(tmp_path):
               "octocat" not in lowered and "invertocat" not in lowered, "(found)")
 
 
-def test_llms_txt_describes_the_site_it_was_built_from(tmp_path):
+def test_llms_txt_describes_the_site_it_was_built_from(built):
     """One file per language, listing every page, generated from the registry.
 
     Verified before adding it: llms.txt is a proposal at version 2 (August 2026), not a
@@ -1310,7 +1351,7 @@ def test_llms_txt_describes_the_site_it_was_built_from(tmp_path):
     assistant has to extract what this is, what it costs, what it runs on and where to
     get it - facts a page for humans spreads across a layout.
     """
-    out, written = _build(tmp_path, "llms")
+    out, written = built
     registry = build_site.load_registry(ROOT)
     base = registry["base_url"]
     pages = [p for p in build_site.load_pages(ROOT, registry) if not p["output"]]
@@ -1330,16 +1371,16 @@ def test_llms_txt_describes_the_site_it_was_built_from(tmp_path):
         check(f"{rel}: says what it runs on", "Windows" in text, "(missing)")
 
 
-def test_robots_lets_everything_in_and_names_the_sitemap(tmp_path):
+def test_robots_lets_everything_in_and_names_the_sitemap(built):
     """The pointer is the only line here that does any work."""
-    out, _ = _build(tmp_path)
+    out, _ = built
     base = build_site.load_registry(ROOT)["base_url"]
     text = _read(os.path.join(out, "robots.txt"))
     check("robots.txt allows crawling", "Disallow: /\n" not in text, f"({text})")
     check("robots.txt names the sitemap", f"Sitemap: {base}/sitemap.xml" in text, f"({text})")
 
 
-def test_the_error_page_works_from_an_address_that_does_not_exist(tmp_path):
+def test_the_error_page_works_from_an_address_that_does_not_exist(built):
     """The one page whose own address is unknown when it is served.
 
     GitHub Pages returns `404.html` AT the path that missed and does not redirect, so
@@ -1348,7 +1389,7 @@ def test_the_error_page_works_from_an_address_that_does_not_exist(tmp_path):
     button pointing back at the address that had just failed. Measured on the built
     file, because the first version of this page did exactly that.
     """
-    out, _ = _build(tmp_path, "notfound")
+    out, _ = built
     page = _read(os.path.join(out, "404.html"))
     prefix = build_site._root_prefix(build_site.load_registry(ROOT))
     refs = re.findall(r'(?:href|src)="([^"]+)"', page)
@@ -1359,9 +1400,9 @@ def test_the_error_page_works_from_an_address_that_does_not_exist(tmp_path):
               f"(expected an absolute URL, a fragment, or a path under {prefix})")
 
 
-def test_the_error_page_is_a_file_pages_serves_and_asks_not_to_be_indexed(tmp_path):
+def test_the_error_page_is_a_file_pages_serves_and_asks_not_to_be_indexed(built):
     """GitHub Pages serves `/404.html` on a miss, and only that path."""
-    out, written = _build(tmp_path)
+    out, written = built
     check("404.html sits at the root", "404.html" in written, f"({written})")
     page = _read(os.path.join(out, "404.html"))
     check("it asks not to be indexed", '<meta name="robots" content="noindex">' in page)
@@ -1432,7 +1473,7 @@ def test_the_pages_quote_the_program_in_the_language_the_program_would_show(tmp_
         check("a declared program file that is missing is an error, not a fallback", False)
 
 
-def test_the_scenario_count_is_the_number_of_files_that_ship(tmp_path):
+def test_the_scenario_count_is_the_number_of_files_that_ship(tmp_path, built):
     """The page said "Seven" for a while after the eighth scenario shipped.
 
     A number written into prose is a number nobody updates, so the page and the
@@ -1441,7 +1482,7 @@ def test_the_scenario_count_is_the_number_of_files_that_ship(tmp_path):
     """
     import glob
     shipped = len(glob.glob(os.path.join(ROOT, "scenarios", "*.json")))
-    out, _ = _build(tmp_path, "count")
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     page = next(p for p in build_site.load_pages(ROOT, registry) if p["id"] == "scenarios")
     for code in page["codes"]:
@@ -1472,14 +1513,14 @@ def test_the_scenario_count_is_the_number_of_files_that_ship(tmp_path):
           f"{shipped + 1} ready-made scenarios ship with the program" in en)
 
 
-def test_a_language_says_which_way_it_is_written(tmp_path):
+def test_a_language_says_which_way_it_is_written(tmp_path, built):
     """``dir`` is on the root element, and it comes from the registry.
 
     A right-to-left language rendered left to right is a page that reads as noise
     punctuated by misplaced full stops. And a registry typo must not slip through as
     "left to right by default".
     """
-    out, _ = _build(tmp_path)
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     directions = {}
     for lang in registry["languages"]:
@@ -1499,14 +1540,14 @@ def test_a_language_says_which_way_it_is_written(tmp_path):
     _fails(root, str(tmp_path / "sideways-out"), "a language has a direction that is not ltr or rtl")
 
 
-def test_the_language_menu_holds_every_language_and_marks_the_current_one(tmp_path):
+def test_the_language_menu_holds_every_language_and_marks_the_current_one(built):
     """Twenty-odd names fold into one native menu, and none of them stops being a link.
 
     A <details> element needs no script, so the page keeps its rule of loading and
     running nothing of anyone's. The links stay in the markup whether the menu is open
     or not, which is what a crawler reads.
     """
-    out, _ = _build(tmp_path)
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     for lang in registry["languages"]:
         rel = os.path.join(lang["dir"], "index.html") if lang["dir"] else "index.html"
@@ -1519,13 +1560,13 @@ def test_the_language_menu_holds_every_language_and_marks_the_current_one(tmp_pa
               lang["name"] in summary, f"({summary})")
 
 
-def test_the_error_page_points_to_the_home_page_of_every_language(tmp_path):
+def test_the_error_page_points_to_the_home_page_of_every_language(built):
     """The error page is written once, in English, and a reader may have come from any.
 
     Every one of these addresses exists, because they are the home pages, and each is
     absolute because the document is served at whatever address missed.
     """
-    out, _ = _build(tmp_path)
+    out, _ = built
     registry = build_site.load_registry(ROOT)
     prefix = build_site._root_prefix(registry)
     page = _read(os.path.join(out, "404.html"))
@@ -1781,7 +1822,7 @@ def test_the_workflow_refuses_to_publish_to_an_address_the_pages_do_not_claim():
 
 # -- the single sources --------------------------------------------------------- #
 
-def test_the_palette_is_read_out_of_the_theme_module(tmp_path):
+def test_the_palette_is_read_out_of_the_theme_module(built):
     """The page and the program must not become two different dark themes.
 
     The parser also has to survive the shape ``theme.py`` really uses: ``FG, MUT``
@@ -1798,7 +1839,7 @@ def test_the_palette_is_read_out_of_the_theme_module(tmp_path):
         check(f"{var} is {name} from theme.py, verbatim",
               re.search(r"\b%s\b[^\n]*%s" % (re.escape(name), re.escape(value)), theme),
               f"({value})")
-    out, _ = _build(tmp_path, "palette")
+    out, _ = built
     css = _read(os.path.join(out, "assets", "style.css"))
     for var, value in colours.items():
         check(f"the stylesheet declares {var}", "%s: %s;" % (var, value) in css)
@@ -1823,9 +1864,9 @@ def test_no_colour_is_written_down_a_second_time(tmp_path):
           not offenders, f"({offenders[:5]})")
 
 
-def test_the_stylesheet_uses_only_variables_it_declares(tmp_path):
+def test_the_stylesheet_uses_only_variables_it_declares(built):
     """A misspelled ``var(--acccent)`` renders an unstyled page and nothing else."""
-    out, _ = _build(tmp_path, "vars")
+    out, _ = built
     css = _read(os.path.join(out, "assets", "style.css"))
     declared = set(re.findall(r"^\s*(--[a-z0-9-]+):", css, re.M))
     used = set(re.findall(r"var\((--[a-z0-9-]+)", css))
@@ -1869,70 +1910,53 @@ def test_the_sandbox_the_rejection_tests_use_is_itself_valid(tmp_path):
 
 
 def test_the_build_refuses_a_source_that_would_publish_a_broken_page(tmp_path):
-    """Ten ways to be wrong, each of which still renders a plausible page.
+    """Twelve ways to be wrong, each of which still renders a plausible page.
 
     This is the half of the guard that matters: every one of these would go
-    unnoticed for months, because the page would look fine.
+    unnoticed for months, because the page would look fine. The sandbox builds again
+    at the end, so each refusal was about the fault planted for it and not about one
+    left behind by the fault before.
     """
     out = str(tmp_path / "rejected")
+    root = _sandbox(tmp_path / "sandbox")
 
-    root = _sandbox(tmp_path / "no_translation")
-    _edit_json(os.path.join(root, "site", "i18n", "pl.json"),
-               lambda d: d.pop("cta.download"))
-    _fails(root, out, "a language is missing a key")
+    def edited(relpath, mutate, why):
+        with _broken(root, relpath) as path:
+            _edit_json(path, mutate)
+            _fails(root, out, why)
 
-    root = _sandbox(tmp_path / "empty_text")
-    _edit_json(os.path.join(root, "site", "i18n", "pl.json"),
-               lambda d: d.update({"cta.download": "   "}))
-    _fails(root, out, "a translation is blank")
+    edited("site/i18n/pl.json", lambda d: d.pop("cta.download"), "a language is missing a key")
+    edited("site/i18n/pl.json", lambda d: d.update({"cta.download": "   "}), "a translation is blank")
+    edited("site/pages/home/page.json",
+           lambda d: d["languages"]["en"].update({"description": "x" * 400}),
+           "a description is longer than a search result shows")
+    edited("site/site.json", lambda d: d["palette"].update({"--bg": "NO_SUCH_COLOUR"}),
+           "theme.py no longer declares a mapped colour")
+    edited("site/site.json", lambda d: d.update({"og_image": "assets/nothing-makes-this.png"}),
+           "the social card names an image the build does not produce")
+    edited("scenarios/cafe-wifi.json", lambda d: d.update({"steps": []}),
+           "a shipped scenario has no steps")
+    edited("site/pages/home/page.json", lambda d: d.update({"schema": "Prodcut"}),
+           "a page asks for a kind of structured data that does not exist")
+    edited("site/pages/404/page.json",
+           lambda d: d["languages"].update({"pl": dict(d["languages"]["en"])}),
+           "a single-output page declares a language that will never be written")
 
-    root = _sandbox(tmp_path / "unknown_placeholder")
-    body = os.path.join(root, "site", "pages", "home", "en.html")
-    with open(body, "a", encoding="utf-8") as handle:
-        handle.write("\n<p>{{cta.nothing_defines_this}}</p>\n")
-    _fails(root, out, "a body names a placeholder nobody defines")
+    with _broken(root, "site/pages/home/en.html") as body:
+        with open(body, "a", encoding="utf-8") as handle:
+            handle.write("\n<p>{{cta.nothing_defines_this}}</p>\n")
+        _fails(root, out, "a body names a placeholder nobody defines")
+    with _broken(root, "site/pages/home/pl.html") as body:
+        os.remove(body)
+        _fails(root, out, "a page has no body in one of the languages")
+    with _broken(root, "bean.png") as asset:
+        os.remove(asset)
+        _fails(root, out, "a listed asset is not in the repository")
+    with _broken(root, "scenarios") as folder:
+        shutil.rmtree(folder)
+        _fails(root, out, "the scenario corpus is missing entirely")
 
-    root = _sandbox(tmp_path / "long_description")
-    _edit_json(os.path.join(root, "site", "pages", "home", "page.json"),
-               lambda d: d["languages"]["en"].update({"description": "x" * 400}))
-    _fails(root, out, "a description is longer than a search result shows")
-
-    root = _sandbox(tmp_path / "missing_body")
-    os.remove(os.path.join(root, "site", "pages", "home", "pl.html"))
-    _fails(root, out, "a page has no body in one of the languages")
-
-    root = _sandbox(tmp_path / "renamed_colour")
-    _edit_json(os.path.join(root, "site", "site.json"),
-               lambda d: d["palette"].update({"--bg": "NO_SUCH_COLOUR"}))
-    _fails(root, out, "theme.py no longer declares a mapped colour")
-
-    root = _sandbox(tmp_path / "missing_asset")
-    os.remove(os.path.join(root, "bean.png"))
-    _fails(root, out, "a listed asset is not in the repository")
-
-    root = _sandbox(tmp_path / "card_image_nothing_produces")
-    _edit_json(os.path.join(root, "site", "site.json"),
-               lambda d: d.update({"og_image": "assets/nothing-makes-this.png"}))
-    _fails(root, out, "the social card names an image the build does not produce")
-
-    root = _sandbox(tmp_path / "scenario_without_steps")
-    _edit_json(os.path.join(root, "scenarios", "cafe-wifi.json"),
-               lambda d: d.update({"steps": []}))
-    _fails(root, out, "a shipped scenario has no steps")
-
-    root = _sandbox(tmp_path / "no_scenarios_at_all")
-    shutil.rmtree(os.path.join(root, "scenarios"))
-    _fails(root, out, "the scenario corpus is missing entirely")
-
-    root = _sandbox(tmp_path / "unknown_schema")
-    _edit_json(os.path.join(root, "site", "pages", "home", "page.json"),
-               lambda d: d.update({"schema": "Prodcut"}))
-    _fails(root, out, "a page asks for a kind of structured data that does not exist")
-
-    root = _sandbox(tmp_path / "translated_error_page")
-    _edit_json(os.path.join(root, "site", "pages", "404", "page.json"),
-               lambda d: d["languages"].update({"pl": dict(d["languages"]["en"])}))
-    _fails(root, out, "a single-output page declares a language that will never be written")
+    build_site.build(root, str(tmp_path / "healed"))
 
 
 def test_two_pages_may_not_claim_one_address(tmp_path):

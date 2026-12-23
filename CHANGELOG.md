@@ -46,8 +46,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **Polish texts read better.** About 170 labels, tooltips and messages were corrected: grammar,
   quotation marks, sentences that were hard to follow, and names that did not match what is on
   the screen.
-- **Tooltips name the "Buffer overflow" counter the way Statistics shows it.** They called it
-  "Queue overflow".
+- **The Statistics counter "Buffer overflow" is now "Queue overflow".** It counts packets lost
+  because the tool's own latency queue was full, not because of the "Buffer" you set for the speed
+  limit. That one has its own counter, "Rate-limit drop".
 - **A session with a time limit now always ends on time.** Selecting text in the console, which
   pauses it, or a slow answer from the system about open ports could keep the session running, and
   your network impaired, past `--duration`.

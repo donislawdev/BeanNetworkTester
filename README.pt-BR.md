@@ -538,7 +538,7 @@ poderia "fugir" dezenas de segundos para o futuro: os pacotes levavam atrasos ex
 limite no meio da sessão (por exemplo, uma etapa de agendamento "o link se recupera") não tinha
 efeito, porque a fila acumulada engolia todas as etapas mais rápidas. Com um buffer de `N` ms, o
 atraso fica limitado a ~`N` ms, o excesso vai como "Rate-limit drop" (um contador separado, não
-"Loss" nem "Buffer overflow"), e depois de aumentar o limite a vazão se recupera em ~`N` ms. Padrão
+"Loss" nem "Queue overflow"), e depois de aumentar o limite a vazão se recupera em ~`N` ms. Padrão
 1000 ms. Ativo somente com um limite de download/upload ou um agendamento definido. O tempo no
 buffer se soma à *Latency*, como em um link real: com 200 ms de latência e um buffer cheio de 150 ms,
 um pacote chega depois de cerca de 350 ms.
@@ -906,11 +906,11 @@ funciona" silencioso.
 O gráfico de vazão tem um eixo Y com valores (KB/s), uma grade, uma escala arredondada de forma
 "bonita" e indicadores atuais de down/up no canto. Download/Upload (KB/s ao vivo), Packets (quantos
 passaram), Queued (esperando - cresce com o atraso/limite), Lost, Loss runs (em quantas RAJADAS
-essa perda chegou - veja "Losses in a row"), Corrupted, Duplicated, Buffer overflow (descartados
+essa perda chegou - veja "Losses in a row"), Corrupted, Duplicated, Queue overflow (descartados
 quando a ferramenta está sobrecarregada), Dropped at stop (ainda estavam na fila quando o STOP foi
 pressionado), Send failed (a ferramenta os capturou, mas não conseguiu devolvê-los ao fio - a conexão
 caiu ou o driver recusou), Rate-limit drop (descartados por um buffer cheio do limite de velocidade -
-contado separadamente da perda e do "Buffer overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST
+contado separadamente da perda e do "Queue overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST
 torn, LAN: internet cut off, Local network cut, RST sent.
 
 **Copiando os números.** Clique com o botão direito em qualquer valor em "Live" ou "Session" para
@@ -919,7 +919,7 @@ grade, "Copy session details" ao lado dos botões de reprodução - que copia ca
 como aparece na tela, com legendas e unidades. Útil para um relatório de bug: o painel da sessão
 traz o nome do computador, os endereços dele, a semente e o que a captura cobriu.
 
-Os três últimos desses - "Buffer overflow", "Dropped at stop" e "Send failed" - são a ferramenta
+Os três últimos desses - "Queue overflow", "Dropped at stop" e "Send failed" - são a ferramenta
 perdendo os seus pacotes, e não o link que você pediu para ela simular. Eles são contados, mantêm
 honesta a aritmética de vistos/entregues/descartados e, de propósito, **não** fazem parte da
 "Effective loss". Qualquer um deles diferente de zero significa que parte da perda que você está
@@ -946,7 +946,7 @@ Projetado para que, depois de um bug, você possa recriar exatamente as mesmas c
   bloqueio, corte de LAN, corte da rede local, quedas do link, resets de conexão, descartes de SYN,
   descartes por MTU, expiração de NAT e filtragem de NAT. Com um alvo definido, só o tráfego do alvo conta, então
   outros aplicativos não conseguem diluí-la. Os pacotes que a **ferramenta** jogou fora ficam de fora
-  de propósito - "Buffer overflow", "Dropped at stop" e "Send failed" são falhas dela, não do link, e
+  de propósito - "Queue overflow", "Dropped at stop" e "Send failed" são falhas dela, não do link, e
   têm os seus próprios contadores. O `effective_loss_pct` do relatório é o mesmo número, ao lado de
   `packets_in_scope`.
 - **Driver queue wait (peak)** - o maior tempo que um pacote **já** tinha esperado dentro do
@@ -1895,7 +1895,7 @@ com semente).
   (um contador separado, não "Loss") - é assim que um link congestionado se comporta, então a perda
   efetiva pode então ser maior que a porcentagem de "Loss" configurada. Somente com `--buffer 0` (um
   buffer sem limite) a fila da ferramenta cresce até o seu teto rígido de **20 000** pacotes ou
-  **512 MB**, e aí o excesso é contado como **"Buffer overflow"**. O tráfego fora do alvo tem outro
+  **512 MB**, e aí o excesso é contado como **"Queue overflow"**. O tráfego fora do alvo tem outro
   tanto de espaço e continua passando.
 - **Um campo Seed vazio = uma semente aleatória** - o programa ainda sorteia um valor concreto e o
   mostra no painel da sessão. Nos arquivos de configuração, o valor `-1` significa "sortear", então o
@@ -1965,7 +1965,7 @@ com semente).
   que esses números de fato cobrem**, inclusive o caso em que a captura é restrita *e* um alvo de
   processo está definido - a ferramenta então captura o tráfego do seu destino de todos os processos
   e degrada a parte de um processo, então os contadores cobrem mais do que a degradação.
-  **Três contadores continuam no tráfego total mesmo com "Show only" ligado**: "Buffer overflow",
+  **Três contadores continuam no tráfego total mesmo com "Show only" ligado**: "Queue overflow",
   "Dropped at stop" e "Send failed" contam pacotes que *esta ferramenta* perdeu, inclusive tráfego
   que você nunca direcionou, e escondê-los esconderia o dano da própria ferramenta. O CSV de
   estatísticas também não respeita a chave "Show only" - é um registro de acréscimo, então carrega os

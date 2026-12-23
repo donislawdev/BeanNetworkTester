@@ -593,8 +593,8 @@ def apply_targeting(engine, target, log=lambda *_: None, announce=True, live=Non
     if announce:
         if targeting.matched:
             log(f"{T('log.targeting')}: {targeting.describe()} "
-                f"({T('log.processes', n=len(targeting.pids()))}, "
-                f"{T('log.ports', n=len(targeting))})")
+                f"({T('log.process_count', n=len(targeting.pids()))}, "
+                f"{T('log.port_count', n=len(targeting))})")
             _warn_about_shared_ports(targeting, log)
         else:
             # Loud on purpose: an unmatched target means NOTHING is impaired,
