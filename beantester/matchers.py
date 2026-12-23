@@ -621,9 +621,9 @@ def _compare_predicate(op, number):
 #
 # CPython has no timeout to lean on: `re` exposes none, and `Pattern.search` takes
 # only `pos`/`endpos` (checked on 3.14.7, not remembered). What makes a wall-clock
-# probe bounded instead is the LADDER: catastrophic backtracking grows with input
-# length, so the probe walks lengths upward and stops at the first one over budget.
-# The worst case is therefore one growth step past the budget, not forever.
+# probe bounded instead is the LADDER: catastrophic backtracking multiplies its time
+# with every character, so the probe walks lengths upward and the first one over budget
+# ends it. The worst case is one step past the budget, not forever.
 #
 # MEASURED 2026-09-02, milliseconds per search at 8 / 12 / 16 / 20 / 24 characters:
 #   ^([1:]+)+x$    0.016  0.132  2.076  37.4  684
@@ -632,89 +632,48 @@ def _compare_predicate(op, number):
 # The margin between "fine" and "not fine" is four orders of magnitude, which is
 # why a clock is a fair judge here and why this does not flake on a slow runner.
 #
-# 🔴 The textbook example is a trap in BOTH directions. `^(a+)+$` is 0.001 ms at
-# every length on a run of `a` it MATCHES - the first way through succeeds - and
-# this comment once concluded from that that it was harmless. It is not: it blows
-# up when the run is followed by something the pattern refuses (refused at 20
-# characters once `_REGEX_PROBE_TAILS` adds that, measured 2026-09-28). The ladder
-# of matching runs let through every pattern of that shape, `^(\w+\s?)+$` among
-# them, which spent 558 ms on ONE real process name.
-# The budget covers the WHOLE trial, not each search in it, which is what keeps
-# the cost of a refusal small: the ladder stops at the first length that has spent
-# it, so a pattern is refused after roughly one growth step rather than after
-# finishing the step it exploded on.
-#
-# 5 ms is chosen against the other side of the gap, not against the attack.
-# MEASURED 2026-09-02, worst single search over this whole ladder, for patterns a
-# user might reasonably write: 50 alternations 0.0046 ms, a long character class
-# with an extension list 0.0036 ms, lookahead plus negative lookahead 0.0011 ms,
-# the full IPv6 form 0.0021 ms, a backreference 0.0010 ms, nested groups with
-# alternation 0.0049 ms. The heaviest legitimate pattern measured is a THOUSAND
-# times under this budget, and the whole ladder costs it 0.03 ms.
+# The budget is for the SINGLE search, not for the sum: a pattern that runs away is far
+# past it at any load, while the sum of an ordinary one is not. A sum of 5 ms over a
+# fixed ladder of 80 searches refused `.*a.*b.*c.*d` 12 times in 80 on a busy machine
+# (2026-12-23). The sum has a limit of its own, for a pattern merely slow on everything.
 REGEX_BUDGET_S = 0.005
-# Repeating units, not sentences: what makes a pattern explode is a long run of
-# characters it can consume. One per alphabet these fields really carry - ports and
-# IPv4 (digits), process names (letters), IPv6 text (hex and colons, the shape the
-# reproduction used), dotted names.
-_REGEX_PROBE_UNITS = ("1", "a", "1:", "a.")
-# Every run is tried as it is AND followed by a character none of the alphabets
-# above contains. A repeat inside a repeat explodes when a long run it can consume
-# is followed by something that makes the whole match fail, and a bare run always
-# matches - so the ladder walked straight past `(a+)+$`, `^(\w+\s?)+$` and
-# `^([\d:]+)+$`, the last one on the packet path at 2.7 s per packet on a real
-# IPv6 address. MEASURED 2026-09-28 with the tail: all three refused by 20
-# characters; the whole ladder for eleven ordinary patterns went from
-# 0.013-0.025 ms to 0.021-0.044 ms; and a pattern near the budget that was refused
-# 20 times in 40 is now refused 40 in 40.
-# What explodes only on characters of its own is `_own_probes`' to find.
-_REGEX_PROBE_TAILS = ("", "!")
-# Up to 45, the longest IPv6 address in text form, which is the longest value an
-# IP matcher is ever handed - and addresses and ports are the only values matched
-# per packet. A process pattern runs on process NAMES (the resolver, the UI
-# thread), and a name can be longer: the shapes that still pass the tail probe
-# were measured at no more than ~1 ms per search at 256 characters (2026-09-28).
-#
-# Close steps at the bottom on purpose. The cost of a refusal is whatever the
-# first over-budget length cost, so the rungs have to be near each other exactly
-# where the explosion starts - `^((a*)*)*b$` is 7.6 ms at 8 characters and 1254 ms
-# at 12, and a ladder that stepped straight from 8 to 12 would pay the second
-# number to learn what the first already showed.
-_REGEX_PROBE_LENGTHS = (6, 8, 10, 12, 14, 16, 20, 24, 32, 45)
-# The ladder itself, built once. Lengths outer, alphabets inner, tails innermost:
-# the ladder climbs for every alphabet at once, so a pattern that explodes on
-# letters but not on digits is caught at the shortest length that shows it rather
-# than after a full pass over the other.
-_REGEX_PROBES = tuple((unit * length)[:length] + tail
-                      for length in _REGEX_PROBE_LENGTHS
-                      for unit in _REGEX_PROBE_UNITS
-                      for tail in _REGEX_PROBE_TAILS)
-
-
-# A second ladder, from the characters the PATTERN is written with. The fixed one asks
-# about digits and the letter "a", so `^(b+)+$` was accepted and then ran for over 4 s on
-# a process name of thirty b's (old review R01, 2026-12-23). A repeat can only run away on
-# what it consumes, and that is written in it - or left out of it (`[^x]`, `\D`), which is
-# what the tails are for. MEASURED the same day over eighteen ordinary patterns: 0.03-0.6 ms
-# for the whole ladder, 1.5 ms for the heaviest (`^\w+[-_ ]?\w+[-_ ]?\w+$`).
+_LADDER_S = 40 * REGEX_BUDGET_S
+# What is repeated, and up to how many characters. One run per alphabet these fields
+# really carry - ports and IPv4 (digits), process names (letters), IPv6 text, dotted
+# names - to past 45, the longest IPv6 address: addresses and ports are what is matched
+# per packet.
+_PROBE_UNITS = ("1", "a", "1:", "a.")
+_PROBE_LONGEST = 48
+# And what the PATTERN is written with (`_own_units`): it can only run away on what it
+# consumes, and that is written in it - or left out of it (`[^x]`, `\D`), which is what
+# the tails are for. Asked only about digits and "a", `^(b+)+$` was accepted and then ran
+# for over 4 s on a process name of thirty b's (old review R01, 2026-12-23).
 # Known limit: a word of four letters or more repeated inside a repeat - a name would have
 # to be that word fifteen times over.
-#
-# Judged by the single search, not by the sum: there are hundreds of these, and the sum of
-# the heaviest ordinary pattern is a third of the budget - on a machine at full load it was
-# refused. One search that runs away is far past the budget at any load. The sum has a
-# limit of its own, for a pattern that is merely slow on everything.
-_OWN_LADDER_S = 10 * REGEX_BUDGET_S
-_OWN_LENGTHS = (8, 12, 16, 18, 20, 24)      # repeats of a character, or of a short word
-_OWN_LONGEST = 48                           # characters, whatever the word
-_OWN_TAILS = ("!", "1", "a", " ")
+_OWN_LONGEST = 33
+# Every run is tried as it is AND followed by a character the pattern may refuse. 🔴 The
+# textbook `^(a+)+$` is 0.001 ms at every length on a run of `a`, because it MATCHES; it
+# blows up when the run ends in something that makes the whole match fail. A ladder of
+# bare runs walked straight past it, past `^(\w+\s?)+$` (558 ms on ONE real process name)
+# and past `^([\d:]+)+$` (2.7 s per packet on a real IPv6 address; 2026-09-28).
+_PROBE_TAILS = ("", "!", "1", "a", " ")
+# 🔴 EVERY length up to where a runaway shows, then every third. A search cannot be
+# interrupted, so no rung may be the one that never ends, and sparser rungs had one each
+# time (2026-12-23): lengths 8, 12, 16... of a three letter word took 27 SECONDS to refuse
+# `([xz_]+c?)+\.exe$`, and rungs that had met only odd lengths ended on an even one, 65 s
+# for `(q|q_|_)+q$`: it matches "q_q" at once and never ends on "q_q_". The window asks on
+# a keystroke.
+# MEASURED so on a busy machine: 886 random patterns judged, the slowest in 0.4 s.
+_EVERY_LENGTH_TO = 24
+_STEP = 3
 _PATTERN_TOKEN = re.compile(r"\\.|.", re.DOTALL)
 _PATTERN_SYNTAX = frozenset("^$*+?{}[]()|.")
 _NEGATED_SET = re.compile(r"\[\^((?:\\.|[^\]])+)")
 
 
-def _own_probes(pattern):
-    """Runs of each character and of each two or three letter word in ``pattern``, each
-    followed by something it may refuse."""
+def _own_units(pattern):
+    """``(units, tails)`` read from ``pattern``: each of its characters, each two or three
+    letter word in it, and what its negated sets leave out."""
     pattern = pattern.lower()               # matched without regard to case
     words = [""]
     for token in _PATTERN_TOKEN.findall(pattern):
@@ -723,42 +682,39 @@ def _own_probes(pattern):
             words.append("")                # a class (\w), a group, a repeat: ends a word
         else:
             words[-1] += escaped or token
-    units = list(dict.fromkeys(["1", "a", *"".join(words)]))[:40]
+    units = list(dict.fromkeys("".join(words)))[:40]
     units += list(dict.fromkeys(word for word in words if 2 <= len(word) <= 3))[:8]
-    refused = "".join(body[:4] for body in _NEGATED_SET.findall(pattern))[:8]
-    tails = tuple(dict.fromkeys([*_OWN_TAILS, *refused]))
-    for length in _OWN_LENGTHS:
-        for unit in units:
-            run = unit * min(length, _OWN_LONGEST // len(unit))
-            for tail in tails:
-                yield run + tail
+    return units, "".join(body[:4] for body in _NEGATED_SET.findall(pattern))[:8]
 
 
 def _blows_the_budget(rx):
-    """True when climbing the ladder spends more than the budget, or when the pattern
-    runs away on what it is written with."""
-    deadline = time.perf_counter() + REGEX_BUDGET_S
-    for probe in _REGEX_PROBES:
-        rx.search(probe)
-        if time.perf_counter() > deadline:
-            return True
-    return _runs_away(rx, _own_probes(rx.pattern))
+    """True when one search of the ladder spends more than the budget, or all of them
+    together more than theirs."""
+    deadline = time.perf_counter() + _LADDER_S
+    own, refused = _own_units(rx.pattern)
+    for unit in dict.fromkeys((*_PROBE_UNITS, *own)):
+        longest = _OWN_LONGEST if len(unit) == 1 and unit not in _PROBE_UNITS else _PROBE_LONGEST
+        for tail in dict.fromkeys((*_PROBE_TAILS, *refused)):
+            if _runs_away(rx, unit, tail, longest) or time.perf_counter() > deadline:
+                return True
+    return False
 
 
-def _runs_away(rx, probes):
-    deadline = time.perf_counter() + _OWN_LADDER_S
-    for probe in probes:
+def _runs_away(rx, unit, tail, longest):
+    """Climbs one run of ``unit`` until a search is over budget (True) or it is ``longest``."""
+    for length in (*range(1, _EVERY_LENGTH_TO), *range(_EVERY_LENGTH_TO, longest + 1, _STEP)):
+        probe = (unit * length)[:length] + tail
         # The same search again before it is believed: backtracking repeats, a thread that
         # lost the processor does not. MEASURED at full load: 10 runs in 150 lost it.
-        if all(_is_slow(rx, probe) for _ in range(3)) or time.perf_counter() > deadline:
+        if all(_seconds(rx, probe) > REGEX_BUDGET_S for _ in range(3)):
             return True
     return False
 
 
-def _is_slow(rx, probe):
+def _seconds(rx, probe):
     began = time.perf_counter()
     rx.search(probe)
-    return time.perf_counter() - began > REGEX_BUDGET_S
+    return time.perf_counter() - began
 
 
 class _Refused(Exception):
@@ -838,7 +794,7 @@ def _accepted_regex(pattern):
     returned six distinct values, 2026-09-02), which cannot see a 5 ms budget at
     all. A second run can: a scheduling hiccup does not repeat in the same place,
     and backtracking does, every time, deterministically. A good pattern never
-    pays for this - it takes the first run only, at 0.1-1.6 ms.
+    pays for this - it takes the first run only, 1-6 ms on a busy machine.
     """
     try:
         # A user pattern like "[a-z[0-9]]" makes `re` emit a FutureWarning ("possible

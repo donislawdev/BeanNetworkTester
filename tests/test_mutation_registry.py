@@ -563,12 +563,12 @@ MUTATIONS = [
         # The other way to make the guard useless without touching its call: stop
         # the ladder before it reaches a length where backtracking shows. The
         # budget cannot be loosened instead - a mutant with no ceiling would run
-        # the explosive pattern at 45 characters and hang the suite rather than
+        # the explosive pattern at 48 characters and hang the suite rather than
         # fail it.
         "label": "matchers: the probe ladder stops before backtracking shows",
         "file": "beantester/matchers.py",
-        "old": "_REGEX_PROBE_LENGTHS = (6, 8, 10, 12, 14, 16, 20, 24, 32, 45)",
-        "new": "_REGEX_PROBE_LENGTHS = (6,)",
+        "old": "        probe = (unit * length)[:length] + tail",
+        "new": "        probe = (unit * length)[:min(length, 6)] + tail",
         "test": ("test_a_pattern_that_cannot_finish_leaves_the_table_search"
                  "_answering_normally"),
     },
@@ -577,8 +577,8 @@ MUTATIONS = [
         # inside a repeat that fails only at its end walks through again.
         "label": "matchers: the probe forgets the character after the run",
         "file": "beantester/matchers.py",
-        "old": "_REGEX_PROBE_TAILS = (\"\", \"!\")",
-        "new": "_REGEX_PROBE_TAILS = (\"\",)",
+        "old": "_PROBE_TAILS = (\"\", \"!\", \"1\", \"a\", \" \")",
+        "new": "_PROBE_TAILS = (\"\",)",
         "test": "test_a_pattern_that_fails_only_at_its_end_is_refused_too",
     },
     {

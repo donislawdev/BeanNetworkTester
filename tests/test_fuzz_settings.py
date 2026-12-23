@@ -114,10 +114,13 @@ _REPEATED = st.one_of(
        unit=st.text(alphabet="bcqxz7_-", min_size=1, max_size=2), end=st.sampled_from("!1ax. "))
 def test_a_pattern_that_was_accepted_comes_back_for_any_name(body, before, after, unit, end):
     """Refused, or quick on a name of its own letters: a search cannot be interrupted, and
-    one that runs away holds the thread that picks the target's packets."""
+    one that runs away holds the thread that picks the target's packets. The answer itself
+    comes soon too: the window asks for it on a keystroke."""
+    asked = time.perf_counter()
     try:
         matcher = parse_matcher(f"re:{before}{body}{after}", KIND_PROCESS)
     except ValueError:
+        assert time.perf_counter() - asked < 5, body
         return
     name = (unit * 22)[:22] + end           # long enough to show it, short enough to end
     began = time.perf_counter()
