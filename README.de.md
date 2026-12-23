@@ -2041,7 +2041,7 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
   *und* ein Prozessziel gesetzt ist - das Werkzeug erfasst dann den Datenverkehr Ihres Ziels von
   jedem Prozess und stört den Anteil eines Prozesses, sodass die Zähler mehr abdecken als die
   Störung. **Drei Zähler bleiben auf dem vollen Datenverkehr, auch bei aktivem "Show only"**:
-  "Queue overflow", "Dropped at stop" und "Send failed" zählen Pakete, die *dieses Werkzeug*
+  "Buffer overflow", "Dropped at stop" und "Send failed" zählen Pakete, die *dieses Werkzeug*
   verloren hat, auch Datenverkehr, den Sie nie anvisiert haben, und sie zu verbergen, würde den
   eigenen Schaden des Werkzeugs verbergen. Auch das Statistik-CSV folgt dem Schalter "Show only"
   nicht - es ist ein Anhänge-Protokoll und führt daher beide Summen in getrennten Spalten -, aber es

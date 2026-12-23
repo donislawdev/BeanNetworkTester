@@ -1808,7 +1808,7 @@ BeanNetworkTester.spec   빌드 레시피(onedir, console, asInvoker)
   알려 줍니다**. 캡처가 좁혀졌고 *동시에* 프로세스 대상이 설정된 경우도 포함합니다. 이때 도구는 모든
   프로세스의 목적지 트래픽을 캡처하고 한 프로세스의 몫만 열화하므로, 카운터는 열화보다 더 많은 것을
   다룹니다.
-  **"Show only"가 켜져 있어도 카운터 세 개는 전체 트래픽을 유지합니다.** "Queue overflow", "Dropped at
+  **"Show only"가 켜져 있어도 카운터 세 개는 전체 트래픽을 유지합니다.** "Buffer overflow", "Dropped at
   stop", "Send failed"는 대상으로 지정하지 않은 트래픽을 포함해 *이 도구*가 잃은 패킷을 세며, 그것을
   숨기면 도구 자신의 피해를 숨기게 되기 때문입니다. 통계 CSV도 "Show only" 스위치를 따르지 않습니다. 덧붙이는
   로그이므로 두 합계를 별도의 열에 담습니다. 하지만 "Capture only"는 애초에 무엇이 집계되었는지를

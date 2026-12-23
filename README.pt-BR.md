@@ -1965,7 +1965,7 @@ com semente).
   que esses números de fato cobrem**, inclusive o caso em que a captura é restrita *e* um alvo de
   processo está definido - a ferramenta então captura o tráfego do seu destino de todos os processos
   e degrada a parte de um processo, então os contadores cobrem mais do que a degradação.
-  **Três contadores continuam no tráfego total mesmo com "Show only" ligado**: "Queue overflow",
+  **Três contadores continuam no tráfego total mesmo com "Show only" ligado**: "Buffer overflow",
   "Dropped at stop" e "Send failed" contam pacotes que *esta ferramenta* perdeu, inclusive tráfego
   que você nunca direcionou, e escondê-los esconderia o dano da própria ferramenta. O CSV de
   estatísticas também não respeita a chave "Show only" - é um registro de acréscimo, então carrega os

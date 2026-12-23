@@ -2424,7 +2424,7 @@ seeded).
   figures actually cover**, including the case where the capture is narrowed *and* a process target
   is set - the tool then captures your destination's traffic from every process and impairs one
   process's share, so the counters cover more than the impairment does.
-  **Three counters stay on the full traffic even with "Show only" on**: "Queue overflow", "Dropped
+  **Three counters stay on the full traffic even with "Show only" on**: "Buffer overflow", "Dropped
   at stop" and "Send failed" count packets *this tool* lost, including traffic you never targeted,
   and hiding those would hide the tool's own damage. The statistics CSV does not follow the "Show
   only" switch either - it is an append log, so it carries both totals in separate columns - but it

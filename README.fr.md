@@ -2044,7 +2044,7 @@ initialisé par une graine).
   restreinte *et* où une cible de processus est définie - l'outil capture alors le trafic de votre
   destination venant de tous les processus et dégrade la part d'un seul processus, si bien que les
   compteurs couvrent plus que la dégradation.
-  **Trois compteurs restent sur le trafic complet même avec "Show only" activé** : "Queue overflow",
+  **Trois compteurs restent sur le trafic complet même avec "Show only" activé** : "Buffer overflow",
   "Dropped at stop" et "Send failed" comptent des paquets que *cet outil* a perdus, y compris du
   trafic que vous n'avez jamais ciblé, et les masquer cacherait les propres dégâts de l'outil. Le CSV
   des statistiques ne suit pas non plus l'interrupteur "Show only" - c'est un journal à ajout, il

@@ -200,7 +200,7 @@ class ScenarioRunner:
     def _timeline(self, scenario, log):
         start = self._clock()
         prev_t, last = -1.0, None
-        log(f"{T('log.scenario_start')} ({len(scenario.steps)} {T('log.steps')}, "
+        log(f"{T('log.scenario_start')} ({T('log.steps', n=len(scenario.steps))}, "
             f"{T('log.loop') if scenario.loop else T('log.once')}).")
         while self.engine.is_running() and self._owns():
             t = self._clock() - start
