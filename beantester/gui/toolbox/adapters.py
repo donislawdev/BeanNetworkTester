@@ -37,11 +37,13 @@ from ...i18n import T
 from ...nettools import adapters, proxy
 from .. import dialogs
 from ..clipboard import copy_confirmed
+from ..table_layouts import remember as remember_layout
+from ..table_menu import CopyEntries, popup
 from ..theme import ADAPTER_COLORS, CHARS, ROWS, space, style_menu
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree, make_room
 from .base import Poller, StatusLine, job, remembered
-from .details import DetailsMenu, popup, render_detail, say
+from .details import DetailsMenu, render_detail, say
 
 AREA = "gui.toolbox.adapters"
 
@@ -85,7 +87,7 @@ def tips(platform=None):
     return TIPS_LINUX if _is_linux(platform) else TIPS
 
 # The list's menu: "Copy all of this adapter's details" (the owner's request, 2026-10-19).
-COPY_ADAPTER = 0
+COPY_ADAPTER = CopyEntries.COUNT        # the list's menu: right after the copy entries
 
 
 class Read(NamedTuple):
@@ -151,8 +153,9 @@ class AdaptersPanel:
         self.status = StatusLine(self.frame)
         self.status.label.pack(fill="x", padx=space("page"), pady=(space("row"), 0))
 
-        # The list above keeps its few rows and no sideways scrollbar - its five
-        # columns fit the narrowest window - so the details below get the height.
+        # The list above keeps its few rows and no sideways scrollbar until a column is
+        # widened past the window - its five columns fit the narrowest one - so the
+        # details below get the height.
         top = ttk.Frame(self.frame)
         top.pack(fill="x", padx=space("page"), pady=(space("tight"), 0))
         self.table = SortableTree(
@@ -160,15 +163,16 @@ class AdaptersPanel:
             height=ROWS["adapters"], min_chars=MIN_CHARS, tips=tips(), tags=ADAPTER_COLORS,
             selectmode="browse", empty_text="tools.common.working")
         make_room(self.table, {column: [say(w) for w in said] for column, said in WORDS.items()})
+        remember_layout(self.app, "adapters", self.table)
         self.table.bind_select(self._on_select)
         bottom = ttk.Frame(self.frame)
         bottom.pack(fill="both", expand=True, padx=space("page"),
                     pady=(space("row"), space("page")))
         self.details = SortableTree(
             bottom, DETAIL_COLUMNS, sort=self._sort("detail_sort"),
-            on_sort=self._on_detail_sort, height=ROWS["details"], horizontal=True,
-            min_chars=DETAIL_MIN_CHARS, tips=DETAIL_TIPS, tags=ADAPTER_COLORS,
+            on_sort=self._on_detail_sort, height=ROWS["details"], min_chars=DETAIL_MIN_CHARS, tips=DETAIL_TIPS, tags=ADAPTER_COLORS,
             selectmode="browse", empty_text="tools.adapters.empty_details")
+        remember_layout(self.app, "adapter_details", self.details)
         self._build_menu()
 
         self.poller = Poller(self.frame, self.job, self._on_outcome)
@@ -199,6 +203,7 @@ class AdaptersPanel:
         self.details_menu = DetailsMenu(self.app, self.frame, self.details,
                                         "tools.adapters.log_limited", AREA)
         self.list_menu = style_menu(tk.Menu(self.frame, tearoff=0))
+        self.list_copying = CopyEntries(self.app, self.list_menu, self.table, AREA)
         self.list_menu.add_command(label=T("tools.adapters.copy_adapter"),
                                    command=self._copy_adapter)
         self.table.bind_row_menu(self._show_list_menu)
@@ -343,15 +348,18 @@ class AdaptersPanel:
         keys = self.table.selected_keys()
         if keys and keys[0] != self.memory.get("adapter"):
             self._on_select()
-        popup(self.list_menu, {COPY_ADAPTER: self._chosen() is not None}, x_root, y_root,
-              AREA)
+        popup(self.list_menu, {**self.list_copying.allowed(),
+                               COPY_ADAPTER: self.table.acting_row() is not None},
+              x_root, y_root, AREA)
 
     def _copy_adapter(self):
-        """Everything about the chosen row in the report's words (the owner's choice,
-        2026-10-19): the adapter's lines under the time they were read, or the proxy's."""
-        known, chosen = self.job.value.get(READ), self._chosen()
-        if known is None or chosen is None:
+        """Everything about the row the menu is on, in the report's words (the owner's
+        choice, 2026-10-19): the adapter's lines under the time they were read, or the
+        proxy's."""
+        known, row = self.job.value.get(READ), self.table.acting_row()
+        if known is None or row is None:
             return
+        chosen = row.item
         if isinstance(chosen, ProxyEntry):
             text, name = proxy.report(chosen.reading), T("tools.adapters.proxy.row")
         else:

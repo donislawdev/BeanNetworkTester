@@ -8,7 +8,7 @@ would contradict the error the user just read - the read-back is what makes the
 confirmation true.
 
 The connection table and the event log copy their selected ROWS through the table
-widget itself (``gui/widgets/sortable_tree.py``): a selection, a keyboard shortcut
+widget itself (``gui/widgets/row_copy.py``): a selection, a keyboard shortcut
 and no App to log to - a different job, not a copy of this one.
 """
 from ..i18n import T

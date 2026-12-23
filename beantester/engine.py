@@ -232,6 +232,7 @@ class BeanEngine:
         # reference kept over there would be a new way for the two to disagree.
         self._owners = PortOwners()
         self._conns_log = ConnectionLog(self._owners.process_for, self._owners.pid_for)
+        self.row_clock = self._conns_log.clock      # a row's stamps as times of day
         # Whether a flow has carried STUN, for the call scope (decide() step 2): the
         # ICE labels live with these rows. Once per engine, because neither the core,
         # the log nor its dict is ever replaced; every start empties the dict in place.
@@ -239,8 +240,7 @@ class BeanEngine:
         self._seed = None           # None => random; int => reproducible
         self._rng = random
         self._effective_seed = None  # actually used seed (always concrete after start)
-        self._start_wall = None
-        self._start_mono = None
+        self._start_wall = self._start_mono = None
         self._filter = ""
         self._events = _EventLog()  # event log: (elapsed, iso, kind, text)
         self._elock = threading.Lock()

@@ -17,9 +17,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   scenario that blocks the ways a call takes through the network one at a time (the other
   computer, this network's public address, the TURN server) and then opens them again. AI
   assistants can build the same scenario with the new `path_ladder` MCP tool.
+- **Arrange every table your way.** Drag a column heading to move the column, right-click it to
+  hide it, or click the button in the table's corner to choose columns from a list. A double click
+  on the line between two headings fits the column to its text. The order, the hidden columns and
+  the widths are remembered for each table.
+- **Five new columns in Connections.** The share of packets lost is shown at once. Average speed,
+  the time of the first and the last packet and the kind of network the address belongs to are
+  hidden until you choose them. `net:` in the search box finds rows by that kind.
+- **More in the tables' right-click menus.** Copy the value you clicked, copy rows with the column
+  names, and in Connections show only the rows with that value or hide them. Ctrl+A selects every
+  row.
 
 ### Changed
 
+- **Tables are easier to read**: striped rows, headings lined up with their columns, and no
+  sideways scrollbar when every column fits.
+- **Copying rows copies what you see**: the columns on screen, in their order. Saving to CSV has
+  not changed.
 - **Linux is no longer marked as experimental.** The program no longer prints a note about it
   when it starts, and Diagnostics no longer shows it as a warning. What works on Linux has not
   changed.
@@ -38,6 +52,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   as `-x.exe`. The copied command was refused with "expected one argument".
 - **The connections table no longer stops refreshing** when the row limit in Settings is `inf` or a
   number too large to use. The default limit applies until you correct it.
+- **Columns get narrower again when you make the window smaller.** They stayed as wide as in the
+  largest window, so the table had to be scrolled sideways.
+- **Copying tens of thousands of rows no longer freezes the window.**
 
 ## [1.2.0] - 2026-12-14
 

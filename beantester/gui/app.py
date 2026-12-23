@@ -49,7 +49,7 @@ from .pages import PAGES, teardown as teardown_pages
 from .profiles import ProfileStore
 from .rates import SessionPeaks
 from .session_control import SessionControl
-from . import scope, toolbox
+from . import scope, table_layouts, toolbox
 from .scaling import (init_scaling, max_window_size, min_window_size, restored_geometry,
                       scaled)
 from .scrollable import WheelDispatcher
@@ -540,7 +540,7 @@ class App:
 
     def reset_ui_layout(self):
         """Forget remembered window state: geometry, collapsed sections, table
-        sorts, the sash and the remembered page. Everything else (the form, the
+        sorts and columns, the sash and the remembered page. Everything else (the form, the
         session) is untouched. A deliberate, confirmed action from Settings."""
         if not dialogs.ask_yes_no(self.root, T("dialogs.reset_layout_title"),
                                   T("dialogs.reset_layout_body")):
@@ -555,6 +555,7 @@ class App:
         for wid in list(self.ui.data):
             if wid.startswith("window."):        # secondary-window geometries
                 self.ui.set(wid, "")
+        table_layouts.forget(self.ui)
         self.collapsed_sections = []
         # The live sorts too: the tables are rebuilt from these, not from ui.json.
         self.conn_sort, self.event_sort = dict(UI_DEFAULTS["conn_sort"]), dict(UI_DEFAULTS["event_sort"])

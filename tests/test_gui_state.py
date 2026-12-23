@@ -449,8 +449,7 @@ def test_connection_menu_needs_a_row_to_act_on():
         tree = page.table.tree
 
         class Ev:
-            x_root = y_root = 10
-            y = 10
+            x = y = x_root = y_root = 10
 
         tree.row_at = None                      # empty table / clicked below the rows
         assert page.table.row_menu_at_pointer(Ev()) == "break"
@@ -466,7 +465,7 @@ def test_connection_menu_needs_a_row_to_act_on():
         def row(proc):
             values = ["-"] * len(page.table.columns)
             values[0] = proc
-            return values
+            return tuple(values)
 
         page.table.sync([("r1", row("chrome.exe"))])
         tree.row_at = page.table._slots[0]
@@ -502,8 +501,7 @@ def test_connection_menu_offers_a_reset_only_for_tcp_over_ipv4():
         keys = list(page.table.columns)
 
         class Ev:
-            x_root = y_root = 10
-            y = 10
+            x = y = x_root = y_root = 10
 
         def row(proto, ip):
             values = ["-"] * len(keys)
@@ -547,8 +545,7 @@ def test_connection_menu_pings_the_far_end_of_any_row_with_one_address():
         assert entry.get("label") == T("menu.ping_address"), entry
 
         class Ev:
-            x_root = y_root = 10
-            y = 10
+            x = y = x_root = y_root = 10
 
         def row(proto, ip):
             values = ["-"] * len(keys)
@@ -596,8 +593,7 @@ def test_connection_menu_offers_tcp_health_for_tcp_over_both_families():
         assert entry.get("label") == T("menu.show_tcp_health"), entry
 
         class Ev:
-            x_root = y_root = 10
-            y = 10
+            x = y = x_root = y_root = 10
 
         def row(proto, ip):
             values = ["-"] * len(keys)
@@ -638,8 +634,7 @@ def test_a_row_menu_greys_out_what_this_system_lacks():
         th.watch_from = lambda app, request: watched.append(request)
 
         class Ev:
-            x_root = y_root = 10
-            y = 10
+            x = y = x_root = y_root = 10
 
         values = ["-"] * len(keys)
         values[keys.index("proto")], values[keys.index("remote_ip")] = "TCP", "198.51.100.7"
@@ -983,49 +978,58 @@ def test_the_chosen_columns_are_remembered_and_restored():
     is a setting nobody uses twice.
     """
     run_gui("""
-        from beantester.gui import dialogs
-        page = app.pages["connections"]
+        from beantester.gui import columns_dialog
+        header = app.pages["connections"].table.header
+        order = ["remote_ip", *(c for c in header.order if c != "remote_ip")]
+        hidden = set(order) - {"proc", "remote_ip", "speed"}
 
-        dialogs.choose_columns = lambda *a, **k: ["proc", "remote_ip", "packets"]
-        page._choose_columns()
-        assert page.table.visible_columns() == ["proc", "remote_ip", "packets"]
-        assert app.ui.get("conn_columns") == ["proc", "remote_ip", "packets"]
+        columns_dialog.choose = lambda *a, **k: (tuple(order), frozenset(hidden))
+        header.choose()
+        assert header.shown() == ["remote_ip", "proc", "speed"], header.shown()
+        kept = app.ui.get("tables")["connections"]
+        assert kept["order"] == order and kept["shown"] == ["speed"], kept
+        assert "net" not in kept["hidden"], "a column that comes hidden is not a choice"
 
-        dialogs.choose_columns = lambda *a, **k: None          # cancelled
-        page._choose_columns()
-        assert page.table.visible_columns() == ["proc", "remote_ip", "packets"]
+        columns_dialog.choose = lambda *a, **k: None          # cancelled
+        header.choose()
+        assert header.shown() == ["remote_ip", "proc", "speed"]
 
         # what a restart does: the page is built again and reads the saved layout
         app._build_ui()
-        assert app.pages["connections"].table.visible_columns() == [
-            "proc", "remote_ip", "packets"]
+        again = app.pages["connections"].table.header
+        assert again is not header and again.shown() == ["remote_ip", "proc", "speed"]
+
+        # "Default columns" is the table as it comes, and that is remembered too
+        again.reset_columns()
+        app._build_ui()
+        header = app.pages["connections"].table.header
+        assert header.layout() == header.standard(), header.layout()
     """)
 
 
 def test_a_column_added_since_the_layout_was_saved_is_shown_once():
     """A saved layout lists what to SHOW, so a column added later stayed hidden from
     everyone who had ever chosen columns - they never saw it, so they never chose to
-    hide it. It is shown once, and from then on the layout is theirs again.
+    hide it. It is shown, and from the first change on the layout is theirs again. One
+    that comes hidden stays hidden: showing it would widen a table somebody narrowed.
     """
     run_gui("""
-        from beantester.gui import dialogs
-        from beantester.gui.pages.conns import COLUMNS
-
         # a ui.json from before the ICE column, and before conn_columns_known
         app.ui.set("conn_columns", ["proc", "proto", "remote_ip", "packets"])
         app.ui.data.pop("conn_columns_known", None)
         app._build_ui()
-        page = app.pages["connections"]
-        assert page.table.visible_columns() == [
-            "proc", "proto", "ice", "remote_ip", "packets"], page.table.visible_columns()
-        assert app.ui.get("conn_columns_known") == list(COLUMNS)
+        header = app.pages["connections"].table.header
+        assert header.shown() == ["proc", "proto", "ice", "remote_ip", "packets",
+                                  "loss"], header.shown()
+        assert "connections" not in app.ui.get("tables"), "opening a table changes nothing"
 
         # hidden by the user: it stays hidden over a restart
-        dialogs.choose_columns = lambda *a, **k: ["proc", "proto", "remote_ip", "packets"]
-        page._choose_columns()
+        header.hide("ice")
         app._build_ui()
-        assert app.pages["connections"].table.visible_columns() == [
-            "proc", "proto", "remote_ip", "packets"]
+        assert app.pages["connections"].table.header.shown() == [
+            "proc", "proto", "remote_ip", "packets", "loss"]
+        # an older version opened afterwards still finds the layout it knows
+        assert app.ui.get("conn_columns") == ["proc", "proto", "remote_ip", "packets"]
     """)
 
 
@@ -1037,8 +1041,8 @@ def test_a_damaged_column_layout_does_not_stop_the_window_from_being_built():
         app.ui.set("conn_columns", ["proc", {}, "pid"])
         app.ui.set("conn_columns_known", [{}])
         app._build_ui()
-        assert app.pages["connections"].table.visible_columns() == ["proc", "pid", "ice"], \\
-            app.pages["connections"].table.visible_columns()
+        shown = app.pages["connections"].table.header.shown()
+        assert shown == ["proc", "pid", "ice", "loss"], shown
     """)
 
 

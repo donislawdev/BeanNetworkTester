@@ -25,8 +25,10 @@ pinned by ``tests/test_owner_attribution.py``, which reads ``engine.py``.
 import heapq
 import random
 import threading
+import time
 
 from .ice import PROBE_FIRST, IceWatch
+from .wallclock import WallClock
 
 
 class ConnectionLog:
@@ -71,11 +73,15 @@ class ConnectionLog:
         self._process_for = process_for
         self._pid_for = pid_for
         self._ice = IceWatch()
+        # What time of day a row's ``first`` and ``last`` were. Noted where a session
+        # begins (clear) and on every tick of the watchdog (trim), never per packet.
+        self.clock = WallClock()
 
     def __len__(self):
         return len(self.rows)
 
     def clear(self):
+        self.clock.note(time.monotonic(), time.time())
         with self._lock:
             self.rows.clear()
             self._ice.clear()
@@ -142,7 +148,10 @@ class ConnectionLog:
         plus a scan-and-delete = ~16 ms (lock held). The cutoff is an estimate,
         so the table lands near - not exactly on - ``EVICT_KEEP``; for dropping
         stale flows that is entirely good enough.
+
+        Called every tick, so it also keeps the rows' clock true (``wallclock.py``).
         """
+        self.clock.note(time.monotonic(), time.time())
         with self._lock:
             if len(self.rows) <= self.MAX_CONNS:
                 return

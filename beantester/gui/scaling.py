@@ -54,6 +54,12 @@ def scaled(px):
     return int(round(float(px) * _scale))
 
 
+def unscaled(px):
+    """Screen pixels back to design ones, for a length kept between runs: the next run
+    may be on a monitor with another scaling."""
+    return int(round(float(px) / _scale))
+
+
 def init_scaling(root):
     """Derive the scale factor from the real screen DPI and tell Tk about it.
 
@@ -109,7 +115,13 @@ def line_height(font=None):
     return scaled(16)
 
 
-def column_width(header, min_chars=0, padding=22):
+# The padding the theme gives a cell and a heading, on each side (``Treeview.Cell`` in
+# ``theme.py``). ttk had none, and a number standing on its column's right edge touched
+# the word that began the next column.
+CELL_SIDE = 6
+
+
+def column_width(header, min_chars=0, padding=16 + 2 * CELL_SIDE):
     """Treeview column width: fits the header, never below ``min_chars``."""
     return max(text_width(header, padding), scaled(min_chars * 7 + padding))
 
@@ -117,8 +129,9 @@ def column_width(header, min_chars=0, padding=22):
 # A treeview cell shows its text whole from about 4 px wider than the text at 100 %
 # (6 at 150 %) - MEASURED 2026-10-27 on real Tk, the clam theme: the text starts that
 # far in, and nothing is kept on its right. 8 leaves room for a glyph whose ink
-# reaches past its advance.
-CELL_PAD = 8
+# reaches past its advance. The theme's own padding comes on top of that on Tk 8.6
+# (measured 2026-12-22: 17/16 px of a 12 px padding there, 13/12 on Tk 9).
+CELL_PAD = 8 + 2 * CELL_SIDE
 
 
 def cell_width(text, font=None):

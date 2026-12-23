@@ -141,7 +141,8 @@ def test_the_window_opens_whatever_its_two_files_hold():
         bnt.App(tk.Tk())._tick()
         assert len(asked) > 20 and "page" in asked and "pref.rate_unit" in asked, sorted(asked)
 
-        ODD = %r + ["control", "1x1+0+0", ["kb", 3], {"col": "kb", "reverse": "yes"}, {"x": {"y": [1]}}]
+        ODD = %r + ["control", "1x1+0+0", ["kb", 3], {"col": "kb", "reverse": "yes"}, {"x": {"y": [1]}},
+                    {"connections": {"order": [{}, "pid"], "hidden": 5, "widths": {"proc": "x"}}, "events": 7}]
         rng, broken = random.Random(20261222), []
         state = _ui.UiStateStore.__init__.__defaults__[0]
         kept = _profiles.ProfileStore.__init__.__defaults__[0]

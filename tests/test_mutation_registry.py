@@ -1027,7 +1027,7 @@ MUTATIONS = [
         # grant - the same defect the file and function ceilings are guarded for.
         "label": "ratchet: the argument ceiling is raised above the widest signature",
         "file": "pyproject.toml",
-        "old": "max-args = 14",
+        "old": "max-args = 13",
         "new": "max-args = 20",
         "test": "test_the_argument_ceiling_is_the_measurement_not_a_number_above_it",
     },
@@ -1303,16 +1303,16 @@ MUTATIONS = [
     },
     {
         "label": "columns: hiding every column is allowed again",
-        "file": "beantester/gui/widgets/sortable_tree.py",
-        "old": "        if not wanted:\n            wanted = [next(iter(self.columns))]",
-        "new": "        if not wanted:\n            pass",
+        "file": "beantester/gui/widgets/table_header.py",
+        "old": "        self.hidden = hidden if len(hidden) < len(self.order) else self.off\n",
+        "new": "        self.hidden = hidden\n",
         "test": "test_hiding_columns_never_leaves_the_table_with_none",
     },
     {
         "label": "columns: the saved layout stops being restored",
-        "file": "beantester/gui/pages/conns.py",
-        "old": "            self.table.set_visible_columns(shown)",
-        "new": "            pass",
+        "file": "beantester/gui/table_layouts.py",
+        "old": "    header.set_layout(read_layout(entry, table.columns, header.off))\n",
+        "new": "",
         "test": "test_the_chosen_columns_are_remembered_and_restored",
     },
     {
@@ -1611,9 +1611,9 @@ MUTATIONS = [
         # to its right explained the wrong one - including columns that were not
         # on screen at all. Forcing the fallback path puts that back.
         "label": "tables: a header tooltip counts hidden columns again",
-        "file": "beantester/gui/widgets/sortable_tree.py",
-        "old": "            identifier = self.tree.column(spec, \"id\")",
-        "new": "            identifier = None",
+        "file": "beantester/gui/widgets/table_header.py",
+        "old": "            identifier = self.tree.column(spec, \"id\") if spec else None\n",
+        "new": "            identifier = list(self.columns)[int(spec[1:]) - 1] if spec else None\n",
         "test": "test_a_header_tooltip_still_names_its_own_column_after_others_are_hidden",
     },
     {
@@ -1734,8 +1734,8 @@ MUTATIONS = [
     {
         "label": "tables: a number is left touching the text beside it",
         "file": "beantester/gui/pages/conns.py",
-        "old": "CENTERED = frozenset({\"proto\", \"ice\", \"scoped\"})",
-        "new": "CENTERED = frozenset({\"proto\", \"ice\"})",
+        "old": "CENTERED = frozenset({\"proto\", \"ice\", \"scoped\", \"net\"})",
+        "new": "CENTERED = frozenset({\"proto\", \"ice\", \"net\"})",
         "test": "test_numeric_columns_are_right_aligned_and_the_registry_is_honest",
     },
     {
@@ -2039,7 +2039,7 @@ MUTATIONS = [
         # The cap is what makes the fit safe: without it a single narrow column
         # would be stretched to the whole tree, far past anything a drag can reach.
         "label": "gui: the column fit stops respecting the drag cap",
-        "file": "beantester/gui/widgets/sortable_tree.py",
+        "file": "beantester/gui/widgets/columns.py",
         "old": "        take = min(caps[col] - out[col], int(slack * base[col] / total))",
         "new": "        take = int(slack * base[col] / total)",
         "test": "test_a_fit_never_takes_a_column_past_the_width_a_drag_could_reach",
@@ -2049,7 +2049,7 @@ MUTATIONS = [
         # horizontal scrollbar is the right answer; fitting there would shrink
         # columns, which is the one thing this function must never do.
         "label": "gui: the column fit runs even when there is no slack",
-        "file": "beantester/gui/widgets/sortable_tree.py",
+        "file": "beantester/gui/widgets/columns.py",
         "old": "    if slack <= 0:\n        return {}",
         "new": "    if slack < -(10 ** 9):\n        return {}",
         "test": "test_a_full_or_overflowing_table_is_left_alone",
@@ -2058,7 +2058,7 @@ MUTATIONS = [
         # The memo is the rule that keeps a fit from undoing a drag. Removing it
         # makes every resize event overwrite the width the user chose.
         "label": "gui: a column fit forgets what it was last computed for",
-        "file": "beantester/gui/widgets/sortable_tree.py",
+        "file": "beantester/gui/widgets/table_header.py",
         "old": "            if not force and token == self._fitted_for:",
         "new": "            if False:",
         "test": "test_a_width_the_user_dragged_survives_a_fit_but_hiding_a_column_re_fits",
@@ -3677,8 +3677,8 @@ MUTATIONS = [
         # Ping offered for a row with no address on the other end.
         "label": "conns: Ping this address is offered on every row",
         "file": "beantester/gui/pages/conns.py",
-        "old": '            set_menu_entry_available(self.menu, self.PING_INDEX,\n                                     ping_tool.offered(selected.get("remote_ip")))\n',
-        "new": "            set_menu_entry_available(self.menu, self.PING_INDEX, True)\n",
+        "old": "            self.PING_INDEX: ping_tool.offered(selected.get(\"remote_ip\")),\n",
+        "new": "            self.PING_INDEX: True,\n",
         "test": "test_connection_menu_pings_the_far_end_of_any_row_with_one_address",
     },
     {
@@ -4269,23 +4269,23 @@ MUTATIONS = [
         # "Target this process" offered on a TIME_WAIT row, "Block" on a listener.
         "label": "sockets: the row menu offers what the row cannot do",
         "file": "beantester/gui/toolbox/sockets.py",
-        "old": "set_menu_entry_available(self.menu, index, allowed)",
-        "new": "set_menu_entry_available(self.menu, index, True)",
+        "old": "**dict.fromkeys(NEEDS_NAME, named)",
+        "new": "**dict.fromkeys(NEEDS_NAME, True)",
         "test": "test_the_row_menu_offers_what_the_row_can_do_and_fills_the_control_fields",
     },
     {
         # A free port has no program: "Target this process" offered for nobody.
         "label": "portcheck: the row menu offers a process for a free port",
         "file": "beantester/gui/toolbox/portcheck.py",
-        "old": "set_menu_entry_available(self.menu, index, named)",
-        "new": "set_menu_entry_available(self.menu, index, True)",
+        "old": "**dict.fromkeys(NEEDS_NAME, named)",
+        "new": "**dict.fromkeys(NEEDS_NAME, True)",
         "test": "test_the_port_check_row_menu_acts_on_the_program_that_holds_the_port",
     },
     {
         "label": "conns: the row menu offers to target a process it could not name",
         "file": "beantester/gui/pages/conns.py",
-        "old": "self.TARGET_INDEX, bool(name and name != \"?\"))",
-        "new": "self.TARGET_INDEX, True)",
+        "old": "self.TARGET_INDEX: bool(name and name != \"?\"),",
+        "new": "self.TARGET_INDEX: True,",
         "test": "test_connection_menu_needs_a_row_to_act_on",
     },
     {
@@ -4298,11 +4298,11 @@ MUTATIONS = [
         "test": "test_an_entry_a_row_cannot_use_is_coloured_inert_not_disabled",
     },
     {
-        # The fourth table copies the pattern it finds: a call site greys out on its own.
-        "label": "sockets: a row menu greys an entry out with Tk's state again",
-        "file": "beantester/gui/toolbox/sockets.py",
-        "old": "set_menu_entry_available(self.menu, index, allowed)",
-        "new": "self.menu.entryconfigure(index, state=\"normal\" if allowed else \"disabled\")",
+        # The one place every row menu greys its entries out in.
+        "label": "table menus: an entry is greyed out with Tk's state again",
+        "file": "beantester/gui/table_menu.py",
+        "old": "            set_menu_entry_available(menu, index, available)",
+        "new": "            menu.entryconfigure(index, state=\"normal\" if available else \"disabled\")",
         "test": "test_no_menu_entry_is_greyed_out_with_tk_disabled_state",
     },
     {
@@ -4376,8 +4376,8 @@ MUTATIONS = [
         # The middle button opens the row menu on Windows and X11 again.
         "label": "tables: the row menu opens on a middle click",
         "file": "beantester/gui/widgets/sortable_tree.py",
-        "old": "        self.tree.bind(\"<<ContextMenu>>\", self.row_menu_at_pointer)",
-        "new": ("        self.tree.bind(\"<<ContextMenu>>\", self.row_menu_at_pointer)\n"
+        "old": "        self.tree.bind(\"<<ContextMenu>>\", self.row_menu_at_pointer, add=\"+\")",
+        "new": ("        self.tree.bind(\"<<ContextMenu>>\", self.row_menu_at_pointer, add=\"+\")\n"
                 "        self.tree.bind(\"<Button-2>\", self.row_menu_at_pointer)"),
         "test": "test_the_table_is_reachable_and_readable_without_a_mouse",
     },
@@ -4385,7 +4385,7 @@ MUTATIONS = [
         # The right click binds nothing: the handler exists, the table never calls it.
         "label": "tables: the right click opens no menu",
         "file": "beantester/gui/widgets/sortable_tree.py",
-        "old": "        self.tree.bind(\"<<ContextMenu>>\", self.row_menu_at_pointer)",
+        "old": "        self.tree.bind(\"<<ContextMenu>>\", self.row_menu_at_pointer, add=\"+\")",
         "new": "        self.tree.bind(\"<<ContextMenu>>\", lambda _event: \"break\")",
         "test": "test_the_table_is_reachable_and_readable_without_a_mouse",
     },
@@ -4523,7 +4523,8 @@ MUTATIONS = [
     {
         "label": "tables: a click on a blank slot keeps the old anchor",
         "file": "beantester/gui/widgets/sortable_tree.py",
-        "old": "            self._selected = {}\n            self._cursor = self._anchor = None\n",
+        "old": "            self._selected = {}\n"
+               "            self._cursor = self._anchor = self._menu_row = None\n",
         "new": "            self._selected = {}\n",
         "test": "test_a_cleared_selection_leaves_no_anchor_behind",
     },
@@ -5097,8 +5098,8 @@ MUTATIONS = [
     {
         "label": "conns: the Reset entry is never greyed out",
         "file": "beantester/gui/pages/conns.py",
-        "old": "            set_menu_entry_available(self.menu, self.RESET_INDEX, can_reset(selected))\n",
-        "new": "            set_menu_entry_available(self.menu, self.RESET_INDEX, True)\n",
+        "old": "            self.RESET_INDEX: can_reset(selected),\n",
+        "new": "            self.RESET_INDEX: True,\n",
         "test": "test_a_row_menu_greys_out_what_this_system_lacks",
     },
     {
@@ -8915,9 +8916,9 @@ MUTATIONS = [
     {
         "label": "tcp health: the Connections page offers it for UDP",
         "file": "beantester/gui/pages/conns.py",
-        "old": "            set_menu_entry_available(self.menu, self.HEALTH_INDEX, tcphealth.offered(\n"
-               "                selected.get(\"proto\"), selected.get(\"remote_ip\")))\n",
-        "new": "            set_menu_entry_available(self.menu, self.HEALTH_INDEX, True)\n",
+        "old": "            self.HEALTH_INDEX: tcphealth.offered(selected.get(\"proto\"),\n"
+               "                                                 selected.get(\"remote_ip\")),\n",
+        "new": "            self.HEALTH_INDEX: True,\n",
         "test": "test_connection_menu_offers_tcp_health_for_tcp_over_both_families",
     },
     {
@@ -10025,8 +10026,8 @@ MUTATIONS = [
     },
     {
         "label": "tables: a column's words do not size it",
-        "file": "beantester/gui/widgets/sortable_tree.py",
-        "old": "        if need > table._natural.get(col, 0):\n",
+        "file": "beantester/gui/widgets/table_header.py",
+        "old": "        if width > self.natural.get(column, 0):\n",
         "new": "        if False:\n",
         "test": "test_a_column_is_born_as_wide_as_the_words_it_can_show",
     },
@@ -11643,13 +11644,12 @@ MUTATIONS = [
         "test": "test_columns_to_show_adds_only_what_the_saved_layout_never_knew",
     },
     {
-        # Without the list, the next start sees ICE as new again: a column the user
-        # hid would come back on every start.
-        "label": "conns: the layout is saved without the columns it was chosen from",
-        "file": "beantester/gui/pages/conns.py",
-        "old": "        self.app.ui.set(\"conn_columns_known\", list(COLUMNS))\n",
+        # The table obeys and the next start has forgotten: what a person arranged is theirs.
+        "label": "tables: an arranged table is not remembered",
+        "file": "beantester/gui/table_layouts.py",
+        "old": "    header.on_change = keep\n",
         "new": "",
-        "test": "test_a_column_added_since_the_layout_was_saved_is_shown_once",
+        "test": "test_every_table_in_the_window_remembers_how_it_was_arranged",
     },
     {
         "label": "views: ice: is no search field",
@@ -12217,8 +12217,8 @@ MUTATIONS = [
     {
         "label": "nat panel: Copy public address offered before there is one",
         "file": "beantester/gui/toolbox/nat.py",
-        "old": "        popup(self.menu, {COPY_ADDRESS: nat.public_address(self.runner.rows) is not None,\n",
-        "new": "        popup(self.menu, {COPY_ADDRESS: True,\n",
+        "old": "COPY_ADDRESS: nat.public_address(self.runner.rows) is not None}",
+        "new": "COPY_ADDRESS: True}",
         "test": "test_the_row_menu_copies_the_public_address_without_logging_it",
     },
     {
@@ -12831,7 +12831,7 @@ MUTATIONS = [
     {
         "label": "sockets panel: Linux shows no opened time for a socket seen arriving",
         "file": "beantester/gui/toolbox/sockets.py",
-        "old": "        return \"\" if seen is None else T(OPENED_SEEN, time=_day_or_time(seen, now))\n",
+        "old": "        return \"\" if seen is None else T(OPENED_SEEN, time=day_or_time(seen, now))\n",
         "new": "        return \"\"\n",
         "test": "test_a_service_hosts_socket_shows_its_service_and_a_socket_says_when_it_opened",
     },
@@ -12984,9 +12984,9 @@ MUTATIONS = [
     },
     {
         "label": "sockets panel: a socket opened today gets a date",
-        "file": "beantester/gui/toolbox/sockets.py",
-        "old": "    if (when.tm_year, when.tm_yday) == (today.tm_year, today.tm_yday):\n",
-        "new": "    if False:\n",
+        "file": "beantester/views.py",
+        "old": "time.strftime(\"%H:%M:%S\" if when[:3] == today else \"%Y-%m-%d %H:%M\", when)",
+        "new": "time.strftime(\"%Y-%m-%d %H:%M\", when)",
         "test": "test_a_service_hosts_socket_shows_its_service_and_a_socket_says_when_it_opened",
     },
     {

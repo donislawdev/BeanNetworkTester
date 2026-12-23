@@ -34,6 +34,8 @@ from .. import dialogs
 from ..chart import chart_canvas, draw_rtt_chart
 from ..clipboard import copy_confirmed
 from ..labels import wrapping_label
+from ..table_layouts import remember as remember_layout
+from ..table_menu import CopyMenu
 from ..theme import CHARS, HEALTH_COLORS, PAGE_WRAP_PAD, ROWS, size, space
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree, make_room
@@ -178,6 +180,8 @@ class TcpHealthPanel:
             height=ROWS["watched"], min_chars=MIN_CHARS, tips=tips(), tags=HEALTH_COLORS,
             selectmode="browse", empty_text="tools.tcphealth.empty")
         make_room(self.table, {column: [say(w) for w in said] for column, said in WORDS.items()})
+        remember_layout(app, "tcp_health", self.table)
+        self.copy_menu = CopyMenu(app, self.frame, self.table, AREA)
         self.table.bind_select(self._on_select)
 
         bottom = ttk.Frame(self.frame)
@@ -198,9 +202,9 @@ class TcpHealthPanel:
         self.canvas.bind("<Configure>", lambda _e: self._draw())
         self.details = SortableTree(
             bottom, DETAIL_COLUMNS, sort={"col": "", "reverse": False},
-            on_sort=lambda _s: self._show_details(), height=ROWS["details"], horizontal=True,
-            min_chars=DETAIL_MIN_CHARS, tips=DETAIL_TIPS, tags=HEALTH_COLORS,
+            on_sort=lambda _s: self._show_details(), height=ROWS["details"], min_chars=DETAIL_MIN_CHARS, tips=DETAIL_TIPS, tags=HEALTH_COLORS,
             selectmode="browse", empty_text="tools.tcphealth.empty_details")
+        remember_layout(app, "tcp_health_details", self.details)
         self.details_menu = DetailsMenu(app, self.frame, self.details,
                                         "tools.tcphealth.log_limited", AREA)
 

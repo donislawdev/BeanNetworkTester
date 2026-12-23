@@ -567,7 +567,7 @@ def test_the_notebooks_inside_a_page_have_the_narrower_tabs():
             def layout(self, *a, **kw):
                 pass
         style = Recorder()
-        theme._style_notebook_and_tables(style)
+        theme._style_notebook(style)
         page = style.configured["TNotebook.Tab"]["padding"]
         sub = style.configured["Sub.TNotebook.Tab"]["padding"]
         assert sub[0] < page[0], (sub, page)
@@ -734,8 +734,9 @@ def test_table_tooltips_belong_to_the_headers_not_the_whole_table():
     run_gui("""
         import fake_tk
         table = app.pages["connections"].table
-        assert set(table.tips) == set(table.columns), table.tips
-        for key in table.tips.values():
+        header = table.header
+        assert set(header.tips) == set(table.columns), header.tips
+        for key in header.tips.values():
             for lang in LANGS:
                 assert bnt.translate(key, lang) != key, (key, lang)
 
@@ -747,8 +748,8 @@ def test_table_tooltips_belong_to_the_headers_not_the_whole_table():
 
         # over a data row: no tooltip at all
         table.tree.identify_region = lambda x, y: "cell"
-        table._on_motion(Ev())
-        assert table._tip_column is None
+        header._on_motion(Ev())
+        assert header._tip_column is None
 
         # over a header: the tooltip belongs to THAT column. With everything
         # shown the display position and the registry position agree - which is
@@ -756,13 +757,13 @@ def test_table_tooltips_belong_to_the_headers_not_the_whole_table():
         # own test below (test_a_header_tooltip_still_names_its_own_column...).
         table.tree.identify_region = lambda x, y: "heading"
         table.tree.identify_column = lambda x: "#3"
-        table._on_motion(Ev())
-        assert table._tip_column == list(table.columns)[2]
+        header._on_motion(Ev())
+        assert header._tip_column == list(table.columns)[2]
 
         # leaving the header row drops it again
         table.tree.identify_region = lambda x, y: "cell"
-        table._on_motion(Ev())
-        assert table._tip_column is None and table._tip_window is None
+        header._on_motion(Ev())
+        assert header._tip_column is None and header._tip_window is None
     """)
 
 
@@ -1235,7 +1236,11 @@ def test_a_header_tooltip_still_names_its_own_column_after_others_are_hidden():
     """
     run_gui("""
         table = app.pages["connections"].table
+        header = table.header
         keys = list(table.columns)
+
+        def show(columns):
+            header.set_layout(header.layout()._replace(hidden=frozenset(keys) - set(columns)))
 
         class Ev:
             x = 40
@@ -1246,29 +1251,36 @@ def test_a_header_tooltip_still_names_its_own_column_after_others_are_hidden():
         table.tree.identify_region = lambda x, y: "heading"
 
         # hide the SECOND column: everything right of it shifts one place left
-        table.set_visible_columns([k for k in keys if k != keys[1]])
+        show([k for k in keys if k != keys[1]])
         table.tree.identify_column = lambda x: "#2"      # 2nd column ON SCREEN
-        table._hide_tip()
-        table._on_motion(Ev())
-        assert table._tip_column == keys[2], (
+        header.hide_tip()
+        header._on_motion(Ev())
+        assert header._tip_column == keys[2], (
             "the tooltip named %r while the pointer was on %r"
-            % (table._tip_column, keys[2]))
-        assert table._tip_column in table._visible, "it named a hidden column"
+            % (header._tip_column, keys[2]))
+        assert header._tip_column in header.shown(), "it named a hidden column"
 
         # only two columns left: the last one on screen is the last one asked for
         pair = [keys[0], keys[5]]
-        table.set_visible_columns(pair)
+        show(pair)
         table.tree.identify_column = lambda x: "#2"
-        table._hide_tip()
-        table._on_motion(Ev())
-        assert table._tip_column == keys[5], (table._tip_column, keys[5])
+        header.hide_tip()
+        header._on_motion(Ev())
+        assert header._tip_column == keys[5], (header._tip_column, keys[5])
+
+        # MOVED rather than hidden: the position on screen still names the right one
+        header.move(keys[5], keys[0])
+        header.hide_tip()
+        header._on_motion(Ev())
+        assert header._tip_column == keys[0], header._tip_column
+        header.move(keys[5], keys[6])
 
         # and with everything back, the first column is the first column again
-        table.set_visible_columns(keys)
+        show(keys)
         table.tree.identify_column = lambda x: "#1"
-        table._hide_tip()
-        table._on_motion(Ev())
-        assert table._tip_column == keys[0], table._tip_column
+        header.hide_tip()
+        header._on_motion(Ev())
+        assert header._tip_column == keys[0], header._tip_column
     """)
 
 
@@ -1277,6 +1289,7 @@ def test_no_tooltip_past_the_last_column():
     the old arithmetic turned that into a ValueError rather than an answer."""
     run_gui("""
         table = app.pages["connections"].table
+        header = table.header
 
         class Ev:
             x = 4000
@@ -1286,9 +1299,9 @@ def test_no_tooltip_past_the_last_column():
 
         table.tree.identify_region = lambda x, y: "heading"
         table.tree.identify_column = lambda x: ""
-        table._hide_tip()
-        table._on_motion(Ev())
-        assert table._tip_column is None and table._tip_window is None
+        header.hide_tip()
+        header._on_motion(Ev())
+        assert header._tip_column is None and header._tip_window is None
     """)
 
 

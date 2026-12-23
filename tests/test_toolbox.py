@@ -1545,17 +1545,21 @@ def test_the_row_menu_offers_what_the_row_can_do_and_fills_the_control_fields():
     zone - the Control fields take an address, not an interface."""
     run_gui(SOCK + textwrap.dedent("""
         from beantester.gui.theme import MENU_ENTRY_INERT, MENU_ENTRY_LIVE
+        from beantester.gui.toolbox import sockets as tool
         panel = open_sockets()
         settle(panel)
         menu = panel.menu
+        said = [menu.commands[i].get("label") for i in (*tool.NEEDS_NAME, *tool.NEEDS_REMOTE)]
+        assert said == [T("menu.target_process"), T("menu.leave_process_alone"),
+                        T("menu.limit_dest"), T("menu.block_ip")], said
         for port, named, remote in ((13882, False, True), (8080, True, False),
                                     (50001, True, True)):
             select_port(panel, port)
             panel._show_menu(0, 0)
-            for index in (2, 3):
+            for index in tool.NEEDS_NAME:
                 want = MENU_ENTRY_LIVE if named else MENU_ENTRY_INERT
                 assert menu.entry_states[index] == want, (port, index)
-            for index in (4, 5):
+            for index in tool.NEEDS_REMOTE:
                 want = MENU_ENTRY_LIVE if remote else MENU_ENTRY_INERT
                 assert menu.entry_states[index] == want, (port, index)
 
@@ -1572,7 +1576,7 @@ def test_the_row_menu_offers_what_the_row_can_do_and_fills_the_control_fields():
 
         # the right click itself goes through the table's shared route
         class Ev:
-            x_root = y_root = y = 10
+            x = y = x_root = y_root = 10
         panel.table.tree.row_at = None
         menu.posted = 0
         assert panel.table.row_menu_at_pointer(Ev()) == "break"
@@ -2305,10 +2309,12 @@ def test_the_port_check_row_menu_acts_on_the_program_that_holds_the_port():
         panel.check()
         settle(panel)
         menu = panel.menu
+        from beantester.gui.toolbox.portcheck import NEEDS_NAME
+        assert menu.commands[NEEDS_NAME[0]].get("label") == T("menu.target_process")
         for proto, named in (("TCP", True), ("UDP", False)):
             panel.table.select_keys([row(panel, 8080, proto).key])
             panel._show_menu(0, 0)
-            for index in (2, 3):
+            for index in NEEDS_NAME:
                 want = MENU_ENTRY_LIVE if named else MENU_ENTRY_INERT
                 assert menu.entry_states[index] == want, (proto, index)
         panel.table.select_keys([row(panel, 8080).key])
@@ -2610,7 +2616,8 @@ def test_the_details_menu_copies_a_value_and_limits_to_a_gateway_keeping_the_por
     run_gui(ADAPT + textwrap.dedent("""
         from beantester.gui.theme import MENU_ENTRY_INERT, MENU_ENTRY_LIVE
         from beantester.gui.toolbox.details import DetailsMenu
-        COPY_VALUE, LIMIT = DetailsMenu.COPY_VALUE, DetailsMenu.LIMIT
+        from beantester.gui.table_menu import CopyEntries
+        COPY_VALUE, LIMIT = CopyEntries.VALUE, DetailsMenu.LIMIT
         app.vars["dst_port"].set("443")
         panel = open_adapters()
         settle(panel)
@@ -2637,7 +2644,8 @@ def test_the_details_menu_copies_a_value_and_limits_to_a_gateway_keeping_the_por
         assert app.vars["dst_ip"].get() == "192.168.1.1", "a placeholder is not offered"
 
         panel.details.select_keys(["name"])
-        details_menu.copy_value()
+        details_menu.show(0, 0)
+        menu.commands[COPY_VALUE]["command"]()
         assert root.clipboard_get() == "Eth", root.clipboard_get()
     """))
 

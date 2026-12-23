@@ -79,7 +79,7 @@ select = ["F", "B", "S", "ASYNC", "C90", "PLR0913"]
 
 [tool.ruff.lint.pylint]
 # 🔴 THE CEILING IS THE MEASUREMENT, like max-complexity above it and FILE_CEILING
-# in tests/test_code_shape.py. 14 is `gui/widgets/sortable_tree.py::__init__`
+# in tests/test_code_shape.py. 13 is `gui/widgets/sortable_tree.py::__init__`
 # today, which is the widest signature in the tree; `engine._log_conn` is next at
 # 10. Ruff does not count `self`.
 #
@@ -92,7 +92,7 @@ select = ["F", "B", "S", "ASYNC", "C90", "PLR0913"]
 # line up correctly to use a function. Complexity and length do not see it - a
 # fifteen-argument constructor can be four lines of straight-line assignment and
 # sail past both.
-max-args = 14
+max-args = 13
 
 [tool.ruff.lint.mccabe]
 # 🔴 THE CEILING IS THE MEASUREMENT, like FILE_CEILING in tests/test_code_shape.py.

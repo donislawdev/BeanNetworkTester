@@ -22,14 +22,17 @@ from tkinter import filedialog, messagebox, simpledialog
 
 import fake_tk
 from beantester import crashlog, globalkeys
-from beantester.gui import dialogs, sound
+from beantester.gui import columns_dialog, dialogs, sound
 from beantester.gui.pages import conns
+from beantester.gui.widgets.table_header import HeaderMenu
 from beantester.synthetic import SyntheticDivert
 
 TEXTS = ["", "0", "1", "50", "100", "-1", "1e400", "abc", "0.5", "80,443", "re:[", "10.0.0.0/8", "!",
          "chrome.exe", "1:100:50", "1e-309", "99999999999", " 7 ", "3,5", "nan", "\u0663", "\n",
          "re:(a+)+$", "::1", "-x", "*"]
 NAMES = [None, "", "A", "\u0105\u0119 <b>", "x" * 300, "LTE", "  "]
+# A row's menu entries that act on the session's REAL connections or go to the Tools page.
+LEAVES_THE_WINDOW = ("RESET_INDEX", "HEALTH_INDEX", "PING_INDEX")
 # An export into a folder that is not there: a dialog says it, the crash log keeps it.
 EXPECTED = ("gui.csv_export",)
 
@@ -77,6 +80,7 @@ class Monkey:
         nowhere = os.path.join(folder, "no such folder", "x.csv")
         # A walk lasts two seconds and the table is rebuilt once in one: every tick, here.
         conns.rebuild_interval = lambda *_: 0
+        columns_dialog.choose = self._any_columns
         webbrowser.open = webbrowser.open_new_tab = lambda *a, **k: True
         sound.play = lambda *a, **k: None
         globalkeys.backend = lambda *a, **k: None
@@ -93,6 +97,12 @@ class Monkey:
         """The second lock on the Tools page: a hand that got there is a finding, not a packet."""
         self._add("something in the window tried to send to the network")
         raise OSError("a test window sends nothing")
+
+    def _any_columns(self, _parent, labels, now, standard, _sort):
+        """The "Columns" window, answered: cancelled, as it comes, or any order and choice."""
+        order = self.rng.sample(sorted(labels), len(labels))
+        hidden = frozenset(self.rng.sample(order, self.rng.randrange(len(order))))
+        return self.rng.choice([None, standard[:2], now[:2], (tuple(order), hidden)])
 
     # -- what a hand can do: each returns (what it is, how to do it) -------------- #
     def _press(self, widgets):
@@ -145,6 +155,46 @@ class Monkey:
             if callable(func):
                 func(_Event(widget))
 
+    def _heading(self, _widgets):
+        """A column carried about, or an entry of the menu on its heading - with the rows,
+        and now and then the whole table, changing in the middle."""
+        table = self.rng.choice([self.app.pages["connections"].table, self.app.pages["statistics"].events])
+        header, column = table.header, self.rng.choice(list(table.columns))
+        meanwhile = self.rng.choice([lambda: None, lambda: None, self.app._tick, self.app._build_ui])
+        if self.rng.random() < 0.5:
+            menu, entry = HeaderMenu(header), self.rng.choice([0, 1, 2, 4, 5, 6])
+
+            def go():
+                menu.show(column, 5, 5)
+                meanwhile()
+                menu.menu.commands[entry]["command"]()
+            return f"heading menu, entry {entry} on {column}", go
+
+        def go():
+            header.drag.press(column, self.rng.randrange(700))
+            for _ in range(4):
+                header.drag.motion(self.rng.randrange(-50, 800))
+                header.drag._scroll()
+            meanwhile()
+            self.rng.choice([header.drag.release, header.drag.cancel])()
+        return f"heading {column} dragged", go
+
+    def _row_menu(self, _widgets):
+        """An entry of a connection's menu, chosen after the table has moved on."""
+        page = self.app.pages["connections"]
+        kept_out = {getattr(page, name) for name in LEAVES_THE_WINDOW}
+        entry = self.rng.choice([at for at, what in enumerate(page.menu.commands)
+                                 if "command" in what and at not in kept_out])
+        column = self.rng.choice([None, *page.table.columns])
+
+        def go():
+            if page.table.items:
+                key = page.table._key_of(self.rng.choice(page.table.items))
+                page.table._open_row_menu(key, column, 5, 5)
+                self.app._tick()
+            page.menu.commands[entry]["command"]()
+        return f"row menu, entry {entry} on {column}", go
+
     def _page(self, _widgets):
         page = self.rng.choice([name for name in self.app.pages if name != "tools"])
         return f"page {page}", lambda: self.app.select_page(page)
@@ -183,7 +233,8 @@ class Monkey:
     def run(self, steps):
         """``steps`` random steps, then STOP. What went wrong, [] when nothing did."""
         acts = [self._press] * 8 + [self._type] * 8 + [self._event] * 4 + [self._tick] * 4 \
-            + [self._page] * 2 + [self._session] * 2 + [self._fill_every_field] * 2
+            + [self._page] * 2 + [self._session] * 2 + [self._fill_every_field] * 2 \
+            + [self._heading] * 3 + [self._row_menu] * 3
         for _ in range(steps):
             tools = self.app.pages["tools"].frame       # asked each time: a new language builds new pages
             widgets = [w for w in fake_tk.walk(self.root) if getattr(w, "alive", True) and not _under(w, tools)]

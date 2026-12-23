@@ -31,110 +31,57 @@ What callers must know
 * the ids passed to :meth:`sync` are model KEYS, not widget ids: they identify a
   row in the model, survive sorting, and are what selection is remembered by (the
   widget's item ids are recycled and meaningless);
-* :meth:`selection_values`, :meth:`selected_rows`, :meth:`selected_keys` and
+* :meth:`acting_row`, :meth:`selected_rows`, :meth:`selected_keys` and
   :meth:`key_at` all answer from the model, so they survive a repaint - and a
   scroll: the keyboard and a click choose rows by model position, with a cursor
   and an anchor in model keys, so a range can run across any number of pages
   (see ``_bind_navigation``);
 * the viewport is measured in the rows Tk shows IN FULL (``rows_shown_in_full``),
   never in slots: the window also holds a partial row and a buffer nobody sees;
-* everything else - sorting, header arrows, tooltips, tags, Ctrl+C, column-width
-  clamping - behaves exactly as before.
+* rows are always handed over WHOLE, in the table's own column order: which columns
+  show, in what order and how wide is the header's business (``table.header``,
+  ``table_header.py``), and nothing here depends on it.
 
-Kept from the original:
+And what every table has without asking:
 
 * **sorting** - clickable headers with an arrow, remembered per table;
-* **Ctrl+C** - copies the selected row(s) as tab-separated text;
-* **column widths behave** - ttk offers ``minwidth`` but no maximum, so a column
-  could be dragged to any width at all, pushing the others out of sight (it is
-  clamped on release; a double click on a separator resets the widths). A
-  ``stretch=True`` column is RECOMPUTED by ttk to fill the tree, so dragging it
-  snapped straight back - stretch is therefore refused on a table that has a
-  horizontal scrollbar;
+* **copying** - Ctrl+C puts the selected rows on the clipboard as tab-separated text,
+  Ctrl+A selects them all. What is copied is what is on screen: the visible columns,
+  in their order;
+* **a menu's row stays the menu's row** - the table goes on refreshing under an open
+  menu, so a row command acts on the row the menu was opened on, as it was then
+  (:meth:`acting_row`), never on what has taken its place;
 * **row tags** - a table can colour a row by kind (a bug marker must be findable
-  at a glance).
+  at a glance) - and stripes under them, so a wide row can be followed across.
 """
 import sys
 import tkinter.font as tkfont
 from tkinter import TclError, ttk
+from typing import Any, NamedTuple
 
 from ...i18n import T
-from ..scaling import cell_width, column_width, scaled
-from ..tooltip import make_bubble
+from ..scaling import cell_width, scaled
+from ..theme import STRIPE
 from ..wheel import wheel_units
 from ... import crashlog
+from .row_copy import RowCopy
+from .table_header import ASC, DESC, TableHeader
 
-ASC, DESC = "\u25b2", "\u25bc"
-MAX_WIDTH_FACTOR = 3.0          # a column may grow to 3x its natural width
 
+class ActingRow(NamedTuple):
+    """The row a menu was opened on, as it was at that moment."""
 
-def fitted_widths(order, visible, natural, current, tree_width,
-                  max_factor=MAX_WIDTH_FACTOR):
-    """New widths for the visible columns so they fill ``tree_width``.
-
-    Pure, and tested without Tk, because this is the arithmetic and the widget is
-    only the surface it is written onto.
-
-    **Why it exists.** This table refuses ``stretch`` on purpose (see the note in
-    ``__init__``): with a horizontal scrollbar, ttk recomputes a stretch column on
-    the next ``<Configure>`` and a width the user dragged visibly snaps back. The
-    cost of that decision only shows once columns can be HIDDEN - the remaining
-    ones keep their own widths and the rest of the table is bare background.
-    MEASURED 2026-08-17 on the Connections table: 17 columns sum to 1611 px in a
-    1076 px tree (so the scrollbar has work), but with 2 columns shown they sum to
-    205 px and leave **871 px of dead space**.
-
-    Four rules, each with a reason rather than a taste:
-
-    * **only ever WIDEN.** Shrinking would take away a width the user dragged to,
-      which is the property refusing ``stretch`` was protecting.
-    * **share the slack in proportion to NATURAL width**, so a column that was born
-      wide stays the wide one.
-    * **cap each column at ``max_factor`` x its natural width** - the same ceiling
-      ``clamp_widths`` applies after a drag, so a fit can never produce a width the
-      user could not have dragged to by hand.
-    * **if the caps cannot absorb the slack, leave the remainder as dead space.**
-      Bounded and honest beats a column stretched past what a drag may reach.
-
-    Returns only the columns whose width actually changes, so the caller touches
-    ttk as little as possible. An empty dict means "nothing to do".
-    """
-    cols = [c for c in order if c in visible]
-    width = int(tree_width or 0)
-    if not cols or width <= 1:
-        return {}                       # not laid out yet: nothing to fit against
-    now = {c: int(current.get(c, 0) or 0) for c in cols}
-    slack = width - sum(now.values())
-    if slack <= 0:
-        return {}                       # already full, or wider than the tree
-    caps = {c: int(int(natural.get(c) or now[c]) * max_factor) for c in cols}
-    growable = [c for c in cols if caps[c] > now[c]]
-    if not growable:
-        return {}
-    base = {c: max(1, int(natural.get(c) or now[c])) for c in growable}
-    total = sum(base.values())
-    out = dict(now)
-    left = slack
-    for col in growable:
-        take = min(caps[col] - out[col], int(slack * base[col] / total))
-        out[col] += take
-        left -= take
-    # Rounding, plus whatever a cap refused, handed on in table order so the
-    # result is deterministic rather than dependent on dict ordering luck.
-    for col in growable:
-        if left <= 0:
-            break
-        take = min(left, caps[col] - out[col])
-        out[col] += take
-        left -= take
-    return {c: w for c, w in out.items() if w != now[c]}
+    key: str
+    item: Any                   # the page's raw item
+    values: tuple               # what its cells said, every column
+    column: Any                 # the column under the pointer; None from the keyboard
 
 
 def rows_shown_in_full(first_box, width, height, region_at):
     """How many rows Tk draws IN FULL, asked of Tk's own layout - or None.
 
-    Pure, and tested without Tk, like ``fitted_widths``: the arithmetic is here,
-    the widget only answers the questions it is asked. ``first_box`` is the first
+    Pure, and tested without Tk, like ``columns.fitted_widths``: the arithmetic is
+    here, the widget only answers the questions it is asked. ``first_box`` is the first
     slot's ``bbox`` (where the rows start, how tall one is), ``width`` and
     ``height`` the widget's, and ``region_at`` is its ``identify_region``.
 
@@ -203,19 +150,29 @@ def make_room(table, words):
     """
     font = _cell_font()
     for col, texts in words.items():
-        need = max((cell_width(text, font) for text in texts), default=0)
-        if need > table._natural.get(col, 0):
-            table._natural[col] = need
-            table.tree.column(col, width=need)
+        table.header.make_room(col, max((cell_width(text, font) for text in texts), default=0))
+
+
+def bar_when_needed(bar):
+    """An ``xscrollcommand`` that shows ``bar`` only while something is out of sight:
+    the room is the rows' whenever the columns fit."""
+    bar.grid_remove()
+    shown = [False]
+
+    def show(first, last):
+        bar.set(first, last)
+        needed = float(first) > 0.0 or float(last) < 1.0
+        if needed != shown[0]:
+            shown[0] = needed
+            bar.grid() if needed else bar.grid_remove()
+    return show
 
 
 class SortableTree:
     """Wraps a virtualised ``ttk.Treeview`` + scrollbars in ``parent``."""
 
-    HEADER_TIP_DELAY = 350                  # ms of hovering a header before the tip
-
     def __init__(self, parent, columns, sort=None, on_sort=None,
-                 height=10, stretch=(), horizontal=False, min_chars=None,
+                 height=10, stretch=(), min_chars=None,
                  tips=None, tags=None, selectmode="extended", numeric=(),
                  centered=(), empty_text=""):
         self.columns = dict(columns)            # column id -> i18n key of its header
@@ -228,15 +185,12 @@ class SortableTree:
         # port is empty, which looks like a rendering fault.
         self._numeric = frozenset(numeric)
         # Centred columns exist because of what right-alignment DOES to its
-        # neighbour. A right-aligned cell sits on its column's right edge and a
-        # left-aligned one on its own left edge, so the two touch: the first
-        # screenshot after numbers moved right read "67400 TCP" and "550 tak" as
-        # single values. ttk gives no per-cell padding, so alignment is the only
-        # lever. For a column whose values are all the SAME WIDTH - a protocol, a
-        # yes/no, a timestamp - centring looks identical to any other choice and
-        # leaves a margin on both sides, which is exactly what was missing.
+        # neighbour: a right-aligned cell ends where a left-aligned one begins, and
+        # the padding every cell has (theme.py, ``Treeview.Cell``) is not enough to
+        # read them apart at a glance. For a column whose values are all the SAME
+        # WIDTH - a protocol, a yes/no, a timestamp - centring looks identical to any
+        # other choice and leaves a margin on both sides.
         self._centered = frozenset(centered)
-        self._visible = set(self.columns)       # see set_visible_columns
         self.sort = dict(sort or {"col": next(iter(self.columns)), "reverse": False})
         # Columns whose first click sorts them in reverse, the largest or newest on
         # top - for a column nobody reads from the smallest end. A page sets it after
@@ -245,18 +199,6 @@ class SortableTree:
         # this class at the one on methods (tests/test_code_shape.py).
         self.start_reversed = frozenset()
         self.on_sort = on_sort
-        self._min_chars = dict(min_chars or {})
-        self.tips = dict(tips or {})            # column id -> i18n key of its tooltip
-        self._tip_window = None
-        self._tip_column = None
-        self._tip_job = None
-        self._natural = {}                      # column id -> width it was born with
-        # What the last width fit was computed FOR: (tree width, visible columns).
-        # The memo is not an optimisation, it is the rule that keeps a fit from
-        # fighting the user: a column the user drags narrower changes neither of
-        # those two things, so nothing re-fits and the width they chose stands.
-        # Only hiding/showing a column or resizing the widget asks again.
-        self._fitted_for = None
         self._platform = sys.platform
 
         # -- model (every row) vs viewport (what the widget actually holds) ----- #
@@ -275,39 +217,35 @@ class SortableTree:
         self._anchor = None             # model key a Shift range is measured from
         self._painted = {}              # slot iid -> (values, tags) last written
         self._show_row_menu = None      # the page's menu, once bind_row_menu is called
+        self._menu_row = None           # what that menu was last opened on (ActingRow)
+        self._stripe_from = 0           # model position the stripes count from
+        # A row whose own colour is a BACKGROUND keeps it: which of two backgrounds Tk
+        # draws depends on which tag was made first.
+        self._filled = frozenset(tag for tag, options in (tags or {}).items()
+                                 if "background" in options)
         self._height = max(1, int(height))
         self._fits = self._height       # rows Tk shows IN FULL - see rows_shown_in_full
         self._multi = selectmode == "extended"
-
-        if horizontal and stretch:
-            # ttk re-stretches such a column back to fill the tree on the next
-            # <Configure>, so a drag "snapped back" a moment after the mouse was
-            # released. With a horizontal scrollbar there is nothing to fill.
-            stretch = ()
 
         self.frame = ttk.Frame(parent)
         self.frame.pack(fill="both", expand=True)
         self.vsb = ttk.Scrollbar(self.frame, orient="vertical",
                                  command=self._on_scrollbar)
-        self.vsb.grid(row=0, column=1, sticky="ns")
+        self.vsb.grid(row=1, column=1, sticky="ns")
         self.tree = ttk.Treeview(self.frame, columns=tuple(self.columns),
                                  show="headings", height=self._height,
                                  selectmode=selectmode)
-        self.tree.grid(row=0, column=0, sticky="nsew")
-        if horizontal:
-            hsb = ttk.Scrollbar(self.frame, orient="horizontal")
-            hsb.grid(row=1, column=0, sticky="ew")
-            hsb.config(command=self.tree.xview)
-            self.tree.configure(xscrollcommand=hsb.set)
-        self.frame.rowconfigure(0, weight=1)
+        # Two rows of the grid: the headings with the column button beside them, and
+        # the rows with the scrollbar beside those.
+        self.tree.grid(row=0, column=0, rowspan=2, sticky="nsew")
+        hsb = ttk.Scrollbar(self.frame, orient="horizontal", command=self.tree.xview)
+        hsb.grid(row=2, column=0, sticky="ew")
+        self.tree.configure(xscrollcommand=bar_when_needed(hsb))
+        self.frame.rowconfigure(1, weight=1)
         self.frame.columnconfigure(0, weight=1)
-
-        for col, key in self.columns.items():
-            width = self._width_for(col, key)
-            self._natural[col] = width
-            self.tree.column(col, anchor=self.anchor_for(col),
-                             stretch=(col in stretch),
-                             width=width, minwidth=scaled(40))
+        self.header = TableHeader(self, tips=tips, min_chars=min_chars, stretch=stretch)
+        self.copying = RowCopy(self)
+        self.tree.tag_configure("stripe", background=STRIPE)
         for tag, options in (tags or {}).items():
             try:
                 self.tree.tag_configure(tag, **options)
@@ -324,20 +262,9 @@ class SortableTree:
         self._bind_events()
 
     def _bind_events(self):
-        # Header tooltips only. The old code hung ONE tooltip on the whole tree,
-        # so it popped up over the rows (covering them and the buttons below) and
-        # said nothing useful about the column under the pointer.
-        self.tree.bind("<Motion>", self._on_motion, add="+")
-        self.tree.bind("<Leave>", self._hide_tip, add="+")
-        self.tree.bind("<ButtonPress>", self._hide_tip, add="+")
-        self.tree.bind("<Destroy>", self._hide_tip, add="+")
-        # column widths: clamp after a drag, reset on a double click
-        self.tree.bind("<ButtonRelease-1>", self._on_release, add="+")
-        self.tree.bind("<Double-Button-1>", self._on_double, add="+")
-        # copying
-        self.tree.bind("<Control-c>", self._on_copy, add="+")
-        self.tree.bind("<Control-C>", self._on_copy, add="+")
-        self.tree.bind("<Control-Insert>", self._on_copy, add="+")
+        # The copy keys are row_copy.py's, and what happens on a heading table_header.py's.
+        self.tree.bind("<Control-a>", self.select_all, add="+")
+        self.tree.bind("<Control-A>", self.select_all, add="+")
         # selection is remembered by model key, because item ids are recycled
         self.tree.bind("<<TreeviewSelect>>", self._on_select, add="+")
         # The wheel moves the WINDOW, not the widget's own yview. This is a
@@ -452,8 +379,10 @@ class SortableTree:
         # table as it is and for one scrolled sideways.
         try:
             self.tree.yview()
-            fits = rows_shown_in_full(self.tree.bbox(self._slots[0]),
-                                      self.tree.winfo_width(),
+            first_box = self.tree.bbox(self._slots[0])
+            if first_box:
+                self.header.laid_out(first_box)
+            fits = rows_shown_in_full(first_box, self.tree.winfo_width(),
                                       self.tree.winfo_height(),
                                       self.tree.identify_region)
         except Exception as _exc:          # a dying widget answers nothing
@@ -469,7 +398,7 @@ class SortableTree:
             self._empty_note.config(wraplength=int(self.tree.winfo_width() * NOTE_SHARE))
         # A wider widget means new slack to absorb. Guarded by the memo, so this
         # fires once per real size change and not on every event.
-        self.fit_columns()
+        self.header.fit_columns()
 
     def max_offset(self):
         # Measured in rows shown IN FULL, not in slots: at the bottom the last row
@@ -565,9 +494,14 @@ class SortableTree:
         self._key_of = key_of
         self._tag_of = tag_of or (lambda _item: "")
         self._index = None                  # invalidated; rebuilt on demand
+        before = self.offset
         if first is not None:
             self.offset = self._ensure_index().get(first, self.offset)
         self.offset = min(self.offset, self.max_offset())
+        if first is not None:
+            # The stripes move with the rows that stayed: one row more above the view
+            # would otherwise turn every stripe on screen over, at every refresh.
+            self._stripe_from += self.offset - before
         self.repaint()
         self._show_empty_note(not self.items)
 
@@ -624,6 +558,12 @@ class SortableTree:
         tag = self._tag_of(item)
         return (tag,) if tag else ()
 
+    def _striped(self, position, tags):
+        """``tags`` with every other row's stripe under them."""
+        if (position - self._stripe_from) % 2 == 0 or not self._filled.isdisjoint(tags):
+            return tags
+        return ("stripe", *tags)
+
     def _ensure_index(self):
         """key -> position, built only when something actually asks for it."""
         if self._index is None:
@@ -641,7 +581,7 @@ class SortableTree:
                 item = visible[i]
                 key = str(self._key_of(item))
                 values = tuple(self._render(item))
-                tags = self._tag_or_empty(item)
+                tags = self._striped(self.offset + i, self._tag_or_empty(item))
             else:
                 key, values, tags = None, blank, ()
             self._slot_keys[i] = key
@@ -739,6 +679,17 @@ class SortableTree:
         self._cursor = self._anchor = next(iter(self._selected), None)
         self._restore_selection()
 
+    def select_all(self, _=None):
+        """Ctrl+A: every row there is now, not only those on screen. One that arrives
+        later is not selected: nobody saw it when they pressed the keys."""
+        if self._multi and self.items:
+            before = tuple(self._selected)
+            self._selected = dict.fromkeys(str(self._key_of(item)) for item in self.items)
+            self._menu_row = None
+            self._restore_selection()
+            self._selection_moved(before)
+        return "break"
+
     # -- choosing rows: keyboard and pointer, both in model positions ---------- #
     def _position_of(self, key):
         """Model position of a key, or None. On screen first, which is O(window)."""
@@ -765,6 +716,7 @@ class SortableTree:
         the model, Shift selects the one row, like a plain press.
         """
         before = tuple(self._selected)
+        self._menu_row = None
         key = str(self._key_of(self.items[position]))
         anchor = self._position_of(self._anchor) if self._multi and extend else None
         if anchor is not None:
@@ -811,10 +763,13 @@ class SortableTree:
         """``(True, position)`` over a row slot, with None for a blank one;
         ``(False, None)`` over a heading, a separator or empty space.
 
-        Built on ``_region`` and ``key_at``, which already answer a dying widget
-        with None - so no new place swallows an exception on its own.
+        A dying widget answers neither question: that is empty space too.
         """
-        if self._region(event) not in ("cell", "tree"):
+        try:
+            region = self.tree.identify_region(event.x, event.y)
+        except Exception:
+            region = None
+        if region not in ("cell", "tree"):
             return False, None
         return True, self._position_of(self.key_at(event.y))
 
@@ -827,7 +782,7 @@ class SortableTree:
         """
         # Tk runs one binding per tag and <Button-1> is the closer match, so the
         # <ButtonPress> that hides a header tip no longer fires for button 1.
-        self._hide_tip()
+        self.header.hide_tip()
         is_row, position = self._row_under(event)
         if not is_row:
             return None                     # heading or separator: ttk sorts, resizes
@@ -843,7 +798,7 @@ class SortableTree:
             # builds the key index and a click should not cost O(rows).
             before = tuple(self._selected)
             self._selected = {}
-            self._cursor = self._anchor = None
+            self._cursor = self._anchor = self._menu_row = None
             self._restore_selection()
             self._selection_moved(before)
         return "break"
@@ -877,18 +832,14 @@ class SortableTree:
             return None
         return self._slot_keys[slot]
 
+    def selected_items(self):
+        """The page's own item of every selected row."""
+        index = self._ensure_index()
+        return [self.items[index[key]] for key in self.selected_keys()]
+
     def selected_rows(self):
         """Values of every selected row."""
-        out = []
-        for key in self.selected_keys():
-            row = self.row_for_key(key)
-            if row is not None:
-                out.append(row[1])
-        return out
-
-    def selection_values(self):
-        rows = self.selected_rows()
-        return rows[0] if rows else None
+        return [tuple(self._render(item)) for item in self.selected_items()]
 
     # -- a menu on a row -------------------------------------------------------- #
     def bind_select(self, chosen):
@@ -926,7 +877,9 @@ class SortableTree:
         # The virtual event, not the buttons: Tk maps it per platform - the right
         # button on Windows and X11, Button-2 on macOS (library/tk.tcl, 8.6 and 9).
         # Binding <Button-2> by hand opened the menu on a MIDDLE click everywhere else.
-        self.tree.bind("<<ContextMenu>>", self.row_menu_at_pointer)
+        # Added to the header's own binding (TableHeader._on_context), which answers for a
+        # heading and stops there; without "+" it would be replaced, and the menu gone.
+        self.tree.bind("<<ContextMenu>>", self.row_menu_at_pointer, add="+")
         menu_key = "<App>" if self._platform == "win32" else "<Menu>"
         for sequence in ("<Shift-F10>", menu_key):
             try:
@@ -937,18 +890,22 @@ class SortableTree:
                 crashlog.note(_exc, "gui.widgets.sortable_tree")
 
     def row_menu_at_pointer(self, event):
-        """Right click: select the row under the pointer and open the menu on it.
+        """Right click: open the menu on the row under the pointer.
 
         It used to pop up anywhere in the table - including an empty one - so an
         empty view offered "Copy row" with nothing to copy. Selected by MODEL key:
         the widget's item ids are recycled viewport slots, so they say nothing
-        about which row was clicked.
+        about which row was clicked. A row that is already one of several selected
+        leaves them selected, as everywhere: "Copy" is then about all of them, and a
+        command for one row is about the one clicked.
         """
         key = self.key_at(event.y)
         if key is None:
             return "break"
-        self.select_keys([key])
-        return self._open_row_menu(event.x_root, event.y_root)
+        if key not in self._selected:
+            self.select_keys([key])
+        return self._open_row_menu(key, self.header.column_at(event.x),
+                                   event.x_root, event.y_root)
 
     def row_menu_from_keyboard(self, _event=None):
         """Shift+F10 / the menu key, on whatever row is already selected.
@@ -958,231 +915,71 @@ class SortableTree:
         reason the pointer refuses on an empty table: a menu offering "Copy row"
         with no row is a menu that lies.
         """
-        if not self.selected_keys():
+        keys = self.selected_keys()
+        if not keys:
             return "break"
-        return self._open_row_menu(self.tree.winfo_rootx() + scaled(40),
+        key = self._cursor if self._cursor in keys else keys[0]
+        return self._open_row_menu(key, None, self.tree.winfo_rootx() + scaled(40),
                                    self.tree.winfo_rooty() + scaled(40))
 
-    def _open_row_menu(self, x_root, y_root):
+    def _open_row_menu(self, key, column, x_root, y_root):
+        self._menu_row = self._row_as_it_is(key, column)
         if self._show_row_menu is not None:
             self._show_row_menu(x_root, y_root)
         return "break"
 
-    # -- header tooltips ------------------------------------------------------- #
-    def _column_at(self, x):
-        """Column id under the pointer, or None.
+    def _row_as_it_is(self, key, column=None):
+        row = self.row_for_key(key)
+        return None if row is None else ActingRow(row[0], self.item_for_key(key), row[1], column)
 
-        🔴 `identify_column` answers with a DISPLAY position - "#2" is the second
-        column CURRENTLY ON SCREEN, not the second in `self.columns`. Counting it
-        against the full list was right only while every column was shown: hide
-        one and every header to its right described somebody else's column, which
-        is a tooltip lying about the thing the pointer is on. Measured on real Tk
-        (2026-08-18): with `displaycolumns=("a", "c")`, hovering "c" reports "#2",
-        and the old arithmetic answered "b".
+    def acting_row(self):
+        """The row a menu command is about (``ActingRow``), or None when there is none.
 
-        So Tk is asked to do the translation - `column(spec, "id")` returns the
-        identifier for a display spec and stays correct whatever is hidden. The
-        index is kept only as a fallback for a Tk that refuses the query, and it
-        is no worse there than what it replaced.
+        The one the menu was OPENED on, as it was then - until the person chooses
+        another row. The table refreshes under an open menu (measured on Windows,
+        2026-12-22), and "whatever is selected now" was worse than nothing: with an
+        adapter gone, the details menu opened on its address would have limited the
+        session to the address of the adapter that took its place. Without a menu:
+        the first selected row.
         """
-        try:
-            spec = self.tree.identify_column(x)       # "#1", "#2", ... (display)
-        except Exception:                             # noqa: BLE001
-            return None
-        if not spec:
-            return None                               # past the last column
-        try:
-            identifier = self.tree.column(spec, "id")
-        except Exception:                             # noqa: BLE001
-            identifier = None
-        if identifier and identifier in self.columns:
-            return identifier
-        try:
-            index = int(str(spec).lstrip("#")) - 1
-        except (TypeError, ValueError):
-            return None
-        keys = list(self.columns)
-        return keys[index] if 0 <= index < len(keys) else None
-
-    def _on_motion(self, event):
-        try:
-            region = self.tree.identify_region(event.x, event.y)
-        except Exception:
-            region = None
-        if region != "heading":
-            self._hide_tip()
-            return
-        column = self._column_at(event.x)
-        if column is None or column not in self.tips:
-            self._hide_tip()
-            return
-        if column == self._tip_column:
-            return                                    # already showing/queued
-        self._hide_tip()
-        self._tip_column = column
-        try:
-            self._tip_job = self.tree.after(
-                self.HEADER_TIP_DELAY,
-                lambda c=column, x=event.x_root, y=event.y_root: self._show_tip(c, x, y))
-        except Exception:
-            self._tip_job = None
-
-    def _show_tip(self, column, x_root, y_root):
-        self._tip_job = None
-        if column != self._tip_column:
-            return
-        self._tip_window = make_bubble(self.tree, T(self.tips[column]),
-                                       x_root, y_root, height=scaled(18))
-
-    def _hide_tip(self, _=None):
-        self._tip_column = None
-        if self._tip_job is not None:
-            try:
-                self.tree.after_cancel(self._tip_job)
-            except Exception as _exc:
-                crashlog.note(_exc, "gui.widgets.sortable_tree")
-            self._tip_job = None
-        if self._tip_window is not None:
-            try:
-                self._tip_window.destroy()
-            except Exception as _exc:
-                crashlog.note(_exc, "gui.widgets.sortable_tree")
-            self._tip_window = None
-
-    # -- column widths --------------------------------------------------------- #
-    def max_width(self, col):
-        return int(self._natural.get(col, scaled(80)) * MAX_WIDTH_FACTOR)
-
-    def clamp_widths(self):
-        """Cap every column at its maximum. Never widens one, never touches a
-        column the user did not drag past the limit.
-
-        (The lower bound is ttk's own ``minwidth``; enforcing a floor here as well
-        made columns *other* than the dragged one jump, which is the second half
-        of "the resize behaves oddly".)
-        """
-        for col in self.columns:
-            try:
-                width = int(self.tree.column(col, "width") or 0)
-            except Exception:
-                continue
-            limit = self.max_width(col)
-            if width > limit:
-                self.tree.column(col, width=limit)
-
-    def visible_columns(self):
-        """The column ids currently on screen, in table order."""
-        return [c for c in self.columns if c in self._visible]
-
-    def set_visible_columns(self, ids):
-        """Show only these columns, keeping the table's own order.
-
-        Done with ttk's ``displaycolumns`` rather than by rebuilding the tree with
-        fewer columns, and that choice is what keeps this cheap: the model, the
-        render callback and the recycled viewport slots all still deal in the full
-        row, so nothing about virtualisation changes and no data has to be
-        reformatted. Only the header changes.
-
-        **At least one column always survives.** An empty table with no columns is
-        not a view of anything, it is a bug report waiting to happen, and the user
-        who ticks the last box off cannot tick it back on because there is nothing
-        left to right-click. Unknown ids are ignored, so a layout saved by an older
-        build that named a column since removed still opens.
-        """
-        wanted = [c for c in self.columns if c in set(ids or ())]
-        if not wanted:
-            wanted = [next(iter(self.columns))]
-        self._visible = set(wanted)
-        try:
-            self.tree.configure(displaycolumns=tuple(wanted))
-        except Exception as _exc:
-            crashlog.note(_exc, "gui.widgets.sortable_tree")
-        # Hiding columns leaves the rest at their own widths and the remainder of
-        # the table as bare background - 871 px of it with 2 of 17 columns shown.
-        self.fit_columns()
-
-    def fit_columns(self, force=False):
-        """Grow the visible columns to fill the tree. See ``fitted_widths``.
-
-        Asked on two occasions only - the visible set changed, or the widget was
-        resized - and the memo below is what enforces that. Calling it after a
-        column drag would undo the drag.
-        """
-        try:
-            width = int(self.tree.winfo_width() or 0)
-            visible = self.visible_columns()
-            token = (width, tuple(visible))
-            if not force and token == self._fitted_for:
-                return
-            current = {c: int(self.tree.column(c, "width") or 0) for c in visible}
-        except Exception as _exc:      # a dying widget answers nothing
-            crashlog.note(_exc, "gui.widgets.sortable_tree")
-            return
-        self._fitted_for = token
-        for col, value in fitted_widths(self.columns, self._visible,
-                                        self._natural, current, width).items():
-            try:
-                self.tree.column(col, width=value)
-            except Exception as _exc:
-                crashlog.note(_exc, "gui.widgets.sortable_tree")
-
-    def reset_widths(self):
-        """Back to the widths derived from the header text and the current DPI."""
-        for col, width in self._natural.items():
-            try:
-                self.tree.column(col, width=width)
-            except Exception as _exc:
-                crashlog.note(_exc, "gui.widgets.sortable_tree")
-
-    def _region(self, event):
-        try:
-            return self.tree.identify_region(event.x, event.y)
-        except Exception:
-            return None
-
-    def _on_release(self, event):
-        if self._region(event) == "separator":
-            self.clamp_widths()
-
-    def _on_double(self, event):
-        if self._region(event) == "separator":
-            self.reset_widths()
-            return "break"
+        if self._menu_row is not None:
+            return self._menu_row
+        keys = self.selected_keys()
+        return self._row_as_it_is(keys[0]) if keys else None
 
     # -- copying --------------------------------------------------------------- #
     def copy_text(self, header=False):
-        """The selected rows as tab-separated text (what Ctrl+C puts on the clipboard)."""
+        """The selected rows as tab-separated text, made in one go."""
         rows = self.selected_rows()
-        if not rows:
-            return ""
-        lines = []
-        if header:
-            lines.append("\t".join(T(key) for key in self.columns.values()))
-        lines += ["\t".join("" if v is None else str(v) for v in row) for row in rows]
-        return "\n".join(lines)
+        return self.copying.text_of(rows, header) if rows else ""
 
-    def _on_copy(self, _=None):
-        text = self.copy_text()
-        if not text:
-            return "break"
-        try:
-            self.tree.clipboard_clear()
-            self.tree.clipboard_append(text)
-        except Exception as _exc:
-            crashlog.note(_exc, "gui.widgets.sortable_tree")
-        return "break"
+    def copy(self, put, header=False):
+        """Hand ``put`` the selected rows as text (``row_copy.py``). False when there is
+        none to copy, and then nothing is handed over."""
+        items, render = self.selected_items(), self._render
+        if items:
+            self.copying.start((render(item) for item in items), put, header)
+        return bool(items)
+
+    def cell_font(self):
+        return _cell_font()
+
+    def texts_on_screen(self, column):
+        """What the cells of ``column`` say in the rows the widget holds now."""
+        at = list(self.columns).index(column)
+        held = (self._painted.get(iid) for iid in self._slots)
+        return [str(painted[0][at]) for painted in held if painted and painted[0][at] is not None]
 
     # -- headers --------------------------------------------------------------- #
-    def _width_for(self, col, key):
-        return column_width(T(key) + "  " + DESC, self._min_chars.get(col, 6))
-
     def refresh_headers(self):
+        """The headings' words, and the arrow on the one the rows are sorted by."""
         for col, key in self.columns.items():
             arrow = ""
             if col == self.sort["col"]:
                 arrow = "  " + (DESC if self.sort["reverse"] else ASC)
-            self.tree.heading(col, text=T(key) + arrow,
-                              command=lambda c=col: self._clicked(c))
+            with crashlog.quiet("gui.widgets.sortable_tree"):       # it may be closing
+                self.tree.heading(col, text=T(key) + arrow,
+                                  command=lambda c=col: self._clicked(c))
 
     def _clicked(self, col):
         if self.sort["col"] == col:

@@ -26,6 +26,8 @@ from ... import crashlog
 from ...i18n import T
 from ...views import event_cells, sort_events
 from ..scaling import scaled
+from ..table_layouts import remember as remember_layout
+from ..table_menu import CopyMenu
 from ..theme import EVENT_COLORS
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
@@ -68,9 +70,9 @@ class EventLogWindow(PanelWindow):
         #      has the same rule for the same reason.
         actions = ttk.Frame(body)
         actions.pack(side="bottom", fill="x", pady=(scaled(8), 0))
-        copy = ttk.Button(actions, text=T("menu.copy_row"),
-                          command=lambda: self.app.copy_to_clipboard(
-                              self.table.copy_text(header=True)))
+        copy = ttk.Button(actions, text=T("menu.copy_with_headers"),
+                          command=lambda: self.table.copy(self.app.copy_to_clipboard,
+                                                          header=True))
         copy.pack(side="left")
         add_tooltip(copy, "tips.event_copy")
 
@@ -110,7 +112,7 @@ class EventLogWindow(PanelWindow):
             body, COLUMNS,
             sort={"col": "t", "reverse": True},
             on_sort=self._on_sort,
-            height=20, horizontal=True, tips=TIPS, tags=EVENT_COLORS,
+            height=20, tips=TIPS, tags=EVENT_COLORS,
             min_chars={"t": 6, "time": 18, "type": 10, "desc": 40},
             # "t" is elapsed seconds - a quantity, so it lines up on the right.
             # "time" is a timestamp and "type"/"desc" are words: all read left.
@@ -120,6 +122,8 @@ class EventLogWindow(PanelWindow):
             centered={"time"},
             empty_text="tables.no_events_yet",
         )
+        remember_layout(self.app, "event_log", self.table)
+        self.copy_menu = CopyMenu(self.app, body, self.table, "gui.windows.event_log")
 
         self.refresh(force=True)
 

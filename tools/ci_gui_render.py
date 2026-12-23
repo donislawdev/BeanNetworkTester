@@ -248,7 +248,7 @@ def _tab_check_can_fail(root):
 # px of a 691 px table at the old 760 px window, in every language, on Windows and
 # on Linux, and nothing here looked at a table. Its columns are born at their
 # natural width and only ever WIDENED to fill the table
-# (``widgets.sortable_tree.fitted_widths``), so a row of columns wider than the table
+# (``widgets.columns.fitted_widths``), so a row of columns wider than the table
 # is one that did not fit at birth - and the one the person sees.
 def _shown_columns(tree):
     """The columns ``tree`` draws: its ``displaycolumns``, or all of them for ``#all``."""
@@ -690,7 +690,7 @@ def _sideways_problems(root, before):
     frame.pack_propagate(False)
     frame.pack(anchor="nw")
     columns = {f"c{i}": "conns.remote_ip" for i in range(8)}
-    table = SortableTree(frame, columns, horizontal=True)
+    table = SortableTree(frame, columns)
     table.sync([(f"k{i}", tuple(str(i) for _ in columns)) for i in range(300)])
     root.update()
     head = table.tree.bbox(table._slots[0])

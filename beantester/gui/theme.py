@@ -24,7 +24,7 @@ import sys
 import tkinter as tk
 from tkinter import ttk
 
-from .scaling import scaled
+from .scaling import CELL_SIDE, scaled
 from .. import crashlog, winenv
 
 # surfaces (page -> card -> input): three depths, so panels and fields read as
@@ -45,6 +45,11 @@ ACC, OK, WARN = "#4f9dff", "#4caf50", "#ff6b6b"
 CAUTION = "#ffb454"
 STOP_C = "#e2574c"        # STOP must not look like START
 DOWN_C, UP_C = "#4f9dff", "#ffb454"
+
+# A table: every other row a shade lighter, so a wide one can be followed across; the
+# headings on a bar of their own; the chosen row clearly chosen. The least contrast of
+# any row colour on STRIPE is 4.8:1 (WARN), measured 2026-12-22 - AA asks for 4.5.
+STRIPE, HEAD_BG, CHOSEN = "#2a2f39", "#2f3542", "#2f4a75"
 
 # Event-table row colours. A bug marker must be findable at a glance - the
 # whole point of the button is "I saw it happen HERE", and the row used to look
@@ -295,7 +300,7 @@ CHARS = {
     "result": 24,
     "seq": 6,
     # NAT and STUN's details: born the widest of its table, so the window's spare
-    # width goes mostly to it (``widgets.sortable_tree.fitted_widths`` shares it in
+    # width goes mostly to it (``widgets.columns.fitted_widths`` shares it in
     # proportion). The longest sentence scrolls sideways and is whole in the copy.
     "nat_details": 56,
     # Port scan: a port's usual service ("Node.js, Grafana" the longest) and what it
@@ -310,6 +315,8 @@ CHARS = {
     # step lasts take four digits.
     "addresses": 34,
     "seconds": 6,
+    # The value a row's menu names ("Copy ..."): longer ones are cut with "...".
+    "menu_value": 40,
 }
 
 # How many rows a table shows before it scrolls: the connection table's 18. The
@@ -324,6 +331,9 @@ ROWS = {
     "adapters": 4,
     "details": 8,
     "watched": 3,
+    # The "Columns" window: the connection table's eighteen would not fit a 768 px
+    # screen at 150 %, so from here on the list scrolls.
+    "columns": 12,
 }
 
 # Sizes that are neither a gap nor a run of characters, in design pixels at 100 %.
@@ -339,6 +349,18 @@ SIZE = {
     "chart": 110,
     "gear": 20,
     "unlaid": 80,
+    # A table's header (gui/widgets/table_header.py, header_drag.py). `drag_start`: how
+    # far a pressed heading has to travel before it is a drag and not a shaky click.
+    # `drop_line`: the marker where a dragged column would land. Within `scroll_edge`
+    # of the side the table scrolls by `scroll_step`. `column_least`: the narrowest a
+    # column gets; `column_unknown`: one that was never measured.
+    "drag_start": 6,
+    "drop_line": 3,
+    "scroll_edge": 24,
+    "scroll_step": 40,
+    "column_least": 40,
+    "column_unknown": 80,
+    "columns_icon": 12,
 }
 
 
@@ -601,15 +623,16 @@ def _style_scrollbars(s):
         s.configure(orient, background=SCROLL_BG, troughcolor=SCROLL_TROUGH,
                     bordercolor=SCROLL_TROUGH, arrowcolor=MUT,
                     darkcolor=SCROLL_BG, lightcolor=SCROLL_BG,
-                    gripcount=0, borderwidth=0, relief="flat",
+                    # one option under two names: Tk 9 calls it gripsize
+                    gripcount=0, gripsize=0, borderwidth=0, relief="flat",
                     arrowsize=scaled(12))
         s.map(orient,
               background=[("disabled", DIS_BG), ("active", "#4b5468")],
               arrowcolor=[("disabled", DIS_BG)])
 
 
-def _style_notebook_and_tables(s):
-    """Page tabs and every Treeview: the two surfaces that carry data."""
+def _style_notebook(s):
+    """The page tabs, and the tabs inside a page."""
     # clam paints a tab from several elements (Notebook.tab -> Notebook.padding ->
     # Notebook.focus -> Notebook.label) and marks the selected one by GROWING it
     # (an `expand` map). Recolouring the style alone only tinted the inner element,
@@ -650,14 +673,42 @@ def _style_notebook_and_tables(s):
     s.map("Sub.TNotebook.Tab", padding=[("selected", sub_pad), ("active", sub_pad)])
     s.configure("TPanedwindow", background=BG)
     s.configure("Sash", sashthickness=scaled(6), gripcount=0)
-    # tables must grow with the font, otherwise text is clipped at 125%+
+
+
+def _style_tables(s):
+    """Every Treeview, its headings, and the button in its corner."""
+    # Rows must grow with the font, otherwise text is clipped at 125%+. The frame is
+    # clam's own, drawn in its light grey until it is told otherwise; around the table
+    # the keyboard is in, it is the accent.
     s.configure("Treeview", background=BG2, fieldbackground=BG2, foreground=FG,
-                borderwidth=0, rowheight=scaled(22), font=(FONT, 9))
-    s.configure("Treeview.Heading", background=BG, foreground=MUT,
-                font=(FONT, 9, "bold"), relief="flat", padding=scaled(3),
-                borderwidth=0)
-    s.map("Treeview.Heading", background=[("active", BG2)])
-    s.map("Treeview", background=[("selected", "#33455f")], foreground=[("selected", FG)])
+                borderwidth=0, rowheight=scaled(24), font=(FONT, 9),
+                bordercolor=BORDER, lightcolor=BG2)
+    s.map("Treeview", background=[("selected", CHOSEN)], foreground=[("selected", "#ffffff")],
+          bordercolor=[("focus", ACC)], lightcolor=[("focus", BG2)])
+    s.configure("Treeview.Cell", padding=(scaled(CELL_SIDE), 0))
+    s.configure("Treeview.Heading", background=HEAD_BG, foreground=FG,
+                font=(FONT, 9, "bold"), relief="flat", borderwidth=0,
+                padding=(scaled(CELL_SIDE), scaled(4)))
+    s.map("Treeview.Heading", background=[("active", BTN_BG)])
+    # As much of a heading as the heading beside it, and no taller than one.
+    s.configure("Columns.TButton", background=HEAD_BG, bordercolor=HEAD_BG,
+                lightcolor=HEAD_BG, darkcolor=HEAD_BG, borderwidth=0, focuscolor=ACC,
+                relief="flat", padding=0)
+    s.map("Columns.TButton",
+          background=[("pressed", BTN_HOVER), ("active", BTN_BG)],
+          lightcolor=[("pressed", BTN_HOVER), ("active", BTN_BG)],
+          darkcolor=[("pressed", BTN_HOVER), ("active", BTN_BG)],
+          bordercolor=[("focus", ACC), ("active", BTN_BG)])
+    # The "Columns" window's list: a box and a name, without the arrow a tree has.
+    s.configure("Columns.Treeview", rowheight=scaled(26))
+    try:
+        s.layout("Columns.Treeview.Item", [
+            ("Treeitem.padding", {"sticky": "nswe", "children": [
+                ("Treeitem.image", {"side": "left", "sticky": ""}),
+                ("Treeitem.text", {"side": "left", "sticky": ""})]})])
+    except Exception as _exc:
+        crashlog.note(_exc, "gui.theme")
+    s.configure("Columns.Treeview.Item", padding=(scaled(CELL_SIDE), 0))
 
 
 def _style_popdown(root):
@@ -703,7 +754,8 @@ def init_style(root=None):
     _style_entries(s)
     _style_comboboxes(s)
     _style_scrollbars(s)
-    _style_notebook_and_tables(s)
+    _style_notebook(s)
+    _style_tables(s)
     _style_popdown(root)
     return s
 
@@ -975,6 +1027,13 @@ def _check_image(size, fill, border, tick=None, gap=0):
     except Exception as _exc:
         crashlog.note(_exc, "gui.theme")
     return img
+
+
+def check_images():
+    """The checkbox as it is drawn everywhere, ``(clear, ticked)``, for a list that ticks
+    its own rows. Two empty names where it could not be drawn: a row without a box still
+    has its name, and the Space key still works."""
+    return tuple(_CHECK_IMAGES[:2]) if len(_CHECK_IMAGES) >= 2 else ("", "")
 
 
 def _install_check_indicator(style):

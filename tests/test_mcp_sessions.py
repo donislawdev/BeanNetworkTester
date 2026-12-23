@@ -26,7 +26,8 @@ EVERYTHING = gate.Levels(True, True, "", "en")
 TARGET = {"target": "app-under-test.exe"}
 ROW = {"proc": "app-under-test.exe", "pid": 4321, "proto": "TCP", "dir": "out",
        "local_port": 50000, "remote_ip": "203.0.113.7", "remote_port": 443,
-       "packets": 9, "bytes": 900, "dropped": 1, "scoped": True, "scoped_packets": 9}
+       "packets": 9, "bytes": 900, "dropped": 1, "scoped": True, "scoped_packets": 9,
+       "sent": 800, "first": 1200.5, "last": 1204.54}
 
 
 # -- a stand-in for the session's process ------------------------------------------ #
@@ -698,6 +699,9 @@ def test_status_connections_stop_report_and_events_over_the_stand_in(act_env):
     check("a connection, named for the model", flows["connections"][0]["program"]
           == "app-under-test.exe" and flows["connections"][0]["remote"] == "203.0.113.7:443",
           f"({flows})")
+    check("what got through and how long it took: the two halves of its average speed",
+          (flows["connections"][0]["delivered_bytes"], flows["connections"][0]["seconds"])
+          == (800, 4.0), f"({flows})")
     stopped, _result = run_tool(act_env.registry, "stop_session", {"session": sid})
     check("ended, with why and the result", stopped["state"] == sessions.ENDED
           and stopped["ended_because"] == "the assistant stopped it"

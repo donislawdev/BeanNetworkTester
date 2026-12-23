@@ -723,7 +723,7 @@ CLASS_ATTR_CEILING = 74         # core.py::BeanCore
 # are what a decision core with twelve pipeline steps accumulates.
 CLASS_METHOD_LINE = 59
 CLASS_ATTR_LINE = 54
-CLASSES_NEAR_METHOD_CEILING = 3     # App, BeanEngine, SortableTree
+CLASSES_NEAR_METHOD_CEILING = 2     # App, BeanEngine
 CLASSES_NEAR_ATTR_CEILING = 2       # App, BeanCore
 
 

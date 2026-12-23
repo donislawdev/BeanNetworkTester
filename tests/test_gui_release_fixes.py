@@ -82,19 +82,31 @@ def test_ctrl_c_copies_the_selected_rows():
         import fake_tk
         page = app.pages["connections"]
         table = page.table
-        table.sync([("a", ("chrome.exe", "TCP", "1.2.3.4", "443", "5000", "7", "0.5", "1.0", "0.1")),
-                    ("b", ("msedge.exe", "TCP", "5.6.7.8", "80", "5001", "3", "0.1", "0.2", "0.0"))])
+        def row(**said):
+            return tuple(said.get(column, "") for column in table.columns)
+
+        table.sync([("a", row(proc="chrome.exe", pid="7", proto="TCP", remote_ip="1.2.3.4")),
+                    ("b", row(proc="msedge.exe", pid="8", proto="TCP", remote_ip="5.6.7.8"))])
         # the table is virtualised: its widget item ids are recycled viewport slots,
         # so a row is selected by its MODEL key, not by a widget id
         table.select_keys(["a", "b"])
         assert table.selected_keys() == ["a", "b"]
 
         fake_tk.CLIPBOARD.clear()
-        table._on_copy()
+        table.copying._on_keys()
         text = "".join(fake_tk.CLIPBOARD)
         assert text.count("\\n") == 1, text            # two rows
-        assert "chrome.exe\\tTCP\\t1.2.3.4" in text, text
+        assert text.splitlines()[0].split("\\t")[:5] == [
+            "chrome.exe", "7", "TCP", "", "1.2.3.4"], text
         assert "msedge.exe" in text, text
+
+        # what is copied is what is on screen: the columns shown, in their order
+        table.header.hide("pid")
+        table.header.move("remote_ip", "proc")
+        fake_tk.CLIPBOARD.clear()
+        table.copying._on_keys()
+        text = "".join(fake_tk.CLIPBOARD)
+        assert text.splitlines()[0].split("\\t")[:3] == ["1.2.3.4", "chrome.exe", "TCP"], text
     """)
 
 
@@ -104,11 +116,11 @@ def test_column_widths_are_bounded():
         table = app.pages["connections"].table
         natural = table.tree.column("proc", "width")
         table.tree.column("proc", width=natural * 20)
-        table.clamp_widths()
-        assert table.tree.column("proc", "width") == table.max_width("proc")
+        table.header.clamp_widths()
+        assert table.tree.column("proc", "width") == table.header.max_width("proc")
         assert table.tree.column("proc", "width") < natural * 20
 
-        table.reset_widths()
+        table.header.reset_widths()
         assert table.tree.column("proc", "width") == natural
     """)
 
