@@ -204,6 +204,7 @@ class AdaptersPanel:
                                         "tools.adapters.log_limited", AREA)
         self.list_menu = style_menu(tk.Menu(self.frame, tearoff=0))
         self.list_copying = CopyEntries(self.app, self.list_menu, self.table, AREA)
+        self._menu_read_at = None       # when the row that menu is on was read
         self.list_menu.add_command(label=T("tools.adapters.copy_adapter"),
                                    command=self._copy_adapter)
         self.table.bind_row_menu(self._show_list_menu)
@@ -348,6 +349,8 @@ class AdaptersPanel:
         keys = self.table.selected_keys()
         if keys and keys[0] != self.memory.get("adapter"):
             self._on_select()
+        known = self.job.value.get(READ)
+        self._menu_read_at = known.adapters.read_at if known is not None else None
         popup(self.list_menu, {**self.list_copying.allowed(),
                                COPY_ADAPTER: self.table.acting_row() is not None},
               x_root, y_root, AREA)
@@ -355,14 +358,15 @@ class AdaptersPanel:
     def _copy_adapter(self):
         """Everything about the row the menu is on, in the report's words (the owner's
         choice, 2026-10-19): the adapter's lines under the time they were read, or the
-        proxy's."""
-        known, row = self.job.value.get(READ), self.table.acting_row()
-        if known is None or row is None:
+        proxy's. That time is the one from when the menu opened, like the row: the list may
+        have been read again since."""
+        row = self.table.acting_row()
+        if self._menu_read_at is None or row is None:
             return
         chosen = row.item
         if isinstance(chosen, ProxyEntry):
             text, name = proxy.report(chosen.reading), T("tools.adapters.proxy.row")
         else:
-            text = adapters.adapter_report(chosen, known.adapters.read_at)
+            text = adapters.adapter_report(chosen, self._menu_read_at)
             name = chosen.row.name
         copy_confirmed(self.app, text, T("tools.adapters.adapter_logged", name=name), AREA)

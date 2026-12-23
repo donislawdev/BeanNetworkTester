@@ -438,8 +438,9 @@ def term_for(c, column, hide=False, conns=(), proc_map=None):
 
     Made from the row's own value, not from the words in its cell, and TRIED on the row
     before it is handed out: a term that does not find the row it was made from is no
-    answer. ``conns`` are the rows a name has to be told apart in - a plain name is found
-    inside longer ones (``host.exe`` in ``svchost.exe``), and then it is asked for exactly.
+    answer. ``conns`` are the rows a name has to be told apart in - ALL of them, because a
+    plain name is found inside longer ones (``host.exe`` in ``svchost.exe``), and then it is
+    asked for exactly. The programs ``proc_map`` knows count too: they may be the next rows.
     """
     field = TERM_FIELDS.get(column)
     if field in BOOL_FIELDS:
@@ -456,7 +457,10 @@ def term_for(c, column, hide=False, conns=(), proc_map=None):
         return ""
     text = str(value)
     if kind == KIND_PROCESS:
-        text = _told_apart(text, {str(value_of(row) or "").lower() for row in conns})
+        others = {value_of(row) for row in conns}       # few names in many rows: told apart once
+        if field == "proc":
+            others.update((proc_map or {}).values())
+        text = _told_apart(text, {str(other or "").lower() for other in others})
     found = compile_query(f"{field}:{text}")
     if len(found) != 1 or not found[0](c, proc_map):
         return ""
@@ -485,9 +489,17 @@ def with_term(query, term):
     "only this" and "all but this" together would show nothing."""
     field, _colon, value = term.partition(":")
     against = f"{field}:{value[1:]}" if value.startswith("!") else f"{field}:!{value}"
-    kept = [t for t in str(query or "").split() if t not in (term, against)
+    replaced = {_spelt(term), _spelt(against)}
+    kept = [t for t in str(query or "").split() if _spelt(t) not in replaced
             and not (field in BOOL_FIELDS and t.lower().startswith(field + ":"))]
     return " ".join([*kept, term])
+
+
+def _spelt(term):
+    """``term`` in the one spelling the search reads it in: ``PROC:Chrome.exe`` typed by hand
+    is ``proc:chrome.exe``. A regular expression keeps its letters - they mean things."""
+    field, colon, value = term.partition(":")
+    return field.lower() + colon + (value if "re:" in value.lower() else value.lower())
 
 
 def _filter_connections(conns, query, proc_map):

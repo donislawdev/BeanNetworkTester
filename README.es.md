@@ -294,10 +294,22 @@ con la fuente. El programa se declara **compatible con DPI Per-Monitor-V2**, as�
 ventana a un segundo monitor con otro escalado no desenfoca la interfaz.
 
 El tamaño y la posición de la ventana, la pestaña seleccionada, el idioma, las secciones plegadas,
-la división entre el registro y las pestañas y el orden de las tablas se recuerdan en
+la división entre el registro y las pestañas, el orden de la tabla Connections y del registro de
+eventos, y la disposición de cada tabla se recuerdan en
 `bean_network_tester_ui.json` (junto a los perfiles). La geometría guardada se valida antes de
 usarla: una ventana que quedó en un segundo monitor se abre de nuevo allí, y si ese monitor ya no
 está, vuelve al centro de la pantalla actual.
+
+**Cada tabla se puede organizar a su gusto.** Arrastre un encabezado para mover la columna, y haga clic
+derecho en él para ocultarla o desplazarla un lugar. El botón de la esquina superior derecha de la
+tabla abre una lista con todas sus columnas, donde se elige cuáles se muestran y en qué orden.
+Arrastre la línea entre dos encabezados para fijar un ancho, o haga doble clic en ella para que la
+columna sea tan ancha como necesita el texto en pantalla. Cada tabla conserva su orden, sus columnas
+ocultas y sus anchos para la próxima vez.
+
+`Ctrl+A` selecciona todas las filas y `Ctrl+C` copia las seleccionadas. El menú contextual también
+copia el valor concreto en el que hizo clic, o las filas con los nombres de las columnas encima. Se
+copia lo que se ve: las columnas visibles, en su orden.
 
 - **Control** - todos los ajustes de deterioro, agrupados en **secciones plegables** (el estado
   plegado se recuerda). En una ventana ancha las secciones se disponen **en dos columnas** (en lugar
@@ -323,7 +335,8 @@ está, vuelve al centro de la pantalla actual.
     entregados: una fila podía indicar 5 MB recibidos mientras que su aplicación había recibido
     0,4 MB.) Además hay un cuadro de búsqueda (con retardo antes de actuar, para que la tabla no se
     reorganice a cada pulsación de tecla), encabezados que ordenan con un clic, **"Freeze"** (las
-    filas dejan de escaparse de debajo del cursor) y un **menú contextual**: copiar fila / IP,
+    filas dejan de escaparse de debajo del cursor) y un **menú contextual**: copiar, **"Show only"** y
+    **"Hide"** para el valor en el que hizo clic (lo escriben por usted en el cuadro de búsqueda),
     **"Target this process"**, **"Limit to this IP:port"**, que rellena los campos del filtro con un
     solo clic. **"Reset this connection"** corta esa conexión al instante, con o sin sesión en
     marcha: el programa que la usa recibe un error y el otro extremo recibe un TCP reset. Durante una
@@ -1286,8 +1299,9 @@ ventana abierta de la misma manera, así que desactívelos cuando no use un asis
 
 ## Columnas de Connections
 
-Dieciocho columnas, todas ordenables haciendo clic en el encabezado, y cada una con la misma
-explicación como tooltip en ese encabezado.
+Veintitrés columnas, todas ordenables haciendo clic en el encabezado, y cada una con la misma
+explicación como tooltip en ese encabezado. Cuatro están ocultas hasta que las pida con el botón de la
+esquina superior derecha de la tabla: `network`, `avg speed`, `first packet` y `last packet`.
 
 | columna | qué contiene |
 |---|---|
@@ -1296,19 +1310,24 @@ explicación como tooltip en ese encabezado.
 | `proto` | Protocolo de transporte: TCP / UDP / ICMP / IP. |
 | `ICE` | Para una llamada u otra conexión ICE (WebRTC y similares): qué camino es esta conexión, leído de sus mensajes STUN. `LAN` - comprobaciones a una dirección de esta red. `NAT` - comprobaciones a la propia dirección pública de esta red, que el router devuelve hacia dentro. `WAN` - comprobaciones a la dirección pública de otra persona. `TURN` - la conexión con un relé TURN. `STUN` - una pregunta a un servidor STUN sobre la dirección pública de esta red. Vacío cuando la conexión no llevó STUN. Un relé TURN sobre TCP o TLS no se reconoce. |
 | `remote IP` | La dirección con la que habla este equipo. Con el botón derecho sobre una fila se limitan los deterioros a ella. |
+| `network` | Dónde está la dirección remota. `LAN`: una dirección privada, es decir, esta red o una VPN. `multicast`: un grupo de dispositivos de esta red, con el que se encuentran entre sí impresoras, televisores y similares. `this PC`: un programa de aquí que habla con otro de aquí. `internet`: todo lo demás, incluido un dispositivo de casa al que se llega por su dirección IPv6 pública, porque solo se mira la dirección. Busque `net:lan` (o `net:internet`...) para ver un solo tipo. Oculta al principio. |
 | `r.port` | Puerto del lado remoto (443 = HTTPS, 53 = DNS, 80 = HTTP). Vacío en el tráfico sin puertos, como el ping. |
 | `l.port` | Puerto de este equipo: lo que enlaza la conexión con un proceso. Vacío en ping/ICMP, que es también la razón por la que esas filas no suelen tener nombre de proceso. |
 | `packets` | Paquetes vistos en esta conexión desde que apareció. |
 | `impaired?` | Si la conexión estuvo **dentro del alcance del deterioro** en esta sesión: deteriorada, no meramente observada. Sigue en `yes` después de que la conexión se cierre, como registro. Sin ninguna selección de objetivo, todo está dentro del alcance. |
 | `dropped` | Paquetes descartados en esta conexión por los deterioros activos (pérdida, corte del enlace, modo LAN, "Internet only", restablecimientos, ...). |
+| `loss[%]` | La parte de los paquetes de esta conexión que se descartó. Por debajo del 0,1 por ciento muestra `<0.1`, así que `0` siempre significa que no se descartó nada. |
 | `down` | Datos que realmente **llegaron** a la aplicación: lo que descargó. La misma magnitud que el panel de sesión llama "Downloaded (MB)". |
 | `up` | Datos que realmente **salieron** de este equipo: lo que subió la aplicación. |
 | `total` | Descarga entregada + subida entregada. |
 | `down seen` | Datos que la herramienta **capturó** al entrar, antes de cualquier deterioro: lo que ofrecía la conexión. |
 | `up seen` | Datos que la herramienta **capturó** al salir: lo que la aplicación intentó enviar. |
 | `avg[B]` | Tamaño medio de paquete en esta conexión (bytes totales / paquetes). |
+| `avg speed` | Datos que pasaron por segundo, de media, desde el primer paquete de esta conexión hasta el último; no es la velocidad de este momento. Vacío en una conexión de menos de medio segundo. La unidad es la elegida en los ajustes. Oculta al principio. |
 | `time[s]` | Segundos entre el primer y el último paquete de esta conexión en esta sesión. |
 | `idle[s]` | Segundos desde el último paquete. Deja de contar cuando la sesión se detiene. |
+| `first packet` | Hora a la que esta sesión vio el primer paquete de la conexión, según el reloj de este equipo, para compararla con el registro de un servidor. Una conexión abierta antes de iniciar la sesión es más antigua. Si es de otro día, se muestra también la fecha. Oculta al principio. |
+| `last packet` | Hora del último paquete de la conexión hasta ahora, según el reloj de este equipo. Si es de otro día, se muestra también la fecha. Oculta al principio. |
 
 **Las cinco columnas de tráfico llevan su propia unidad.** Cada celda se muestra en la unidad que le
 corresponda entre B, KB, MB o GB, de modo que un flujo de 5 GB se lee `5.00 GB` en lugar de
@@ -1419,7 +1438,9 @@ eso se cuentan aparte.
 ### Columnas del CSV de conexiones
 
 Las mismas filas que la tabla, pero **los encabezados no son las etiquetas de la tabla**: escriben
-completo lo que la tabla abrevia:
+completo lo que la tabla abrevia. El archivo tiene siempre las mismas columnas en el mismo orden, sea
+cual sea la disposición de la tabla, y `network`, `loss[%]`, `avg speed`, `first packet` y
+`last packet` no están en él:
 
 | columna CSV | columna de la tabla |
 |---|---|
@@ -1716,6 +1737,7 @@ Todos los jobs de ese workflow, y qué significa que uno esté en rojo:
 | `types` | **mypy** sobre el paquete |
 | `semgrep` | el conjunto de reglas por defecto del registro. ERROR, HIGH y CRITICAL hacen fallar la ejecución, el resto se imprime |
 | `mutations` | rompe cada comportamiento protegido y demuestra que su prueba se pone en rojo. Un pull request ejecuta las entradas que tocó, la ejecución semanal las hace todas |
+| `fuzz` | las pruebas que alimentan el programa con ajustes, paquetes, archivos y clics aleatorios, con 15 veces más entradas que en un pull request y nuevas cada vez. Semanal, y cuando se inicia a mano |
 | `audit` | **pip-audit** contra el conjunto fijado. Semanal, para preguntar si el mundo se movió bajo versiones que no lo hicieron, y en un pull request que edita un archivo de requisitos, para preguntar si el conjunto se movió. La ejecución semanal abre un issue, y un pull request que fija algo vulnerable simplemente falla |
 | `tests` | el conjunto de pruebas, el smoke de la GUI, la comprobación de renderizado con Tk real y las aserciones de la CLI, en Linux y Windows |
 | `linux-capture` | la captura en Linux sobre un kernel real: la línea de comandos como root, dentro de un espacio de nombres de red propio. La latencia y la pérdida deben llegar al objetivo y a nada más. No es obligatorio para fusionar |
@@ -1780,6 +1802,7 @@ beantester/              el paquete de la implementación
   damage.py              cuánto dañó una sesión: motivos de descarte, proporciones de pérdida/corrupción
   engine.py              hilos de captura/inyección, estadísticas (BeanEngine)
   connlog.py             el registro de conexiones de la sesión: una fila por flujo, y su tope
+  wallclock.py           la hora del día de un momento que midió el reloj propio de la sesión
   ice.py                 la columna ICE: qué flujos UDP llevan STUN, y el camino que toman los datos
   driverwait.py          cuánto esperaron los paquetes en la cola del controlador antes de que la herramienta los recibiera
   matchers.py            expresiones de filtro (lista/rango/!/>/</comodín/re:), compartidas
@@ -1829,7 +1852,11 @@ beantester/              el paquete de la implementación
     links.py             los botones Donate y GitHub: el único código que abre una página web
     configure.py         configurar un widget solo con las opciones que realmente cambian
     panels/              ventanas secundarias: "About", "Settings" y el registro de eventos desacoplado
-    widgets/             SortableTree (ordenación, diferencia de filas, Ctrl+C, tope de ancho de columna, menú de fila)
+    widgets/             SortableTree (ordenación, diferencia de filas, menú de fila), su encabezado (orden, ocultación
+                         y anchos de las columnas, arrastre) y la copia de filas
+    table_layouts.py     la disposición de columnas de cada tabla, guardada en ui.json entre ejecuciones
+    table_menu.py        las entradas de copia del menú de una fila, iguales en todas las tablas
+    columns_dialog.py    la ventana "Columns": qué columnas muestra una tabla y en qué orden
     model_worker.py      reconstruye el modelo de una tabla en un hilo de trabajo (la UI nunca se bloquea)
     windows.py           clase base y registro de ventanas secundarias
     dialogs.py           sustitutos oscuros, dentro de la aplicación, de messagebox/simpledialog

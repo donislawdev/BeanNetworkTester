@@ -423,10 +423,11 @@ column widths, table row heights, chart margins, text wrapping - scales with the
 program declares itself **Per-Monitor-V2 DPI aware**, so moving the window to a second monitor
 with different scaling does not blur the interface.
 
-Window size and position, the selected tab, language, collapsed sections, the log/tabs split and
-how each table is sorted and arranged are remembered in `bean_network_tester_ui.json` (next to the profiles). The saved
-geometry is validated before use - a window left on a second monitor opens there again, and if that
-monitor is gone it returns to the centre of the current screen.
+Window size and position, the selected tab, language, collapsed sections, the log/tabs split, the
+sort order of the Connections table and of the event log, and how every table is arranged are
+remembered in `bean_network_tester_ui.json` (next to the profiles). The saved geometry is validated
+before use - a window left on a second monitor opens there again, and if that monitor is gone it
+returns to the centre of the current screen.
 
 **Every table can be arranged your way.** Drag a column heading to move the column, and
 right-click it to hide it or move it by one place. The button in the table's top right corner

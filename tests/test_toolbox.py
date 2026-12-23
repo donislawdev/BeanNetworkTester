@@ -2688,6 +2688,14 @@ def test_the_list_menu_copies_the_one_adapter_the_right_click_chose():
         logged = T("tools.adapters.adapter_logged", name="Wifi")
         assert any(T("log.copied") in line and logged in line for line in app._log_lines)
 
+        # read again under the open menu: the row it was opened on, with the time of ITS reading
+        panel._menu_read_at = known.adapters.read_at
+        panel.job.value["read"] = known._replace(
+            adapters=known.adapters._replace(read_at=known.adapters.read_at + 3600))
+        panel._copy_adapter()
+        assert root.clipboard_get() == text, root.clipboard_get()
+        panel.job.value["read"] = known
+
         panel.table.select_keys(["proxy"])
         panel._show_list_menu(0, 0)
         panel._copy_adapter()

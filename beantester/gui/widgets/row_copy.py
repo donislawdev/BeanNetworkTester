@@ -10,6 +10,7 @@ import time
 
 from ... import crashlog
 from ...i18n import T
+from .. import clipboard
 
 AT_ONCE = 1000                  # rows made without asking the clock
 SLICE_S = 0.03                  # then as much as nobody notices, and the window has its turn
@@ -18,12 +19,14 @@ AREA = "gui.widgets.row_copy"
 
 class RowCopy:
     """One table's copying. The rows are the ones selected when it was asked for, in the
-    columns shown then: a refresh or a header moved in the middle changes nothing."""
+    columns shown then: a refresh or a header moved in the middle changes nothing. Something
+    else copied in the middle, anywhere in the program, ends it: the later one is the one
+    the person wants to paste."""
 
     def __init__(self, table):
         self.table, self.tree = table, table.tree
         self._lines = self._put = self._job = None
-        self._made = []
+        self._made, self._turn = [], None
         self.tree.bind("<Destroy>", self.cancel, add="+")
         for sequence in ("<Control-c>", "<Control-C>", "<Control-Insert>"):
             self.tree.bind(sequence, self._on_keys, add="+")
@@ -37,6 +40,7 @@ class RowCopy:
         slices later. A copy asked for later replaces one under way."""
         self.cancel()
         self._lines, self._put = self._written(rows, header), put
+        self._turn = clipboard.take_turn()
         self._go_on(AT_ONCE)
 
     def _on_keys(self, _event=None):
@@ -44,6 +48,8 @@ class RowCopy:
         return "break"
 
     def _to_clipboard(self, text):
+        if not text:                    # one row with nothing in the columns shown
+            return
         with crashlog.quiet(AREA):
             self.tree.clipboard_clear()
             self.tree.clipboard_append(text)
@@ -59,6 +65,9 @@ class RowCopy:
         self._made = []
 
     def _go_on(self, rows=0):
+        if not clipboard.is_latest(self._turn):
+            self.cancel()
+            return
         try:
             more = self._make_some(rows)
         except Exception:               # a row that cannot be written: no busy cursor for ever

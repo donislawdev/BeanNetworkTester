@@ -204,6 +204,7 @@ class SortableTree:
         # -- model (every row) vs viewport (what the widget actually holds) ----- #
         self.items = []                 # raw model items - may be hundreds of thousands
         self._render = lambda item: item[1]
+        self._render_as_of_now = None   # the ``as_of_now`` the rows came with
         self._key_of = lambda item: item[0]
         self._tag_of = lambda item: ""
         self._index = None              # key -> position, built lazily (see set_model)
@@ -467,13 +468,15 @@ class SortableTree:
                        key_of=lambda r: r[0],
                        tag_of=lambda r: r[2] if len(r) > 2 else "")
 
-    def set_model(self, items, render, key_of, tag_of=None, keep_view=False):
+    def set_model(self, items, render, key_of, tag_of=None, keep_view=False, as_of_now=None):
         """Lazy: keep ``items`` as they are; format only what is visible.
 
         ``render(item) -> values``   called for the visible rows only
         ``key_of(item) -> key``      stable identity (selection survives sorting)
         ``tag_of(item) -> tag``      optional row tag (colouring)
         ``keep_view``                the row at the top of the view stays there
+        ``as_of_now() -> render``    where cells depend on the time: a ``render`` that goes on
+                                     writing them as of this moment, for a copy of many rows
 
         No O(n) work happens here at all - not even building a key index. That is
         deliberate: at 200 000 rows, an index rebuild per refresh costs more than
@@ -490,7 +493,7 @@ class SortableTree:
         if keep_view and 0 < self.offset < len(self.items):
             first = str(self._key_of(self.items[self.offset]))
         self.items = list(items)
-        self._render = render
+        self._render, self._render_as_of_now = render, as_of_now
         self._key_of = key_of
         self._tag_of = tag_of or (lambda _item: "")
         self._index = None                  # invalidated; rebuilt on demand
@@ -930,7 +933,11 @@ class SortableTree:
 
     def _row_as_it_is(self, key, column=None):
         row = self.row_for_key(key)
-        return None if row is None else ActingRow(row[0], self.item_for_key(key), row[1], column)
+        if row is None:
+            return None
+        item = self.item_for_key(key)
+        # A connection is a dict the capture goes on writing to: "as it was then" is a copy.
+        return ActingRow(row[0], dict(item) if isinstance(item, dict) else item, row[1], column)
 
     def acting_row(self):
         """The row a menu command is about (``ActingRow``), or None when there is none.
@@ -956,7 +963,8 @@ class SortableTree:
     def copy(self, put, header=False):
         """Hand ``put`` the selected rows as text (``row_copy.py``). False when there is
         none to copy, and then nothing is handed over."""
-        items, render = self.selected_items(), self._render
+        items = self.selected_items()
+        render = self._render_as_of_now() if self._render_as_of_now else self._render
         if items:
             self.copying.start((render(item) for item in items), put, header)
         return bool(items)

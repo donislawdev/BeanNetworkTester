@@ -21,6 +21,7 @@ Notable behaviour:
   driver's own filter has been narrowed to the destination.
 """
 
+import functools
 import time
 import tkinter as tk
 from tkinter import ttk
@@ -49,6 +50,8 @@ from ..toolbox import tcphealth
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
 from ... import crashlog
+
+NO_NAME = "?"         # the process cell of a row whose program is not known
 
 # This page's wording for each coverage state (gui/scope.py insists on all four).
 SCOPE_NOTES = scope.keys_for_states({
@@ -370,7 +373,7 @@ class ConnsPage:
         name = str(selected.get("proc") or "").strip()
         popup(self.menu, {
             **self.copying.allowed(), **self._narrowing(),
-            self.TARGET_INDEX: bool(name and name != "?"),
+            self.TARGET_INDEX: bool(name and name != NO_NAME),
             self.RESET_INDEX: can_reset(selected),
             # TCP over both IPv4 and IPv6 (tcpestats has the IPv6 form).
             self.HEALTH_INDEX: tcphealth.offered(selected.get("proto"),
@@ -386,7 +389,15 @@ class ConnsPage:
         row = self.table.acting_row()
         if row is None or row.column is None or self.pause_var.get():
             return ""
-        return term_for(row.item, row.column, hide, conns, self.app.proc_map)
+        item = row.item
+        if row.column == "proc":
+            # The name the menu shows. A row captured without one is named from the socket
+            # table, and by now its port may belong to another program.
+            shown = self._searched_value(row)
+            if shown == NO_NAME:
+                return ""
+            item = dict(item, proc=shown)
+        return term_for(item, row.column, hide, conns, self.app.proc_map)
 
     def _narrowing(self):
         """Whether "Show only" and "Hide" can be used here - and the value they would
@@ -412,7 +423,7 @@ class ConnsPage:
 
     def _narrow(self, hide):
         """Write the term into the search box, where it can be read, changed and cleared."""
-        term = self._term(hide, self.app.engine.connections_snapshot())
+        term = self._term(hide, self.app.engine.connections_snapshot(limit=None))
         if term:
             self.search_var.set(with_term(self.search_var.get(), term))
             self._run_search()
@@ -438,7 +449,7 @@ class ConnsPage:
         if not row:
             return
         name = str(row.get("proc") or "").strip()
-        if not name or name == "?":
+        if not name or name == NO_NAME:
             self.app.log(T("log.no_process_for_row"))
             return
         self.app.set_target_expression(name)
@@ -539,7 +550,14 @@ class ConnsPage:
     # -- refresh ------------------------------------------------------------- #
     def _render(self, c):
         """Format ONE connection row. Called only for the rows on screen."""
-        now = self._now
+        return self._row_text(self._now, self._unit, self.app.proc_map, c)
+
+    def _render_as_of_now(self):
+        """``_render`` that stays at this moment: rows copied together are idle since the
+        same "now", in the same unit, however long the copying takes."""
+        return functools.partial(self._row_text, self._now, self._unit, self.app.proc_map)
+
+    def _row_text(self, now, unit, proc_map, c):
         last = c.get("last", now)
         idle = max(0.0, now - last)
         dur = max(0.0, last - c.get("first", now))
@@ -555,7 +573,7 @@ class ConnsPage:
         share = scope_share(c)
         scoped = (T("conns.yes") if share >= 1.0 else
                   T("conns.no") if share <= 0.0 else share_text(share))
-        return (connection_proc(c, self.app.proc_map) or "?",
+        return (connection_proc(c, proc_map) or NO_NAME,
                 c.get("pid") or "", c.get("proto", "IP"), c.get("ice") or "",
                 c.get("remote_ip"),
                 T(NETWORK_KEYS[network]) if (network := network_of(c)) else "",
@@ -578,7 +596,7 @@ class ConnsPage:
                 # NOT human_bytes: a packet size lives between 40 and 65535 B,
                 # so "1460" is the number a tester wants and "1.43 KB" is not.
                 f"{avg_packet_bytes(c)}",
-                rate_cell(average_speed(c), self._unit),
+                rate_cell(average_speed(c), unit),
                 f"{dur:.1f}", f"{idle:.1f}",
                 self._clock(c.get("first")), self._clock(c.get("last")))
 
@@ -851,8 +869,8 @@ class ConnsPage:
     def _apply(self, result):
         """Main thread: swap the finished model in whole."""
         if "frozen" in result:              # the same rows: count and totals stay
-            self.table.set_model(result["frozen"], render=self._render,
-                                 key_of=self._key_of, tag_of=self._tag_of)
+            self.table.set_model(result["frozen"], render=self._render, key_of=self._key_of,
+                                 tag_of=self._tag_of, as_of_now=self._render_as_of_now)
             return
         rows, total, limit = result["rows"], result["total"], result["limit"]
         self._scope_active = result.get("scope_active", False)
@@ -869,7 +887,7 @@ class ConnsPage:
                                   else "tables.no_conns_stopped")
         # LAZY: hand over the raw rows; _render runs for the visible ones only
         self.table.set_model(rows, render=self._render, key_of=self._key_of,
-                             tag_of=self._tag_of)
+                             tag_of=self._tag_of, as_of_now=self._render_as_of_now)
         self.export_btn.state(["!disabled"] if rows else ["disabled"])
         if limit and len(rows) >= limit:
             text = T("conns.shown_of_limited", shown=len(rows), total=total, limit=limit)

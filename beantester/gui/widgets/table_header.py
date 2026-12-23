@@ -79,7 +79,9 @@ class TableHeader:
         that can be seen, and reached with Tab."""
         frame = self.table.frame
         self._icon = make_columns_icon(size("columns_icon"), FG)    # Tk keeps no hold on it
+        # The words are not drawn; they are the button's name for whatever reads the window.
         self.picker = ttk.Button(frame, style="Columns.TButton", image=self._icon,
+                                 text=T("menu.choose_columns"), compound="image",
                                  command=self.choose)
         self.picker.grid(row=0, column=1, sticky="nsew")
         add_tooltip(self.picker, "tips.choose_columns")

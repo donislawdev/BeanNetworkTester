@@ -55,6 +55,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **Columns get narrower again when you make the window smaller.** They stayed as wide as in the
   largest window, so the table had to be scrolled sideways.
 - **Copying tens of thousands of rows no longer freezes the window.**
+- **The log at the bottom no longer stops when the number of lines to keep has a fraction**, such as
+  `50.5`. The fraction is now left out.
 
 ## [1.2.0] - 2026-12-14
 

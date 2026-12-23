@@ -550,7 +550,7 @@ def test_the_shipped_lte_to_3g_outage_loses_everything():
               f"({engine.core.loss_bursts - runs_before} runs started)")
 
 
-def _burst_lines(monkeypatch, **fields):
+def _burst_lines(monkeypatch, engine=None, **fields):
     """What an apply says about runs of loss, as ``(key, values)`` pairs.
 
     ``T`` is swapped for a recorder, so the assertions name the MESSAGE and its
@@ -561,7 +561,7 @@ def _burst_lines(monkeypatch, **fields):
     from beantester.engine import BeanEngine
     monkeypatch.setattr(settings_mod, "T", lambda key, **values: (key, values))
     said = []
-    settings_mod.apply_settings(BeanEngine(),
+    settings_mod.apply_settings(engine or BeanEngine(),
                                 dict(settings_mod.DEFAULT_SETTINGS, **fields),
                                 log=said.append)
     return [line for line in said
@@ -583,8 +583,14 @@ def test_total_loss_says_nothing_about_runs(monkeypatch):
 
 def test_a_loss_too_small_for_a_gap_is_applied_in_silence(monkeypatch):
     """The gap of 1e-306 % is a number no float holds, and rounding infinity raises."""
-    lines = _burst_lines(monkeypatch, loss=1e-306, loss_burst=6)
+    from beantester.engine import BeanEngine
+    engine = BeanEngine()
+    lines = _burst_lines(monkeypatch, engine, loss=1e-306, loss_burst=6, latency=40)
     check("nothing is said about the gap", lines == [], f"({lines})")
+    core = engine.core
+    check("the loss and its runs are set", (core.loss, core.loss_burst) == (1e-306 / 100.0, 6),
+          f"({core.loss}, {core.loss_burst})")
+    check("and so is everything after them", core.latency_s == 0.04, f"({core.latency_s})")
 
 
 def test_an_upload_the_runs_cannot_carry_is_said_out_loud(monkeypatch):

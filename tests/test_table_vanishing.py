@@ -31,7 +31,7 @@ CONNECTIONS = """
 
         def show(*conns, **how):
             table.set_model(list(conns), render=page._render, key_of=lambda c: c["key"],
-                            tag_of=page._tag_of, **how)
+                            tag_of=page._tag_of, as_of_now=page._render_as_of_now, **how)
             app.engine.connections_snapshot = lambda limit=None: list(conns)
 
         def right_click(slot, column):
@@ -176,6 +176,92 @@ def test_a_big_copy_is_made_in_turns_and_is_what_was_selected_when_asked():
         # a few rows chosen by hand: there before the key is let go
         table.copy(copied.append)
         assert not waiting and len(copied) == 2 and len(copied[1].splitlines()) == 1
+    """)
+
+
+def test_something_copied_later_is_what_stays_on_the_clipboard():
+    """While fifty thousand rows are being written out, a person copies an address from the
+    menu, or a report from another page. The rows used to land on top of it a second later."""
+    run_gui(BIG_COPY + """
+        for later in (lambda: run(page.copying.VALUE), page._copy_ip,
+                      lambda: app.copy_to_clipboard("a report")):
+            show(*rows)
+            table.select_all()
+            for bound in tree.bindings["<Control-c>"]:
+                bound(None)
+            assert waiting and tree.cget("cursor") == "watch"
+            right_click(0, "remote_ip")
+            later()
+            wanted = root.clipboard_get()
+            while waiting:
+                turn()
+            assert root.clipboard_get() == wanted and len(wanted) < 40, wanted[:80]
+            assert tree.cget("cursor") == "" and not table.copying._made
+
+        table.copy(copied.append)               # and the later of two tables wins as well
+        other = row_copy.RowCopy(table)
+        other.start(iter([("x",) * len(names)]), copied.append)
+        while waiting:
+            turn()
+        assert len(copied) == 1 and copied[0].startswith("x"), copied
+    """)
+
+
+def test_rows_copied_together_are_idle_since_the_same_moment():
+    run_gui(BIG_COPY + """
+        page._now = 10.0
+        header.set_layout(header.layout()._replace(hidden=frozenset(names) - {"idle"}))
+        table.copy(copied.append)
+        while waiting:
+            page._now += 5.0                    # the window's clock goes on between the turns
+            turn()
+        assert set(copied[0].splitlines()) == {"7.0"}, set(copied[0].splitlines())
+    """)
+
+
+def test_a_row_with_nothing_in_the_columns_shown_takes_nothing_from_the_clipboard():
+    run_gui(CONNECTIONS + """
+        show(conn(443, ice=""))
+        header.set_layout(header.layout()._replace(hidden=frozenset(names) - {"ice"}))
+        table.select_all()
+        root.clipboard_clear()
+        root.clipboard_append("what was there")
+        for bound in tree.bindings["<Control-c>"]:
+            assert bound(None) == "break"
+        assert root.clipboard_get() == "what was there", root.clipboard_get()
+    """)
+
+
+def test_a_menu_searches_for_what_it_says_whatever_the_row_became():
+    """The capture goes on writing to the row, and a port can go to another program."""
+    run_gui(CONNECTIONS + """
+        app.proc_map = {443: "chrome.exe"}
+        row = conn(443, proc="", local_port=443, scoped=False, scoped_packets=0)
+        show(row)
+        right_click(0, "proc")
+        assert "chrome.exe" in menu.commands[page.ONLY_INDEX]["label"]
+        app.proc_map = {443: "python.exe"}
+        run(page.ONLY_INDEX)
+        assert page.search_var.get() == "proc:chrome.exe", page.search_var.get()
+
+        page.search_var.set("")
+        right_click(0, "scoped")
+        row["scoped"] = True
+        run(page.ONLY_INDEX)
+        assert page.search_var.get() == "scoped:no", page.search_var.get()
+    """)
+
+
+def test_a_name_is_told_apart_among_all_the_connections():
+    """Not among the newest two hundred: an older ``svchost.exe`` was hidden with ``host.exe``."""
+    run_gui(CONNECTIONS + """
+        newest = [conn(port, proc="host.exe") for port in range(1, 300)]
+        show(*newest)
+        everything = [*newest, conn(9000, proc="svchost.exe")]
+        app.engine.connections_snapshot = lambda limit=200: everything[:limit]
+        right_click(0, "proc")
+        run(page.HIDE_INDEX)
+        assert page.search_var.get().startswith("proc:!re:^host"), page.search_var.get()
     """)
 
 

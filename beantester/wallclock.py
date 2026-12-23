@@ -20,27 +20,32 @@ class WallClock:
     """Pairs of the two clocks, noted by one thread and read by another.
 
     The notes are a tuple replaced whole, never changed in place, so a reader sees the
-    old set or the new one and needs no lock.
+    old set or the new one and needs no lock. Whether older notes were let go travels in the
+    same tuple, for the same reason.
     """
 
     JUMP_S = 1.0            # a smaller difference is drift, below what a table shows
     KEEP = 1000             # a clock corrected all the time must not grow a list forever
 
     def __init__(self):
-        self._notes = ()    # ((monotonic, wall - monotonic), ...), oldest first
+        self._known = ((), False)   # ((monotonic, wall - monotonic), ...) oldest first, any let go
 
     def note(self, monotonic, wall):
         """Both clocks, read together. Costs a comparison unless one of them jumped."""
-        difference, notes = wall - monotonic, self._notes
+        difference, (notes, let_go) = wall - monotonic, self._known
         if notes and abs(difference - notes[-1][1]) < self.JUMP_S:
             return
-        self._notes = (*notes, (monotonic, difference))[-self.KEEP:]
+        self._known = ((*notes, (monotonic, difference))[-self.KEEP:],
+                       let_go or len(notes) >= self.KEEP)
 
     def at(self, monotonic):
         """Seconds since the epoch at the moment ``monotonic``; ``None`` where nothing
-        has been noted yet, or for a row that carries no stamp."""
-        notes = self._notes
+        has been noted yet, for a row that carries no stamp, and for a moment whose own
+        note was let go: no time is better than a wrong one."""
+        notes, let_go = self._known
         if not notes or monotonic is None:
             return None
         place = bisect.bisect_right(notes, monotonic, key=lambda note: note[0])
+        if place == 0 and let_go:
+            return None
         return monotonic + notes[max(0, place - 1)][1]

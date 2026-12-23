@@ -78,7 +78,9 @@ def test_a_call_its_schema_allows_is_answered_never_an_internal_error(calls):
     every_allowed_call_gets_one_answer(calls)
 
 
-IDS = st.integers() | st.text(max_size=5) | st.none() | st.booleans() | st.floats(allow_nan=False)
+# No infinity: JSON has no such number, and it is this test's own encoder that refuses it.
+IDS = (st.integers() | st.text(max_size=5) | st.none() | st.booleans()
+       | st.floats(allow_nan=False, allow_infinity=False))
 METHODS = st.sampled_from(["tools/list", "ping", "initialize", "server/discover", "prompts/list",
                            "prompts/get", "notifications/cancelled", "x"]) | st.text(max_size=6)
 NEARLY = st.fixed_dictionaries({"name": st.sampled_from([*sorted(TOOLS), "nope", ""]),

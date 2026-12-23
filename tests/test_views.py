@@ -661,3 +661,28 @@ def test_the_term_for_a_cell(column, value, wanted):
     from beantester.views import term_for
     row = {"proc": "x", column: value}
     assert term_for(row, column, conns=[row, {"proc": "svchost.exe"}]) == wanted
+
+
+def test_a_name_is_told_apart_from_a_program_the_table_does_not_show_yet():
+    """The names known from the socket table count: their rows may be the next ones."""
+    from beantester.views import term_for
+    row = {"proc": "host.exe"}
+    assert term_for(row, "proc", conns=[row], proc_map={443: "chrome.exe"}) == "proc:host.exe"
+    assert term_for(row, "proc", conns=[row], proc_map={443: "SvcHost.exe"}).startswith("proc:re:^")
+    assert term_for({"proto": "TCP"}, "proto", proc_map={443: "tcpview.exe"}) == "proto:TCP"
+
+
+@pytest.mark.parametrize("typed, wanted", [
+    ("PROC:chrome.exe", "proc:!Chrome.exe"), ("proc:CHROME.EXE x", "x proc:!Chrome.exe"),
+    ("Proc:!chrome.exe", "proc:!Chrome.exe"), ("ip:chrome.exe", "ip:chrome.exe proc:!Chrome.exe"),
+])
+def test_a_term_typed_in_other_letters_is_the_same_term(typed, wanted):
+    """The search reads ``PROC:`` as ``proc:``. Left beside "Hide", it showed nothing."""
+    from beantester.views import with_term
+    assert with_term(typed, "proc:!Chrome.exe") == wanted
+
+
+def test_the_letters_of_an_expression_are_not_all_the_same():
+    from beantester.views import with_term
+    kept = "proc:re:^a" + chr(92) + "S$"            # not a space, and "a space" is no opposite of it
+    assert with_term(kept, kept.replace("S", "s")).split() == [kept, kept.replace("S", "s")]

@@ -200,7 +200,7 @@ def test_first_and_last_say_the_time_of_day_the_packets_came():
         page = app.pages["connections"]
         noon = time.mktime((2026, 3, 14, 12, 0, 0, 0, 0, -1))
         clock = app.engine.row_clock
-        clock._notes = ()
+        clock._known = ((), False)
         clock.note(1000.0, noon)
         row = dict(proc="a.exe", remote_ip="8.8.8.8", proto="TCP", packets=2, dropped=0,
                    first=1000.0, last=1090.0)

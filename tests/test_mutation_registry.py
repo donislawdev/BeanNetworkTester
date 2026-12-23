@@ -4022,8 +4022,8 @@ MUTATIONS = [
         # P3-31: "Copy" with no row selected emptied another program's clipboard.
         "label": "clipboard: an empty copy empties the clipboard",
         "file": "beantester/gui/clipboard.py",
-        "old": "    if not text:\n        return False\n    try:\n",
-        "new": "    try:\n",
+        "old": "    if not text:\n        return False\n    take_turn()\n",
+        "new": "    take_turn()\n",
         "test": "test_copy_with_nothing_to_copy_leaves_the_clipboard_alone",
     },
     {
@@ -4284,7 +4284,7 @@ MUTATIONS = [
     {
         "label": "conns: the row menu offers to target a process it could not name",
         "file": "beantester/gui/pages/conns.py",
-        "old": "self.TARGET_INDEX: bool(name and name != \"?\"),",
+        "old": "self.TARGET_INDEX: bool(name and name != NO_NAME),",
         "new": "self.TARGET_INDEX: True,",
         "test": "test_connection_menu_needs_a_row_to_act_on",
     },

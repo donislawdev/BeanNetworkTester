@@ -22,7 +22,7 @@ from tkinter import filedialog, messagebox, simpledialog
 
 import fake_tk
 from beantester import crashlog, globalkeys
-from beantester.gui import columns_dialog, dialogs, sound
+from beantester.gui import columns_dialog, csv_export, dialogs, sound
 from beantester.gui.pages import conns
 from beantester.gui.widgets.table_header import HeaderMenu
 from beantester.synthetic import SyntheticDivert
@@ -33,8 +33,9 @@ TEXTS = ["", "0", "1", "50", "100", "-1", "1e400", "abc", "0.5", "80,443", "re:[
 NAMES = [None, "", "A", "\u0105\u0119 <b>", "x" * 300, "LTE", "  "]
 # A row's menu entries that act on the session's REAL connections or go to the Tools page.
 LEAVES_THE_WINDOW = ("RESET_INDEX", "HEALTH_INDEX", "PING_INDEX")
-# An export into a folder that is not there: a dialog says it, the crash log keeps it.
-EXPECTED = ("gui.csv_export",)
+# A file saved into this folder, which is not there: the log says it, the crash log keeps it.
+# Known by the folder's name in the message, so that any other fault of an export is a finding.
+NOWHERE = "no such folder"
 
 
 class _Event:
@@ -67,6 +68,7 @@ class Monkey:
         self.steps, self.found, self._seen = [], [], set()
         self._texts = itertools.cycle(self.rng.sample(TEXTS, len(TEXTS)))
         self._as_it_was = {key: var.get() for key, var in app.vars.items()}
+        self._table_file = os.path.join(folder, "connections.csv")
         self._no_outside_world(folder)
         real_start = app.engine.start
         app.engine.start = lambda filt, divert=None, duration=0, **kw: real_start(
@@ -77,7 +79,7 @@ class Monkey:
         """Everything that would leave this process, answered here instead."""
         rng, saved = self.rng, os.path.join(folder, "saved.json")
         shipped = [os.path.join("scenarios", name) for name in sorted(os.listdir("scenarios"))]
-        nowhere = os.path.join(folder, "no such folder", "x.csv")
+        nowhere = os.path.join(folder, NOWHERE, "x.csv")
         # A walk lasts two seconds and the table is rebuilt once in one: every tick, here.
         conns.rebuild_interval = lambda *_: 0
         columns_dialog.choose = self._any_columns
@@ -124,6 +126,20 @@ class Monkey:
             for sequence in ("<<ComboboxSelected>>", "<Return>", "<FocusOut>", "<KeyRelease>"):
                 self._fire(widget, sequence)
         return f"type {text!r}", go
+
+    def _export(self, _widgets):
+        """The connections into a file that can be written. Left to chance, such a file and a
+        table with rows in it did not meet once in four walks."""
+        def go():
+            asked = filedialog.asksaveasfilename
+            filedialog.asksaveasfilename = lambda *a, **k: self._table_file
+            try:
+                worker = csv_export.export_connections(self.app)
+            finally:
+                filedialog.asksaveasfilename = asked
+            if worker is not None:
+                worker.join(10)
+        return "export the connections", go
 
     def _fill_every_field(self, _widgets):
         """One text in every field of the form at once, a look at every page, and the fields as
@@ -225,7 +241,7 @@ class Monkey:
 
     def _look(self):
         for entry in crashlog.recent(50):
-            if entry.get("subsystem") not in EXPECTED:
+            if NOWHERE not in (entry.get("message") or ""):
                 self._add(f"in the crash log: {entry.get('subsystem')} {entry.get('type')} {entry.get('message')}")
         if self.app.engine.fault:
             self._add(f"the session stopped: {self.app.engine.fault}")
@@ -234,7 +250,7 @@ class Monkey:
         """``steps`` random steps, then STOP. What went wrong, [] when nothing did."""
         acts = [self._press] * 8 + [self._type] * 8 + [self._event] * 4 + [self._tick] * 4 \
             + [self._page] * 2 + [self._session] * 2 + [self._fill_every_field] * 2 \
-            + [self._heading] * 3 + [self._row_menu] * 3
+            + [self._heading] * 3 + [self._row_menu] * 3 + [self._export]
         for _ in range(steps):
             tools = self.app.pages["tools"].frame       # asked each time: a new language builds new pages
             widgets = [w for w in fake_tk.walk(self.root) if getattr(w, "alive", True) and not _under(w, tools)]
@@ -254,7 +270,16 @@ class Monkey:
         return self.found
 
 
+def plant_nothing(_root):
+    """The window as it ships."""
+
+
 def plant_broken_buttons(root):
     """For the canary: buttons whose command raises, enough of them for a hand to hit one."""
     for _ in range(40):
         tk.Button(root, text="planted", command=lambda: [][1])
+
+
+def plant_broken_export(_root):
+    """For the canary: every file of connections fails while its rows are written."""
+    csv_export._connection_cells = lambda *_: [][1]

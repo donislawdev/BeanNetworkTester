@@ -47,7 +47,7 @@ def test_slow_drift_is_followed_and_makes_no_list_of_notes():
     clock = WallClock()
     for tick in range(5000):
         clock.note(tick * 0.25, NOON + tick * 0.251)
-    assert len(clock._notes) < 10, len(clock._notes)
+    assert len(clock._known[0]) < 10, len(clock._known[0])
     assert abs(clock.at(1249.0) - (NOON + 1249.0 * 0.251 / 0.25)) <= WallClock.JUMP_S
 
 
@@ -55,9 +55,21 @@ def test_a_clock_corrected_all_the_time_does_not_grow_for_ever():
     clock = WallClock()
     for tick in range(WallClock.KEEP + 500):
         clock.note(float(tick), NOON + tick * 10)
-    assert len(clock._notes) == WallClock.KEEP
+    assert len(clock._known[0]) == WallClock.KEEP
     last = WallClock.KEEP + 499
     assert clock.at(float(last)) == NOON + last * 10, "the newest notes are the ones kept"
+
+
+def test_a_moment_whose_note_was_let_go_has_no_time_rather_than_a_wrong_one():
+    """A quiet connection can be older than the notes kept. Read with the oldest of them,
+    its time moved without a packet."""
+    clock = WallClock()
+    for tick in range(WallClock.KEEP):
+        clock.note(float(tick), NOON + tick * 10)
+    assert clock.at(0.0) == NOON and clock.at(-5.0) == NOON - 5, "all of them are still here"
+    clock.note(float(WallClock.KEEP), NOON + WallClock.KEEP * 10)
+    assert clock.at(0.0) is None, clock.at(0.0)
+    assert clock.at(1.0) == NOON + 10 and clock.at(WallClock.KEEP + 2.0) == NOON + WallClock.KEEP * 10 + 2
 
 
 def test_the_table_of_connections_keeps_the_clock_true(monkeypatch):

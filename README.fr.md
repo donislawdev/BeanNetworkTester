@@ -299,10 +299,22 @@ Per-Monitor-V2 DPI**, si bien que déplacer la fenêtre vers un second écran av
 l'échelle ne rend pas l'interface floue.
 
 La taille et la position de la fenêtre, l'onglet sélectionné, la langue, les sections repliées, la
-séparation entre le journal et les onglets et l'ordre de tri des tableaux sont mémorisés dans
+séparation entre le journal et les onglets, l'ordre de tri de la table Connections et du journal
+d'événements, et la disposition de chaque table sont mémorisés dans
 `bean_network_tester_ui.json` (à côté des profils). La géométrie enregistrée est validée avant
 d'être utilisée - une fenêtre laissée sur un second écran s'y rouvre, et si cet écran a disparu, elle
 revient au centre de l'écran actuel.
+
+**Chaque table peut être disposée à votre façon.** Faites glisser un en-tête pour déplacer la colonne,
+et faites un clic droit dessus pour la masquer ou la décaler d'une place. Le bouton en haut à droite de
+la table ouvre la liste de toutes ses colonnes, où vous choisissez lesquelles afficher et dans quel
+ordre. Faites glisser la ligne entre deux en-têtes pour fixer une largeur, ou double-cliquez dessus
+pour que la colonne soit aussi large que le demande le texte à l'écran. Chaque table garde son ordre,
+ses colonnes masquées et ses largeurs pour la prochaine fois.
+
+`Ctrl+A` sélectionne toutes les lignes et `Ctrl+C` copie celles qui sont sélectionnées. Le menu
+contextuel copie aussi la seule valeur sur laquelle vous avez cliqué, ou les lignes avec les noms des
+colonnes au-dessus. Vous obtenez ce que vous voyez : les colonnes visibles, dans leur ordre.
 
 - **Control** - tous les réglages de dégradation, regroupés en **sections repliables** (l'état
   replié est mémorisé). Sur une fenêtre large, les sections se disposent **sur deux colonnes** (au
@@ -329,7 +341,8 @@ revient au centre de l'écran actuel.
     livrés : une ligne pouvait afficher 5 Mo reçus alors que son application en avait obtenu 0,4.)
     Il y a en plus un champ de recherche (avec temporisation, pour ne pas retravailler la table à
     chaque frappe), des en-têtes cliquables pour trier, **"Freeze"** (les lignes cessent de
-    s'échapper sous le curseur) et un **menu contextuel** (clic droit) : copier la ligne / l'IP,
+    s'échapper sous le curseur) et un **menu contextuel** (clic droit) : copier, **"Show only"** et
+    **"Hide"** pour la valeur cliquée (ils l'écrivent pour vous dans le champ de recherche),
     **"Target this process"**, **"Limit to this IP:port"** - qui remplit les champs de filtre en un
     clic. **"Reset this connection"** coupe cette connexion immédiatement, avec ou sans session en
     cours : le programme qui l'utilise reçoit une erreur, et l'autre extrémité reçoit une
@@ -1322,8 +1335,9 @@ la fenêtre ouverte de la même façon, alors désactivez-les quand vous n'utili
 
 ## Colonnes de la page Connections
 
-Dix-huit colonnes, toutes triables en cliquant sur l'en-tête, et chacune avec la même explication en
-infobulle sur cet en-tête.
+Vingt-trois colonnes, toutes triables en cliquant sur l'en-tête, et chacune avec la même explication en
+infobulle sur cet en-tête. Quatre sont masquées tant que vous ne les demandez pas avec le bouton en haut
+à droite de la table : `network`, `avg speed`, `first packet` et `last packet`.
 
 | colonne | ce qu'elle contient |
 |---|---|
@@ -1332,19 +1346,24 @@ infobulle sur cet en-tête.
 | `proto` | Protocole de transport : TCP / UDP / ICMP / IP. |
 | `ICE` | Pour un appel ou une autre connexion ICE (WebRTC et semblables) : quel chemin est cette connexion, lu dans ses messages STUN. `LAN` - des vérifications vers une adresse de ce réseau. `NAT` - des vérifications vers l'adresse publique de ce réseau, que le routeur renvoie vers l'intérieur. `WAN` - des vérifications vers l'adresse publique de quelqu'un d'autre. `TURN` - la connexion à un relais TURN. `STUN` - une question à un serveur STUN sur l'adresse publique de ce réseau. Vide quand la connexion n'a porté aucun STUN. Un relais TURN sur TCP ou TLS n'est pas reconnu. |
 | `remote IP` | L'adresse avec laquelle cette machine communique. Faites un clic droit sur une ligne pour limiter les dégradations à cette adresse. |
+| `network` | Où se trouve l'adresse distante. `LAN` - une adresse privée, donc ce réseau ou un VPN. `multicast` - un groupe d'appareils de ce réseau, qui sert aux imprimantes, téléviseurs et autres à se trouver. `this PC` - un programme d'ici qui parle à un autre programme d'ici. `internet` - tout le reste, y compris un appareil de la maison joint par son adresse IPv6 publique, car seule l'adresse est examinée. Cherchez `net:lan` (ou `net:internet`...) pour ne voir qu'une sorte. Masquée au départ. |
 | `r.port` | Port côté distant (443 = HTTPS, 53 = DNS, 80 = HTTP). Vide pour le trafic sans port, comme le ping. |
 | `l.port` | Port sur cette machine - ce qui relie la connexion à un processus. Vide pour le ping/ICMP, ce qui explique aussi pourquoi ces lignes n'ont généralement pas de nom de processus. |
 | `packets` | Paquets vus sur cette connexion depuis son apparition. |
 | `impaired?` | Indique si la connexion était **dans le périmètre de dégradation** pendant cette session - dégradée, et pas simplement observée. Elle reste à `yes` après la fermeture de la connexion, à titre d'historique. Sans ciblage défini, tout est dans le périmètre. |
 | `dropped` | Paquets abandonnés sur cette connexion par les dégradations actives (perte, coupure de liaison, mode LAN, "Internet only", réinitialisations, ...). |
+| `loss[%]` | La part des paquets de cette connexion qui ont été abandonnés. En dessous de 0,1 pour cent, elle affiche `<0.1`, donc `0` veut toujours dire que rien n'a été abandonné. |
 | `down` | Données qui ont réellement **atteint** l'application - ce qu'elle a téléchargé. La même grandeur que le panneau de session appelle "Downloaded (MB)". |
 | `up` | Données qui ont réellement **quitté** cette machine - ce que l'application a envoyé. |
 | `total` | Téléchargement livré + envoi livré. |
 | `down seen` | Données que l'outil a **capturées** en entrée, avant toute dégradation - ce que la connexion offrait. |
 | `up seen` | Données que l'outil a **capturées** en sortie - ce que l'application a essayé d'envoyer. |
 | `avg[B]` | Taille moyenne d'un paquet sur cette connexion (total d'octets / paquets). |
+| `avg speed` | Données passées par seconde, en moyenne, du premier au dernier paquet de cette connexion - pas la vitesse du moment. Vide pour une connexion de moins d'une demi-seconde. L'unité est celle choisie dans les réglages. Masquée au départ. |
 | `time[s]` | Secondes entre le premier et le dernier paquet de cette connexion dans cette session. |
 | `idle[s]` | Secondes depuis le dernier paquet. Cesse de compter quand la session s'arrête. |
+| `first packet` | Heure à laquelle cette session a vu le premier paquet de la connexion, selon l'horloge de cette machine - à comparer avec le journal d'un serveur. Une connexion ouverte avant le début de la session est plus ancienne. Si c'était un autre jour, la date est affichée aussi. Masquée au départ. |
+| `last packet` | Heure du dernier paquet de la connexion jusqu'ici, selon l'horloge de cette machine. Si c'était un autre jour, la date est affichée aussi. Masquée au départ. |
 
 **Les cinq colonnes de trafic portent leur propre unité.** Chaque cellule est affichée dans celle de
 B, KB, MB ou GB qui lui convient, si bien qu'un flux de 5 GB se lit `5.00 GB` au lieu de `5242880.0`
@@ -1458,7 +1477,9 @@ pourquoi ils sont comptés à part.
 ### Colonnes du CSV des connexions
 
 Les mêmes lignes que la table, mais **les en-têtes ne sont pas les libellés de la table** - ils
-écrivent en toutes lettres ce que la table abrège :
+écrivent en toutes lettres ce que la table abrège. Le fichier a toujours les mêmes colonnes dans le même
+ordre, quelle que soit la disposition de la table, et `network`, `loss[%]`, `avg speed`, `first packet`
+et `last packet` n'y figurent pas :
 
 | colonne du CSV | colonne de la table |
 |---|---|
@@ -1756,6 +1777,7 @@ Chaque job de ce workflow, et ce que signifie un job rouge :
 | `types` | **mypy** sur le paquet |
 | `semgrep` | le jeu de règles par défaut du registre. ERROR, HIGH et CRITICAL font échouer l'exécution, le reste est affiché |
 | `mutations` | casse chaque comportement gardé et prouve que son test passe au rouge. Une pull request exécute les entrées qu'elle a touchées, l'exécution hebdomadaire les exécute toutes |
+| `fuzz` | les tests qui donnent au programme des réglages, des paquets, des fichiers et des clics aléatoires, avec 15 fois plus d'entrées que sur une pull request et de nouvelles à chaque fois. Chaque semaine, et au lancement manuel |
 | `audit` | **pip-audit** sur l'ensemble figé. Chaque semaine, pour demander si le monde a bougé sous des versions qui n'ont pas bougé, et sur une pull request qui modifie un fichier de dépendances, pour demander si l'ensemble a bougé. L'exécution hebdomadaire ouvre une issue, et une pull request qui fige quelque chose de vulnérable échoue tout simplement |
 | `tests` | la suite, le test de fumée de l'interface, la vérification de rendu avec le vrai Tk et les assertions de la CLI, sous Linux et Windows |
 | `linux-capture` | la capture sous Linux sur un vrai noyau : la ligne de commande en root, dans son propre espace de noms réseau. La latence et la perte doivent atteindre la cible et rien d'autre. Non requis pour fusionner |
@@ -1820,6 +1842,7 @@ beantester/              le paquet d'implémentation
   damage.py              ampleur des dégâts d'une session : raisons d'abandon, parts de perte/corruption
   engine.py              threads de capture/réinjection, statistiques (BeanEngine)
   connlog.py             le journal des connexions de la session : une ligne par flux, et son plafond
+  wallclock.py           l'heure du jour d'un instant mesuré par l'horloge propre à la session
   ice.py                 la colonne ICE : quels flux UDP portent du STUN, et le chemin que prennent les données
   driverwait.py          combien de temps les paquets ont attendu dans la file du pilote avant l'outil
   matchers.py            expressions de filtre (liste/plage/!/>/</générique/re:) - partagées
@@ -1869,7 +1892,11 @@ beantester/              le paquet d'implémentation
     links.py             les boutons Donate et GitHub - le seul code qui ouvre une page web
     configure.py         configurer un widget avec seulement les options qui changent réellement
     panels/              fenêtres secondaires : "About", "Settings" et le journal d'événements détaché
-    widgets/             SortableTree (tri, différentiel de lignes, Ctrl+C, plafond de largeur de colonne, menu de ligne)
+    widgets/             SortableTree (tri, différentiel de lignes, menu de ligne), son en-tête (ordre, masquage et
+                         largeurs des colonnes, glisser) et la copie des lignes
+    table_layouts.py     la disposition des colonnes de chaque table, gardée dans ui.json d'un lancement à l'autre
+    table_menu.py        les entrées de copie du menu d'une ligne, les mêmes dans toutes les tables
+    columns_dialog.py    la fenêtre "Columns" : quelles colonnes une table affiche, et dans quel ordre
     model_worker.py      reconstruit le modèle d'une table sur un thread de travail (l'interface ne bloque jamais)
     windows.py           classe de base et registre des fenêtres secondaires
     dialogs.py           remplacements sombres, intégrés à l'application, de messagebox/simpledialog

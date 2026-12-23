@@ -115,6 +115,15 @@ def test_coerce_validates_and_falls_back():
 
 
 # -- accessors + persistence ------------------------------------------------ #
+def test_a_count_of_lines_is_whole_whatever_was_typed():
+    """The log is cut with it, and 50.5 lines cannot be cut: the log stopped for good."""
+    lines = PREFS_BY_KEY["log_lines"]
+    for raw in ("50,5", "50.5", 50.5):
+        value = coerce(lines, raw)
+        check(f"prefs: {raw!r} lines are 50", value == 50 and isinstance(value, int), f"({value!r})")
+    check("prefs: seconds may have a fraction", coerce(PREFS_BY_KEY["chart_seconds"], "50,5") == 50.5)
+
+
 def test_pref_accessors_round_trip_and_persist():
     run_gui("""
         # unset -> the declared default
