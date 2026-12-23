@@ -8,7 +8,7 @@ name: OSV-Scanner
 #     actually resolved, `pydivert` and its platform marker included;
 #   * `review new dependencies` (dependency-review.yml) fails a pull request that
 #     adds a dependency GitHub's advisory database knows to be vulnerable;
-#   * Scorecard's Vulnerabilities check resolves the transitive closure.
+#   * Scorecard's Vulnerabilities check reads the same pinned files from outside.
 # What this adds: the lint and scan sets, which no other job audits, in the
 # Security tab (`scan`), and a second advisory database on every pull request
 # (`scan-pr`).
@@ -22,9 +22,10 @@ name: OSV-Scanner
 # ids against versions nothing here runs. OSV itself has none for the versions
 # CI installs. With resolution off, the three hashed files still cover their
 # whole closure (pip refuses a hashed install with anything missing), and the
-# scan set is read as written: semgrep and pip-audit. The layer under them stays
-# Scorecard's, which raised the real PyJWT finding (alert 20, 2026-10-01) and
-# none of the above.
+# scan set is read as written: pip-audit, and semgrep, whose advisories
+# osv-scanner.toml sets aside. Nothing reads the layer under those two: Scorecard
+# did (alert 20, PyJWT, 2026-10-01) and has turned that off since (its
+# clients/osv.go, read 2026-12-23). Both run in read-only jobs and ship nothing.
 #
 # The scanner itself runs from a container image the action names by tag
 # (ghcr.io/google/osv-scanner-action:v2.6.0). Pinning the reusable workflow to a

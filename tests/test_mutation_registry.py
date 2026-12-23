@@ -2611,12 +2611,13 @@ MUTATIONS = [
         "test": "test_gpl2_or_later_passes_because_it_can_be_taken_under_gpl3",
     },
     {
-        # Scorecard alert 20 (mcp pinned by semgrep): an ignore must expire.
-        "label": "deps: an advisory set aside in osv-scanner.toml has no end date",
+        # The driver's package in place of the CI-only scanner: its advisories are the
+        # ones a user's machine would pay for.
+        "label": "deps: osv-scanner.toml sets aside a package the program ships",
         "file": "osv-scanner.toml",
-        "old": "ignoreUntil = 2026-11-20\n",
-        "new": "# ignoreUntil = 2026-11-20\n",
-        "test": "test_every_ignored_advisory_says_why_and_until_when",
+        "old": "name = \"semgrep\"\n",
+        "new": "name = \"pydivert\"\n",
+        "test": "test_what_the_advisory_scan_sets_aside_is_narrow_and_says_why",
     },
     {
         "label": "deps: the build-time hooks lose their named exception",
