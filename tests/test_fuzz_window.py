@@ -35,7 +35,10 @@ def test_no_order_of_presses_breaks_the_window(seed):
     run_gui(WALK % ("plant_nothing", seed, STEPS), lang="en", allow_faults=(NOWHERE,))
 
 
-@pytest.mark.parametrize("planted", ["plant_broken_buttons", "plant_broken_export"])
-def test_what_is_broken_is_found(planted):
-    with pytest.raises(AssertionError, match="random hands broke the window(?s:.)*IndexError"):
+@pytest.mark.parametrize(("planted", "said"), [
+    ("plant_broken_buttons", "IndexError"), ("plant_broken_export", "IndexError"),
+    ("plant_sending_buttons", "tried to send to the network"),
+    ("plant_resetting_buttons", "tried to reset a connection")])
+def test_what_is_broken_is_found(planted, said):
+    with pytest.raises(AssertionError, match="random hands broke the window(?s:.)*" + said):
         run_gui(WALK % (planted, 1, STEPS), lang="en", allow_faults=(NOWHERE,))

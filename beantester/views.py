@@ -271,7 +271,8 @@ def _network(ip):
 
 def _is_multicast(ip):
     # The first two characters rule out nearly every address before it is parsed again.
-    return ip[:2].lower() in ("22", "23", "ff") and ipaddress.ip_address(ip).is_multicast
+    # "::" is how an IPv4 address written as IPv6 starts (::ffff:224.0.0.251).
+    return ip[:2].lower() in ("22", "23", "ff", "::") and ipaddress.ip_address(ip).is_multicast
 
 
 def day_or_time(at, now=None):

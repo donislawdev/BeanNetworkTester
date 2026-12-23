@@ -180,7 +180,8 @@ NEAR = st.sampled_from(["192.0.0.", "192.0.1.", "192.0.2.", "198.51.99.", "198.5
 NEAR_V6 = st.sampled_from(["2001:db8", "2001:4860", "2002:a00", "2a00:1450", "2606:4700", "fe80:0", "fc00:1", "ff02:0",
                            "3fff:0", "64:ff9b", "0:0"]).flatmap(
     lambda start: st.integers(0, 0xFFFF).map(lambda n: str(ipaddress.ip_address(f"{start}:{n:x}:0:1:2:3:4"))))
-IPS = st.lists(st.ip_addresses().map(str) | NEAR | NEAR_V6, min_size=1, max_size=12)
+MAPPED = NEAR.map(lambda ip: str(ipaddress.ip_address(f"::ffff:{ip}")))     # IPv4 written as IPv6
+IPS = st.lists(st.ip_addresses().map(str) | NEAR | NEAR_V6 | MAPPED, min_size=1, max_size=12)
 
 
 @inputs(400)

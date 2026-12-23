@@ -634,7 +634,7 @@ def test_a_look_at_the_whole_table_leaves_the_packets_memory_alone():
 @pytest.mark.parametrize("ip, wanted", [
     ("::1", "pc"), ("127.0.0.53", "pc"), ("fe80::1%12", "lan"), ("192.168.0.9", "lan"),
     ("ff02::fb", "multicast"), ("224.0.0.251", "multicast"), ("2a00:1450:4001:80b::200e", "internet"),
-    ("::ffff:8.8.8.8", "internet"), ("", ""), (None, ""), ("printer.local", ""),
+    ("::ffff:8.8.8.8", "internet"), ("::ffff:224.0.0.251", "multicast"), ("", ""), (None, ""), ("printer.local", ""),
 ])
 def test_an_address_of_each_kind(ip, wanted):
     from beantester.views import network_of

@@ -21,7 +21,7 @@ import webbrowser
 from tkinter import filedialog, messagebox, simpledialog
 
 import fake_tk
-from beantester import crashlog, globalkeys
+from beantester import crashlog, globalkeys, netlink, tcpreset
 from beantester.gui import columns_dialog, csv_export, dialogs, sound
 from beantester.gui.pages import conns
 from beantester.gui.widgets.table_header import HeaderMenu
@@ -88,17 +88,33 @@ class Monkey:
         globalkeys.backend = lambda *a, **k: None
         subprocess.Popen = _refuse
         for way_out in ("connect", "connect_ex", "sendto", "sendmsg"):
-            setattr(socket.socket, way_out, self._no_network)
+            setattr(socket.socket, way_out, self._locked(getattr(socket.socket, way_out, None)))
+        tcpreset.reset = self._no_reset
         os.startfile = lambda *a, **k: None
         simpledialog.askstring = lambda *a, **k: rng.choice(NAMES)
         messagebox.askyesno = lambda *a, **k: rng.random() < 0.7
         filedialog.asksaveasfilename = lambda *a, **k: rng.choice(["", saved, nowhere])
         filedialog.askopenfilename = lambda *a, **k: rng.choice(["", saved, "README.md", *shipped])
 
-    def _no_network(self, *_args, **_kwargs):
-        """The second lock on the Tools page: a hand that got there is a finding, not a packet."""
-        self._add("something in the window tried to send to the network")
-        raise OSError("a test window sends nothing")
+    def _locked(self, really):
+        """The second lock on the Tools page: a hand that got there is a finding, not a packet.
+
+        What Linux is asked about itself (its adapters, what its kernel can do) goes through a
+        socket too, to the kernel and no further, so it passes. The one message to it that does
+        something, resetting a connection, is locked by itself (``_no_reset``)."""
+        def send(sock, *args, **kwargs):
+            if sock.family == netlink.AF_NETLINK:
+                return really(sock, *args, **kwargs)
+            ours = [f for f in traceback.extract_stack() if "beantester" in f.filename][-3:]
+            self._add("something in the window tried to send to the network: "
+                      + " > ".join(f"{os.path.basename(f.filename)}:{f.lineno} {f.name}" for f in ours))
+            raise OSError("a test window sends nothing")
+        return send
+
+    def _no_reset(self, *_args):
+        """The rows of a walk are made up, but the Sockets tool lists real connections."""
+        self._add("something in the window tried to reset a connection of this computer")
+        return tcpreset.Outcome(tcpreset.GONE)
 
     def _any_columns(self, _parent, labels, now, standard, _sort):
         """The "Columns" window, answered: cancelled, as it comes, or any order and choice."""
@@ -278,6 +294,21 @@ def plant_broken_buttons(root):
     """For the canary: buttons whose command raises, enough of them for a hand to hit one."""
     for _ in range(40):
         tk.Button(root, text="planted", command=lambda: [][1])
+
+
+def plant_sending_buttons(root):
+    """For the canary: buttons that send a packet, to an address reserved for documentation."""
+    def send():
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as out:
+            out.sendto(b"planted", ("192.0.2.1", 9))
+    for _ in range(40):
+        tk.Button(root, text="planted", command=send)
+
+
+def plant_resetting_buttons(root):
+    """For the canary: buttons that reset a connection, one no computer has."""
+    for _ in range(40):
+        tk.Button(root, text="planted", command=lambda: tcpreset.reset(tcpreset.Target(9, "192.0.2.1", 9)))
 
 
 def plant_broken_export(_root):
