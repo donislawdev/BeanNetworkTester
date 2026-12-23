@@ -1001,9 +1001,7 @@ class App:
             # secondary windows persist their geometry on the way out, so they
             # come back where the user left them
             self.windows.close_all()
-        with crashlog.quiet("gui.app"):
-            self._save_geometry()
-            self.ui.persist()
+        self._save_geometry()
         with crashlog.quiet("gui.app"):
             # Out of sight BEFORE what follows: it runs on this thread, so the window
             # does not answer - the STOP waits up to 2 s for a thread that hangs, and
@@ -1024,6 +1022,10 @@ class App:
             driver.release_on_exit(lambda line: self.log(f"{T('log.driver')}: {line}"))
         except Exception as _exc:
             crashlog.note(_exc, "gui.app")
+        with crashlog.quiet("gui.app"):
+            # Last: a disk or a network folder that does not answer holds the write, and
+            # by now it holds nothing else.
+            self.ui.persist()
         self.root.destroy()
 
     def _report_storage_problems(self):

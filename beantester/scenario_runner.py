@@ -26,8 +26,9 @@ class ScenarioRunner:
     # tool may never make slow.
     JOIN_S = 0.25
 
-    def __init__(self, engine, clock=time.monotonic):
+    def __init__(self, engine, clock=time.monotonic, session=None):
         self.engine = engine
+        self._session = session         # the engine's, to stop that one and no other
         # Injectable so a test can play hundreds of cycles of a timeline in
         # microseconds and see where each one begins (external review P2-3).
         self._clock = clock
@@ -187,7 +188,7 @@ class ScenarioRunner:
                 # Stop FIRST, then say why: `log` is the caller's and can block (a
                 # paused console), and said first it kept the session impairing
                 # traffic for as long as it blocked (measured 2026-09-28).
-                self.engine.worker_failed(exc)
+                self.engine.worker_failed(exc, self._session)
                 log(T("log.scenario_failed", e=f"{type(exc).__name__}: {exc}"))
             except Exception as _exc:
                 # A safety net that can itself fall through is not one.

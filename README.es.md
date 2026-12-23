@@ -1927,7 +1927,7 @@ generador (opcionalmente con semilla).
   modo que la pérdida efectiva puede ser entonces mayor que el porcentaje de "Loss" definido. Solo con
   `--buffer 0` (un búfer sin límite) la cola de la herramienta crece hasta su tope máximo de
   **20 000** paquetes o **512 MB**, y entonces el exceso se contabiliza como **"Buffer overflow"**.
-  El tráfico ajeno al objetivo sigue pasando.
+  El tráfico ajeno al objetivo tiene otro tanto de espacio, así que sigue pasando.
 - **Un campo Seed vacío = una semilla aleatoria**: el programa sortea igualmente un valor concreto y
   lo muestra en el panel de sesión. En los archivos de configuración el valor `-1` significa
   "aleatorizar", por lo que `-1` no se puede usar como semilla normal (cualquier otro número, incluso

@@ -1967,7 +1967,8 @@ initialisé par une graine).
   liaison engorgée, la perte effective peut donc alors être supérieure au pourcentage "Loss"
   configuré. Ce n'est qu'avec `--buffer 0` (un tampon illimité) que la file de l'outil grossit jusqu'à
   son plafond strict de **20 000** paquets ou **512 Mo**, et l'excédent est alors compté comme
-  **"Buffer overflow"**. Le trafic hors de la cible continue de passer.
+  **"Buffer overflow"**. Le trafic hors de la cible dispose d'autant de place en plus et continue
+  donc de passer.
 - **Un champ Seed vide = une graine aléatoire** - le programme tire quand même une valeur concrète et
   l'affiche dans le panneau de session. Dans les fichiers de configuration, la valeur `-1` signifie
   "aléatoire", `-1` ne peut donc pas servir de graine ordinaire (tout autre nombre, y compris négatif,

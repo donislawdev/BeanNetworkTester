@@ -669,7 +669,7 @@ class BeanEngine:
         is not a property of the engine.
         """
         self.stop_scenario()
-        self._scenario_runner = ScenarioRunner(self)
+        self._scenario_runner = ScenarioRunner(self, session=self._session)
         self._scenario_runner.start(scenario, base_settings, log)
         # After the runner took it, so a scenario that never ran is not reported.
         # The loop is read now: both callers set it on the object just before.
@@ -680,7 +680,7 @@ class BeanEngine:
         if self._scenario_runner is not None:
             self._scenario_runner.stop()
 
-    def worker_failed(self, error):
+    def worker_failed(self, error, session=None):
         """A worker thread this engine does not OWN has died. Same answer as ours.
 
         The scenario runner lives above the engine (it is a separate module for a
@@ -690,9 +690,10 @@ class BeanEngine:
         worker died" rather than a second, quieter one for the scenario.
 
         The caller is a worker thread of its own, which an external ``stop()`` joins:
-        ``_worker_stop`` never waits for one.
+        ``_worker_stop`` never waits for one. ``session`` - the one it worked for, as in
+        ``_stop_locked``.
         """
-        self._fail_stop(error)
+        self._fail_stop(error, session=session)
 
     def scenario_finished(self):
         """True once a non-looping scenario has played its whole timeline.
@@ -814,8 +815,8 @@ class BeanEngine:
         return self._conns_log.snapshot(limit)
 
     def flow_packets(self, key):
-        """How many packets of the connection log's flow ``key`` were captured and how
-        many of them impaired, or None when this session never captured it -
+        """How many packets of the connection log's flow ``key`` were captured, how many
+        of them impaired and when its row began, or None when this session never captured it -
         ``connlog.ConnectionLog.packets_of``. A ping is the row
         ``("ICMP", remote address)``."""
         return self._conns_log.packets_of(key)

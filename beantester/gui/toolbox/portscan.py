@@ -364,7 +364,8 @@ class PortScanPanel:
         if outcome.kind == PLAN:
             if outcome.error:
                 self.status.show(outcome)
-            elif outcome.value is None:         # Stop, while the name was looked up
+            elif outcome.value is None or self.job.progress[PLAN].stopped:
+                # Stop, while the name was looked up or once the plan was ready.
                 self._say_not_started()
             else:
                 self._start(outcome.value)

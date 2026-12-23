@@ -129,8 +129,9 @@ class ConnectionLog:
         return heapq.nlargest(limit, values, key=lambda c: c["last"])
 
     def packets_of(self, key):
-        """``(captured, in impairment scope)`` packets of the flow ``key``, or None
-        when the log has no row for it (the capture never saw it).
+        """``(captured, in impairment scope, when the row began)`` of the flow ``key``, or
+        None when the log has no row for it (the capture never saw it). The third tells
+        two readings of one row from those of a row and the one after it.
 
         For the Tools tab, whose tools say what the session does to THEIR packets
         from this log rather than guessing from the settings - a guess is how two
@@ -139,7 +140,7 @@ class ConnectionLog:
         """
         with self._lock:
             row = self.rows.get(key)
-            return None if row is None else (row["packets"], row["scoped_packets"])
+            return None if row is None else (row["packets"], row["scoped_packets"], row["first"])
 
     def trim(self):
         """Evict the oldest flows once the log outgrows its cap.
@@ -190,21 +191,24 @@ class ConnectionLog:
         # ---- the lock again, a moment at a time --------------------------------
         for start in range(0, len(doomed), self.EVICT_CHUNK):
             with self._lock:
-                self._drop_idle(doomed[start:start + self.EVICT_CHUNK], cutoff)
-                # In the same hold as its rows: a flow that comes back in between would
-                # meet the ICE state of the row it lost.
-                self._ice.prune(self.rows)
+                # In one hold with its rows: a flow that comes back in between would meet
+                # the ICE state of the row it lost.
+                self._ice.forget(self._drop_idle(doomed[start:start + self.EVICT_CHUNK], cutoff))
             time.sleep(self.EVICT_PAUSE_S)
 
     def _drop_idle(self, keys, cutoff):
-        """Delete those of ``keys`` still silent since ``cutoff``. The caller holds the lock.
+        """Delete those of ``keys`` still silent since ``cutoff`` and return them. The caller
+        holds the lock.
 
         Asked again, because the list was made without it: a flow may have carried a
         packet since, or its key may belong to the session after (``clear``)."""
+        gone = []
         for key in keys:
             row = self.rows.get(key)
             if row is not None and row["last"] <= cutoff:
                 del self.rows[key]
+                gone.append(key)
+        return gone
 
     def log(self, key, remote_ip, remote_port, local_port, is_out, size, now,
             proto="IP", dropped=False, scoped=False, packet=None):

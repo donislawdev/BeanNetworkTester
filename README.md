@@ -2354,7 +2354,8 @@ seeded).
   separate counter, not "Loss") - that is how a congested link behaves, so the effective loss can
   then be higher than the set "Loss" percentage. Only with `--buffer 0` (an unbounded buffer) does
   the tool's queue grow to its hard cap of **20 000** packets or **512 MB**, and then the excess is
-  counted as **"Buffer overflow"**. Traffic outside your target still gets through.
+  counted as **"Buffer overflow"**. Traffic outside your target has as much room again, so it still
+  gets through.
 - **An empty Seed field = a random seed** - the program still draws a concrete value and shows it in
   the session panel. In config files the value `-1` means "randomise", so `-1` cannot be used as a
   plain seed (any other number, including a negative one, works normally).

@@ -1844,6 +1844,38 @@ def test_a_worker_the_engine_does_not_own_reports_through_the_same_door():
         eng.stop()
 
 
+def test_a_timeline_that_breaks_late_leaves_the_next_session_alone(monkeypatch):
+    """The timeline asks whether it is still the live one, and only then reports. A STOP and
+    a START that fit in between made its fault stop the new session."""
+    from beantester import scenario_runner
+    from beantester.scenario import Scenario
+    entered, gate = threading.Event(), threading.Event()
+
+    def step(*_args, **_kwargs):
+        entered.set()
+        gate.wait(10)
+        raise RuntimeError("the old timeline broke")
+
+    monkeypatch.setattr(scenario_runner, "apply_settings", step)
+    monkeypatch.setattr(scenario_runner.ScenarioRunner, "_owns", lambda self: True)  # asked in time
+    eng = BeanEngine()
+    eng.start("test", divert=QuietDivert())
+    try:
+        eng.start_scenario(Scenario(steps=[{"at": 0.0, "settings": {"loss": 1}}]), {})
+        old = eng._scenario_runner._thread
+        check("the old timeline is in its step", entered.wait(5))
+        eng.stop()
+        eng.start("test", divert=QuietDivert())
+        gate.set()
+        old.join(10)
+        check("the old timeline ended", not old.is_alive())
+        check("the new session runs on, with no fault",
+              eng.is_running() and not eng.fault, f"({eng.is_running()}, {eng.fault!r})")
+    finally:
+        gate.set()
+        eng.stop()
+
+
 # --- alive, and no longer doing anything ------------------------------------- #
 #
 # The other half of fail-open. Until 2026-09-02 the watchdog asked `is_alive()`
@@ -2149,23 +2181,30 @@ def test_a_stop_or_a_fault_from_a_finished_session_leaves_the_running_one_alone(
         eng._fail_stop(RuntimeError("stale fault"), session=finished)
         with eng._stop_lock:
             eng._stop_locked("fault", ("stale line",), session=finished)
-        taken, done = threading.Event(), threading.Event()
 
-        def hold_the_lock():
-            with eng._stop_lock:
-                taken.set()
-                done.wait(5)
+        def bow_out_beside_a_held_lock():
+            taken, done = threading.Event(), threading.Event()
 
-        holder = threading.Thread(target=hold_the_lock, daemon=True)
-        holder.start()
-        taken.wait(5)
-        try:
-            eng._worker_stop("duration", ("stale line",), session=finished)
-        finally:
-            done.set()
-            holder.join(5)
+            def hold_the_lock():
+                with eng._stop_lock:
+                    taken.set()
+                    done.wait(5)
+
+            holder = threading.Thread(target=hold_the_lock, daemon=True)
+            holder.start()
+            taken.wait(5)
+            try:
+                eng._worker_stop("duration", ("stale line",), session=finished)
+            finally:
+                done.set()
+                holder.join(5)
+
+        bow_out_beside_a_held_lock()
         check("the running session is still running", eng.is_running())
         check("and carries no fault", eng.fault is None, f"({eng.fault})")
+        eng.stop()
+        # A stop holds the lock now: a worker of THAT session would say its lines here.
+        bow_out_beside_a_held_lock()
         stale = [line for line in lines[said:] if "stale" in line]
         check("and nothing of the finished session was said", not stale, f"({stale})")
     finally:

@@ -73,10 +73,12 @@ def test_a_slow_chore_does_not_hide_a_dead_worker(monkeypatch):
     """The other thing the watchdog looks at. The capture thread ends without a word."""
     eng, divert = BeanEngine(), QuietDivert()
     eng.JOIN_S = 0.2
-    monkeypatch.setattr(eng, "_capture_loop", lambda session: None)
     held = _Held(monkeypatch, eng._owners, "keep_fresh")
+    # It ends once the chore is held: sooner, the session could be over before the chore ran.
+    monkeypatch.setattr(eng, "_capture_loop", lambda session: held.entered.wait(10))
     try:
         eng.start("test", divert=divert)
+        check("the chore is held", held.entered.wait(10))
         check("the session was stopped", _until(lambda: not eng.is_running(), 3.0))
         check("as a fault", _until(lambda: eng.stop_reason == "fault"), f"({eng.stop_reason}, {eng.fault})")
         check("and the network is free", _until(lambda: divert.closed))

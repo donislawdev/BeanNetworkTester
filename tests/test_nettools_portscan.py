@@ -203,6 +203,19 @@ def test_behind_a_router_no_more_than_the_pace_allows():
           f"({busiest_second(net)})")
 
 
+def test_stop_during_the_plans_last_step_plans_nothing():
+    """The adapter list is read after the lookup, and reading it can take seconds."""
+    going = [True]
+
+    def read():
+        going[0] = False                # Stop, right here
+        return adapters.Snapshot((), 0.0, 0, 1)
+
+    asked = (ps.parse_target("192.0.2.10"), ps.parse_ports("22"), ("TCP",))
+    check("stopped: no plan", ps.plan(*asked, read=read, wanted=lambda: going[0]) is None)
+    check("the same plan, not stopped", ps.plan(*asked, read=read, wanted=lambda: True) is not None)
+
+
 def test_a_near_computer_is_asked_as_fast_as_it_answers():
     script = {port: (ps.Answer(ps.CLOSED, 111), 0.001) for port in range(1, 1001)}
     result, net, clock = run(range(1, 1001), script, ps.NEAR)

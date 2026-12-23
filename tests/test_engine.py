@@ -1070,10 +1070,10 @@ def test_the_ping_tool_reads_what_the_session_did_to_its_pings_from_the_log():
     ping = ("ICMP", "192.0.2.10")
     check("never captured: no row", eng.flow_packets(ping) is None)
     eng._conns_log.log(ping, "192.0.2.10", None, None, True, 60, 1.0, "ICMP", scoped=False)
-    check("captured, outside the target", eng.flow_packets(ping) == (1, 0))
+    check("captured, outside the target", eng.flow_packets(ping) == (1, 0, 1.0))
     eng._conns_log.log(ping, "192.0.2.10", None, None, False, 60, 2.0, "ICMP", scoped=True)
     eng._conns_log.log(ping, "192.0.2.10", None, None, True, 60, 3.0, "ICMP", scoped=False)
-    check("one of the three impaired", eng.flow_packets(ping) == (3, 1))
+    check("one of the three impaired", eng.flow_packets(ping) == (3, 1, 1.0))
     check("another address is another row", eng.flow_packets(("ICMP", "192.0.2.11")) is None)
 
 

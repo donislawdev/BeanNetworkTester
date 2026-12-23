@@ -93,6 +93,8 @@ def test_the_queue_forgets_the_bytes_it_let_go():
 
     eng.set_params(0, 0, 0, 60000, 0, 0, 0)
     _session(eng, [FakePacket(size=500, port=7000 + i) for i in range(50)])
+    # A packet is counted as seen before it is queued.
+    wait_until(lambda: eng._queued_bytes == 25_000, timeout=5)
     held = eng._queued_bytes
     eng.stop()
     check("the case is real: STOP found packets waiting", held == 25_000, f"({held})")
@@ -118,6 +120,8 @@ def test_tcp_and_udp_on_the_same_ports_are_two_connections():
     same = dict(port=50000, dst_port=443, dst_addr="9.9.9.9")
     _session(eng, [_tcp(size=1000, **same), _udp(size=100, **same), _udp(size=100, **same)])
     try:
+        # A packet is counted as seen before it is logged.
+        wait_until(lambda: sum(row["packets"] for row in eng.connections_snapshot()) == 3, timeout=5)
         rows = {row["proto"]: row for row in eng.connections_snapshot()}
         check("a row each", sorted(rows) == ["TCP", "UDP"], f"({sorted(rows)})")
         check("with their own counts",
@@ -149,7 +153,7 @@ def test_a_connection_that_speaks_while_the_log_is_trimmed_keeps_its_row(monkeyp
     def talks_first(keys, cutoff):
         if oldest in keys:
             log.rows[oldest]["last"] = 1e6
-        real(keys, cutoff)
+        return real(keys, cutoff)
 
     monkeypatch.setattr(log, "_drop_idle", talks_first)
     log.trim()

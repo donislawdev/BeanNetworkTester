@@ -777,6 +777,13 @@ def _pins(name):
                 for found in re.findall(r"^([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?==", handle.read(), re.M)}
 
 
+def _named(name):
+    """The packages a requirements file names, with a version or without one."""
+    with open(os.path.join(ROOT, name), encoding="utf-8") as handle:
+        return {re.sub(r"[-_.]+", "-", found).lower()
+                for found in re.findall(r"^([A-Za-z0-9][A-Za-z0-9._-]*)", handle.read(), re.M)}
+
+
 def _set_aside_too_widely(config):
     """What is wrong with ``osv-scanner.toml``, one line each.
 
@@ -795,7 +802,8 @@ def _set_aside_too_widely(config):
         if "-" not in str(entry.get("id", "")) or not isinstance(entry.get("effectiveUntil"), datetime.date):
             wrong.append(f"an advisory needs its id and effectiveUntil: {entry}")
     scanners = _pins("requirements-scan.txt")
-    ours = set().union(*map(_pins, ("requirements.txt", "requirements-build.txt", "requirements-lint.txt")))
+    ours = set().union(*(_named(os.path.basename(path)) for path in glob.glob(os.path.join(ROOT, "requirements*.txt"))
+                         if os.path.basename(path) != "requirements-scan.txt"))
     for entry in config.get("PackageOverrides", []):
         if set(entry) != {"name", "ecosystem", "vulnerability", "reason"} or entry["vulnerability"] != {"ignore": True}:
             wrong.append(f"one package by name, its advisories and nothing else: {entry}")
@@ -821,6 +829,7 @@ def test_setting_aside_too_much_is_noticed():
     check("both kinds are fine as they should be",
           not _set_aside_too_widely({"IgnoredVulns": [advisory], "PackageOverrides": [package]}))
     for changed in ({"name": "pydivert"}, {"name": "pyinstaller"}, {"name": "ruff"}, {"name": "sem.*"},
+                    {"name": "pytest"},
                     {"nameIsRegex": True}, {"ignore": True}, {"reason": "noise"}):
         check(f"a package with {changed}", _set_aside_too_widely({"PackageOverrides": [{**package, **changed}]}))
     everything = {key: value for key, value in package.items() if key != "name"}

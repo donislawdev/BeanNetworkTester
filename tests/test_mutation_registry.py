@@ -136,7 +136,7 @@ MUTATIONS = [
         # The timeline dies, the session keeps impairing traffic, nobody is told.
         "label": "scenario: a broken timeline stops telling the engine",
         "file": "beantester/scenario_runner.py",
-        "old": "                self.engine.worker_failed(exc)",
+        "old": "                self.engine.worker_failed(exc, self._session)",
         "new": "                pass",
         "test": "test_a_timeline_that_breaks_takes_the_session_down_with_it",
     },
@@ -145,10 +145,10 @@ MUTATIONS = [
         # traffic for as long as it is held.
         "label": "scenario: a broken timeline says so before the engine is told",
         "file": "beantester/scenario_runner.py",
-        "old": "                self.engine.worker_failed(exc)\n"
+        "old": "                self.engine.worker_failed(exc, self._session)\n"
                "                log(T(\"log.scenario_failed\", e=f\"{type(exc).__name__}: {exc}\"))",
         "new": "                log(T(\"log.scenario_failed\", e=f\"{type(exc).__name__}: {exc}\"))\n"
-               "                self.engine.worker_failed(exc)",
+               "                self.engine.worker_failed(exc, self._session)",
         "test": "test_a_broken_timeline_stops_the_session_before_it_says_so",
     },
     {
@@ -3684,8 +3684,8 @@ MUTATIONS = [
         # the log's count ignored: every captured ping read as impaired.
         "label": "connlog: packets_of ignores what the row recorded",
         "file": "beantester/connlog.py",
-        "old": '            return None if row is None else (row["packets"], row["scoped_packets"])\n',
-        "new": '            return None if row is None else (row["packets"], row["packets"])\n',
+        "old": '            return None if row is None else (row["packets"], row["scoped_packets"], row["first"])\n',
+        "new": '            return None if row is None else (row["packets"], row["packets"], row["first"])\n',
         "test": "test_the_ping_tool_reads_what_the_session_did_to_its_pings_from_the_log",
     },
     {
@@ -11471,8 +11471,8 @@ MUTATIONS = [
     {
         "label": "ice: forgetting a gone row's flow forgets nothing",
         "file": "beantester/ice.py",
-        "old": "        gone = [key for key in self._flows if key not in rows]\n",
-        "new": "        gone = []\n",
+        "old": "            self._flows.pop(key, None)\n",
+        "new": "",
         "test": "test_prune_and_clear_forget_what_they_should",
     },
     {
@@ -11531,8 +11531,8 @@ MUTATIONS = [
     {
         "label": "connlog: a trim leaves the ICE state of the rows it dropped",
         "file": "beantester/connlog.py",
-        "old": "            self._ice.prune(self.rows)\n",
-        "new": "",
+        "old": "                self._ice.forget(self._drop_idle(doomed[start:start + self.EVICT_CHUNK], cutoff))\n",
+        "new": "                self._drop_idle(doomed[start:start + self.EVICT_CHUNK], cutoff)\n",
         "test": "test_trim_and_clear_take_the_ice_state_with_the_rows",
     },
     {

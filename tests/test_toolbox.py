@@ -2980,7 +2980,7 @@ def test_the_session_line_says_what_the_engine_did_to_these_pings():
 
         def through_the_session(*args, **kw):
             if log[0] is not None or adds[0][0]:
-                log[0] = tuple(a + b for a, b in zip(log[0] or (0, 0), adds[0]))
+                log[0] = (*(a + b for a, b in zip(log[0] or (0, 0), adds[0])), 5.0)
             return really_send(*args, **kw)
         pg.send = through_the_session
         start(panel, "192.0.2.10")
@@ -3322,6 +3322,22 @@ def test_a_port_scan_stopped_while_its_name_is_looked_up_never_starts():
         assert panel.status.label.cget("text") == T("tools.portscan.not_started")
         assert panel.scan_btn.cget("text") == T("tools.portscan.scan")
         held.set()
+    """))
+
+
+def test_stop_pressed_when_the_plan_is_ready_still_stops_the_scan():
+    """The window looks for the plan a few times a second, and Stop can be pressed in between."""
+    run_gui(SCAN + textwrap.dedent("""
+        panel = open_scan()
+        type_in(panel, "192.0.2.10", "22")
+        panel._scan_or_stop()
+        while panel.job._model._results.empty():
+            time.sleep(0.01)
+        panel._scan_or_stop()            # Stop, before the window saw the plan
+        settle(panel)
+        assert scans == [], "a scan started after Stop"
+        assert panel.status.label.cget("text") == T("tools.portscan.not_started")
+        assert panel.scan_btn.cget("text") == T("tools.portscan.scan")
     """))
 
 

@@ -192,12 +192,14 @@ def test_a_request_no_longer_wanted_before_or_after_the_lookup_sends_nothing(mon
 
 @pytest.mark.parametrize("before, now, said", [
     (None, None, None),             # never captured
-    (None, (1, 1), True),           # its first packet, impaired
-    (None, (2, 0), False),
-    ((10, 10), (12, 10), False),    # the target went elsewhere: the flow's past does not count
-    ((10, 0), (12, 1), True),       # only the request was in scope
-    ((10, 10), (10, 10), None),     # the session's filter no longer takes pings
-    ((500, 500), (2, 0), False),    # a new session's log
+    (None, (1, 1, 5.0), True),              # its first packet, impaired
+    (None, (2, 0, 5.0), False),
+    ((10, 10, 5.0), (12, 10, 5.0), False),  # the target went elsewhere: the past does not count
+    ((10, 0, 5.0), (12, 1, 5.0), True),     # only the request was in scope
+    ((10, 10, 5.0), (10, 10, 5.0), None),   # the session's filter no longer takes pings
+    ((500, 500, 5.0), (2, 0, 9.0), False),  # a new session's log
+    ((1, 1, 5.0), (1, 1, 9.0), True),       # as many packets as the last session's row had
+    ((1, 0, 5.0), (3, 3, 9.0), True),
 ])
 def test_what_the_session_did_is_read_from_this_pings_own_packets(before, now, said):
     check(f"{before} -> {now}", ping.impaired_between(before, now) is said)

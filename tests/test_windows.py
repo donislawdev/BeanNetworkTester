@@ -250,7 +250,8 @@ def test_closing_the_app_saves_an_open_window_before_the_root_goes():
 
 def test_a_closed_window_disappears_before_anything_that_can_wait():
     """STOP waits up to 2 s for a thread that hangs and unloading the driver takes up to
-    a second, both on the window's own thread: it stood there and did not answer."""
+    a second, both on the window's own thread: it stood there and did not answer. The file
+    is written last: a disk that hangs must not keep the network impaired."""
     run_gui("""
         import beantester.driver as drv
         order = []
@@ -265,8 +266,8 @@ def test_a_closed_window_disappears_before_anything_that_can_wait():
                             (app.root, "destroy")):
             in_order(owner, name)
         app.on_close()
-        assert order == ["close_all", "_save_geometry", "persist", "withdraw", "stop",
-                         "release_on_exit", "destroy"], order
+        assert order == ["close_all", "_save_geometry", "withdraw", "stop",
+                         "release_on_exit", "persist", "destroy"], order
     """)
 
 

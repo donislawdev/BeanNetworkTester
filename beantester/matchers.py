@@ -648,8 +648,10 @@ _PROBE_LONGEST = 48
 # consumes, and that is written in it - or left out of it (`[^x]`, `\D`), which is what
 # the tails are for. Asked only about digits and "a", `^(b+)+$` was accepted and then ran
 # for over 4 s on a process name of thirty b's (old review R01, 2026-12-23).
-# Known limit: a word of four letters or more repeated inside a repeat - a name would have
-# to be that word fifteen times over.
+# Known limits: a word of four letters or more repeated inside a repeat - a name would have
+# to be that word fifteen times over - and a repeat that begins past some twenty other
+# characters. Asking every length instead of every third past 24 does not see that one
+# either, and doubled the price of an ordinary pattern (29 to 64 ms, 2026-12-23).
 _OWN_LONGEST = 33
 # Every run is tried as it is AND followed by a character the pattern may refuse. 🔴 The
 # textbook `^(a+)+$` is 0.001 ms at every length on a run of `a`, because it MATCHES; it

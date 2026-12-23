@@ -363,12 +363,11 @@ class IceWatch:
         """A new session: every flow, address and path is forgotten."""
         self._reset()
 
-    def prune(self, rows):
-        """Forget the flows whose rows are gone (``ConnectionLog.trim``). Walks the
-        flows that carried STUN - a handful - not the rows that were dropped."""
-        gone = [key for key in self._flows if key not in rows]
-        for key in gone:
-            del self._flows[key]
+    def forget(self, keys):
+        """Forget the flows whose rows are gone (``ConnectionLog.trim``). By their keys: it
+        runs under the capture thread's lock, so it costs what was dropped, not what stays."""
+        for key in keys:
+            self._flows.pop(key, None)
             self._wan.pop(key, None)
             self._paths.pop(key, None)
 

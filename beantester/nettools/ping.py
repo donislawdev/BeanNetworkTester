@@ -255,8 +255,8 @@ def impaired_between(before, now):
     changed to another program."""
     if now is None:
         return None
-    captured, impaired = now
-    if before is not None and before[0] <= captured:    # else: a new session's log, or a new row
+    captured, impaired, row = now
+    if before is not None and before[2] == row:     # else: a new session's log, or a new row
         captured, impaired = captured - before[0], impaired - before[1]
     return impaired > 0 if captured else None
 

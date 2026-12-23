@@ -82,6 +82,7 @@ class _Background:
         self._waiting = collections.deque()
         self._lost = 0
         self._open = True
+        self._writing = False           # a line is out of the queue and not yet written
         self._thread = threading.Thread(target=self._run, name="bean-clilog", daemon=True)
         self._thread.start()
 
@@ -108,6 +109,7 @@ class _Background:
         job = self._lost_line(lost) if lost else None
         if job is not None:
             self._waiting.append(job)
+            self._cv.notify_all()
 
     def _run(self):
         while True:
@@ -117,15 +119,27 @@ class _Background:
                 if not self._waiting:
                     return
                 job = self._waiting.popleft()
+                self._writing = True
                 self._cv.notify_all()
-            with crashlog.quiet("clilog"):      # one bad line must not end the others
-                self._deliver(*job)
+            try:
+                with crashlog.quiet("clilog"):      # one bad line must not end the others
+                    self._deliver(*job)
+            finally:
+                with self._cv:
+                    self._writing = False
+                    self._cv.notify_all()
 
     def finish(self):
         """Every line taken so far is out when this returns, however long that takes: the
-        network is free by now, and the end of a run's output is the part that matters."""
+        network is free by now, and the end of a run's output is the part that matters.
+
+        Lines are taken until the last one is written: one refused before that is written
+        by its caller at once, ahead of older ones."""
         with self._cv:
             self._say_lost()
+            while (self._waiting or self._writing) and self._thread.is_alive():
+                self._cv.wait(1.0)      # looked at again: a writer that died wakes nobody
+                self._say_lost()
             self._open = False
             self._cv.notify_all()
         self._thread.join()
@@ -166,7 +180,7 @@ class CliLog:
     def _finish_background(self):
         background = self._background
         if background is not None:
-            # Taken off only once it is empty: a line said meanwhile is refused by it and
+            # Taken off only once it is empty: a line said after that is refused by it and
             # written directly, and a Ctrl+C in this wait leaves it for close().
             background.finish()
             self._background = None

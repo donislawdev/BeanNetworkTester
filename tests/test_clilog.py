@@ -287,6 +287,30 @@ def test_lines_said_in_the_background_arrive_whole_and_in_order(tmp_path):
     check("and in the log file", kept == expected, f"({kept[:5]} ... {len(kept)})")
 
 
+def test_a_line_said_while_the_last_ones_are_written_keeps_its_place():
+    """A worker that outlives the session speaks while the queue is being emptied. Refused
+    there, its line was written at once, ahead of the older ones."""
+    console = _Paused()
+    log = CliLog(level=INFO, out=console, err=console)
+    with log.in_background():
+        log.info("first")
+        check("the writer is stuck on the first", console.reached.wait(5))
+        log.info("second")
+        background = log._background
+        ending = threading.Thread(target=background.finish)
+        ending.start()
+        _until(lambda: not background._open, 0.3)       # what the old order did first
+        said = threading.Thread(target=log.info, args=("late",))
+        said.start()
+        said.join(0.5)
+        check("nobody waits for the console to say it", not said.is_alive())
+        console.gate.set()
+        ending.join(10)
+        check("and the end comes", not ending.is_alive())
+    seen = "".join(console.text).replace("[bean] ", "").split()
+    check("in the order they were said", seen == ["first", "second", "late"], f"({seen})")
+
+
 def test_a_flood_nobody_reads_is_bounded_and_says_what_is_missing(monkeypatch):
     """Log lines past the room are dropped and counted where they are missing. A data record
     is what the run is for: it waits instead."""
