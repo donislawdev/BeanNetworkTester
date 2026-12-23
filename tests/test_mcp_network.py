@@ -196,7 +196,7 @@ def test_a_job_stopped_during_its_name_lookup_ends_then(registry, monkeypatch, t
 
     def dead_dns(name):
         asked.set()
-        held.wait(20)
+        held.wait(120)
         return []
     monkeypatch.setattr(ping, "_lookup", dead_dns)
     monkeypatch.setattr(ping, "send", lambda *a, **k: pytest.fail("sent after Stop"))

@@ -407,7 +407,7 @@ def test_a_cold_catalogue_is_loaded_once_however_many_threads_ask():
         errors = []
 
         def reader():
-            ready.wait(timeout=30)
+            ready.wait(timeout=120)
             try:
                 seen.append(i18n.T("app.name"))
             except Exception as exc:                # noqa: BLE001 - reported below

@@ -181,7 +181,7 @@ class _HeldTable:
     def refresh(self, now=None, force=False):
         if not self.inside.is_set():
             self.inside.set()
-            self.release.wait(30)
+            self.release.wait(120)
         return True
 
     def snapshot(self):

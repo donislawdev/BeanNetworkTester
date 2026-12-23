@@ -42,7 +42,7 @@ class _Held:
         def chore(*args, **kwargs):
             self.callers.append(threading.current_thread())
             self.entered.set()
-            self.gate.wait(30)
+            self.gate.wait(120)
             return real(*args, **kwargs)
 
         monkeypatch.setattr(owner, name, chore)
@@ -75,7 +75,7 @@ def test_a_slow_chore_does_not_hide_a_dead_worker(monkeypatch):
     eng.JOIN_S = 0.2
     held = _Held(monkeypatch, eng._owners, "keep_fresh")
     # It ends once the chore is held: sooner, the session could be over before the chore ran.
-    monkeypatch.setattr(eng, "_capture_loop", lambda session: held.entered.wait(30))
+    monkeypatch.setattr(eng, "_capture_loop", lambda session: held.entered.wait(120))
     try:
         eng.start("test", divert=divert)
         check("the chore is held", held.entered.wait(30))
@@ -96,12 +96,12 @@ def test_a_stop_asked_for_while_a_chore_holds_the_lock_is_not_lost(ended_by, mon
     eng, divert = BeanEngine(log_fn=lines.append), QuietDivert()
     taken, release = threading.Event(), threading.Event()
     if ended_by == "dead worker":
-        monkeypatch.setattr(eng, "_capture_loop", lambda session: taken.wait(30))
+        monkeypatch.setattr(eng, "_capture_loop", lambda session: taken.wait(120))
 
     def keep_fresh():
         with eng._stop_lock:
             taken.set()
-            release.wait(30)
+            release.wait(120)
 
     monkeypatch.setattr(eng._owners, "keep_fresh", keep_fresh)
     try:

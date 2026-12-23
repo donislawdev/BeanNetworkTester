@@ -638,7 +638,7 @@ def test_a_table_swap_does_not_wait_for_a_walk_nor_change_the_one_under_way():
         # Held BEFORE any name is asked, so every name the walk reads comes after
         # the swap - the walk has to read them from its own table to stay on A.
         in_walk.set()
-        release.wait(30)
+        release.wait(120)
         return dict(a.ports)
 
     a.snapshot = snapshot

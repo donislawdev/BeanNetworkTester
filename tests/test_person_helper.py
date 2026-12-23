@@ -368,7 +368,7 @@ class _Router:
             self._respond({"session_handle": ("s", f"{SESSION}{self.sessions}")})
         elif member == "BindShortcuts":
             if self.hold is not None:
-                self.hold.wait(30)
+                self.hold.wait(120)
             # shorter on purpose when the desktop leaves a chord out (gave=())
             shortcuts = [(sid, {"trigger_description": ("s", words)})
                          for (sid, _props), words in zip(msg.body[1], self.gave, strict=False)]

@@ -228,7 +228,7 @@ def test_a_thread_still_in_a_step_when_started_again_is_not_the_timeline_any_mor
     def apply(eng, s, log=None, live=None):
         if threading.current_thread() is state["first"]:
             inside.set()
-            release.wait(30)
+            release.wait(120)
             raise TypeError("the old step fails on its way out")
 
     monkeypatch.setattr(scenario_runner, "apply_settings", apply)
@@ -586,7 +586,7 @@ def test_an_apply_waits_for_a_step_being_applied(monkeypatch):
         applied.append((s["loss"], s["target"]))
         if s["loss"] == 5 and threading.current_thread() is runner._thread:
             entered.set()
-            release.wait(30)
+            release.wait(120)
 
     monkeypatch.setattr(scenario_runner, "apply_settings", spy)
     monkeypatch.setattr(scenario_runner, "settings_summary", lambda s, lang: "summary")

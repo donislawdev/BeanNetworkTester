@@ -284,7 +284,7 @@ class _UnloadingDivert:
         about the product was wrong. This fake exists to answer 433 on open, so
         that is the only thing it should decide.
         """
-        self._closing.wait(5.0)
+        self._closing.wait(120)
         raise RuntimeError("stopped")
 
     def send(self, *_a, **_k):
@@ -574,7 +574,7 @@ class _IdleSocketSource:
         self.closed = threading.Event()
 
     def __iter__(self):
-        self.closed.wait(30)
+        self.closed.wait(120)
         return iter(())
 
     def close(self):
@@ -1366,7 +1366,7 @@ def test_closing_the_window_while_start_resolves_opens_no_driver_afterwards():
 
         def slow_apply(*a, **k):
             resolving.set()
-            resolved.wait(30)                   # the synchronous target resolution
+            resolved.wait(120)                   # the synchronous target resolution
             return real_apply(*a, **k)
 
         control.apply_settings = slow_apply
@@ -1407,7 +1407,7 @@ def test_closing_the_window_waits_for_a_start_already_opening_the_driver():
         class Driver(SyntheticDivert):
             def open(self):
                 opening.set()
-                loaded.wait(30)                 # the driver load
+                loaded.wait(120)                 # the driver load
                 order.append("opened")
 
             def close(self):
@@ -1541,7 +1541,7 @@ def test_a_start_that_fails_shows_the_dialog_that_fits_the_failure():
             held = threading.Event()
 
             def fail(*a, err=err, held=held, **k):
-                held.wait(5)                    # still loading when _start returns
+                held.wait(120)                    # still loading when _start returns
                 raise err
 
             app.engine.start = fail
@@ -1856,7 +1856,7 @@ def test_a_timeline_that_breaks_late_leaves_the_next_session_alone(monkeypatch):
 
     def step(*_args, **_kwargs):
         entered.set()
-        gate.wait(30)
+        gate.wait(120)
         raise RuntimeError("the old timeline broke")
 
     monkeypatch.setattr(scenario_runner, "apply_settings", step)
@@ -1921,7 +1921,7 @@ class _StallingPacket(FakePacket):
     def raw(self):
         # `size = len(packet.raw)` is the first thing the loop does after writing
         # its beat, so blocking here parks the thread on the far side of `recv()`.
-        self._released.wait(30)
+        self._released.wait(120)
         return b"\x00" * 100
 
     @raw.setter
@@ -2103,7 +2103,7 @@ def test_a_watchdog_that_outlives_its_session_never_faults_the_next_one(monkeypa
     def slow_tick(deadline, now):
         if not state["held"]:
             state["held"] = True
-            gate.wait(30)                   # a tick that outlasts the join
+            gate.wait(120)                   # a tick that outlasts the join
         return real_reached(deadline, now)
 
     monkeypatch.setattr(engine_module, "deadline_reached", slow_tick)
@@ -2145,7 +2145,7 @@ class _HungSendDivert(QuietDivert):
 
     def send(self, packet, recalculate_checksum=True):
         self.sending.set()
-        self.released.wait(30)
+        self.released.wait(120)
 
 
 def test_an_inject_thread_that_outlives_its_session_ends_with_it():
@@ -2191,11 +2191,11 @@ def test_a_stop_or_a_fault_from_a_finished_session_leaves_the_running_one_alone(
             def hold_the_lock():
                 with eng._stop_lock:
                     taken.set()
-                    done.wait(30)
+                    done.wait(120)
 
             holder = threading.Thread(target=hold_the_lock, daemon=True)
             holder.start()
-            taken.wait(30)
+            taken.wait(120)
             try:
                 eng._worker_stop("duration", ("stale line",), session=finished)
             finally:
@@ -2284,12 +2284,12 @@ class _EveryWorkerHungDivert(QuietDivert):
             self._handed_over = True
             return FakePacket(size=100, port=7003)
         self.reading.set()
-        self.released.wait(30)
+        self.released.wait(120)
         raise OSError("closed")
 
     def send(self, packet, recalculate_checksum=True):
         self.sending.set()
-        self.released.wait(30)
+        self.released.wait(120)
 
 
 @pytest.mark.clock
@@ -2417,7 +2417,7 @@ class _FrozenLog:
         self.lines.append(line)
         if self.needle and self.needle in line and not self.thaw.is_set():
             self.frozen.set()
-            self.thaw.wait(30)
+            self.thaw.wait(120)
 
 
 def _frozen_at_the_deadline(eng, log, monkeypatch):

@@ -1273,7 +1273,7 @@ def test_a_scenario_step_still_resolving_at_stop_never_reaches_the_next_session(
         runner = sh._scenario_runner
         if runner is not None and threading.current_thread() is runner._thread:
             inside.set()
-            release.wait(30)
+            release.wait(120)
         return real_refresh(self, *args, **kwargs)
 
     monkeypatch.setattr(ProcessTargeting, "refresh", held)

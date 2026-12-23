@@ -19,7 +19,7 @@ class _Held:
 
     def __call__(self, *_about):
         self.asked.set()
-        self.let_go.wait(20)
+        self.let_go.wait(120)
         self.over += 1
         return [(socket.AF_INET, 0, 0, "", ("192.0.2.10", 0))]
 

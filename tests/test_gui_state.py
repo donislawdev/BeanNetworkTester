@@ -152,7 +152,7 @@ def test_an_edit_made_while_start_is_under_way_is_not_marked_applied():
     run_gui("""
         import threading
         loading = threading.Event()              # the driver load, held open
-        app.engine.start = lambda filt, divert=None, duration=0, **kw: loading.wait(30)
+        app.engine.start = lambda filt, divert=None, duration=0, **kw: loading.wait(120)
         app.session.start()
         assert app.session.transition is not None, "the start must still be under way"
         app.loss_var.set("33")                   # typed while the driver loads

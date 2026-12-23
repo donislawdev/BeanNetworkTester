@@ -50,7 +50,7 @@ def test_the_ui_thread_hands_the_work_over_and_returns():
 
     def build(payload):
         started.set()
-        release.wait(timeout=30)
+        release.wait(timeout=120)
         return [payload]
 
     model = AsyncModel(build)
@@ -81,7 +81,7 @@ def test_requests_coalesce_so_typing_does_not_start_six_sorts():
 
     def build(payload):
         builds.append(payload)
-        gate.wait(timeout=30)            # hold the first one open
+        gate.wait(timeout=120)            # hold the first one open
         return payload
 
     model = AsyncModel(build)
@@ -113,7 +113,7 @@ def test_the_newest_request_is_the_last_result_shown():
 
     def build(payload):
         if payload == "slow":
-            slow.wait(timeout=30)
+            slow.wait(timeout=120)
         return payload
 
     model = AsyncModel(build)

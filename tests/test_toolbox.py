@@ -529,7 +529,7 @@ calls, cleaned = [], []
 
 def fake_diagnose():
     calls.append("check")
-    gate.wait(30)
+    gate.wait(120)
     return FAKE
 
 dg.diagnose = fake_diagnose
@@ -897,7 +897,7 @@ def fake_read(previous=None, fresh_names=True, mark=False):
     reads.append(1)
     asked.append((previous is not None, fresh_names))
     marks.append(mark)
-    gate.wait(30)
+    gate.wait(120)
     # What changed since the read before is the logic's own (test_nettools_sockets.py).
     carry = previous.carry if previous is not None else None
     shown, carry = sk._changes(list(sk._sockets(ROWS, NAMES)), carry, frozenset(failed_tables),
@@ -1888,7 +1888,7 @@ def test_connections_asked_in_quick_succession_all_reach_the_list():
     run_gui(TCPH + textwrap.dedent("""
         hold = threading.Event()
         def slow_watch(connection, system=None):
-            hold.wait(30)
+            hold.wait(120)
             return est_watch(connection)
         tcpestats.watch = slow_watch
         sockets_panel = open_sockets()
@@ -1986,12 +1986,12 @@ real_check = pc.check
 
 def reserved_9010(proto, family, port):
     if port == HOLD_AT:
-        hold.wait(30)
+        hold.wait(120)
     return 10013 if (proto, port) == ("TCP", 9010) else 0
 
 def fake_check(matcher, protocols, families, progress=None):
     checks.append((str(matcher), protocols, families))
-    gate.wait(30)
+    gate.wait(120)
     return real_check(matcher, protocols, families, bind=reserved_9010,
                       read=lambda: sk.Snapshot((HOLDER,), tuple(failed), time.time(), 1),
                       progress=progress)
@@ -2401,7 +2401,7 @@ reads, supported = [], [True]
 
 def fake_read(native=None):
     reads.append(1)
-    gate.wait(30)
+    gate.wait(120)
     return ad.Snapshot(ad.rank(Reading(tuple(ROWS), {4: 9, 6: 0})), time.time(), 2,
                        next(ad._MADE))
 
@@ -2832,7 +2832,7 @@ ping_gate = threading.Event()
 ping_gate.set()
 
 def fake_send(target, wait_s, system=None, size=32):
-    ping_gate.wait(30)
+    ping_gate.wait(120)
     sent.append((target.address, wait_s))
     sizes.append(size)
     return ANSWERS.pop(0) if ANSWERS else icmp.Echo(0, 201, 64, target.address)
@@ -3009,7 +3009,7 @@ def test_stop_lets_go_of_a_name_that_is_still_being_looked_up():
 
         def dead_dns(name):
             out.append(name)
-            held.wait(20)
+            held.wait(120)
             return [(2, 1, 0, "", ("192.0.2.10", 0))]
         pg._lookup = dead_dns
         panel = open_ping()
@@ -3072,7 +3072,7 @@ def test_nothing_is_sent_after_stop_even_by_a_request_asked_for_before_it():
         held = threading.Event()
 
         def slow_lookup(name):
-            held.wait(30)
+            held.wait(120)
             looked.append(name)
             return [(2, 1, 0, "", ("192.0.2.10", 0))]
         pg._lookup = slow_lookup
@@ -3240,7 +3240,7 @@ class Net:
     sniffer = None
     def start(self, proto, port, wait_s):
         if port == HOLD_AT:
-            hold.wait(30)
+            hold.wait(120)
         if (proto, port) == ("TCP", 22):
             return ps.Answer(ps.OPEN)
         if port == 23:
@@ -3306,7 +3306,7 @@ def test_a_port_scan_stopped_while_its_name_is_looked_up_never_starts():
 
         def scan_lookup(name):
             out.append(name)
-            held.wait(20)
+            held.wait(120)
             return [(2, 1, 6, "", ("192.0.2.10", 0))]
         panel = open_scan()
         type_in(panel, "slow.test", "22")

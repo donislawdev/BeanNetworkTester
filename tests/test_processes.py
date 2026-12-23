@@ -1993,7 +1993,7 @@ def test_an_older_collection_does_not_overwrite_a_newer_map():
 
     class _Slow:
         def port_pid_map(self, owners=None):
-            gate.wait(timeout=30)
+            gate.wait(timeout=120)
             return dict(stale)
 
     class _Fast:

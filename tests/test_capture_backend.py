@@ -903,7 +903,7 @@ def _stop_during_a_counter_read(monkeypatch, gives_up):
         def overload_counters(self, divert):
             events.append("read")
             inside.set()
-            release.wait(30)
+            release.wait(120)
             events.append("read done")
             return super().overload_counters(divert)
 

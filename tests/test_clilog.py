@@ -217,7 +217,7 @@ class _Paused:
 
     def write(self, text):
         self.reached.set()
-        self.gate.wait(30)
+        self.gate.wait(120)
         self.text.append(text)
 
     def flush(self):

@@ -126,7 +126,7 @@ def test_a_packet_decided_during_an_apply_never_sees_half_of_it():
     take, sampled, seen = threading.Event(), threading.Event(), []
 
     def reader():
-        take.wait(timeout=30)
+        take.wait(timeout=120)
         d = sh.core.decide(1400, True, 50000, 1000.0, rng,
                            remote_ip="93.184.216.34", remote_port=443, is_tcp=True)
         seen.append((d.scoped, d.drop))

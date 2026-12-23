@@ -303,7 +303,7 @@ def test_a_stop_while_the_test_starts_stops_it_once_it_has_started():
     _run("""
         import threading
         gate_open = threading.Event()
-        app.engine.start = lambda filt, divert=None, duration=0, **kw: gate_open.wait(30)
+        app.engine.start = lambda filt, divert=None, duration=0, **kw: gate_open.wait(120)
         conn = connect()
         assert ask(conn, "start", settings=AIM)["ok"]
         out = ask(conn, "stop")
