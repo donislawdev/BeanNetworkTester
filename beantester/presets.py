@@ -8,7 +8,7 @@ import math
 import unicodedata
 
 from .fields import FIELD_DEFS
-from .i18n import loaded_language_codes, translate
+from .i18n import language_codes, translate
 from .settings import DEFAULT_SETTINGS
 
 # --------------------------------------------------------------------------- #
@@ -269,7 +269,7 @@ def resolve_preset(name):
         return name
     wanted = fold_name(name)
     for key in PRESETS:
-        for lang in loaded_language_codes():
+        for lang in language_codes():
             if fold_name(translate(key, lang)) == wanted:
                 return key
     return None
@@ -291,7 +291,7 @@ def closest_preset(name):
     candidates = {}
     for key in PRESETS:
         candidates[key] = key
-        for lang in loaded_language_codes():
+        for lang in language_codes():
             candidates[translate(key, lang)] = key
     match = difflib.get_close_matches(name, list(candidates), n=1, cutoff=0.6)
     if match:

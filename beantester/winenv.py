@@ -263,6 +263,24 @@ def console():
     return _CONSOLE[0] or None  # pragma: no cover - Windows only (see above)
 
 
+# winnt.h: the longest locale name, its closing zero included.
+LOCALE_NAME_MAX_LENGTH = 85
+
+
+def user_locale_name():
+    """The person's locale as Windows names it ("pl-PL", "zh-Hant-TW"), "" without one."""
+    if not is_windows():
+        return ""
+    with crashlog.quiet("winenv.user_locale_name"):  # pragma: no cover - Windows only
+        import ctypes
+
+        ask = ctypes.WinDLL("kernel32").GetUserDefaultLocaleName
+        ask.argtypes, ask.restype = [ctypes.c_wchar_p, ctypes.c_int], ctypes.c_int
+        name = ctypes.create_unicode_buffer(LOCALE_NAME_MAX_LENGTH)
+        return name.value if ask(name, LOCALE_NAME_MAX_LENGTH) else ""
+    return ""  # pragma: no cover - Windows only (see above)
+
+
 _AUDIT = [None]
 # "Filtering Platform Connection", the audit subcategory behind Security event 5158,
 # "The Windows Filtering Platform has permitted a bind to a local port" (Learn,
