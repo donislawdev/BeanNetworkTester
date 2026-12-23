@@ -92,7 +92,7 @@ def test_the_switches_open_the_channel_and_a_real_client_is_answered():
         assistant_link.sync(app)
         assert link.offer is None and not link.conns
         assert assistant_link.card_text(app) == ""
-        deadline = time.monotonic() + 5.0
+        deadline = time.monotonic() + 30
         while not client.gone and time.monotonic() < deadline:
             time.sleep(0.02)
         assert client.gone, "turning the switch off closes the connection"

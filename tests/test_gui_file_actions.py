@@ -398,7 +398,7 @@ def test_the_step_after_an_apply_builds_on_what_apply_set():
             app.vars["jitter"].set("7")
             app.apply_if_running()
             steps = []
-            deadline = time.monotonic() + 5
+            deadline = time.monotonic() + 30
             while time.monotonic() < deadline and len(steps) < 2:
                 time.sleep(0.05)
                 steps = [text for _, _, kind, text in app.engine.events_snapshot()

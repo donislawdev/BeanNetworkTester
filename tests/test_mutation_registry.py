@@ -1076,11 +1076,12 @@ MUTATIONS = [
         # The loop the four DIRECTION checks in that file cannot see. `utils` is
         # the bottom layer and `core` imports it, so one line pointing back is a
         # genuine cycle and reaches nothing else: no other test in the repository
-        # asserts anything about what utils.py imports.
+        # asserts anything about what utils.py imports. Below the function `core` takes
+        # from it: at the top the package would not load at all, and no test would run.
         "label": "layering: an import cycle appears at module load",
         "file": "beantester/utils.py",
-        "old": "import math\n",
-        "new": "import math\n\nfrom . import core\n",
+        "old": "    return f\"{minutes}:{secs:02d}\"\n",
+        "new": "    return f\"{minutes}:{secs:02d}\"\n\n\nfrom . import core\n",
         "test": "test_the_package_has_no_import_cycle_at_module_load",
     },
     {
@@ -10537,8 +10538,8 @@ MUTATIONS = [
         # 2026-10-27: a --changed run passed with "BROKEN: 1  caught: 351".
         "label": "mutate: an entry that does not compile passes the run",
         "file": "tools/mutate.py",
-        "old": "    return 0 if counts.get(\"SURVIVED\", 0) == 0 and canary_ok and not broken else 1\n",
-        "new": "    return 0 if counts.get(\"SURVIVED\", 0) == 0 and canary_ok else 1\n",
+        "old": "    return 0 if canary_ok and not any(of.values()) else 1\n",
+        "new": "    return 0 if canary_ok and not of[\"SURVIVED\"] else 1\n",
         "test": "test_an_entry_that_does_not_compile_fails_every_kind_of_run",
     },
     # -- Linux: the window asks for root through pkexec (linuxenv.py) --------- #

@@ -48,8 +48,10 @@ permissions:
 
 # One in-flight run per ref: a push to a branch with an open PR no longer runs CI twice,
 # and a newer push cancels the superseded run (saves minutes, above all the Windows build).
+# The weekly run has a group of its own: a merge during it would cancel it, and the next
+# one is a week away.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ github.event_name == 'schedule' && '-weekly' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -366,8 +368,8 @@ jobs:
           # it by grep: a hash cannot travel through `$(grep ...)`.
           pip install --require-hashes -r requirements-lint.txt
       # A pull request pays for what it touched; the weekly run pays for
-      # everything. The full pass is minutes (~13 for 117 entries on a developer
-      # machine), which is fine once a week and absurd on every push.
+      # everything. The runner has four processors and each entry needs one, so
+      # they go four at a time, each in a copy of the tree of its own.
       - name: Break each guarded behaviour and prove its test reddens
         shell: bash
         env:
@@ -466,10 +468,17 @@ jobs:
       # split (with/without it) and the gate itself live in ONE place - pyproject
       # (fail_under, and the comment above it) - so they are not restated here, where a
       # copied number only drifts out of date.
+      #
+      # On every processor of the runner (pytest-xdist): most of these tests start a
+      # program of their own and wait for it. `logical`, because `auto` counts physical
+      # cores, half of what the runner has. `worksteal`: a file of slow tests is shared
+      # out instead of holding the run at the end.
       - name: Test suite + coverage gate (engine, i18n, CLI, fail-safe, tables, chaos)
         env:
           COVERAGE_PROCESS_START: ${{ github.workspace }}/pyproject.toml
-        run: python -m pytest tests --cov=beantester --cov-report=term --cov-report=xml
+        run: >-
+          python -m pytest tests -n logical --dist worksteal --durations 15
+          --cov=beantester --cov-report=term --cov-report=xml
 
       # The whole-repository gate (pyproject: fail_under) answers "is this project
       # tested". It cannot answer "is this CHANGE tested": at ~1200 tests the
@@ -635,16 +644,6 @@ jobs:
           print('NDJSON ok:', len(records), 'records')
           "
 
-  # The Linux capture (eBPFDivert, chosen by capture_backend.py) on a
-  # real kernel - the one thing the suite cannot reach, since every other Linux test
-  # drives the backend through stand-ins. The capture is bounded by a network
-  # namespace the tool builds and deletes again (convention 6), so the runner's own
-  # interfaces are never handed to it. `--require` makes a runner that cannot run
-  # the check a failure, not a quiet SKIP. Not in the branch ruleset: a red one says
-  # Linux capture broke, and whether that blocks a merge is the owner's call.
-  #
-  # Its last step is the window's way to root on Linux (linuxenv.py), for the same
-  # reason: only a real pkexec and polkitd show what pkexec does to the program.
   # The random-input tests again, many times deeper and with NEW inputs each week. On a
   # pull request Hypothesis repeats the same inputs on every run (its `ci` profile), so
   # a change never goes red over an input it has nothing to do with - and never looks
@@ -675,6 +674,16 @@ jobs:
           BEAN_FUZZ_DEPTH: "15"
         run: python -m pytest tests -m hypothesis --durations=10
 
+  # The Linux capture (eBPFDivert, chosen by capture_backend.py) on a
+  # real kernel - the one thing the suite cannot reach, since every other Linux test
+  # drives the backend through stand-ins. The capture is bounded by a network
+  # namespace the tool builds and deletes again (convention 6), so the runner's own
+  # interfaces are never handed to it. `--require` makes a runner that cannot run
+  # the check a failure, not a quiet SKIP. Not in the branch ruleset: a red one says
+  # Linux capture broke, and whether that blocks a merge is the owner's call.
+  #
+  # Its last step is the window's way to root on Linux (linuxenv.py), for the same
+  # reason: only a real pkexec and polkitd show what pkexec does to the program.
   linux-capture:
     name: Linux capture (real kernel)
     runs-on: ubuntu-latest
@@ -725,11 +734,12 @@ jobs:
           timeout 120 xvfb-run -a --server-args="-screen 0 1280x800x24" \
             python -u tools/ci_linux_pkexec_smoke.py --require
 
+  # Neither build waits for the tests: a job that waits queues again behind everything
+  # else the account runs, and that second wait was up to 23 minutes (2026-12-23).
   build:
     name: build the executable (Windows)
     runs-on: windows-latest
     timeout-minutes: 30
-    needs: tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       # Must match the interpreter release.yml builds with: PyInstaller freezes
@@ -812,7 +822,6 @@ jobs:
     name: build the Linux package
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    needs: tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -898,12 +907,11 @@ jobs:
   # tests/test_version_and_release.py holds the two lists to each other so adding
   # a job to this workflow cannot quietly leave it unwatched.
   #
-  # `always()` because `needs` on a job that was SKIPPED (public-text is
-  # pull-request-only, so it is skipped here) would otherwise skip this one too.
-  # `contains(needs.*.result, 'failure')` and not `failure()`: a cancelled run -
-  # superseded, or out of time - says nothing about the code, and an issue for it
-  # is the noise that teaches people to close these unread. The tool refuses that
-  # case a second time, in tests/test_cron_issue.py.
+  # `!cancelled()` because `needs` on a job that was SKIPPED (public-text is
+  # pull-request-only, so it is skipped here) would otherwise skip this one too, and
+  # because a run somebody stopped by hand is no news. A single job that reads
+  # "cancelled" in a run that went on is one that ran out of its time: that is news.
+  # Two weekly runs in a row ended so in December 2026, with nobody told.
   cron-issue:
     name: open an issue when the weekly run is red
     needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]
@@ -922,9 +930,9 @@ jobs:
     # `pull_request` is deliberately absent and must stay absent: a notice that
     # fired there would open an issue per pull request.
     if: >-
-      always()
+      !cancelled()
       && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-      && contains(needs.*.result, 'failure')
+      && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

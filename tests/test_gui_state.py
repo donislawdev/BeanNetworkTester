@@ -604,7 +604,7 @@ def test_connection_menu_pings_the_far_end_of_any_row_with_one_address():
         assert app.pages["tools"].current() == "ping", "Ping is put on screen"
         runner = pp.window_run(app)
         import time
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while runner.poller.now():
             assert time.monotonic() < deadline
             time.sleep(0.01)
@@ -1289,7 +1289,7 @@ _CONNS_SETUP = """
     app.engine.connections_snapshot = lambda limit=None: list(rows)
 
     def settle():
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while page._model.busy() and time.monotonic() < deadline:
             page._drain_model()
             time.sleep(0.01)

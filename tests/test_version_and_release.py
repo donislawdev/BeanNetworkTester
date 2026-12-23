@@ -1310,6 +1310,22 @@ def test_the_cron_notice_watches_every_job_in_the_workflow():
           "pull_request" not in events, f"({events.strip()})")
     check("and it can be fired by hand, or nothing could ever prove it works",
           "workflow_dispatch" in events, f"({events.strip()})")
+    # What it hears: a job that failed, a job cut at its time limit ("cancelled" to
+    # GitHub), and not a run somebody stopped.
+    check("it hears a job that failed and one that ran out of time",
+          all(f"contains(needs.*.result, '{said}')" in events for said in ("failure", "cancelled")),
+          f"({events.strip()})")
+    check("and not a run somebody stopped", "!cancelled()" in events and "always()" not in events,
+          f"({events.strip()})")
+
+
+def test_a_merge_does_not_stop_the_weekly_run():
+    """They share a branch, and a newer run on a branch cancels the older one. The next
+    weekly run is a week away."""
+    group = re.search(r"^concurrency:\n  group: (.*)$", _ci_text(), re.M)
+    check("the workflow has a concurrency group", group is not None)
+    check("and the schedule one of its own",
+          "github.event_name == 'schedule' && '-weekly' || ''" in group.group(1), f"({group.group(1)})")
 
 
 def test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins():

@@ -6,9 +6,9 @@ somebody already read would train everyone to close them unread; swallowing a
 DIFFERENT failure into the open issue about last week's would lose it. So the
 title carries the failing job names, and matching is exact.
 
-The other half is what must NOT open an issue: a cancelled run says nothing
-about the code (a superseded run, a timeout), and a skipped job says even less.
-Only a job that ran and failed counts.
+The other half is what must NOT open an issue: a run somebody stopped (the workflow
+does not even start the tool then) and a skipped job. A job cut at its time limit
+does: GitHub calls it cancelled, and two weekly runs were cut so with nobody told.
 """
 import json
 import os
@@ -55,16 +55,20 @@ def test_a_failure_asks_for_an_issue(tmp_path, capsys):
     check("and the commit", "abc1234" in body)
 
 
-def test_a_cancelled_run_is_not_a_failure(tmp_path, capsys):
-    """🔴 The one that must never fire.
+def test_a_job_cut_at_its_time_limit_asks_for_an_issue(tmp_path, capsys):
+    """Nobody knows what it would have said, so it must not pass for a green one."""
+    path = _write(tmp_path, "n.json", _needs(tests="success", mutations="cancelled", fuzz="skipped"))
+    code = cron_issue.main(["--needs", path, "--title-out", str(tmp_path / "t.txt")])
+    check("it exits 0", code == 0, f"(exit {code})")
+    check("and asks for an issue", capsys.readouterr().out.strip() == "create")
+    title = (tmp_path / "t.txt").read_text(encoding="utf-8")
+    check("naming that job and no other", title.endswith(": mutations"), f"({title})")
 
-    A cancelled job means a newer push superseded this run, or it hit the time
-    limit. Neither says anything about the code, and an issue for it is noise
-    that teaches people to close these unread.
-    """
-    path = _write(tmp_path, "n.json", _needs(tests="cancelled", build="skipped"))
+
+def test_skipped_jobs_say_nothing(tmp_path, capsys):
+    path = _write(tmp_path, "n.json", _needs(tests="success", build="skipped"))
     code = cron_issue.main(["--needs", path])
-    check("a cancelled run exits 0", code == 0, f"(exit {code})")
+    check("it exits 0", code == 0, f"(exit {code})")
     check("and opens nothing", capsys.readouterr().out.strip() == "none")
 
 

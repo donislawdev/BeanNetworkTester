@@ -544,7 +544,7 @@ def open_diag():
     return page.panels["diagnostics"]
 
 def settle(panel):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while panel.pending():
         assert time.monotonic() < deadline, "the worker never answered"
         time.sleep(0.01)
@@ -930,7 +930,7 @@ def open_sockets():
     return page.panels["sockets"]
 
 def settle(panel):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while panel.pending():
         assert time.monotonic() < deadline, "the worker never answered"
         time.sleep(0.01)
@@ -2008,7 +2008,7 @@ def open_ports():
     return page.panels["portcheck"]
 
 def settle(panel):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while panel.pending():
         assert time.monotonic() < deadline, "the worker never answered"
         time.sleep(0.01)
@@ -2026,7 +2026,7 @@ def row(panel, port, proto="TCP", family=4):
                 if r.port <= port <= r.last and (r.proto, r.family) == (proto, family))
 
 def worked_until(panel, made):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while panel.job.progress["check"].made < made:
         assert time.monotonic() < deadline, "the check never got there"
         time.sleep(0.01)
@@ -2114,7 +2114,7 @@ def test_a_refusal_from_a_worker_is_said_with_its_numbers_in_the_windows_languag
 
         worker = ToolJob("tool-test-refusal")
         worker.run("ask", refuse)
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while (outcome := worker.collect()) is None:
             assert time.monotonic() < deadline, "the worker never answered"
             time.sleep(0.01)
@@ -2437,7 +2437,7 @@ def open_adapters():
     return page.panels["adapters"]
 
 def settle(panel):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while panel.pending():
         assert time.monotonic() < deadline, "the worker never answered"
         time.sleep(0.01)
@@ -2855,7 +2855,7 @@ def open_ping():
     return page.panels["ping"]
 
 def answered(runner):
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while runner.poller.now():
         assert time.monotonic() < deadline, "the worker never answered"
         time.sleep(0.01)
@@ -3292,7 +3292,7 @@ def row(panel, port, proto="TCP"):
 
 def worked_until(panel, made):
     # The scan starts when the panel takes the plan's answer: the poll does that.
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while panel.job.progress.get("scan") is None or panel.job.progress["scan"].made < made:
         assert time.monotonic() < deadline, "the scan never got there"
         panel.pending()
