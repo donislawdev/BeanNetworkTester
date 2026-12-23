@@ -467,7 +467,7 @@
   "log.profile_saved": "Profile saved",
   "log.profiles_not_saved": "Profiles not saved",
   "log.profiles_problem": "Profiles file problem",
-  "log.queue_overflow": "WARNING: the latency queue is full ({q} packets) - the TOOL is now dropping packets you did not ask to lose ({n} so far). Your measured loss is not your application's. Lower the latency, or the throughput you are pushing through it.",
+  "log.queue_overflow": "WARNING: the latency queue is full ({q} packets, {mb} MB) - the TOOL is now dropping packets you did not ask to lose ({n} so far). Your measured loss is not your application's. Lower the latency, or the throughput you are pushing through it.",
   "log.ready": "Ready. Set parameters and click START.",
   "log.recv_error": "recv error",
   "log.repro_command": "Reproduction command",

@@ -1964,8 +1964,8 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
   **"Rate-limit drop"** gezählt (ein eigener Zähler, nicht "Loss") - so verhält sich eine
   verstopfte Leitung, der effektive Verlust kann dann also höher sein als der eingestellte
   Prozentsatz "Loss". Nur mit `--buffer 0` (ein unbegrenzter Puffer) wächst die Warteschlange des
-  Werkzeugs bis zu ihrer harten Obergrenze von **20 000** Paketen, und dann wird der Überschuss als
-  **"Buffer overflow"** gezählt.
+  Werkzeugs bis zu ihrer harten Obergrenze von **20 000** Paketen oder **512 MB**, und dann wird der
+  Überschuss als **"Buffer overflow"** gezählt. Verkehr außerhalb Ihres Ziels kommt weiterhin durch.
 - **Ein leeres Feld Seed = ein zufälliger Seed** - das Programm zieht trotzdem einen konkreten Wert
   und zeigt ihn im Sitzungsfeld an. In Konfigurationsdateien bedeutet der Wert `-1` „zufällig
   wählen“, sodass `-1` nicht als gewöhnlicher Seed verwendet werden kann (jede andere Zahl, auch

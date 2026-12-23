@@ -1894,8 +1894,9 @@ com semente).
   acima do limite é descartado quando o buffer enche e contado na estatística **"Rate-limit drop"**
   (um contador separado, não "Loss") - é assim que um link congestionado se comporta, então a perda
   efetiva pode então ser maior que a porcentagem de "Loss" configurada. Somente com `--buffer 0` (um
-  buffer sem limite) a fila da ferramenta cresce até o seu teto rígido de **20 000** pacotes, e aí o
-  excesso é contado como **"Buffer overflow"**.
+  buffer sem limite) a fila da ferramenta cresce até o seu teto rígido de **20 000** pacotes ou
+  **512 MB**, e aí o excesso é contado como **"Buffer overflow"**. O tráfego fora do alvo continua
+  passando.
 - **Um campo Seed vazio = uma semente aleatória** - o programa ainda sorteia um valor concreto e o
   mostra no painel da sessão. Nos arquivos de configuração, o valor `-1` significa "sortear", então o
   `-1` não pode ser usado como uma semente comum (qualquer outro número, inclusive um negativo,

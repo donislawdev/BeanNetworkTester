@@ -10,6 +10,7 @@ neither the deadline nor the workers: a session with ``--duration 0.05`` was MEA
 impairing the network 1.5 s later (2026-12-23, Windows and Linux). So the watchdog keeps only
 what must never be late, and everything that may be late is here.
 """
+import threading
 import time
 
 from . import crashlog
@@ -24,6 +25,13 @@ class Upkeep:
     def __init__(self, owners, conns_log, core, driver_wait):
         self._owners, self._conns_log = owners, conns_log
         self._core, self._driver_wait = core, driver_wait
+        self.thread = None          # this session's, for STOP to join
+
+    def start(self, session, retire, log_event):
+        """Begin ``session``'s chores on a thread of their own."""
+        self.thread = threading.Thread(target=self.run, daemon=True,
+                                       args=(session, retire, log_event))
+        self.thread.start()
 
     def run(self, session, retire, log_event):
         """The thread's body: every chore, every tick, for as long as ``session`` is live.

@@ -43,6 +43,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **A session with a time limit now always ends on time.** Selecting text in the console, which
   pauses it, or a slow answer from the system about open ports could keep the session running, and
   your network impaired, past `--duration`.
+- **Other programs keep their connection when the target is slowed so much that the packet queue
+  fills up.** Their packets used to be dropped together with the target's.
+- **The packet queue is also limited to 512 MB**, so a long delay on very fast traffic can no longer
+  take more than a gigabyte of memory.
+- **The Connections table shows TCP and UDP traffic to the same address and port as two rows.** They
+  were added together under one protocol name.
+- **Very long sessions no longer pause the traffic for a moment** when the oldest connections are
+  removed from a full Connections table.
 - **A session started right after another one ended no longer fails now and then on Windows** with
   "[WinError 1058] The service cannot be started". It mostly hit scripts that run one session
   after another.

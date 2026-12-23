@@ -225,7 +225,8 @@ class BeanEngine:
         self._session = None        # the running (or last) session's _Session
         self._heap = []
         self._cv = threading.Condition()
-        self.max_queue = 20000
+        self.max_queue = 20000      # packets; MAX_QUEUE_BYTES is its other limit
+        self._queued_bytes = 0      # what the heap holds; under _cv, like the heap
         self._slock = threading.Lock()
         # The session's flow rows, their lock and their cap policy (connlog.py).
         # The two resolvers are passed as bound methods rather than the table and the
@@ -250,7 +251,6 @@ class BeanEngine:
         self._t_cap = None          # capture thread (joined on stop)
         self._t_inj = None          # inject thread (joined on stop)
         self._t_wd = None           # watchdog thread (deadline + worker health)
-        self._t_up = None           # upkeep thread (upkeep.py: what may be late)
         # The capture thread's pulse, read by the watchdog. Two values, because one
         # cannot answer the question: a thread that has not moved is either blocked
         # in `recv()` on a quiet link, which is normal and may last all session, or
@@ -1110,9 +1110,6 @@ class BeanEngine:
             self._t_cap = threading.Thread(target=self._capture_loop, args=(session,), daemon=True)
             self._t_inj = threading.Thread(target=self._inject_loop, args=(session,), daemon=True)
             self._t_wd = threading.Thread(target=self._watchdog_loop, args=(session,), daemon=True)
-            self._t_up = threading.Thread(
-                target=self._upkeep.run, daemon=True,
-                args=(session, self._retire_socketwatch, self.log_event))
             # Before any worker exists, so the event log starts with START whatever
             # a worker records next; it is a list in memory and cannot block.
             self.log_event("START", f"filter={filt}, seed={self._effective_seed}"
@@ -1161,7 +1158,7 @@ class BeanEngine:
                            t=q["queue_time"], kb=q["queue_size"] // 1024,
                            warn=f"{driverwait.WARN_MS:g}"))
             self._t_wd.start()
-            self._t_up.start()
+            self._upkeep.start(session, self._retire_socketwatch, self.log_event)
         except BaseException as exc:
             # A worker (or the resolver) could not be spawned. Do NOT leave a running
             # engine with an open divert and no capture thread draining it - fail OPEN:
@@ -1308,6 +1305,12 @@ class BeanEngine:
         with self._stop_lock:
             self._stop_locked(reason)
 
+    # The most bytes the delay queue holds, beside its limit in packets (max_queue).
+    # Packets alone let it grow to 1.24 GB (MEASURED 2026-12-23): not every packet is
+    # 1500 B - loopback, and a Linux card that cuts segments itself, hand over up to
+    # 64 KB each. At 1500 B 20 000 packets are 29 MB, so an ordinary link never meets it.
+    MAX_QUEUE_BYTES = 512 * 1024 * 1024
+
     # How long STOP waits for the worker threads, all of them together (see the
     # joins in _stop_locked). The divert is closed before it starts, so this bounds
     # how long a STOP can take, not how long the network is affected.
@@ -1439,12 +1442,12 @@ class BeanEngine:
         # thread doing this stop is left out - it is about to end, not stuck - and
         # whoever outlives the deadline is recorded for the next START to report.
         deadline, me = time.monotonic() + self.JOIN_S, threading.current_thread()
-        workers = [t for t in (self._t_cap, self._t_inj, self._t_wd, self._t_up)
+        workers = [t for t in (self._t_cap, self._t_inj, self._t_wd, self._upkeep.thread)
                    if t is not None and t.is_alive() and t is not me]
         for t in workers:
             t.join(timeout=max(0.0, deadline - time.monotonic()))
         self._session.stuck += tuple(t for t in workers if t.is_alive())
-        self._t_cap = self._t_inj = self._t_wd = self._t_up = None
+        self._t_cap = self._t_inj = self._t_wd = self._upkeep.thread = None
         self._divert = None
         # After the join, because the injector is what the fine tick is for. Only
         # when this session was actually granted one: these are refcounted per
@@ -1471,6 +1474,7 @@ class BeanEngine:
             stranded = [entry[4] for entry in self._heap if not entry[3]]
             discarded = len(stranded)
             self._heap.clear()
+            self._queued_bytes = 0
         # Charge each stranded packet to the row that was expecting it, so a flow
         # does not report "dropped 0" in a session that ended with thousands of its
         # packets still queued. Outside the _cv block and off the capture thread:
@@ -1671,7 +1675,7 @@ class BeanEngine:
             (is_out, local_port, remote_port, remote_ip, proto, is_syn, is_tcp,
              is_synack) = meta(packet)
 
-            key = BeanCore._flowkey(local_port, remote_ip, remote_port)
+            key = BeanCore._flowkey(local_port, remote_ip, remote_port, proto)
             if key is None and remote_ip is not None:
                 # Portless traffic - ICMP, and anything else the IP layer carries
                 # without a transport header - has no flow key, and the connection
@@ -1686,7 +1690,7 @@ class BeanEngine:
                 # core's flow table (NAT expiry, RST cooldown, flapping), and
                 # making ICMP a flow there would change what gets IMPAIRED, not
                 # just what gets listed. A tuple of a different shape cannot
-                # collide with the 3-tuple flow keys.
+                # collide with the keys of flows that have ports.
                 key = (proto, remote_ip)
 
             dec = self.core.decide(size, is_out, local_port, now, rng,
@@ -1775,7 +1779,7 @@ class BeanEngine:
             if type(packet) is real_packet:
                 packet.__dict__.clear()
             queued = self._enqueue(rels[0], packet, key=key, modified=modified,
-                                   scoped=dec.scoped)
+                                   scoped=dec.scoped, size=size)
             if len(rels) > 1:
                 # Counted per copy that the queue ACCEPTED, not per decision to
                 # duplicate. The tile says "Packets sent twice", and it used to be
@@ -1787,7 +1791,7 @@ class BeanEngine:
                 # `corrupted` is held to: the work was really done, even though a
                 # STOP can still strand the copy before it leaves.
                 copies = sum(1 for rel in rels[1:]
-                             if self._enqueue(rel, packet, copy=True, key=key,
+                             if self._enqueue(rel, packet, copy=True, key=key, size=size,
                                               modified=modified, scoped=dec.scoped))
                 if copies:
                     self._bump("duplicated", copies)
@@ -1864,7 +1868,7 @@ class BeanEngine:
             self._own_loss.send_failed(self.st, exc)
 
     def _enqueue(self, release, packet, copy=False, key=None, modified=False,
-                 scoped=False):
+                 scoped=False, size=0):
         """Queue one release of ``packet`` for delayed injection.
 
         Returns True when the packet was actually QUEUED - not whether an overflow
@@ -1885,9 +1889,15 @@ class BeanEngine:
         new field goes at the END, the one shape that cannot silently move somebody
         else's field.
 
-        ``scoped`` is this packet's verdict from ``decide()`` (``Decision.scoped``),
-        the last field: the injector credits the delivered bytes to the session's
-        scoped totals by it (see ``_log_delivered``).
+        ``scoped`` is this packet's verdict from ``decide()`` (``Decision.scoped``):
+        the injector credits the delivered bytes to the session's scoped totals by it
+        (see ``_log_delivered``). ``size`` is the packet's length, for the byte limit.
+
+        A FULL QUEUE REFUSES THE TRAFFIC THAT FILLED IT, not the bystanders. A packet out
+        of scope waits for nothing - its release is now - but it goes out through this
+        queue, and refused by the same limit it was lost to a target it has nothing to do
+        with (old review R04, reproduced: 5 of 5). So it has as much room again. Not no
+        limit: with the injector itself behind, those packets do pile up.
 
         ``copy=True`` marks a DUPLICATE release (pipeline step 12): the same
         packet already has an earlier entry in this queue. Overflow and shutdown
@@ -1909,7 +1919,9 @@ class BeanEngine:
         copy/original pairs through the heap; the window is not worth it.
         """
         with self._cv:
-            if len(self._heap) >= self.max_queue:
+            waiting, held = len(self._heap), self._queued_bytes
+            room = 1 if scoped else 2
+            if waiting >= room * self.max_queue or held >= room * self.MAX_QUEUE_BYTES:
                 queued = False
                 # A refused COPY is still not an overflow: see above.
                 overflowed = not copy
@@ -1934,8 +1946,9 @@ class BeanEngine:
                 wake = not self._heap or release < self._heap[0][0]
                 heapq.heappush(self._heap,
                                (release, next(self._counter), packet, copy, key,
-                                modified, scoped))
-                q = len(self._heap)
+                                modified, scoped, size))
+                self._queued_bytes = held + size
+                q = waiting + 1
                 # Without _slock, like _log_delivered's counters: this thread is the
                 # only writer (both callers are _capture_loop, and reset_stats runs
                 # before any worker), readers only copy, and an int store is atomic.
@@ -1947,7 +1960,7 @@ class BeanEngine:
                     self._cv.notify()
         if overflowed:
             # outside the lock: it logs, and logging waits
-            self._own_loss.overflow(self.st, self.max_queue)
+            self._own_loss.overflow(self.st, waiting, held)
         return queued
 
     def _note_order(self, arrived, is_out, copy=False):
@@ -2017,12 +2030,13 @@ class BeanEngine:
                     self._cv.wait()
                 if not session.live:
                     break
-                release, arrived, packet, copy, key, modified, scoped = self._heap[0]
+                release, arrived, packet, copy, key, modified, scoped, size = self._heap[0]
                 now = time.monotonic()
                 if release > now:
                     self._cv.wait(timeout=min(release - now, 0.5))
                     continue
                 heapq.heappop(self._heap)
+                self._queued_bytes -= size
                 # Busy from HERE, not from the wait above: a packet waiting out its
                 # delay is the job, and seconds of it are normal. Until the line
                 # after the except, so a warning held by the log counts as well.
@@ -2061,7 +2075,6 @@ class BeanEngine:
                     # inside one session), because the work removed was competing
                     # with the CAPTURE thread, which is what sets the rate.
                     divert.send(packet, recalculate_checksum=modified)
-                    size = len(packet.raw)
                     is_out = getattr(packet, "is_outbound", True)
                     # DELIVERED, for the session and per flow. The row already counts what was captured;
                     # this is the other half, and the two differ by exactly the

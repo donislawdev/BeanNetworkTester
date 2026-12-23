@@ -6027,12 +6027,12 @@ MUTATIONS = [
         # leaves the session running with nothing delivered.
         "label": "engine: the inject thread's busy marker is never set",
         "file": "beantester/engine.py",
-        "old": ("                heapq.heappop(self._heap)\n"
+        "old": ("                self._queued_bytes -= size\n"
                 "                # Busy from HERE, not from the wait above: a packet waiting out its\n"
                 "                # delay is the job, and seconds of it are normal. Until the line\n"
                 "                # after the except, so a warning held by the log counts as well.\n"
                 "                session.busy = now\n"),
-        "new": "                heapq.heappop(self._heap)\n",
+        "new": "                self._queued_bytes -= size\n",
         "test": "test_an_inject_thread_that_is_alive_but_no_longer_moving_fails_open",
     },
     {
@@ -7397,8 +7397,8 @@ MUTATIONS = [
         # P3-7a: the injector threw the copy flag away, as it shipped.
         "label": "engine: the injector forgets which release is a copy",
         "file": "beantester/engine.py",
-        "old": "                release, arrived, packet, copy, key, modified, scoped = self._heap[0]\n",
-        "new": "                release, arrived, packet, _, key, modified, scoped = self._heap[0]\n"
+        "old": "                release, arrived, packet, copy, key, modified, scoped, size = self._heap[0]\n",
+        "new": "                release, arrived, packet, _, key, modified, scoped, size = self._heap[0]\n"
                "                copy = False\n",
         "test": "test_a_copy_the_driver_refused_is_not_a_lost_packet",
     },
@@ -11864,9 +11864,9 @@ MUTATIONS = [
         "label": "engine: the capture thread queues a packet without its verdict",
         "file": "beantester/engine.py",
         "old": "            queued = self._enqueue(rels[0], packet, key=key, modified=modified,\n"
-               "                                   scoped=dec.scoped)\n",
+               "                                   scoped=dec.scoped, size=size)\n",
         "new": "            queued = self._enqueue(rels[0], packet, key=key, modified=modified,\n"
-               "                                   scoped=True)\n",
+               "                                   scoped=True, size=size)\n",
         "test": "test_a_split_call_counts_in_scope_only_the_packets_that_were",
     },
     {

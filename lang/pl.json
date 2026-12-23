@@ -467,7 +467,7 @@
   "log.profile_saved": "Zapisano profil",
   "log.profiles_not_saved": "Nie zapisano profili",
   "log.profiles_problem": "Problem z plikiem profili",
-  "log.queue_overflow": "UWAGA: kolejka opóźnienia jest pełna ({q} pakietów) - NARZĘDZIE gubi teraz pakiety, o które nie prosiłeś (dotąd {n}). Zmierzona strata nie jest stratą Twojej aplikacji. Zmniejsz opóźnienie albo przepustowość, którą przez nie przepuszczasz.",
+  "log.queue_overflow": "UWAGA: kolejka opóźnienia jest pełna ({q} pakietów, {mb} MB) - NARZĘDZIE gubi teraz pakiety, o które nie prosiłeś (dotąd {n}). Zmierzona strata nie jest stratą Twojej aplikacji. Zmniejsz opóźnienie albo przepustowość, którą przez nie przepuszczasz.",
   "log.ready": "Gotowe. Ustaw parametry i kliknij START.",
   "log.recv_error": "błąd recv",
   "log.repro_command": "Komenda do odtworzenia",

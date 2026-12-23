@@ -44,12 +44,12 @@ class OwnLoss:
         self._said[kind] = now
         return last is None
 
-    def overflow(self, stats, limit):
-        """The queue was full, so a packet was dropped."""
+    def overflow(self, stats, waiting, held):
+        """The queue was full - ``waiting`` packets, ``held`` bytes - so a packet was dropped."""
         first = self._first("overflow")
         if first is None:
             return
-        self._log(T("log.queue_overflow", n=stats["drop_overflow"], q=limit))
+        self._log(T("log.queue_overflow", n=stats["drop_overflow"], q=waiting, mb=round(held / 1048576)))
         if first:
             # in the event log too, so it lands in the repro report: a run whose
             # numbers are wrong must say so in the artefact people read later

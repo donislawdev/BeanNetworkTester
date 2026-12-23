@@ -182,7 +182,7 @@ def test_a_stop_ends_the_chores_at_once(monkeypatch):
     monkeypatch.setattr(upkeep, "UPKEEP_TICK_S", 5.0)
     eng = BeanEngine()
     eng.start("test", divert=QuietDivert())
-    chores = eng._t_up
+    chores = eng._upkeep.thread
     began = time.monotonic()
     eng.stop()
     took = time.monotonic() - began

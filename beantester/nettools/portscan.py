@@ -434,18 +434,19 @@ class _Net:
                 code = sock.connect_ex(sockaddr(self.address, port))
                 if code and code not in _IN_PROGRESS:
                     return self._end(sock, proto, classify(code))
-                self._keep(sock, port, selectors.EVENT_WRITE)
+                self._keep(proto, sock, port, selectors.EVENT_WRITE)
             else:
                 sock.connect(sockaddr(self.address, port))
                 sock.send(payload(port))
-                self._keep(sock, port, selectors.EVENT_READ)
+                self._keep(proto, sock, port, selectors.EVENT_READ)
         except OSError as exc:
             return self._end(sock, proto, classify(_code(exc)))
         return None
 
-    def _keep(self, sock, port, event):
+    def _keep(self, proto, sock, port, event):
         with crashlog.quiet(AREA):
-            self.flows.append((sock.getsockname()[1], self._remote, port))
+            # as the connection log keys it (connlog.py)
+            self.flows.append((sock.getsockname()[1], self._remote, port, proto))
         self.selector.register(sock, event, port)
         self.waiting[port] = sock
 

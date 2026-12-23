@@ -629,8 +629,8 @@ class Run:
         self.stun_at = self.turn_at = None
         self.public = self.local = None             # (address, port), address
         self.mapping = None
-        # The UDP flows this run sent on, as the connection log keys them (local port,
-        # remote address, remote port): what the panel asks the session about.
+        # The UDP flows this run sent on, as the connection log keys them (connlog.py):
+        # what the panel asks the session about.
         self.flows = set()
 
     def done(self):
@@ -707,7 +707,7 @@ class Run:
             if not wanted():
                 return None
             sock.send(request, (address, port))
-            self.flows.add((sock.port, address, port))
+            self.flows.add((sock.port, address, port, "UDP"))
             deadline = time.monotonic() + wait
             while (left := deadline - time.monotonic()) > 0:
                 got = sock.receive(left)
@@ -886,7 +886,7 @@ class Run:
             return
         a, b = socks
         heard = _Heard(self.token, public, self.local)
-        self.flows.update(((a.port, *public[1]), (b.port, *public[0])))
+        self.flows.update(((a.port, *public[1], "UDP"), (b.port, *public[0], "UDP")))
         self._open_way(socks, public)
         self._drain(socks, heard, OPEN_S)
         if lead:

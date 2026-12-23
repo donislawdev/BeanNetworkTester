@@ -216,10 +216,10 @@ def test_the_call_scope_does_not_retain_per_packet_either():
         len(wires[1]), True, 5001, 0.0, random.Random(7), remote_ip="1.2.3.4",
         remote_port=443, raw=wires[1])
     check("the case really reaches media through the flow question",
-          proof.scoped and len(proof.releases) == 2 and asked == [(5001, "1.2.3.4", 443)],
+          proof.scoped and len(proof.releases) == 2 and asked == [(5001, "1.2.3.4", 443, "UDP")],
           f"({proof}, {asked})")
     # the engine's shape: a dict's own get over rows that carried STUN
-    core = armed({(5000 + n, "1.2.3.4", 443): labelled for n in range(len(wires))}.get)
+    core = armed({(5000 + n, "1.2.3.4", 443, "UDP"): labelled for n in range(len(wires))}.get)
     rng = random.Random(7)
 
     def run(count):
