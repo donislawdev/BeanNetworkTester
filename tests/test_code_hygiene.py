@@ -13,9 +13,11 @@ Two invariants, both true today, both cheap to keep true:
   ``crashlog.once()`` instead.
 """
 import ast
+import contextlib
 import glob
 import os
 import re
+import textwrap
 
 from fakes import ROOT, check
 
@@ -52,6 +54,117 @@ def test_no_silently_swallowed_exceptions():
                 offenders.append(f"{os.path.relpath(path, ROOT)}:{node.lineno}")
     check("no 'except ...: pass' outside crashlog - use crashlog.quiet/once",
           not offenders, f"({offenders})")
+
+
+# -- a measured time is a verdict only on a computer that does nothing else ------- #
+CLOCKS = {"monotonic", "perf_counter"}
+TIGHT_S = 3
+
+
+def _reads_a_clock(node):
+    return isinstance(node, ast.Call) and getattr(node.func, "attr", "") in CLOCKS
+
+
+def _judged_by_the_clock(function):
+    """Does the test hold "this moment minus that one" under a few seconds?"""
+    given = [(target.id, node.value) for node in ast.walk(function) if isinstance(node, ast.Assign)
+             for target in node.targets if isinstance(target, ast.Name)]
+    moments = {name for name, value in given if _reads_a_clock(value)}
+
+    def moment(node):
+        return _reads_a_clock(node) or isinstance(node, ast.Name) and node.id in moments
+
+    spans = {name for name, value in given
+             if any(isinstance(part, ast.BinOp) and isinstance(part.op, ast.Sub)
+                    and (moment(part.left) or moment(part.right)) for part in ast.walk(value))}
+    for node in ast.walk(function):
+        if not isinstance(node, ast.Compare):
+            continue
+        sides = [node.left, *node.comparators]
+        timed = any(isinstance(part, ast.Name) and part.id in spans
+                    or isinstance(part, ast.BinOp) and isinstance(part.op, ast.Sub) and moment(part.left)
+                    for side in sides for part in ast.walk(side))
+        # "< 0.9" on seconds and "< 900" on milliseconds are the same promise.
+        limits = [side.value for side, op in zip(node.comparators, node.ops, strict=True)
+                  if isinstance(op, (ast.Lt, ast.LtE)) and isinstance(side, ast.Constant)]
+        if timed and any(limit <= TIGHT_S or 50 <= limit <= TIGHT_S * 1000 for limit in limits):
+            return True
+    return False
+
+
+def _unmarked_clock_tests(source):
+    return [node.name for node in ast.parse(source).body
+            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_") and _judged_by_the_clock(node)
+            and not any(ast.unparse(mark) == "pytest.mark.clock" for mark in node.decorator_list)]
+
+
+def test_a_test_that_measures_time_does_not_run_beside_others():
+    """CI runs the suite on every processor at once, and there a test that allows itself a
+    second fails for no reason of its own. The ``clock`` mark sends it to the part that runs
+    alone. A GUI test is a program in a string, which this does not read."""
+    planted = ("def test_x():\n    t0 = time.monotonic()\n    work()\n"
+               "    took = time.monotonic() - t0\n    check('fast', took < 1.0)\n")
+    check("canary: it sees one", _unmarked_clock_tests(planted) == ["test_x"])
+    named = planted.replace("    took = time.monotonic() - t0\n", "    end = time.monotonic()\n    took = end - t0\n")
+    check("canary: both moments under names of their own",
+          named != planted and _unmarked_clock_tests(named) == ["test_x"])
+    check("canary: marked, or patient, it is let be",
+          not _unmarked_clock_tests("@pytest.mark.clock\n" + planted)
+          and not _unmarked_clock_tests(planted.replace("1.0", "8")))
+    found = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "tests", "test_*.py"))):
+        with open(path, encoding="utf-8") as handle:
+            found += [f"{os.path.basename(path)}: {name}" for name in _unmarked_clock_tests(handle.read())]
+    check("every one of ours carries the mark", not found, f"({found})")
+
+
+# -- a stand-in that holds a thread holds it longer than any test waits ----------- #
+HOLD_S = 120
+
+
+def _short_holds(source):
+    """``name: seconds`` of every wait in a stand-in that lets go by itself too soon.
+
+    A stand-in is a function inside a test, or a method. A window test is a program in a
+    string, so each string that asks for a wait is read as one, and there every function
+    is a stand-in. A second or two is a pause, not a hold, and a child process is awaited.
+    """
+    found = []
+
+    def read(node, inside, of):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.Constant) and isinstance(child.value, str) and ".wait(" in child.value:
+                with contextlib.suppress(SyntaxError):
+                    read(ast.parse(textwrap.dedent(child.value)), 1, of)
+            elif isinstance(child, (ast.FunctionDef, ast.ClassDef, ast.Lambda)):
+                read(child, inside + 1, getattr(child, "name", of))
+            else:
+                if inside > 1 and isinstance(child, ast.Call) and re.search(r"(?<!proc)\.wait$", ast.unparse(child.func)):
+                    given = [*child.args, *(word.value for word in child.keywords)]
+                    found.extend(f"{of}: {said.value}" for said in given
+                                 if isinstance(said, ast.Constant) and 3 <= said.value < HOLD_S)
+                read(child, inside, of)
+
+    read(ast.parse(source), 0, "")
+    return found
+
+
+def test_a_stand_in_holds_a_thread_longer_than_any_test_waits():
+    """A test that says "the traffic is let go while the log is still held" waits 30 s for
+    it. A log that lets go by itself after 30 s turns that test green on broken code."""
+    planted = ("def test_x():\n    def log(line):\n        thaw.wait(HELD)\n    session(log)\n"
+               "    check('let go', closed.wait(PATIENT))\n").replace("PATIENT", "30")
+    enough, planted = planted.replace("HELD", "120"), planted.replace("HELD", "30")
+    window = "def test_y():\n    run_gui('''\n" + planted.split("\n", 1)[1] + "    ''')\n"
+    check("canary: the stand-in, not the test's own patience", _short_holds(planted) == ["log: 30"],
+          f"({_short_holds(planted)})")
+    check("canary: in a window test too", _short_holds(window) == ["log: 30"], f"({_short_holds(window)})")
+    check("canary: long enough, it is let be", not _short_holds(enough), f"({_short_holds(enough)})")
+    found = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "tests", "*.py"))):
+        with open(path, encoding="utf-8") as handle:
+            found += [f"{os.path.basename(path)}: {hold}" for hold in _short_holds(handle.read())]
+    check("every one of ours holds", not found, f"({found})")
 
 
 def test_core_decision_hot_path_is_pure():

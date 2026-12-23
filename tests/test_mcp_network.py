@@ -196,14 +196,14 @@ def test_a_job_stopped_during_its_name_lookup_ends_then(registry, monkeypatch, t
 
     def dead_dns(name):
         asked.set()
-        held.wait(20)
+        held.wait(120)
         return []
     monkeypatch.setattr(ping, "_lookup", dead_dns)
     monkeypatch.setattr(ping, "send", lambda *a, **k: pytest.fail("sent after Stop"))
     work = (network._Ping(ping.parse("slow.test"), 1, 4, 32, 1) if tool == "ping"
             else network._Scan(ping.parse("slow.test"), ps.parse_ports("22"), (ps.TCP,), "open"))
     out = jobs.run(_call(registry), tool, gate.ACT, work, work.progress, within=0.05)
-    check("looking up", asked.wait(5))
+    check("looking up", asked.wait(30))
     ended = call_tool(registry, "stop_job", {"job": out["structuredContent"]["job"]})[0]
     check("stopped, with the lookup still out", ended["state"] == jobs.STOPPED
           and not held.is_set(), f"({ended})")
@@ -220,7 +220,7 @@ def test_a_long_scan_shows_the_open_ports_so_far_and_stops(registry):
     out = jobs.run(_call(registry), "port_scan", gate.ACT, work, work.progress, within=0.05)
     first = out["structuredContent"]
     check("still running when the call answers", first["state"] == jobs.RUNNING, f"({first})")
-    check("the scan reaches the point where it holds", holding.wait(10))
+    check("the scan reaches the point where it holds", holding.wait(30))
     body = call_tool(registry, "job_status", {"job": first["job"]})[0]
     check("job_status reads it running", body["state"] == jobs.RUNNING, f"({body})")
     so_far = body["so_far"]

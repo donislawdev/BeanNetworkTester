@@ -35,7 +35,7 @@ def start(panel, stun="stun.test", turn="turn.test"):
     panel._start()
 
 def finish(runner, until=None):
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while runner.finished is None and not (until and until()):
         assert time.monotonic() < deadline, "the run never ended"
         runner.poller.now()

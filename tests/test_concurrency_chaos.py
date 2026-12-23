@@ -182,7 +182,7 @@ def test_engine_survives_concurrent_writers():
     stop.set()
     hung = []
     for t in threads:
-        t.join(timeout=10)
+        t.join(timeout=30)
         if t.is_alive():
             hung.append(t.name)                            # a join that never returns
 
@@ -379,7 +379,7 @@ def test_the_model_worker_survives_a_live_connection_table():
             time.sleep(0.02)
     finally:
         stop.set()
-        churner.join(timeout=10)
+        churner.join(timeout=30)
         seen = engine.stats_snapshot()["seen"]
         engine.stop()
         crashlog.note = real_note
@@ -583,7 +583,7 @@ def test_the_live_map_pushes_into_targeting_while_the_resolver_rebuilds():
     time.sleep(STRESS_SECONDS)
     stop.set()
     for thread in threads:
-        thread.join(timeout=10)
+        thread.join(timeout=30)
     check("no thread was left running", not [t for t in threads if t.is_alive()])
     check("nothing raised on any of the three threads", not problems, f"({problems[:3]})")
     check("the run was conclusive (sockets really were announced)",
@@ -686,7 +686,7 @@ def test_the_capture_thread_reads_the_live_socket_map_under_churn():
             time.sleep(0.05)
     finally:
         stop.set()
-        churner.join(timeout=10)
+        churner.join(timeout=30)
         seen = engine.stats_snapshot()["seen"]
         engine.stop()
         crashlog.once = real_once

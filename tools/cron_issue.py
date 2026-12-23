@@ -43,15 +43,14 @@ import argparse
 import json
 import sys
 
-# A cancelled run is not a failed one, and neither is a skipped job. Only these
-# two count: GitHub reports "failure" for a job that ran and failed, and
-# "cancelled" separately (a superseded run, or the 6-hour limit) - which says
-# nothing about the code and must never open an issue.
-FAILING = ("failure",)
+# "cancelled" is what GitHub calls a job stopped at its time limit. The workflow does not
+# start this tool in a run somebody stopped, so here it means nothing else: the job did not
+# finish, and nobody knows what it would have said. A skipped job says nothing at all.
+FAILING = ("failure", "cancelled")
 
 
 def failed_jobs(needs):
-    """Sorted ids of the jobs that ran and failed."""
+    """Sorted ids of the jobs that failed or ran out of time."""
     out = []
     for job_id, data in (needs or {}).items():
         if str((data or {}).get("result", "")).strip() in FAILING:
@@ -86,7 +85,7 @@ def body_for(jobs, run_url="", commit="", ref=""):
     lines = ["The scheduled run of the CI workflow failed. Nothing in a pull request",
              "caused this - the schedule asks whether the world moved under versions",
              "that did not.", ""]
-    lines.append("**Jobs that failed:** " + ", ".join("`%s`" % j for j in jobs))
+    lines.append("**Jobs that failed or ran out of time:** " + ", ".join("`%s`" % j for j in jobs))
     if commit:
         lines.append("**Commit:** `%s`" % commit)
     if run_url:
@@ -108,6 +107,9 @@ def body_for(jobs, run_url="", commit="", ref=""):
         "* **The runner had a bad day.** A package mirror that stops answering looks",
         "  exactly like a hang in our own step - on 2026-08-19 that burned a job's",
         "  whole budget three runs in a row and nothing in the repository had changed.",
+        "",
+        "A job that ran out of time shows as cancelled. It said nothing about the code:",
+        "raise its limit or make it faster, then run it again.",
         "",
         "### This issue does not close itself",
         "",

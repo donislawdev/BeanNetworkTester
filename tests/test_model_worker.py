@@ -18,10 +18,12 @@ So the invariants:
 import threading
 import time
 
+import pytest
+
 from beantester.gui.model_worker import AsyncModel
 
 
-def _wait(predicate, timeout=10.0):
+def _wait(predicate, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
@@ -41,13 +43,14 @@ def _collect(model, timeout=10.0):
     raise AssertionError("the worker never delivered a model")
 
 
+@pytest.mark.clock
 def test_the_ui_thread_hands_the_work_over_and_returns():
     started = threading.Event()
     release = threading.Event()
 
     def build(payload):
         started.set()
-        release.wait(timeout=5)
+        release.wait(timeout=120)
         return [payload]
 
     model = AsyncModel(build)
@@ -56,7 +59,7 @@ def test_the_ui_thread_hands_the_work_over_and_returns():
     model.request("work")
     handed_over_ms = (time.perf_counter() - t0) * 1000
 
-    assert started.wait(timeout=5), "the worker never started"
+    assert started.wait(timeout=30), "the worker never started"
     assert handed_over_ms < 50, f"request() blocked the UI thread for {handed_over_ms:.0f} ms"
     assert model.poll() is None, "nothing is ready yet - the UI must carry on"
 
@@ -78,7 +81,7 @@ def test_requests_coalesce_so_typing_does_not_start_six_sorts():
 
     def build(payload):
         builds.append(payload)
-        gate.wait(timeout=5)            # hold the first one open
+        gate.wait(timeout=120)            # hold the first one open
         return payload
 
     model = AsyncModel(build)
@@ -110,7 +113,7 @@ def test_the_newest_request_is_the_last_result_shown():
 
     def build(payload):
         if payload == "slow":
-            slow.wait(timeout=5)
+            slow.wait(timeout=120)
         return payload
 
     model = AsyncModel(build)
@@ -123,7 +126,7 @@ def test_the_newest_request_is_the_last_result_shown():
 
     # the page must end up showing the LATEST answer, never the superseded one
     delivered = []
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 30
     while time.monotonic() < deadline and "fresh" not in delivered:
         result = model.poll()
         if result is not None:

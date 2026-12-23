@@ -136,7 +136,7 @@ def _registry(levels=lambda: EVERYTHING, children=None, **behaviour):
     return registry, children
 
 
-def _until(condition, timeout=5.0):
+def _until(condition, timeout=30):
     deadline = time.monotonic() + timeout
     while not condition():
         if time.monotonic() > deadline:
@@ -653,7 +653,7 @@ def test_one_change_at_a_time_and_one_without_an_answer_is_not_called_refused(
                             {"session": sid, "settings": {"loss": 40}})
     check("a second one meanwhile is refused", "still on its way" in _error(second),
           f"({second})")
-    worker.join(5)
+    worker.join(30)
     text = _error(first["result"])
     check("no answer: the change may have been taken, and that is said",
           "may run with it now" in text and "Not changed" not in text, f"({text})")

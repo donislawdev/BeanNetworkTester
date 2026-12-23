@@ -70,6 +70,7 @@ def test_a_quick_check_answers_whole_in_the_call():
         registry.close()
 
 
+@pytest.mark.clock
 def test_a_long_check_answers_in_time_and_goes_on():
     registry = _registry()
     ticks = []

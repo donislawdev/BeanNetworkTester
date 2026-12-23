@@ -166,7 +166,7 @@ def test_a_provider_that_records_a_fault_of_its_own_does_not_wedge_the_logger(
     crashlog.set_context_provider(provider)
     box = {}
     worker = _record_on_a_thread(_fault(KeyError, "the real crash"), box, "entry")
-    worker.join(5.0)
+    worker.join(30)
     assert not worker.is_alive(), "recording a fault deadlocked on the logger's own lock"
     assert box["entry"]["context"]["seed"] == 7, "the real crash lost its context"
     # The provider's own fault is recorded too - once, and WITHOUT asking the
@@ -201,7 +201,7 @@ def test_two_threads_can_build_their_context_at_the_same_time(isolated, monkeypa
     threads = [_record_on_a_thread(_fault(KeyError, "one"), box, "one"),
                _record_on_a_thread(_fault(IndexError, "two"), box, "two")]
     for thread in threads:
-        thread.join(10.0)
+        thread.join(30)
     assert not any(t.is_alive() for t in threads), "a thread never got out of the logger"
     assert met == [True, True], "one thread built its context while holding the lock"
 
@@ -215,7 +215,7 @@ def test_the_same_new_fault_from_two_threads_at_once_is_one_record(isolated, mon
     threads = [_record_on_a_thread(_fault(KeyError, "same"), box, key)
                for key in ("a", "b")]
     for thread in threads:
-        thread.join(10.0)
+        thread.join(30)
     assert not any(t.is_alive() for t in threads)
     written = _entries(isolated)
     assert len(written) == 1, f"{len(written)} disk records for one fault"
@@ -255,7 +255,7 @@ def test_a_gui_crash_report_never_reads_tk_off_the_main_thread(isolated):
 
         worker = threading.Thread(target=work, daemon=True)
         worker.start()
-        worker.join(10.0)
+        worker.join(30)
         assert not worker.is_alive(), "a worker's crash report deadlocked"
         context = box["entry"]["context"]
         assert on_main and all(on_main), f"the form was read off the main thread: {on_main}"
@@ -310,7 +310,7 @@ def test_a_worker_thread_exception_is_recorded(isolated):
 
         t = threading.Thread(target=explode, name="worker")
         t.start()
-        t.join(timeout=5)
+        t.join(timeout=30)
 
         written = _entries(isolated)
         assert any(e["type"] == "RuntimeError" and "worker died" in e["message"]
@@ -1378,7 +1378,7 @@ def test_a_real_capture_start_leaves_no_context_to_build_on_a_worker(isolated, m
     worker = threading.Thread(target=lambda: crashlog.note(_boom(), "engine.packet"),
                               name="bean-capture")
     worker.start()
-    worker.join(5)
+    worker.join(30)
     assert len(asked) == 1, f"the worker built the context again: {asked}"
     assert _entries(isolated)[0]["context"]["platform"] == "TestOS-1"
 

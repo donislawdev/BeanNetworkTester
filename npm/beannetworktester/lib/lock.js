@@ -171,7 +171,7 @@ async function acquire(wait, { where = lockPath(), sleep, now = Date.now, signal
   const pause = sleep || ((ms) => new Promise((done) => setTimeout(done, ms)));
   const deadline = now() + Math.max(0, wait) * 1000;
   for (;;) {
-    if (signal && signal.aborted) throw calledOff();
+    if (signal?.aborted) throw calledOff();
     if (tryTake(where)) break;
     if (now() >= deadline) {
       throw new BadNetworkError(`Another badNetwork session has been running on this machine for ` +

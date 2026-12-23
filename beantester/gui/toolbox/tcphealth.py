@@ -283,11 +283,11 @@ class TcpHealthPanel:
             for request in self.list.lost():
                 self._say_not_added("tools.tcphealth.log_lost", request)
         else:
-            added = [key for key in self.list.watches]
+            before = set(self.list.watches)
             for request, kind in self.list.apply(outcome.value, outcome.finished):
                 self._say_not_added(REFUSED_LOG.get(kind, "tools.tcphealth.log_unreadable"),
                                     request)
-            new = [key for key in self.list.watches if key not in added]
+            new = [key for key in self.list.watches if key not in before]
             if new:
                 self.memory["chosen"] = new[-1]
             at = time.strftime("%H:%M:%S", time.localtime(outcome.finished))

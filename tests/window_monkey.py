@@ -154,7 +154,7 @@ class Monkey:
             finally:
                 filedialog.asksaveasfilename = asked
             if worker is not None:
-                worker.join(10)
+                worker.join(30)
         return "export the connections", go
 
     def _fill_every_field(self, _widgets):

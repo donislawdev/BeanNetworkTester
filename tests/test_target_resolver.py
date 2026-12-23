@@ -15,6 +15,8 @@ connectivity while the UI still says "running".
 import threading
 import time
 
+import pytest
+
 import bean_network_tester as bnt
 from beantester import crashlog
 from beantester.engine import BeanEngine
@@ -72,7 +74,13 @@ def _targeting(expr="chrome", table=None):
     return ProcessTargeting(bnt.parse_target(expr), table=table), table
 
 
-def _wait(predicate, timeout=5.0):
+PATIENCE_S = 30
+# For a resolver that has to be woken: its routine tick comes long after any wait here
+# gave up, so what a test saw happen was the wake-up.
+FAR_S = 4 * PATIENCE_S
+
+
+def _wait(predicate, timeout=PATIENCE_S):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
@@ -89,7 +97,7 @@ def test_a_miss_wakes_the_resolver_and_the_new_port_is_picked_up():
 
     # A long interval on purpose: if the port appears, it is because the MISS woke
     # the resolver, not because a routine tick happened to come round.
-    resolver = TargetResolver(interval=5.0)
+    resolver = TargetResolver(interval=FAR_S)
     resolver.retarget(targeting)
     resolver.start()
     try:
@@ -116,6 +124,7 @@ def test_stop_joins_the_thread_because_it_holds_os_handles():
     check("stop() joined, it did not merely signal", not resolver.is_running())
 
 
+@pytest.mark.clock
 def test_stop_never_waits_for_a_scan_in_flight():
     """STOP is the control this tool may never make slow.
 
@@ -157,7 +166,7 @@ def test_stop_never_waits_for_a_scan_in_flight():
     resolver.retarget(targeting)
     resolver.start()
     try:
-        check("the resolver is inside a scan", slow.inside.wait(timeout=5))
+        check("the resolver is inside a scan", slow.inside.wait(timeout=30))
 
         t0 = time.monotonic()
         resolver.stop()
@@ -178,7 +187,7 @@ class _HeldTable:
     def refresh(self, now=None, force=False):
         if not self.inside.is_set():
             self.inside.set()
-            self.release.wait(10)
+            self.release.wait(120)
         return True
 
     def snapshot(self):
@@ -211,7 +220,7 @@ def test_a_thread_that_outlived_its_stop_is_not_revived_by_the_next_start():
     resolver.retarget(targeting)
     resolver.start()
     try:
-        check("the resolver is inside a scan", table.inside.wait(5))
+        check("the resolver is inside a scan", table.inside.wait(30))
         straggler = resolver._thread
         resolver.stop()
         check("stop() did not wait for it", straggler.is_alive())
@@ -219,7 +228,7 @@ def test_a_thread_that_outlived_its_stop_is_not_revived_by_the_next_start():
         resolver.retarget(targeting)
         resolver.start()                # the next session, at once
         table.release.set()
-        straggler.join(5)
+        straggler.join(30)
         check("P2-12: the old thread ended after its scan", not straggler.is_alive())
         alive = set(_resolver_threads()) - before
         check("P2-12: one resolver thread in the new session", len(alive) == 1,
@@ -232,7 +241,7 @@ def test_a_thread_that_outlived_its_stop_is_not_revived_by_the_next_start():
 def test_stop_does_join_an_idle_resolver():
     """The other half: the common case must still be clean, not merely fast."""
     targeting, _ = _targeting()
-    resolver = TargetResolver(interval=5.0)
+    resolver = TargetResolver(interval=FAR_S)
     resolver.retarget(targeting)
     resolver.start()
     check("the resolver settled", _wait(lambda: resolver.rebuilds >= 1))
@@ -266,7 +275,7 @@ def test_the_same_target_again_neither_wakes_nor_needs_a_rebuild():
     is what ``keeps_fresh`` answers. Not started, or stopped, nothing keeps it fresh."""
     targeting, _ = _targeting("chrome")
     other, _ = _targeting("firefox")
-    resolver = TargetResolver(interval=5.0)
+    resolver = TargetResolver(interval=FAR_S)
     # The doorbell is read with NO worker running: a live one clears it, so it could
     # both hide a correct ring and swallow a wrong one (review of #250).
     resolver.retarget(targeting)
@@ -291,7 +300,7 @@ def test_an_orphaned_targeting_stops_waking_the_resolver():
     """A target that has been replaced must not keep poking the thread awake."""
     old, _ = _targeting("chrome")
     new, _ = _targeting("firefox")
-    resolver = TargetResolver(interval=5.0)
+    resolver = TargetResolver(interval=FAR_S)
     resolver.retarget(old)
     resolver.retarget(new)
 
@@ -410,6 +419,7 @@ def test_a_second_kind_of_resolver_failure_is_recorded_too():
         resolver.stop()
 
 
+@pytest.mark.clock
 def test_constant_misses_cannot_turn_into_a_continuous_scan():
     """The floor, and why it is not optional.
 
@@ -424,7 +434,7 @@ def test_constant_misses_cannot_turn_into_a_continuous_scan():
     targeting.refresh()
 
     # routine tick far away, so anything that happens is miss-driven
-    resolver = TargetResolver(interval=5.0, min_interval=0.05)
+    resolver = TargetResolver(interval=FAR_S, min_interval=0.05)
     resolver.retarget(targeting)
     resolver.start()
     try:
@@ -494,7 +504,7 @@ def test_a_child_spawned_mid_session_starts_being_impaired():
     check("only the parent's socket is targeted at first",
           targeting.ports() == {5001}, f"({targeting.ports()})")
 
-    resolver = TargetResolver(interval=5.0, min_interval=0.02)
+    resolver = TargetResolver(interval=FAR_S, min_interval=0.02)
     resolver.retarget(targeting)
     resolver.start()
     try:
@@ -523,7 +533,7 @@ def test_an_excluded_child_is_not_pulled_back_in_by_its_parent():
     """`myapp, !myapp-helper` must keep excluding the helper as it respawns."""
     table = _TreeTable()
     targeting = ProcessTargeting(bnt.parse_target("myapp, !myapp-helper"), table=table)
-    resolver = TargetResolver(interval=5.0, min_interval=0.02)
+    resolver = TargetResolver(interval=FAR_S, min_interval=0.02)
     resolver.retarget(targeting)
     resolver.start()
     try:

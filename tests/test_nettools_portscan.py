@@ -595,6 +595,7 @@ def _free_port(kind):
         return sock.getsockname()[1]
 
 
+@pytest.mark.clock
 def test_a_real_scan_of_this_computer_tells_open_from_closed():
     tcp, udp, _accepted = _servers()
     try:

@@ -501,21 +501,14 @@ class BeanEngine:
         (started in ``start()``, joined in ``stop()``). A configured-but-not-started
         target must not have something scanning the socket table in the background.
         """
-        if not active:
-            with self._target_lock:
-                self._targeting = None
-            self._resolver.retarget(None)
-        elif hasattr(ports, "on_miss"):          # a live ProcessTargeting
-            with self._target_lock:
-                self._targeting = ports
-            self._resolver.retarget(ports)
-        else:                                    # a plain set: nothing to refresh
-            with self._target_lock:
-                self._targeting = None
-            self._resolver.retarget(None)
-        # EVERY branch, including the two that clear the target: a live socket map
-        # left pointing at a targeting nobody reads any more is the same dangling
-        # callback that retarget() is careful to undo one line above.
+        # A live ProcessTargeting; a plain set of ports has nothing to refresh.
+        live = ports if active and hasattr(ports, "on_miss") else None
+        with self._target_lock:
+            self._targeting = live
+        self._resolver.retarget(live)
+        # ALWAYS, a cleared target included: a live socket map left pointing at a
+        # targeting nobody reads any more is the same dangling callback that
+        # retarget() is careful to undo one line above.
         self._bind_socket_listener()
         self.core.set_target(active, ports)
 

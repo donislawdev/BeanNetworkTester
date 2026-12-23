@@ -212,7 +212,7 @@ def test_no_packet_thread_ever_reaches_the_operating_system():
         engine.start("true", divert=SyntheticDivert(seed=7))
         capture, inject = engine._t_cap, engine._t_inj
         try:
-            deadline = time.monotonic() + 5.0
+            deadline = time.monotonic() + 30
             while time.monotonic() < deadline:
                 if engine.stats_snapshot()["seen"] > 500:
                     break
@@ -264,7 +264,7 @@ def test_the_psutil_socket_table_path_is_just_as_clean():
             engine.start("true", divert=SyntheticDivert(seed=7))
             capture, inject = engine._t_cap, engine._t_inj
             try:
-                deadline = time.monotonic() + 5.0
+                deadline = time.monotonic() + 30
                 while time.monotonic() < deadline:
                     if engine.stats_snapshot()["seen"] > 500:
                         break

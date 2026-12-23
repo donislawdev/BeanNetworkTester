@@ -836,84 +836,97 @@ def _clock_check(info=None):
             f"newer, which the .exe ships, measures in microseconds")
 
 
+def _platform_check(note):
+    """The ``platform`` row. ``note`` is what the capture backend of a system that is not
+    Windows says about itself, None where there is no backend."""
+    import platform
+    said = f"{platform.system()} {platform.release()}"
+    if is_windows():
+        return ("platform", "ok", said)
+    if note is not None:
+        return ("platform", "ok", said + note)
+    return ("platform", "warn", said + " - capture needs Windows or Linux; use --simulate")
+
+
+_DRIVER_ROW = "windivert driver"
+
+
+def _driver_check(drivers):
+    """The ``windivert driver`` row for ``installed_drivers()``."""
+    if not drivers:
+        return (_DRIVER_ROW, "ok", "not loaded")
+    states = set(drivers.values())
+    detail = ", ".join(f"{n}={s}" for n, s in drivers.items())
+    if NO_ACCESS in states:
+        # "I could not look" must never be printed as a clean bill of health
+        return (_DRIVER_ROW, "warn",
+                detail + " - the service manager would not report the state; "
+                         "re-run as Administrator to be sure")
+    if "stop pending" in states:
+        # The state a start CANNOT survive: while the service is stopping, every
+        # WinDivertOpen on this machine fails with 433 (measured 2026-08-04). A doctor
+        # that says the machine is healthy while nothing can start is worse than none.
+        return (_DRIVER_ROW, "warn",
+                detail + " - the driver is still unloading, so a session cannot "
+                         "start yet (WinDivertOpen fails with 433). It finishes "
+                         "when the last program using it closes its handle")
+    if "running" in states:
+        return (_DRIVER_ROW, "warn",
+                detail + " - a session may still be active elsewhere; "
+                         "use --cleanup-driver if not")
+    return (_DRIVER_ROW, "ok", detail)
+
+
+def _windows_checks():
+    """The rows only Windows has: the rights, pydivert, the driver and what it left."""
+    elevated, importable = is_admin(), pydivert_available()
+    checks = [("administrator", "ok" if elevated else "fail",
+               "elevated" if elevated else "not elevated - a capture session cannot start"),
+              ("pydivert", "ok" if importable else "fail",
+               "importable" if importable else "missing - pip install pydivert")]
+    # Only for a frozen build: from sources the "program folder" is a source
+    # checkout the developer owns by definition, and the driver comes out of
+    # site-packages rather than from next to the exe. A row that is trivially
+    # true tells nobody anything and trains people to skip the report.
+    if is_frozen():
+        checks.append(_program_folder_check())
+    checks.append(_driver_check(installed_drivers()))
+    leftovers = stale_temp_dirs()
+    checks.append(("temp leftovers", "warn" if leftovers else "ok",
+                   ", ".join(leftovers) if leftovers else "none"))
+    # Deliberately NOT read here. The values live behind an open WinDivert
+    # handle, and opening one loads the driver - which would falsify the
+    # "windivert driver" line printed two checks above, in the same report. A
+    # session reads them at START and puts them in its log and its repro
+    # report, where they cost nothing extra.
+    checks.append(("driver queue", "ok",
+                   "read at session start (log line + repro report "
+                   "'session.driver_queue'); needs an open handle, so --doctor "
+                   "does not load the driver just to look"))
+    return checks
+
+
+def _backend_checks(backend):
+    """The rows of a system that is not Windows: its capture backend's own."""
+    rows = backend.doctor_rows()
+    if rows is not None:
+        return rows
+    return [("pydivert", "ok" if pydivert_available() else "warn",
+             "not required outside Windows (--simulate works)")]
+
+
 def doctor():
     """Environment report used by ``--doctor``: ``(ok, [(check, state, detail)])``."""
     import platform
     import sys
 
-    # Off Windows the platform's capture backend says what it can (Linux:
-    # eBPFDivert); a platform with none keeps the words below.
     backend = capture_backend.current()
-    note = None if is_windows() else backend.platform_note()
     checks = [("python", "ok", platform.python_version()),
-              ("platform", "ok" if is_windows() or note is not None else "warn",
-               f"{platform.system()} {platform.release()}"
-               + ("" if is_windows() else
-                  note if note is not None else " - capture needs Windows or Linux; use --simulate")),
+              _platform_check(None if is_windows() else backend.platform_note()),
               ("frozen", "ok", "yes" if getattr(sys, "frozen", False) else "no"),
               _clock_check()]
-
-    if is_windows():
-        checks.append(("administrator", "ok" if is_admin() else "fail",
-                       "elevated" if is_admin()
-                       else "not elevated - a capture session cannot start"))
-        checks.append(("pydivert", "ok" if pydivert_available() else "fail",
-                       "importable" if pydivert_available()
-                       else "missing - pip install pydivert"))
-        # Only for a frozen build: from sources the "program folder" is a source
-        # checkout the developer owns by definition, and the driver comes out of
-        # site-packages rather than from next to the exe. A row that is trivially
-        # true tells nobody anything and trains people to skip the report.
-        if is_frozen():
-            checks.append(_program_folder_check())
-        drivers = installed_drivers()
-        if drivers:
-            running = [n for n, s in drivers.items() if s == "running"]
-            blocked = [n for n, s in drivers.items() if s == NO_ACCESS]
-            # The state a start CANNOT survive, and the one this report used to
-            # call "ok": while the service is stopping, every WinDivertOpen on this
-            # machine fails with 433 (measured 2026-08-04). A doctor that says the
-            # machine is healthy while nothing can start is worse than no doctor.
-            stopping = [n for n, s in drivers.items() if s == "stop pending"]
-            detail = ", ".join(f"{n}={s}" for n, s in drivers.items())
-            if blocked:
-                # "I could not look" must never be printed as a clean bill of health
-                detail += (" - the service manager would not report the state; "
-                           "re-run as Administrator to be sure")
-            elif stopping:
-                detail += (" - the driver is still unloading, so a session cannot "
-                           "start yet (WinDivertOpen fails with 433). It finishes "
-                           "when the last program using it closes its handle")
-            elif running:
-                detail += (" - a session may still be active elsewhere; "
-                           "use --cleanup-driver if not")
-            checks.append(("windivert driver",
-                           "warn" if (running or blocked or stopping) else "ok",
-                           detail))
-        else:
-            checks.append(("windivert driver", "ok", "not loaded"))
-        leftovers = stale_temp_dirs()
-        checks.append(("temp leftovers", "warn" if leftovers else "ok",
-                       ", ".join(leftovers) if leftovers else "none"))
-        # Deliberately NOT read here. The values live behind an open WinDivert
-        # handle, and opening one loads the driver - which would falsify the
-        # "windivert driver" line printed two checks above, in the same report. A
-        # session reads them at START and puts them in its log and its repro
-        # report, where they cost nothing extra.
-        checks.append(("driver queue", "ok",
-                       "read at session start (log line + repro report "
-                       "'session.driver_queue'); needs an open handle, so --doctor "
-                       "does not load the driver just to look"))
-    else:
-        rows = backend.doctor_rows()
-        if rows is None:
-            checks.append(("pydivert", "warn" if not pydivert_available() else "ok",
-                           "not required outside Windows (--simulate works)"))
-        else:
-            checks.extend(rows)
-
-    ok = all(state != "fail" for _, state, _ in checks)
-    return ok, checks
+    checks.extend(_windows_checks() if is_windows() else _backend_checks(backend))
+    return all(state != "fail" for _, state, _ in checks), checks
 
 
 def format_doctor(checks, data_dir):

@@ -11,3 +11,4 @@
 pytest
 hypothesis        # property-based tests (matchers) and CLI fuzzing
 pytest-cov        # coverage gate (see [tool.coverage] in pyproject.toml)
+pytest-xdist      # the suite on every processor: `pytest tests -n logical`, what CI runs

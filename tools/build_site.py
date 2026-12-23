@@ -782,6 +782,7 @@ def _asset_prefix(dir_path):
     return "../" * depth
 
 
+@functools.lru_cache(maxsize=None)
 def _relative_url(from_dir, to_dir):
     """A relative link between two page directories, always ending in '/'.
 
@@ -1444,42 +1445,30 @@ SOURCE_GLYPH = (
     '</svg>')
 
 
-def page_context(page, code, registry, texts, home, colours, root, pages):
-    """Everything a page's template and body may refer to, for one language."""
-    entry = page["languages"][code]
-    _language(registry, code)          # raises on a code site.json does not know
+def language_context(code, registry, texts, home, colours, root):
+    """What every page of one language may refer to, whichever page it is.
+
+    Read and worked out once for a language. The tables are the expensive part of a
+    build, and doing them again for each of some thirty pages took two thirds of it
+    (2026-12-23).
+    """
     repo = registry["repo_url"].rstrip("/")
     context = dict(texts[code])
     app = load_app_strings(root, program_language(root, registry, code))
-    # The reference page links each expression field to the syntax page, in this language.
-    syntax = next((p for p in pages if p["id"] == "syntax"), None)
-    syntax_url = (_relative_url(entry["dir_path"], syntax["languages"][code]["dir_path"])
-                  if syntax and code in syntax["languages"] else "")
     _merge(context, app, "program strings [%s]" % code)
-    _merge(context, {
+    return _merge(context, {
         "site.base_url": registry["base_url"],
         "site.repo_url": repo,
         "site.download_url": "%s/releases/latest" % repo,
         "site.issues_url": "%s/issues" % repo,
         "site.copyright": appinfo.COPYRIGHT,
-        "page.title": entry["title"],
-        "page.description": entry["description"],
-        "page.lang": code,
-        "page.url": "%s/%s" % (registry["base_url"],
-                               entry["dir_path"] + "/" if entry["dir_path"] else ""),
         "site.theme_color": colours["--bg"],
-        "page.asset_prefix": (_root_prefix(registry) if page["output"]
-                              else _asset_prefix(entry["dir_path"])),
-        "page.home_url": (_root_prefix(registry) if page["output"]
-                          else _relative_url(entry["dir_path"],
-                                             home["languages"][code]["dir_path"])),
-        "page.language_switcher": language_switcher(page, code, registry,
-                                                    texts[code]["nav.language"]),
+        "page.lang": code,
+        "page.direction": _language(registry, code).get("direction", "ltr"),
         "page.language_homes": language_homes(registry, home, code,
                                               texts[code]["nav.language"],
                                               _root_prefix(registry)),
         "page.preset_table": preset_table(app, texts[code]),
-        "page.settings_reference": settings_reference(app, texts[code], syntax_url),
         "page.cli_reference": cli_reference(app, texts[code]),
         "page.exit_code_table": exit_code_table(texts[code]),
         "page.scenario_table": scenario_table(root, texts[code]),
@@ -1490,17 +1479,46 @@ def page_context(page, code, registry, texts, home, colours, root, pages):
         "page.conn_csv_table": conn_csv_table(root, app, texts[code]),
         "page.tool_csv_columns": tool_csv_columns(root, app, texts[code]),
         "page.scenario_count": len(scenario_files(root)),
-        "page.direction": _language(registry, code).get("direction", "ltr"),
         "page.social_links": social_links(registry, texts[code]),
         "page.articles": article_links(registry, texts[code], code),
         "page.source_glyph": Raw(SOURCE_GLYPH),
+    }, "every page [%s]" % code)
+
+
+def page_context(page, code, registry, texts, home, root, pages, shared, settings_tables):
+    """Everything a page's template and body may refer to, for one language.
+
+    ``shared`` is that language's ``language_context``. ``settings_tables`` keeps the
+    table of settings by the one thing in it a page decides, the address of the syntax
+    page as seen from it, so pages of the same depth share one.
+    """
+    entry = page["languages"][code]
+    # The reference page links each expression field to the syntax page, in this language.
+    syntax = next((p for p in pages if p["id"] == "syntax"), None)
+    syntax_url = (_relative_url(entry["dir_path"], syntax["languages"][code]["dir_path"])
+                  if syntax and code in syntax["languages"] else "")
+    if (code, syntax_url) not in settings_tables:
+        app = {key: text for key, text in shared.items() if key.startswith("app.")}
+        settings_tables[code, syntax_url] = settings_reference(app, texts[code], syntax_url)
+    return _merge(dict(shared), {
+        "page.title": entry["title"],
+        "page.description": entry["description"],
+        "page.url": "%s/%s" % (registry["base_url"],
+                               entry["dir_path"] + "/" if entry["dir_path"] else ""),
+        "page.asset_prefix": (_root_prefix(registry) if page["output"]
+                              else _asset_prefix(entry["dir_path"])),
+        "page.home_url": (_root_prefix(registry) if page["output"]
+                          else _relative_url(entry["dir_path"],
+                                             home["languages"][code]["dir_path"])),
+        "page.language_switcher": language_switcher(page, code, registry,
+                                                    texts[code]["nav.language"]),
+        "page.settings_reference": settings_tables[code, syntax_url],
         "page.nav_links": page_links(pages, page, code, "foot-nav",
                                      root_prefix=_root_prefix(registry) if page["output"]
                                      else None),
         "page.head_meta": head_meta(page, code, registry, texts, entry["description"], root,
                                     home),
     }, "page %s [%s]" % (page["id"], code))
-    return context
 
 
 # -- writing -------------------------------------------------------------------- #
@@ -1554,12 +1572,15 @@ def build(root=ROOT, out=None):
     template = _read_text(os.path.join(root, SITE_DIR, "templates", "base.html"))
 
     home = next((p for p in pages if p["id"] == "home"), pages[0])
+    shared = {code: language_context(code, registry, texts, home, colours, root)
+              for code in texts}
+    settings_tables = {}
     written = []
     for page in pages:
         for code in page["codes"]:
             entry = page["languages"][code]
-            context = page_context(page, code, registry, texts, home, colours,
-                                   root, pages)
+            context = page_context(page, code, registry, texts, home, root, pages,
+                                   shared[code], settings_tables)
             body = render(entry["body"], context,
                           "pages/%s/%s.html" % (page["id"], code))
             context["page.body"] = Raw(body)

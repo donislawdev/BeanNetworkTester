@@ -33,7 +33,7 @@
   "counter.drop_mtu": "6ad94de5c169",
   "counter.drop_nat": "77c407d19930",
   "counter.drop_nat_filter": "77cdc925b03f",
-  "counter.drop_overflow": "bf808fc29dea",
+  "counter.drop_overflow": "505d2235a148",
   "counter.drop_rate": "b3f6431e64df",
   "counter.drop_rst": "d50280488748",
   "counter.drop_send": "481b7c0b8f7d",

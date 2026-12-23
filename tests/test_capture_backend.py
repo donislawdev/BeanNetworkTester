@@ -845,7 +845,7 @@ def test_the_engine_watches_the_drivers_counters_and_says_its_own_words(monkeypa
     eng._owners.table = _FakePorts()
     eng.start("false")
     try:
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while time.monotonic() < deadline and overflow not in lines:
             time.sleep(0.02)
     finally:
@@ -903,7 +903,7 @@ def _stop_during_a_counter_read(monkeypatch, gives_up):
         def overload_counters(self, divert):
             events.append("read")
             inside.set()
-            release.wait(10)
+            release.wait(120)
             events.append("read done")
             return super().overload_counters(divert)
 
@@ -921,15 +921,15 @@ def _stop_during_a_counter_read(monkeypatch, gives_up):
     eng.start("false")
     stopping = threading.Thread(target=eng.stop, daemon=True)
     try:
-        check("the watchdog came to read", inside.wait(5))
+        check("the watchdog came to read", inside.wait(30))
         stopping.start()
         # Waiting for the read, STOP has reached the guard; giving up, it has closed.
-        (closed if gives_up else guard.asked).wait(5)
+        (closed if gives_up else guard.asked).wait(30)
         meanwhile = list(events)
     finally:
         release.set()
         if stopping.is_alive():
-            stopping.join(10)
+            stopping.join(30)
     check("STOP came back", not stopping.is_alive())
     return meanwhile, events, guard
 

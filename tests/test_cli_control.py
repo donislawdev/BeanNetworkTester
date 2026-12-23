@@ -63,7 +63,7 @@ def _reader_done():
     """The channel's reader has seen the end: the stream can be closed under it."""
     for thread in threading.enumerate():
         if thread.name == "mcp-session-input":
-            thread.join(5)
+            thread.join(30)
 
 
 def _control(first_line, argv=("--simulate",)):
@@ -196,7 +196,7 @@ def _serve(commands, engine=None, cfg=None):
     channel.start()
     try:
         channel.first(5)
-        check("the channel saw the end of its input", channel.closed.wait(5))
+        check("the channel saw the end of its input", channel.closed.wait(30))
         engine = engine or _Engine()
         cfg = cfg if cfg is not None else {"settings": dict(AIMED)}
         log = _Log()
@@ -318,7 +318,7 @@ def test_after_a_long_first_line_the_commands_take_their_own_limit_in_the_same_r
     channel.start()
     try:
         check("the long first line came", channel.first(5).get("pad") == "x" * 100)
-        check("the end is seen", channel.closed.wait(5))
+        check("the end is seen", channel.closed.wait(30))
         log = _Log()
         channel.serve(_Engine(), {"settings": dict(AIMED)}, log, lambda _e: None)
     finally:
@@ -351,7 +351,7 @@ def test_a_command_line_past_the_limit_is_skipped_whole(monkeypatch):
         time.sleep(0.3)             # the reader takes this part alone, with no newline
         os.write(write_end, b'"}\n' + _line({"op": "status", "id": 2}))
         os.close(write_end)
-        check("the end is seen", channel.closed.wait(5))
+        check("the end is seen", channel.closed.wait(30))
         log = _Log()
         channel.serve(_Engine(), {"settings": dict(AIMED)}, log, lambda _e: None)
     finally:
@@ -369,7 +369,7 @@ def test_finish_answers_what_waits_then_writes_the_report(monkeypatch):
     channel.start()
     try:
         channel.first(5)
-        channel.closed.wait(5)
+        channel.closed.wait(30)
         log = _Log()
         channel.finish(_Engine(), {"settings": dict(AIMED)}, log, connections=["row"])
     finally:

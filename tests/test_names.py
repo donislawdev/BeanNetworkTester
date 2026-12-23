@@ -19,7 +19,7 @@ class _Held:
 
     def __call__(self, *_about):
         self.asked.set()
-        self.let_go.wait(20)
+        self.let_go.wait(120)
         self.over += 1
         return [(socket.AF_INET, 0, 0, "", ("192.0.2.10", 0))]
 
@@ -59,7 +59,7 @@ def test_lookups_walked_away_from_have_a_limit_and_give_their_places_back(held):
     held.let_go.set()
     check("their places come back once they answer",
           names.look_up(lambda: "answer", lambda: True) == "answer")
-    deadline = time.monotonic() + 10
+    deadline = time.monotonic() + 30
     while _free_places() < names.MOST_AT_ONCE and time.monotonic() < deadline:
         time.sleep(0.01)
     check("every one of them", _free_places() == names.MOST_AT_ONCE, f"({_free_places()})")

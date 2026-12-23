@@ -13,8 +13,12 @@ if ROOT not in sys.path:
 
 import pytest  # noqa: E402
 
-from beantester import crashlog, i18n  # noqa: E402
+from beantester import crashlog, driver, i18n  # noqa: E402
 from fakes import forget_the_driver_state  # noqa: E402
+
+# "The driver is in use" is a name the whole computer shares. Test processes that run side
+# by side (pytest-xdist, tools/mutate.py) would read each other's, and a real session's.
+driver._USE_MARKER_NAMES = tuple(f"{name}.test-{os.getpid()}" for name in driver._USE_MARKER_NAMES)
 
 
 @pytest.fixture(autouse=True, scope="session")

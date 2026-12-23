@@ -20,6 +20,8 @@ import random
 import threading
 import time
 
+import pytest
+
 from fakes import FakeDivert, FakePacket, check, wait_until
 
 from beantester import core as core_mod
@@ -388,6 +390,7 @@ def test_the_injector_is_woken_only_for_a_new_head():
               f"({eng._cv.notified - before} wake-ups)")
 
 
+@pytest.mark.clock
 def test_a_packet_due_sooner_is_not_held_behind_a_later_head():
     """The injector is asleep on a packet 2 s away; one due in 10 ms must not wait.
 

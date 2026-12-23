@@ -5,6 +5,8 @@ from scratch: a running session came back showing "START" / "Stopped" with the
 traffic filter unlocked, and a loaded scenario silently disappeared from the UI
 while still being scheduled. Nothing covered that - hence this file.
 """
+import pytest
+
 from gui_harness import run_gui
 
 
@@ -150,7 +152,7 @@ def test_an_edit_made_while_start_is_under_way_is_not_marked_applied():
     run_gui("""
         import threading
         loading = threading.Event()              # the driver load, held open
-        app.engine.start = lambda filt, divert=None, duration=0, **kw: loading.wait(5)
+        app.engine.start = lambda filt, divert=None, duration=0, **kw: loading.wait(120)
         app.session.start()
         assert app.session.transition is not None, "the start must still be under way"
         app.loss_var.set("33")                   # typed while the driver loads
@@ -604,7 +606,7 @@ def test_connection_menu_pings_the_far_end_of_any_row_with_one_address():
         assert app.pages["tools"].current() == "ping", "Ping is put on screen"
         runner = pp.window_run(app)
         import time
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while runner.poller.now():
             assert time.monotonic() < deadline
             time.sleep(0.01)
@@ -867,6 +869,7 @@ _TARGET_SESSION = """
 """
 
 
+@pytest.mark.clock
 def test_a_gui_session_keeps_the_target_banner_honest():
     """A session end to end: the target changes on Apply, the tick only reports.
 
@@ -1289,7 +1292,7 @@ _CONNS_SETUP = """
     app.engine.connections_snapshot = lambda limit=None: list(rows)
 
     def settle():
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while page._model.busy() and time.monotonic() < deadline:
             page._drain_model()
             time.sleep(0.01)

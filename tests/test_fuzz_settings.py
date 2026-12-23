@@ -112,6 +112,7 @@ _REPEATED = st.one_of(
 @inputs(150)
 @given(body=_REPEATED, before=st.sampled_from(["^", "", "^x?"]), after=st.sampled_from(["$", "q$", r"\.exe$"]),
        unit=st.text(alphabet="bcqxz7_-", min_size=1, max_size=2), end=st.sampled_from("!1ax. "))
+@pytest.mark.clock
 def test_a_pattern_that_was_accepted_comes_back_for_any_name(body, before, after, unit, end):
     """Refused, or quick on a name of its own letters: a search cannot be interrupted, and
     one that runs away holds the thread that picks the target's packets. The answer itself

@@ -71,6 +71,16 @@ VALIDATED_KINDS = (F.NUMBER, F.EXPR, F.SCHEDULE, F.SEED)
 TWO_COLUMN_WIDTH = 940
 
 
+def _restyle(widget, **options):
+    """``configure_changed`` for a widget that may not be there, or not any more."""
+    if widget is None:
+        return
+    try:
+        configure_changed(widget, **options)
+    except tk.TclError as _exc:
+        crashlog.note(_exc, "gui.form")
+
+
 def columns_for(width, scale_px):
     """How many section columns fit into ``width`` px. Pure, so it is testable."""
     return 2 if int(width) >= scale_px(TWO_COLUMN_WIDTH) else 1
@@ -481,7 +491,7 @@ class ControlForm:
         if columns == self.columns:
             return
         self.columns = columns
-        for child in list(self.host.winfo_children()):
+        for child in self.host.winfo_children():
             child.destroy()
         self._build()
         self.app.set_filter_cli_key(self.app._filter_key)
@@ -499,18 +509,8 @@ class ControlForm:
         sec = SECTION_BY_ID[section_id]
         enabled = bool(self.app.toggles[section_id].get()) if sec.toggle else True
         for key in sec.fields:
-            entry = self.entries.get(key)
-            if entry is not None:
-                try:
-                    entry.config(state=("normal" if enabled else "disabled"))
-                except tk.TclError as _exc:
-                    crashlog.note(_exc, "gui.form")
-            label = self.labels.get(key)
-            if label is not None:
-                try:
-                    label.config(style="Card.TLabel" if enabled else "CardOff.TLabel")
-                except tk.TclError as _exc:
-                    crashlog.note(_exc, "gui.form")
+            _restyle(self.entries.get(key), state="normal" if enabled else "disabled")
+            _restyle(self.labels.get(key), style="Card.TLabel" if enabled else "CardOff.TLabel")
 
     def is_locked(self, key):
         """True when a field is applied at START only and a session is running.
@@ -561,42 +561,27 @@ class ControlForm:
         (2026-10-03, performance review W-C4).
         """
         for sec in self._sections:
-            note_keys = []
-            for key in sec.fields:
-                field = FIELDS[key]
-                if not (field.overridden_by or field.start_only or field.live_when):
-                    continue
-                overridden = self.is_overridden(key)
-                locked = self.is_locked(key)
-                dead = overridden or locked or self.is_dormant(key)
-                if overridden and field.override_note:
-                    note_keys.append(field.override_note)
-                elif locked:
-                    note_keys.append("fields.locked_running")
-                entry = self.entries.get(key)
-                if entry is not None and field.kind != F.CHOICE:   # the combobox
-                    try:                                           # is owned by App
-                        configure_changed(entry, state="disabled" if dead else "normal")
-                    except tk.TclError as _exc:
-                        crashlog.note(_exc, "gui.form")
-                label = self.labels.get(key)
-                if label is not None:
-                    try:
-                        configure_changed(label, style="CardOff.TLabel" if dead
-                                          else "Card.TLabel")
-                    except tk.TclError as _exc:
-                        crashlog.note(_exc, "gui.form")
+            note_keys = [said for said in map(self._refresh_field, sec.fields) if said]
             if self._lock_extras(sec.id):
                 note_keys.append("fields.locked_running")
-            note = self.notes.get(sec.id)
-            if note is None:
-                continue
             # The label stays mapped (see _place_fields); only its text changes, so
             # the section keeps a constant height and the form does not jump.
-            try:
-                configure_changed(note, text=T(note_keys[0]) if note_keys else "")
-            except tk.TclError as _exc:
-                crashlog.note(_exc, "gui.form")
+            _restyle(self.notes.get(sec.id), text=T(note_keys[0]) if note_keys else "")
+
+    def _refresh_field(self, key):
+        """Show one field live or dead; the key of the note that says why it is dead."""
+        field = FIELDS[key]
+        if not (field.overridden_by or field.start_only or field.live_when):
+            return None
+        overridden = self.is_overridden(key)
+        locked = self.is_locked(key)
+        dead = overridden or locked or self.is_dormant(key)
+        if field.kind != F.CHOICE:              # the combobox is owned by App
+            _restyle(self.entries.get(key), state="disabled" if dead else "normal")
+        _restyle(self.labels.get(key), style="CardOff.TLabel" if dead else "Card.TLabel")
+        if overridden and field.override_note:
+            return field.override_note
+        return "fields.locked_running" if locked else None
 
     # kept as the name the App calls after every start/stop
     refresh_field_states = apply_overrides
@@ -612,10 +597,7 @@ class ControlForm:
         widgets = self.run_locked.get(section_id, ())
         locked = bool(widgets) and bool(getattr(self.app, "running", False))
         for widget in widgets:
-            try:
-                configure_changed(widget, state="disabled" if locked else "normal")
-            except tk.TclError as _exc:
-                crashlog.note(_exc, "gui.form")
+            _restyle(widget, state="disabled" if locked else "normal")
         return locked
 
     def section_enabled(self, section_id):
@@ -694,10 +676,7 @@ class ControlForm:
 
     @staticmethod
     def _mark(entry, ok):
-        try:
-            configure_changed(entry, style="TEntry" if ok else "Bad.TEntry")
-        except tk.TclError as _exc:
-            crashlog.note(_exc, "gui.form")
+        _restyle(entry, style="TEntry" if ok else "Bad.TEntry")
 
     def validate_all(self):
         messages = []

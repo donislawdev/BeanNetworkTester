@@ -558,7 +558,7 @@ diesen Puffer könnte der Token Bucket um Dutzende Sekunden in die Zukunft „da
 trugen extreme Verzögerung, und das Anheben des Limits mitten in der Sitzung (z. B. ein
 Zeitplanschritt „Verbindung erholt sich“) blieb ohne Wirkung, weil der Rückstau jeden schnelleren
 Schritt verschluckte. Mit einem Puffer von `N` ms ist die Verzögerung auf ~`N` ms begrenzt, der
-Überschuss geht als "Rate-limit drop" (ein eigener Zähler, weder "Loss" noch "Buffer overflow"),
+Überschuss geht als "Rate-limit drop" (ein eigener Zähler, weder "Loss" noch "Queue overflow"),
 und nach dem Anheben des Limits erholt sich der Durchsatz innerhalb von ~`N` ms. Standard 1000 ms.
 Nur aktiv, wenn ein Download-/Upload-Limit oder ein Zeitplan gesetzt ist. Die Zeit im Puffer kommt
 wie auf einer echten Leitung zur *Latency* hinzu: Bei 200 ms Latenz und einem vollen Puffer von
@@ -949,7 +949,7 @@ overflow (verworfen, wenn das Werkzeug überlastet ist), Dropped at stop (waren 
 STOP noch in der Warteschlange), Send failed (das Werkzeug hatte sie erfasst, konnte sie aber
 nicht zurück auf die Leitung legen - die Verbindung fiel aus, oder der Treiber lehnte ab),
 Rate-limit drop (von einem vollen Puffer des Geschwindigkeitslimits verworfen - getrennt vom
-Verlust und von "Buffer overflow" gezählt), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN:
+Verlust und von "Queue overflow" gezählt), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN:
 internet cut off, Local network cut, RST sent.
 
 **Die Zahlen kopieren.** Klicken Sie mit rechts auf einen beliebigen Wert unter "Live" oder
@@ -959,7 +959,7 @@ Reproduktions-Schaltflächen -, die jede Zeile genau so kopiert, wie sie auf dem
 samt Beschriftungen und Einheiten. Praktisch für einen Fehlerbericht: Das Sitzungsfeld enthält den
 Computernamen, dessen Adressen, den Seed und was die Erfassung abgedeckt hat.
 
-Die letzten drei davon - "Buffer overflow", "Dropped at stop" und "Send failed" - sind das
+Die letzten drei davon - "Queue overflow", "Dropped at stop" und "Send failed" - sind das
 Werkzeug, das Ihre Pakete verliert, und nicht die Verbindung, die Sie simulieren wollten. Sie
 werden gezählt, sie halten die Rechnung aus erfasst/zugestellt/verworfen ehrlich, und sie sind
 absichtlich **nicht** Teil von "Effective loss". Ist einer davon ungleich null, geht ein Teil des
@@ -988,7 +988,7 @@ So gestaltet, dass Sie nach einem Fehler genau dieselben Bedingungen wiederherst
   Ausfälle der Verbindung, Verbindungs-Resets, SYN-Verwerfungen, MTU-Verwerfungen, NAT-Ablauf und NAT-Filterung.
   Ist ein Ziel gesetzt, zählt nur der Datenverkehr des Ziels, sodass andere Anwendungen den Wert
   nicht verwässern können. Pakete, die das **Werkzeug** weggeworfen hat, sind absichtlich
-  ausgenommen - "Buffer overflow", "Dropped at stop" und "Send failed" sind seine eigenen Fehler,
+  ausgenommen - "Queue overflow", "Dropped at stop" und "Send failed" sind seine eigenen Fehler,
   nicht die der Verbindung, und sie haben ihre eigenen Zähler. Das `effective_loss_pct` des
   Berichts ist dieselbe Zahl, neben `packets_in_scope`.
 - **Driver queue wait (peak)** - die längste Zeit, die ein Paket **bereits** in WinDivert gewartet
@@ -1965,7 +1965,7 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
   verstopfte Leitung, der effektive Verlust kann dann also höher sein als der eingestellte
   Prozentsatz "Loss". Nur mit `--buffer 0` (ein unbegrenzter Puffer) wächst die Warteschlange des
   Werkzeugs bis zu ihrer harten Obergrenze von **20 000** Paketen oder **512 MB**, und dann wird der
-  Überschuss als **"Buffer overflow"** gezählt. Verkehr außerhalb Ihres Ziels hat noch einmal
+  Überschuss als **"Queue overflow"** gezählt. Verkehr außerhalb Ihres Ziels hat noch einmal
   so viel Platz und kommt weiterhin durch.
 - **Ein leeres Feld Seed = ein zufälliger Seed** - das Programm zieht trotzdem einen konkreten Wert
   und zeigt ihn im Sitzungsfeld an. In Konfigurationsdateien bedeutet der Wert `-1` „zufällig

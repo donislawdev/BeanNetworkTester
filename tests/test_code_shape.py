@@ -100,7 +100,7 @@ FUNCTIONS_NEAR_CEILING = 4      # build_arg_parser, App.__init__, _start_locked,
 # The line is 4 (DEPTH_BAND): one level lower the count would be dozens and say nothing.
 DEPTH_CEILING = 5               # beantester/gui/icon.py::make_gear_icon
 DEPTH_BAND = 4                  # stands still, see FILE_LINE
-DEPTHS_NEAR_CEILING = 4         # make_gear_icon at 5, three more at 4
+DEPTHS_NEAR_CEILING = 3         # make_gear_icon at 5, two more at 4
 
 
 def _logic_lines(source):

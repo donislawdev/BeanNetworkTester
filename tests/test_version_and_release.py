@@ -1310,6 +1310,22 @@ def test_the_cron_notice_watches_every_job_in_the_workflow():
           "pull_request" not in events, f"({events.strip()})")
     check("and it can be fired by hand, or nothing could ever prove it works",
           "workflow_dispatch" in events, f"({events.strip()})")
+    # What it hears: a job that failed, a job cut at its time limit ("cancelled" to
+    # GitHub), and not a run somebody stopped.
+    check("it hears a job that failed and one that ran out of time",
+          all(f"contains(needs.*.result, '{said}')" in events for said in ("failure", "cancelled")),
+          f"({events.strip()})")
+    check("and not a run somebody stopped", "!cancelled()" in events and "always()" not in events,
+          f"({events.strip()})")
+
+
+def test_a_merge_does_not_stop_the_weekly_run():
+    """They share a branch, and a newer run on a branch cancels the older one. The next
+    weekly run is a week away."""
+    group = re.search(r"^concurrency:\n  group: (.*)$", _ci_text(), re.M)
+    check("the workflow has a concurrency group", group is not None)
+    check("and the schedule one of its own",
+          "github.event_name == 'schedule' && '-weekly' || ''" in group.group(1), f"({group.group(1)})")
 
 
 def test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins():
@@ -1337,6 +1353,18 @@ def test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins():
     check("and one of them is a pull request",
           trigger is not None and "pull_request" in trigger.group(1),
           f"({trigger.group(1).strip() if trigger else None})")
+    # A job skipped by its condition counts as passed, so what may skip it is one
+    # answer and nothing else: not a red `public-text`, not a question nobody asked.
+    condition = " ".join(trigger.group(1).split()) if trigger else ""
+    check("a red or cancelled question does not skip the audit",
+          condition.startswith("!cancelled() && (") and "needs.public-text.outputs.pins != 'same'" in condition,
+          f"({condition})")
+    asked = re.search(r"^        id: pins\n.*?^        run: \|\n(.*?)(?=^      - )", text, re.S | re.M)
+    said = asked.group(1) if asked else ""
+    check("\"same\" is said only after git found no requirements file changed",
+          text.count("pins=same") == 1
+          and re.search(r"git diff --name-only .* -- 'requirements\*\.txt'\)\"\n(.*\n)?"
+                        r'\s+if \[ -z "\$changed" \]; then\n\s+echo "pins=same"', said) is not None, f"({said})")
     check("a pull request that pins something vulnerable fails the run",
           "Refuse a pull request that pins something vulnerable" in body)
     check("and the pull-request path never opens an issue",

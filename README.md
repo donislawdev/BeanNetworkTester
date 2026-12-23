@@ -809,7 +809,7 @@ dropping the excess (bufferbloat). Without this buffer the token bucket could "r
 seconds into the future: packets carried extreme delay, and raising the limit mid-session (e.g. a
 "link recovers" schedule step) had no effect, because the backlog swallowed every faster step. With
 an `N` ms buffer the delay is bounded to ~`N` ms, the excess goes as "Rate-limit drop" (a separate
-counter, not "Loss" nor "Buffer overflow"), and after raising the limit throughput recovers within
+counter, not "Loss" nor "Queue overflow"), and after raising the limit throughput recovers within
 ~`N` ms. Default 1000 ms. Active only with a download/upload limit or a schedule set. The time in
 the buffer comes on top of *Latency*, as on a real link: with 200 ms of latency and a full 150 ms
 buffer a packet arrives after about 350 ms.
@@ -1248,11 +1248,11 @@ beneath it (in the UI language), and the CLI ends with a readable `error: ...` -
 The throughput chart has a Y axis with values (KB/s), a grid, a "nicely" rounded scale and current
 down/up readouts in the corner. Download/Upload (KB/s live), Packets (how many passed), Queued
 (waiting - grows with delay/limit), Lost, Loss runs (how many RUNS that loss arrived
-in - see "Losses in a row"), Corrupted, Duplicated, Buffer overflow (dropped when the
+in - see "Losses in a row"), Corrupted, Duplicated, Queue overflow (dropped when the
 tool is overloaded), Dropped at stop (were still queued when STOP was pressed), Send failed (the
 tool captured them but could not put them back on the wire - the connection went down, or the driver
 refused), Rate-limit drop (dropped by a full speed-limit buffer - counted separately from
-loss and from "Buffer overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN: internet cut
+loss and from "Queue overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN: internet cut
 off, Local network cut, RST sent.
 
 **Copying the figures.** Right-click any value on "Live" or "Session" to copy that value, or the
@@ -1261,7 +1261,7 @@ beside the repro buttons - which copies every row exactly as it reads on screen,
 units included. Handy for a bug report: the session panel carries the computer name, its
 addresses, the seed and what the capture covered.
 
-The last three of those - "Buffer overflow", "Dropped at stop" and "Send failed" - are the tool
+The last three of those - "Queue overflow", "Dropped at stop" and "Send failed" - are the tool
 losing your packets rather than the link you asked it to simulate. They are counted, they keep the
 seen/delivered/dropped arithmetic honest, and they are deliberately **not** part of "Effective
 loss". Any of them being non-zero means part of the loss you are measuring is ours.
@@ -1284,7 +1284,7 @@ Designed so that after a bug you can recreate exactly the same conditions:
   broke, across **every** impairment: the configured Loss plus rate-limit drops, blocking, LAN cut,
   local-network cut, link outages, connection resets, SYN drops, MTU drops, NAT expiry and NAT filtering. With a target set, only
   the target's traffic counts, so other applications cannot dilute it. Packets the **tool** threw
-  away are deliberately excluded - "Buffer overflow", "Dropped at stop" and "Send failed" are its
+  away are deliberately excluded - "Queue overflow", "Dropped at stop" and "Send failed" are its
   own failures, not the link's, and they have their own counters. The report's `effective_loss_pct` is the same
   number, next to `packets_in_scope`.
 - **Driver queue wait (peak)** - the longest a packet had **already** been waiting inside WinDivert
@@ -2112,7 +2112,7 @@ Every job in that workflow, and what a red one means:
 | `linux-capture` | the Linux capture on a real kernel: the command line, as root, inside a network namespace of its own. The latency and the loss must reach the target and nothing else. Not required for a merge |
 | `build` | the Windows executable, smoke-tested, with the driver check and the licence registry scan |
 | `build-linux` | the Linux package on Ubuntu 24.04: the libraries it carries, the program run as a person runs it (command line, window, menu entry) under Xvfb, and a real capture by the packaged program in a namespace of its own. Not required for a merge |
-| `cron-issue` | opens an issue when the weekly run goes red, deduplicated by which jobs failed. A cron is easy to miss and nothing else announces one. It also answers to a hand-fired run, which is the only way to exercise it without waiting for a red Monday. Never runs on a pull request, and never closes an issue by itself |
+| `cron-issue` | opens an issue when a job of the weekly run fails or is cut short, deduplicated by which jobs failed. A cron is easy to miss and nothing else announces one. It also answers to a hand-fired run, which is the only way to exercise it without waiting for a red Monday. Never runs on a pull request, and never closes an issue by itself |
 <!-- ci-jobs:end -->
 
 **Three static checks run beside the tests**, on Linux only, because they read the source rather
@@ -2354,7 +2354,7 @@ seeded).
   separate counter, not "Loss") - that is how a congested link behaves, so the effective loss can
   then be higher than the set "Loss" percentage. Only with `--buffer 0` (an unbounded buffer) does
   the tool's queue grow to its hard cap of **20 000** packets or **512 MB**, and then the excess is
-  counted as **"Buffer overflow"**. Traffic outside your target has as much room again, so it still
+  counted as **"Queue overflow"**. Traffic outside your target has as much room again, so it still
   gets through.
 - **An empty Seed field = a random seed** - the program still draws a concrete value and shows it in
   the session panel. In config files the value `-1` means "randomise", so `-1` cannot be used as a

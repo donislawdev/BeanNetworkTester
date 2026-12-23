@@ -945,8 +945,8 @@ MUTATIONS = [
         # asked about when it CHANGES, not only when the calendar turns.
         "label": "audit: the pinned set stops being checked when a pull request moves it",
         "file": ".github/workflows/ci.yml",
-        "old": "      || github.event_name == 'pull_request'",
-        "new": "      || false",
+        "old": "      || github.event_name == 'pull_request' && needs.public-text.outputs.pins != 'same')",
+        "new": "      || false)",
         "test": "test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins",
     },
     {
@@ -1039,7 +1039,7 @@ MUTATIONS = [
         # once, and an entry that fells a crowd proves nothing about any one of them.
         "label": "ratchet: the nesting crowd count is frozen looser than the measurement",
         "file": "tests/test_code_shape.py",
-        "old": "DEPTHS_NEAR_CEILING = 4         # make_gear_icon at 5, three more at 4",
+        "old": "DEPTHS_NEAR_CEILING = 3         # make_gear_icon at 5, two more at 4",
         "new": "DEPTHS_NEAR_CEILING = 20        # make_gear_icon at 5, eleven more at 4",
         "test": "test_the_depth_ceiling_and_its_count_are_not_set_so_loosely_they_never_fire",
     },
@@ -1076,11 +1076,12 @@ MUTATIONS = [
         # The loop the four DIRECTION checks in that file cannot see. `utils` is
         # the bottom layer and `core` imports it, so one line pointing back is a
         # genuine cycle and reaches nothing else: no other test in the repository
-        # asserts anything about what utils.py imports.
+        # asserts anything about what utils.py imports. Below the function `core` takes
+        # from it: at the top the package would not load at all, and no test would run.
         "label": "layering: an import cycle appears at module load",
         "file": "beantester/utils.py",
-        "old": "import math\n",
-        "new": "import math\n\nfrom . import core\n",
+        "old": "    return f\"{minutes}:{secs:02d}\"\n",
+        "new": "    return f\"{minutes}:{secs:02d}\"\n\n\nfrom . import core\n",
         "test": "test_the_package_has_no_import_cycle_at_module_load",
     },
     {
@@ -1839,8 +1840,8 @@ MUTATIONS = [
     {
         "label": "driver: --doctor calls a machine mid-unload healthy again",
         "file": "beantester/driver.py",
-        "old": "                           \"warn\" if (running or blocked or stopping) else \"ok\",",
-        "new": "                           \"warn\" if (running or blocked) else \"ok\",",
+        "old": '    if "stop pending" in states:\n',
+        "new": "    if False:\n",
         "test": "test_doctor_does_not_call_a_machine_healthy_while_nothing_can_start",
     },
     {
@@ -5572,7 +5573,7 @@ MUTATIONS = [
         # last step's settings and action were due, so they never ran.
         "label": "scenario runner: a loop wraps without playing its last step",
         "file": "beantester/scenario_runner.py",
-        "old": "                self._play(scenario, prev_t, scenario.duration, last, log)\n",
+        "old": "                self._play(run, scenario, prev_t, scenario.duration, last, log)\n",
         "new": "",
         "test": "test_a_loop_plays_its_last_step_before_it_starts_over",
     },
@@ -5675,14 +5676,14 @@ MUTATIONS = [
     {
         "label": "scenario runner: the step after an Apply puts the START base back",
         "file": "beantester/scenario_runner.py",
-        "old": "            self._base = dict(base)\n            return True",
+        "old": "            run.base = dict(base)\n            return True",
         "new": "            return True",
         "test": "test_an_apply_stands_until_the_timeline_moves_and_the_next_step_builds_on_it",
     },
     {
         "label": "scenario runner: an Apply in the tick a step begins swallows the step",
         "file": "beantester/scenario_runner.py",
-        "old": "                moved = scenario.settings_at(t, self._rebased_from) != last",
+        "old": "                moved = scenario.settings_at(t, run.rebased_from) != last",
         "new": "                moved = False",
         "test": "test_an_apply_in_the_tick_a_step_begins_does_not_swallow_the_step",
     },
@@ -5690,8 +5691,8 @@ MUTATIONS = [
         # A fresh lock each time excludes nobody: the step and the Apply race.
         "label": "scenario runner: a step is applied outside the lock an Apply takes",
         "file": "beantester/scenario_runner.py",
-        "old": "        with self._lock:\n            s = scenario.settings_at(t, self._base)",
-        "new": "        with threading.Lock():\n            s = scenario.settings_at(t, self._base)",
+        "old": "        with run.lock:\n            s = scenario.settings_at(t, run.base)",
+        "new": "        with threading.Lock():\n            s = scenario.settings_at(t, run.base)",
         "test": "test_an_apply_waits_for_a_step_being_applied",
     },
     {
@@ -8005,15 +8006,15 @@ MUTATIONS = [
     {
         "label": "form (R-4, W-C4): a keystroke re-marks every field it validates",
         "file": "beantester/gui/form.py",
-        "old": "            configure_changed(entry, style=\"TEntry\" if ok else \"Bad.TEntry\")\n",
-        "new": "            entry.config(style=\"TEntry\" if ok else \"Bad.TEntry\")\n",
+        "old": "        _restyle(entry, style=\"TEntry\" if ok else \"Bad.TEntry\")\n",
+        "new": "        entry.config(style=\"TEntry\" if ok else \"Bad.TEntry\")\n",
         "test": "test_a_keystroke_reconfigures_nothing_that_did_not_change",
     },
     {
         "label": "form (R-4, W-C4): a keystroke re-sets the state of every overridable field",
         "file": "beantester/gui/form.py",
-        "old": "                        configure_changed(entry, state=\"disabled\" if dead else \"normal\")\n",
-        "new": "                        entry.config(state=\"disabled\" if dead else \"normal\")\n",
+        "old": "            _restyle(self.entries.get(key), state=\"disabled\" if dead else \"normal\")\n",
+        "new": "            self.entries[key].config(state=\"disabled\" if dead else \"normal\")\n",
         "test": "test_a_keystroke_reconfigures_nothing_that_did_not_change",
     },
     {
@@ -10537,8 +10538,8 @@ MUTATIONS = [
         # 2026-10-27: a --changed run passed with "BROKEN: 1  caught: 351".
         "label": "mutate: an entry that does not compile passes the run",
         "file": "tools/mutate.py",
-        "old": "    return 0 if counts.get(\"SURVIVED\", 0) == 0 and canary_ok and not broken else 1\n",
-        "new": "    return 0 if counts.get(\"SURVIVED\", 0) == 0 and canary_ok else 1\n",
+        "old": "    return 0 if canary_ok and not any(of.values()) else 1\n",
+        "new": "    return 0 if canary_ok and not of[\"SURVIVED\"] else 1\n",
         "test": "test_an_entry_that_does_not_compile_fails_every_kind_of_run",
     },
     # -- Linux: the window asks for root through pkexec (linuxenv.py) --------- #

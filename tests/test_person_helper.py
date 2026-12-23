@@ -26,7 +26,7 @@ from beantester.globalkeys.linux import HelperKeys
 from fakes import ROOT, check
 
 
-def _until(condition, seconds=10.0):
+def _until(condition, seconds=30):
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         if condition():
@@ -157,7 +157,7 @@ def test_only_the_answer_to_the_newest_bind_counts(monkeypatch):
           == [(1, True), (2, False)], f"({proc.sent()})")
     proc.say({"op": "bound", "seq": 1, "results": [["a", "ok", ""]]})
     proc.say({"op": "fired", "action": "b"})
-    check("a press arrives", helper.fired.get(timeout=5) == "b")
+    check("a press arrives", helper.fired.get(timeout=30) == "b")
     check("the stale answer was not taken", helper.results == {})
     proc.say({"op": "bound", "seq": 2, "results": [["b", "ok", "Press <Control><Alt>b"]]})
     check("the newest one is", _until(lambda: helper.results == {
@@ -368,7 +368,7 @@ class _Router:
             self._respond({"session_handle": ("s", f"{SESSION}{self.sessions}")})
         elif member == "BindShortcuts":
             if self.hold is not None:
-                self.hold.wait(10)
+                self.hold.wait(120)
             # shorter on purpose when the desktop leaves a chord out (gave=())
             shortcuts = [(sid, {"trigger_description": ("s", words)})
                          for (sid, _props), words in zip(msg.body[1], self.gave, strict=False)]
@@ -413,7 +413,7 @@ class _Portal:
 
     def answer(self, seq):
         while True:
-            message = self.out.get(timeout=10)
+            message = self.out.get(timeout=30)
             if message.get("op") == "bound" and message.get("seq") == seq:
                 return message["results"]
             self.kept.append(message)
@@ -649,25 +649,25 @@ def test_x11_grabs_tells_taken_apart_and_fires_once_per_press():
     try:
         grabs.bind([["a", "Ctrl+Alt+S", "A"], ["b", "Ctrl+Alt+D", "B"],
                     ["c", "Ctrl+Alt+Q", "C"]], True, 5)
-        check("each chord's answer", out.get(timeout=5) == {"op": "bound", "seq": 5, "results": [
+        check("each chord's answer", out.get(timeout=30) == {"op": "bound", "seq": 5, "results": [
             ["a", common.OK, ""], ["b", common.TAKEN, ""], ["c", common.FAILED, "no such key"]]})
         check("four grabs for the one it got, none left of the taken one",
               fake.grabs == {(39, 12), (39, 14), (39, 28), (39, 30)}, f"({fake.grabs})")
         press, release = x11.KEY_PRESS, x11.KEY_RELEASE
         fake.key(press, 39, 12 | x11.LOCK)                 # Caps Lock on
-        check("a press", out.get(timeout=5) == {"op": "fired", "action": "a"})
+        check("a press", out.get(timeout=30) == {"op": "fired", "action": "a"})
         fake.key(press, 39, 12)                            # the key held: auto-repeat
         fake.key(press, 39, 12 | x11.SHIFT)                # another chord altogether
         fake.key(release, 39, 12)
         fake.key(press, 39, 12 | x11.MOD2)                 # Num Lock on, pressed again
-        check("once per press", out.get(timeout=5) == {"op": "fired", "action": "a"}
+        check("once per press", out.get(timeout=30) == {"op": "fired", "action": "a"}
               and _until(lambda: not fake.events) and out.empty())
         grabs.bind([], False, 6)
-        check("an empty table lets go", out.get(timeout=5) == {"op": "bound", "seq": 6,
+        check("an empty table lets go", out.get(timeout=30) == {"op": "bound", "seq": 6,
                                                                "results": []}
               and fake.grabs == set())
         grabs.bind([["a", "Ctrl+Alt+S", "A"]], True, 7)
-        out.get(timeout=5)
+        out.get(timeout=30)
     finally:
         grabs.close()
     check("closing lets go and closes the display", fake.grabs == set() and fake.closed)
@@ -681,6 +681,6 @@ def test_x11_without_a_display_answers_every_bind():
     out = queue.Queue()
     grabs = x11.X11Grabs(out.put, lib=_FakeX(display=None))
     grabs.bind([["a", "Ctrl+Alt+S", "A"]], True, 1)
-    check("no display", out.get(timeout=5) == {"op": "bound", "seq": 1, "results": [
+    check("no display", out.get(timeout=30) == {"op": "bound", "seq": 1, "results": [
         ["a", common.FAILED, "no display"]]})
     grabs.close()

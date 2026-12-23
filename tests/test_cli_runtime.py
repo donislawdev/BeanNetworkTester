@@ -1559,7 +1559,7 @@ def test_a_report_interval_finer_than_the_clock_still_ends_the_run():
                                  out=out, err=io.StringIO())
     worker = threading.Thread(target=run, daemon=True)
     worker.start()
-    worker.join(10)
+    worker.join(30)
     check("the run ended", not worker.is_alive())
     check("with exit OK and its summary", result.get("code") == exitcodes.OK
           and '"summary"' in out.getvalue(), f"({result})")

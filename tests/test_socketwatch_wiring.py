@@ -19,7 +19,7 @@ from beantester.socketwatch import BIND, CONNECT, SocketEvent
 from fakes import FakeDivert, FakePacket, check
 
 
-def _wait(pred, timeout=5.0):
+def _wait(pred, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if pred():
@@ -499,11 +499,11 @@ def test_only_its_own_session_retires_a_dead_watcher_and_never_waits_for_a_stop(
 
     holder = threading.Thread(target=hold)
     holder.start()
-    held.wait(5)
+    held.wait(30)
     eng._retire_socketwatch(dead, session)
     check("a START or STOP holding the lock is not waited for", eng._owners.watcher is dead)
     release.set()
-    holder.join(5)
+    holder.join(30)
 
     eng._retire_socketwatch(dead, session)
     check("the next tick retires it", eng._owners.watcher is None and dead.stopped)

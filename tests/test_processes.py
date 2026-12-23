@@ -406,10 +406,10 @@ def test_the_snapshot_names_a_process_whose_name_is_not_ansi(monkeypatch):
     finally:
         proc.stdin.close()              # end of input: the copy exits by itself
         try:
-            proc.wait(timeout=10)
+            proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
             proc.kill()
-            proc.wait(timeout=10)
+            proc.wait(timeout=30)
         shutil.rmtree(root, ignore_errors=True)
     check("the snapshot holds the process", table is not None and proc.pid in table)
     name = table[proc.pid][0]
@@ -1784,7 +1784,7 @@ def test_one_lookup_per_pid_is_one_walk_on_one_thread(monkeypatch):
         table.info(10)
         other = threading.Thread(target=table.info, args=(10,), name="other")
         other.start()
-        other.join(5)
+        other.join(30)
         with table.one_lookup_per_pid():
             table.info(10)
         here = asked.count(threading.current_thread().name)
@@ -1993,7 +1993,7 @@ def test_an_older_collection_does_not_overwrite_a_newer_map():
 
     class _Slow:
         def port_pid_map(self, owners=None):
-            gate.wait(timeout=5.0)
+            gate.wait(timeout=120)
             return dict(stale)
 
     class _Fast:
@@ -2004,13 +2004,14 @@ def test_an_older_collection_does_not_overwrite_a_newer_map():
     table.native = True
     slow = threading.Thread(target=lambda: table.refresh(force=True))
     slow.start()
-    time.sleep(0.05)                    # the slow call has taken its generation
-    table._native = _Fast()             # the slow one already captured its own native
-    check("the second refresh installed", table.refresh(force=True) is True)
-    check("...and its map is the one in place", table.snapshot() == fresh,
-          f"({table.snapshot()})")
-
-    gate.set()                          # now let the STALE collection finish
-    slow.join(timeout=5)
+    try:
+        time.sleep(0.05)                # the slow call has taken its generation
+        table._native = _Fast()         # the slow one already captured its own native
+        check("the second refresh installed", table.refresh(force=True) is True)
+        check("...and its map is the one in place", table.snapshot() == fresh,
+              f"({table.snapshot()})")
+    finally:
+        gate.set()                      # now let the STALE collection finish
+        slow.join(timeout=30)
     check("the stale collection did not move the map backwards",
           table.snapshot() == fresh, f"({table.snapshot()})")

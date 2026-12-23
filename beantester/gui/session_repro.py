@@ -108,7 +108,7 @@ def copy_command(app):
 
 def scenario_label(name, scenario):
     """The scenario line of the Control page: its name, steps and length."""
-    return (f"{T('log.scenario')}: {name} ({len(scenario.steps)} {T('log.steps')}, "
+    return (f"{T('log.scenario')}: {name} ({T('log.step_count', n=len(scenario.steps))}, "
             f"{scenario.duration:.0f}s)")
 
 
