@@ -936,8 +936,8 @@ MUTATIONS = [
         # the notice itself exists to cure, one level up.
         "label": "cron notice: a job drops out of what the weekly notice watches",
         "file": ".github/workflows/ci.yml",
-        "old": "    needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]",
-        "new": "    needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build]",
+        "old": "    needs: [quick-checks, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]",
+        "new": "    needs: [quick-checks, semgrep, audit, mutations, tests, fuzz, linux-capture, build]",
         "test": "test_the_cron_notice_watches_every_job_in_the_workflow",
     },
     {
@@ -945,7 +945,7 @@ MUTATIONS = [
         # asked about when it CHANGES, not only when the calendar turns.
         "label": "audit: the pinned set stops being checked when a pull request moves it",
         "file": ".github/workflows/ci.yml",
-        "old": "      || github.event_name == 'pull_request' && needs.public-text.outputs.pins != 'same')",
+        "old": "      || github.event_name == 'pull_request' && needs.quick-checks.outputs.pins != 'same')",
         "new": "      || false)",
         "test": "test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins",
     },
@@ -2128,9 +2128,11 @@ MUTATIONS = [
         # a downgrade with no error anywhere.
         "label": "supply chain: an analysis job stops asking pip to check hashes",
         "file": ".github/workflows/ci.yml",
-        "old": "      - name: Install the linter\n"
+        "old": "      - name: Install ruff and mypy\n"
+               "        if: ${{ !cancelled() }}\n"
                "        run: pip install --require-hashes -r requirements-lint.txt",
-        "new": "      - name: Install the linter\n"
+        "new": "      - name: Install ruff and mypy\n"
+               "        if: ${{ !cancelled() }}\n"
                "        run: pip install -r requirements-lint.txt",
         "test": "test_every_install_of_a_hashed_file_asks_pip_to_check_the_hashes",
     },

@@ -1733,9 +1733,7 @@ Todos los jobs de ese workflow, y qué significa que uno esté en rojo:
 
 | job | qué hace |
 |---|---|
-| `public-text` | mensajes de commit y la descripción del pull request: en inglés, con guiones simples, sin nada privado de una máquina |
-| `lint` | **ruff**. El código muerto, las formas típicas de error, el techo de complejidad y el techo de argumentos hacen fallar la ejecución. La familia de seguridad se informa y nunca bloquea |
-| `types` | **mypy** sobre el paquete |
+| `quick-checks` | tres comprobaciones cortas en una sola máquina, cada una con su propio resultado. **ruff**: el código muerto, las formas típicas de error, el techo de complejidad y el techo de argumentos hacen fallar la ejecución, y la familia de seguridad se informa y nunca bloquea. **mypy** sobre el paquete. En un pull request, también sus mensajes de commit y su descripción: en inglés, con guiones simples, sin nada privado de una máquina |
 | `semgrep` | el conjunto de reglas por defecto del registro. ERROR, HIGH y CRITICAL hacen fallar la ejecución, el resto se imprime |
 | `mutations` | rompe cada comportamiento protegido y demuestra que su prueba se pone en rojo. Un pull request ejecuta las entradas que tocó, la ejecución semanal las hace todas |
 | `fuzz` | las pruebas que alimentan el programa con ajustes, paquetes, archivos y clics aleatorios, con 15 veces más entradas que en un pull request y nuevas cada vez. Semanal, y cuando se inicia a mano |

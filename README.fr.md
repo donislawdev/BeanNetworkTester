@@ -1772,9 +1772,7 @@ Chaque job de ce workflow, et ce que signifie un job rouge :
 
 | job | ce qu'il fait |
 |---|---|
-| `public-text` | les messages de commit et la description de la pull request : en anglais, avec des tirets simples, rien de propre à une machine |
-| `lint` | **ruff**. Le code mort, les formes de bug, le plafond de complexité et le plafond d'arguments font échouer l'exécution. La famille sécurité est rapportée et ne bloque jamais |
-| `types` | **mypy** sur le paquet |
+| `quick-checks` | trois vérifications courtes sur une seule machine, chacune avec son propre résultat. **ruff** : le code mort, les formes de bug, le plafond de complexité et le plafond d'arguments font échouer l'exécution, la famille sécurité est rapportée et ne bloque jamais. **mypy** sur le paquet. Sur une pull request, aussi ses messages de commit et sa description : en anglais, avec des tirets simples, rien de propre à une machine |
 | `semgrep` | le jeu de règles par défaut du registre. ERROR, HIGH et CRITICAL font échouer l'exécution, le reste est affiché |
 | `mutations` | casse chaque comportement gardé et prouve que son test passe au rouge. Une pull request exécute les entrées qu'elle a touchées, l'exécution hebdomadaire les exécute toutes |
 | `fuzz` | les tests qui donnent au programme des réglages, des paquets, des fichiers et des clics aléatoires, avec 15 fois plus d'entrées que sur une pull request et de nouvelles à chaque fois. Chaque semaine, et au lancement manuel |

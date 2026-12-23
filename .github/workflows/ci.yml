@@ -55,15 +55,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The suite scans FILES. A commit message and a pull-request description are just
-  # as public and just as permanent - a message cannot be edited away, because the
-  # commit that carried it stays - and nothing in tests/ can see either of them. So
-  # the conventions that govern them (English only, plain hyphens, nothing private
-  # to a machine) were held up by remembering, every time. This is the guard.
-  public-text:
-    name: commit messages and PR description
-    if: github.event_name == 'pull_request'
+  # Three quick gates on one runner. A job each cost three places in the queue of an
+  # account that has 20 runners for all its repositories: 11, 15 and 13 seconds of work
+  # waited 10, 14 and 16 minutes for a machine (measured 2026-12-23).
+  #
+  # What the three jobs gave is kept by the steps. Every check carries `!cancelled()`,
+  # so one that is red does not hide the next, and the red step says which it was.
+  # tests/test_version_and_release.py holds that.
+  quick-checks:
+    # 🔴 A CONTRACT with the branch ruleset: it requires a check by this exact string.
+    # It names the checks and not the rules inside them, so a new ruff rule does not
+    # change it.
+    name: quick checks (ruff, mypy, commit messages and PR description)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       pins: ${{ steps.pins.outputs.pins }}
     steps:
@@ -71,12 +76,17 @@ jobs:
         with:
           # the whole range being merged, not just its tip
           fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.15"
+          check-latest: true  # newest 3.15.x, not the runner image's cached one
       # For the `audit` job, asked here because this runner is up anyway: a pull request
       # that moves no pin used to wait for a Windows runner only to be told so, and once
       # ended 22 minutes late for it (2026-12-23). Only "same" spares the audit. A question
       # that could not be asked fails this step, writes nothing, and the audit runs.
       - name: Did the pinned set move
         id: pins
+        if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -86,11 +96,13 @@ jobs:
           if [ -z "$changed" ]; then
             echo "pins=same" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.15"
-          check-latest: true  # newest 3.15.x, not the runner image's cached one
-      - name: check the commit messages
+      # The suite scans FILES. A commit message and a pull-request description are just
+      # as public and just as permanent - a message cannot be edited away, because the
+      # commit that carried it stays - and nothing in tests/ can see either of them. So
+      # the conventions that govern them (English only, plain hyphens, nothing private
+      # to a machine) were held up by remembering, every time. This is the guard.
+      - name: Commit messages
+        if: github.event_name == 'pull_request' && !cancelled()
         # Through the environment, for the same reason as the step below: a
         # `${{ }}` is pasted into the script BEFORE any shell sees it, so a
         # branch name is not data there - it is source code. `base_ref` has to
@@ -102,7 +114,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python tools/check_public_text.py --commits "origin/$BASE_REF..$HEAD_SHA"
-      - name: check the pull-request description
+      - name: Pull-request description
+        if: github.event_name == 'pull_request' && !cancelled()
         # Passed through the environment rather than interpolated into the shell:
         # a description is untrusted text and must never become part of a command.
         env:
@@ -110,21 +123,11 @@ jobs:
         run: |
           printf '%s' "$PR_BODY" > pr-body.txt
           python tools/check_public_text.py --text-file pr-body.txt
-
-  # Static analysis, one platform: ruff reads source, and source does not differ
-  # between the runners. Kept out of the `tests` matrix for exactly that reason -
-  # in there it would run twice and say the same thing.
-  lint:
-    name: ruff (F, B, C90 and PLR0913 block, S and ASYNC report)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.15"
-          check-latest: true  # newest 3.15.x, not the runner image's cached one
-      - name: Install the linter
+      # Static analysis, one platform: ruff and mypy read source, and source does not
+      # differ between the runners. Kept out of the `tests` matrix for exactly that
+      # reason - in there it would run twice and say the same thing.
+      - name: Install ruff and mypy
+        if: ${{ !cancelled() }}
         run: pip install --require-hashes -r requirements-lint.txt
       # The gate. `--select` on the command line replaces the families named in
       # pyproject.toml and nothing else: the per-file ignores and the target
@@ -136,38 +139,25 @@ jobs:
       # `ruff check`, and absent from the only place that can block a merge.
       # tests/test_code_shape.py::test_the_selected_rules_only_ever_grow holds the
       # two lists to each other so this cannot drift in silence.
-      - name: Bugs, dead code, complexity and argument count (blocking)
+      - name: Ruff - bugs, dead code, complexity and argument count (blocking)
+        if: ${{ !cancelled() }}
         run: ruff check --select F,B,C90,PLR0913 --output-format github
       # The report. S is 306 findings on this repository and 287 of them are
       # things a test suite for a packet mangler does on purpose - so it
       # annotates the diff and never fails the run. `ruff check` exits 1 on any
       # finding, hence --exit-zero rather than a `continue-on-error` on the step:
       # a step that "succeeded but failed" reads as a broken job to everybody.
-      - name: Security patterns and async misuse (report only)
+      - name: Ruff - security patterns and async misuse (report only)
+        if: ${{ !cancelled() }}
         run: ruff check --select S,ASYNC --exit-zero --output-format github
-
-  # Its own job rather than a step in `lint`: two gates, two check names, so a
-  # branch-protection rule can require either one on its own and a red one says
-  # which of the two it was without opening the log.
-  types:
-    name: mypy
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.15"
-          check-latest: true  # newest 3.15.x, not the runner image's cached one
-      - name: Install the type checker
-        run: pip install --require-hashes -r requirements-lint.txt
       # No project dependencies installed on purpose: `pydivert` is Windows-only
       # and `psutil` is not needed to READ this package, and both are ignored by
       # name in [tool.mypy]. Verified in that exact shape (Linux, neither
-      # installed) before this job was written - a missing module and an untyped
+      # installed) before this check was written - a missing module and an untyped
       # one are different code paths in mypy, and only one of them was measured
       # on the developer machine.
-      - name: Type check the package
+      - name: Mypy - types over the package
+        if: ${{ !cancelled() }}
         run: mypy
 
   # Semgrep, with no account and no token: `p/default` is fetched anonymously
@@ -229,15 +219,15 @@ jobs:
     #     to find out means a merge and possibly a release in between.
     #
     # A pull request that touches no requirements file cannot change the answer,
-    # so there the job is skipped and takes no runner. `public-text` asks. GitHub
+    # so there the job is skipped and takes no runner. `quick-checks` asks. GitHub
     # counts a job skipped by its condition as passed for a required check
     # ("Troubleshooting required status checks", read 2026-12-23) - which is also
-    # why the condition starts with `!cancelled()`: without it a red `public-text`
+    # why the condition starts with `!cancelled()`: without it a red `quick-checks`
     # would skip this job too, and the skip would read as "nothing to report".
-    needs: public-text
+    needs: quick-checks
     if: >-
       !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-      || github.event_name == 'pull_request' && needs.public-text.outputs.pins != 'same')
+      || github.event_name == 'pull_request' && needs.quick-checks.outputs.pins != 'same')
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
@@ -900,14 +890,14 @@ jobs:
   # tests/test_version_and_release.py holds the two lists to each other so adding
   # a job to this workflow cannot quietly leave it unwatched.
   #
-  # `!cancelled()` because `needs` on a job that was SKIPPED (public-text is
-  # pull-request-only, so it is skipped here) would otherwise skip this one too, and
+  # `!cancelled()` because `needs` on a job that FAILED would otherwise skip this one
+  # too, which is the one moment it is for, and
   # because a run somebody stopped by hand is no news. A single job that reads
   # "cancelled" in a run that went on is one that ran out of its time: that is news.
   # Two weekly runs in a row ended so in December 2026, with nobody told.
   cron-issue:
     name: open an issue when the weekly run is red
-    needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]
+    needs: [quick-checks, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]
     # 🔴 `workflow_dispatch` is here so this path can be PROVEN. Until it was
     # added, the only way to find out whether `gh issue create` works with these
     # permissions was a red Monday - which is to say, the notice that exists

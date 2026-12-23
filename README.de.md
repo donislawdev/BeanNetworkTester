@@ -1769,9 +1769,7 @@ Jeder Job dieses Workflows und was ein roter bedeutet:
 
 | Job | Was er tut |
 |---|---|
-| `public-text` | Commit-Nachrichten und die Beschreibung des Pull Requests: Englisch, einfache Bindestriche, nichts, was für einen Rechner privat ist |
-| `lint` | **ruff**. Toter Code, Fehlermuster, die Obergrenze für die Komplexität und die Obergrenze für Argumente lassen den Lauf scheitern. Die Sicherheitsfamilie wird gemeldet und blockiert nie |
-| `types` | **mypy** über das Paket |
+| `quick-checks` | drei kurze Prüfungen auf einem Rechner, jede mit eigenem Ergebnis. **ruff**: Toter Code, Fehlermuster, die Obergrenze für die Komplexität und die Obergrenze für Argumente lassen den Lauf scheitern, die Sicherheitsfamilie wird gemeldet und blockiert nie. **mypy** über das Paket. Bei einem Pull Request auch seine Commit-Nachrichten und seine Beschreibung: Englisch, einfache Bindestriche, nichts, was für einen Rechner privat ist |
 | `semgrep` | der Standard-Regelsatz der Registry. ERROR, HIGH und CRITICAL lassen den Lauf scheitern, der Rest wird ausgegeben |
 | `mutations` | zerstört jedes abgesicherte Verhalten und beweist, dass sein Test rot wird. Ein Pull Request führt die Einträge aus, die er berührt hat, der wöchentliche Lauf alle |
 | `fuzz` | die Tests, die das Programm mit zufälligen Einstellungen, Paketen, Dateien und Klicks füttern, mit 15-mal so vielen Eingaben wie bei einem Pull Request und jedes Mal neuen. Wöchentlich und beim Start von Hand |

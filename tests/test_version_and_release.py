@@ -487,7 +487,7 @@ def test_every_workflow_takes_the_newest_python_patch():
         steps += found
         check(f"{os.path.relpath(path, ROOT)}: every setup-python takes the newest patch",
               not missing, f"({missing})")
-    check("the scan found the setup-python steps at all", steps >= 18, f"({steps})")
+    check("the scan found the setup-python steps at all", steps >= 17, f"({steps})")
 
 
 def test_both_workflows_install_the_same_pinned_builder():
@@ -1319,6 +1319,57 @@ def test_the_cron_notice_watches_every_job_in_the_workflow():
           f"({events.strip()})")
 
 
+def _silent_checks(job):
+    """The checks of the joined job that would not say their own result, with the reason."""
+    # What each one runs, and whether it is asked of a pull request only.
+    wanted = {"check_public_text.py --commits": True, "check_public_text.py --text-file": True,
+              "ruff check --select F": False, "run: mypy\n": False,
+              "pip install --require-hashes -r requirements-lint.txt": False}
+    steps = re.split(r"^      - ", job, flags=re.M)[1:]
+    wrong = []
+    for command, only_pull_requests in wanted.items():
+        mine = [step for step in steps if command in step]
+        if len(mine) != 1:
+            wrong.append(f"{command.strip()}: in {len(mine)} steps")
+            continue
+        condition = re.search(r"^        if: (.*)$", mine[0], re.M)
+        said = condition.group(1) if condition else ""
+        if "!cancelled()" not in said:
+            wrong.append(f"{command.strip()}: skipped once an earlier check is red")
+        if ("pull_request" in said) != only_pull_requests:
+            wrong.append(f"{command.strip()}: asked on the wrong events")
+        if "continue-on-error" in mine[0]:
+            wrong.append(f"{command.strip()}: red without failing the job")
+    return wrong
+
+
+def test_one_red_quick_check_does_not_hide_the_others():
+    """ruff, mypy and the public text share a job, so a step has to say what a job said.
+
+    A step after a red one is skipped unless its condition says otherwise. A commit
+    message with a wrong dash would then be the only thing a pull request heard of, and
+    the ruff finding would come with the next push.
+    """
+    job = re.search(r"^  quick-checks:\n.*?(?=^  [a-z][a-z0-9-]*:\s*$)", _ci_text(), re.S | re.M)
+    check("ci.yml has the joined job", job is not None)
+    # Without the comments: one of them explains why `continue-on-error` is not used.
+    body = re.sub(r"^ *#.*\n", "", job.group(0) if job else "", flags=re.M)
+    check("every check in it runs and reports by itself", not _silent_checks(body), f"({_silent_checks(body)})")
+    check("nothing at the level of the job lets it be red in silence", "continue-on-error" not in body)
+
+    # The canaries: each fault this is for, planted in the real job.
+    faults = {
+        "a condition is gone": body.replace("        if: ${{ !cancelled() }}\n        run: mypy", "        run: mypy"),
+        "mypy asked of pull requests only": body.replace(
+            "if: ${{ !cancelled() }}\n        run: mypy",
+            "if: github.event_name == 'pull_request' && !cancelled()\n        run: mypy"),
+        "a check is gone": body.replace("run: ruff check --select F", "run: ruff check --select E"),
+        "a red check that passes": body.replace("        run: mypy", "        continue-on-error: true\n        run: mypy"),
+    }
+    for what, planted in faults.items():
+        check(f"the guard sees it when {what}", planted != body and bool(_silent_checks(planted)))
+
+
 def test_a_merge_does_not_stop_the_weekly_run():
     """They share a branch, and a newer run on a branch cancels the older one. The next
     weekly run is a week away."""
@@ -1354,10 +1405,10 @@ def test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins():
           trigger is not None and "pull_request" in trigger.group(1),
           f"({trigger.group(1).strip() if trigger else None})")
     # A job skipped by its condition counts as passed, so what may skip it is one
-    # answer and nothing else: not a red `public-text`, not a question nobody asked.
+    # answer and nothing else: not a red `quick-checks`, not a question nobody asked.
     condition = " ".join(trigger.group(1).split()) if trigger else ""
     check("a red or cancelled question does not skip the audit",
-          condition.startswith("!cancelled() && (") and "needs.public-text.outputs.pins != 'same'" in condition,
+          condition.startswith("!cancelled() && (") and "needs.quick-checks.outputs.pins != 'same'" in condition,
           f"({condition})")
     asked = re.search(r"^        id: pins\n.*?^        run: \|\n(.*?)(?=^      - )", text, re.S | re.M)
     said = asked.group(1) if asked else ""

@@ -2101,9 +2101,7 @@ Every job in that workflow, and what a red one means:
 
 | job | what it does |
 |---|---|
-| `public-text` | commit messages and the pull-request description: English, plain hyphens, nothing private to a machine |
-| `lint` | **ruff**. Dead code, bug shapes, the complexity ceiling and the argument ceiling fail the run. The security family is reported and never blocks |
-| `types` | **mypy** over the package |
+| `quick-checks` | three short checks on one machine, each with its own result. **ruff**: dead code, bug shapes, the complexity ceiling and the argument ceiling fail the run, the security family is reported and never blocks. **mypy** over the package. On a pull request also its commit messages and description: English, plain hyphens, nothing private to a machine |
 | `semgrep` | the default registry ruleset. ERROR, HIGH and CRITICAL fail the run, the rest is printed |
 | `mutations` | breaks each guarded behaviour and proves its test reddens. A pull request runs the entries it touched, the weekly run does all of them |
 | `fuzz` | the tests that feed the program random settings, packets, files and clicks, with 15 times as many inputs as a pull request gets and new ones each time. Weekly, and when started by hand |
