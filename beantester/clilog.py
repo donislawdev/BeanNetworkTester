@@ -14,9 +14,19 @@ Levels: ``--quiet`` = errors only (and no periodic samples), the default is
 ``info`` (what the old CLI printed), ``-v`` adds ``debug`` (what the tool is
 actually doing: effective settings, compiled matchers, resolved process ports,
 scenario steps, driver open/close).
+
+WHILE A SESSION RUNS the lines are written by a thread of their own (``in_background``).
+A console paused by a text selection, or a pipe nobody reads, blocks whoever writes to it,
+and the engine speaks from the threads that carry the packets and from START, which holds
+the lock every stop needs: MEASURED 2026-12-23, a run of ``--duration 0.05`` with a paused
+console was still impairing the network 1.5 s later. One thread for both channels and the
+log file, so the order on the screen stays the order in which things were said.
 """
+import collections
+import contextlib
 import json
 import sys
+import threading
 import time
 from . import crashlog
 from .paths import hand_back
@@ -28,6 +38,10 @@ LEVEL_NAMES = {"error": ERROR, "warn": WARN, "info": INFO, "debug": DEBUG}
 LEVEL_LABELS = {ERROR: "error", WARN: "warn", INFO: "info", DEBUG: "debug"}
 
 TEXT, JSON = "text", "json"
+
+# Lines waiting for a console that does not take them. A log line beyond it is dropped and
+# counted; a data record waits for room instead, because a record is what the run is FOR.
+ROOM = 5000
 
 
 def _write(stream, text):
@@ -58,6 +72,65 @@ def _write_escaped(stream, text):
         crashlog.note(_exc, "clilog")
 
 
+class _Background:
+    """Delivers a run's lines on a thread of its own, in the order they were said."""
+
+    def __init__(self, deliver, lost_line):
+        self._deliver = deliver
+        self._lost_line = lost_line     # (count) -> what to deliver in their place, or None
+        self._cv = threading.Condition()
+        self._waiting = collections.deque()
+        self._lost = 0
+        self._open = True
+        self._thread = threading.Thread(target=self._run, name="bean-clilog", daemon=True)
+        self._thread.start()
+
+    def put(self, job, must=False):
+        """Take ``job`` over; False once finished, and then the caller delivers it.
+
+        ``must``: wait for room rather than drop it."""
+        with self._cv:
+            while must and self._open and len(self._waiting) >= ROOM:
+                self._cv.wait()
+            if not self._open:
+                return False
+            if len(self._waiting) >= ROOM:
+                self._lost += 1
+                return True
+            self._say_lost()
+            self._waiting.append(job)
+            self._cv.notify_all()
+            return True
+
+    def _say_lost(self):
+        """Where lines are missing, say so in their place. Under the lock."""
+        lost, self._lost = self._lost, 0
+        job = self._lost_line(lost) if lost else None
+        if job is not None:
+            self._waiting.append(job)
+
+    def _run(self):
+        while True:
+            with self._cv:
+                while self._open and not self._waiting:
+                    self._cv.wait()
+                if not self._waiting:
+                    return
+                job = self._waiting.popleft()
+                self._cv.notify_all()
+            with crashlog.quiet("clilog"):      # one bad line must not end the others
+                self._deliver(*job)
+
+    def finish(self):
+        """Every line taken so far is out when this returns, however long that takes: the
+        network is free by now, and the end of a run's output is the part that matters."""
+        with self._cv:
+            self._say_lost()
+            self._open = False
+            self._cv.notify_all()
+        self._thread.join()
+
+
 class CliLog:
     """Log/data sink for one CLI run."""
 
@@ -69,6 +142,7 @@ class CliLog:
         self._out = sys.stdout if out is None else out
         self._err = sys.stderr if err is None else err
         self._file = None
+        self._background = None         # in_background()
         self.log_path = log_file
         if log_file:
             try:
@@ -78,13 +152,46 @@ class CliLog:
                 _write(self._err, f"{LOG_PREFIX} cannot open log file "
                                   f"{log_file!r}: {e}")
 
+    # -- who writes ----------------------------------------------------------- #
+    @contextlib.contextmanager
+    def in_background(self):
+        """While this lasts nobody waits for the console, the pipe or the log file."""
+        self._background = _Background(self._deliver, lambda n: self._log_job(
+            WARN, f"{n} log line(s) are missing here: the output was not being read"))
+        try:
+            yield
+        finally:
+            self._finish_background()
+
+    def _finish_background(self):
+        background = self._background
+        if background is not None:
+            # Taken off only once it is empty: a line said meanwhile is refused by it and
+            # written directly, and a Ctrl+C in this wait leaves it for close().
+            background.finish()
+            self._background = None
+
+    def _send(self, job, must=False):
+        background = self._background
+        if job is not None and (background is None or not background.put(job, must)):
+            self._deliver(*job)
+
+    def _deliver(self, stream, line, file_line):
+        if line is not None:
+            _write(stream, line)
+        self._to_file(file_line)
+
     # -- log channel (stderr) ------------------------------------------------ #
+    def _log_job(self, level, msg):
+        """``(stream, line, file line)`` for ``_deliver``, or None when nobody would see it."""
+        shown = f"{LOG_PREFIX} {msg}" if level <= self.level else None
+        if self._file is None:
+            return None if shown is None else (self._err, shown, None)
+        return (self._err, shown, f"{time.strftime('%Y-%m-%d %H:%M:%S')} "
+                                  f"{LEVEL_LABELS.get(level, '?'):<5} {msg}")
+
     def log(self, level, msg):
-        line = f"{LOG_PREFIX} {msg}"
-        if level <= self.level:
-            _write(self._err, line)
-        self._to_file(f"{time.strftime('%Y-%m-%d %H:%M:%S')} "
-                      f"{LEVEL_LABELS.get(level, '?'):<5} {msg}")
+        self._send(self._log_job(level, msg))
 
     def error(self, msg):
         self.log(ERROR, msg)
@@ -107,9 +214,8 @@ class CliLog:
         escape fallback in ``_write`` is not enough here: a character outside the
         BMP comes out as ``\\U0001f600``, which is not JSON (external review P1-6).
         """
-        _write(self._out, json.dumps(record, ensure_ascii=True)
-               if self.fmt == JSON else text)
-        self._to_file(text)
+        self._send((self._out, json.dumps(record, ensure_ascii=True)
+                    if self.fmt == JSON else text, text), must=True)
 
     def sample(self, record, text):
         """A periodic data record; suppressed by ``--quiet``."""
@@ -125,6 +231,7 @@ class CliLog:
                 crashlog.note(_exc, "clilog")
 
     def close(self):
+        self._finish_background()
         if self._file is not None:
             try:
                 self._file.close()

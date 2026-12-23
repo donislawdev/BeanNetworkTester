@@ -475,9 +475,10 @@ MUTATIONS = [
         # watchdog fault and the foreign-worker door hold the divert open again.
         "label": "engine: a fault is said before the session is stopped",
         "file": "beantester/engine.py",
-        "old": "        say = (*lead, T(\"log.engine_fault\", e=str(error)))",
+        "old": "        self._worker_stop(\"fault\", (*lead, T(\"log.engine_fault\", "
+               "e=str(error))), session)",
         "new": "        self._say((*lead, T(\"log.engine_fault\", e=str(error))))\n"
-               "        say = ()",
+               "        self._worker_stop(\"fault\", (), session)",
         "test": "test_a_stop_closes_the_divert_while_the_log_is_still_blocked",
     },
     {
@@ -5262,20 +5263,20 @@ MUTATIONS = [
         # P2-24/NOWE-5b-1: a signal between engine.start and the loop's finally.
         "label": "cli: the session guard leaves the engine running",
         "file": "beantester/cli.py",
-        "old": "        finally:\n            engine.stop()\n        raise\n",
-        "new": "        finally:\n            pass\n        raise\n",
+        "old": "            finally:\n                engine.stop()\n            raise\n",
+        "new": "            finally:\n                pass\n            raise\n",
         "test": "test_a_signal_while_the_capture_starts_stops_the_engine_before_the_driver_goes",
     },
     {
         # Review of #237: a signal on the guard's gate close skipped the engine stop.
         "label": "cli: a signal on the session guard's gate skips the engine stop",
         "file": "beantester/cli.py",
-        "old": ("        try:\n"
-                "            clisignals.close_gate()\n"
-                "        finally:\n"
-                "            engine.stop()\n"
-                "        raise\n"),
-        "new": "        clisignals.close_gate()\n        engine.stop()\n        raise\n",
+        "old": ("            try:\n"
+                "                clisignals.close_gate()\n"
+                "            finally:\n"
+                "                engine.stop()\n"
+                "            raise\n"),
+        "new": "            clisignals.close_gate()\n            engine.stop()\n            raise\n",
         "test": "test_a_signal_on_the_session_guard_still_stops_the_engine",
     },
     {
@@ -5554,8 +5555,8 @@ MUTATIONS = [
         # lost the whole record (0 bytes, exit 0) over one non-ASCII character.
         "label": "clilog: a JSON record carries non-ASCII text as it is",
         "file": "beantester/clilog.py",
-        "old": "        _write(self._out, json.dumps(record, ensure_ascii=True)",
-        "new": "        _write(self._out, json.dumps(record, ensure_ascii=False)",
+        "old": "        self._send((self._out, json.dumps(record, ensure_ascii=True)",
+        "new": "        self._send((self._out, json.dumps(record, ensure_ascii=False)",
         "test": "test_a_json_record_is_ascii_so_no_code_page_can_drop_it",
     },
     {
@@ -6525,10 +6526,10 @@ MUTATIONS = [
         "test": "test_a_stats_reset_counts_from_the_drivers_last_reading_not_from_zero",
     },
     {
-        "label": "engine: the watchdog never asks the driver's overload counters",
-        "file": "beantester/engine.py",
-        "old": "            self._driver_wait.watch_overflow(\n",
-        "new": "            (lambda *_a: None)(\n",
+        "label": "upkeep: nobody asks the driver's overload counters",
+        "file": "beantester/upkeep.py",
+        "old": "        self._driver_wait.watch_overflow(\n",
+        "new": "        (lambda *_a: None)(\n",
         "test": "test_the_engine_watches_the_drivers_counters_and_says_its_own_words",
     },
     {
@@ -11596,20 +11597,14 @@ MUTATIONS = [
         "test": "test_a_dropped_packet_is_read_too",
     },
     {
-        # Without its own try, a timeline fault kills the watchdog thread - and with
-        # it the deadline and the fail-open checks.
-        "label": "engine: the ICE timeline runs outside a try of its own",
+        # The deadline waits for the chores again: a slow read of the socket table keeps
+        # the network impaired past --duration (old review R03).
+        "label": "engine: the watchdog does the chores before it looks at the deadline",
         "file": "beantester/engine.py",
-        "old": "            try:\n"
-               "                path = self._conns_log.ice_tick(time.monotonic())\n"
-               "                if path:\n"
-               "                    self.log_event(\"PATH\", path)\n"
-               "            except Exception as _exc:\n"
-               "                crashlog.note(_exc, \"engine.ice\")\n",
-        "new": "            path = self._conns_log.ice_tick(time.monotonic())\n"
-               "            if path:\n"
-               "                self.log_event(\"PATH\", path)\n",
-        "test": "test_a_failing_timeline_leaves_the_watchdog_its_deadline",
+        "old": "            if deadline_reached(self._deadline, time.monotonic()):\n",
+        "new": "            self._owners.keep_fresh()\n"
+               "            if deadline_reached(self._deadline, time.monotonic()):\n",
+        "test": "test_a_slow_chore_does_not_hold_up_the_deadline",
     },
     {
         # Ping splits its results at a mark: a path change would split them for a

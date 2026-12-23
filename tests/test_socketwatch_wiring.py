@@ -13,7 +13,8 @@ import threading
 import time
 
 from beantester import crashlog
-from beantester.engine import WATCHDOG_TICK_S, BeanEngine
+from beantester.engine import BeanEngine
+from beantester.upkeep import UPKEEP_TICK_S
 from beantester.socketwatch import BIND, CONNECT, SocketEvent
 from fakes import FakeDivert, FakePacket, check
 
@@ -246,7 +247,7 @@ def test_a_stop_landing_mid_tick_does_not_fault_the_watchdog():
     eng.start("true", divert=FakeDivert([]), socket_source=src)
     try:
         check("the staged stop was reached", _wait(lambda: ports.fired, timeout=3.0))
-        time.sleep(WATCHDOG_TICK_S * 2)     # let the tick finish and one more run
+        time.sleep(UPKEEP_TICK_S * 2)       # let the tick finish and one more run
     finally:
         eng.stop()
         if ports.detached is not None:
@@ -456,21 +457,22 @@ def test_a_dead_socket_reader_hands_targeting_back_to_the_poller(monkeypatch):
         watcher = eng._owners.watcher
         check("the session resolves against the live map", targeting.table is watcher)
         source.go.set()
-        check("the watchdog takes the dead map out of the session",
+        check("the upkeep takes the dead map out of the session",
               _wait(lambda: eng._owners.watcher is None), f"({eng._owners.watcher!r})")
         check("because it died, not because anything stopped it", watcher.died)
-        check("targeting is back on the poller", targeting.table is ports,
+        # Waited for, not read: they follow the line above on another thread.
+        check("targeting is back on the poller", _wait(lambda: targeting.table is ports),
               f"({targeting.table!r})")
-        check("the dead map's handle is closed", source.closed.is_set())
+        check("the dead map's handle is closed", _wait(source.closed.is_set))
         check("and the session runs on", eng.is_running())
     finally:
         eng.stop()
 
 
 def test_only_its_own_session_retires_a_dead_watcher_and_never_waits_for_a_stop():
-    """The guards `_worker_stop` has, for the same reasons: a watchdog kept past its
-    session must not act on the next one, and STOP holds `_stop_lock` while it
-    joins the watchdog - waiting for the lock here would hang STOP."""
+    """An upkeep thread kept past its session must not act on the next one, and STOP
+    holds `_stop_lock` while it joins that thread - waiting for the lock here would
+    hang STOP."""
     class _Dead:
         died, stopped = True, False
 
@@ -482,7 +484,7 @@ def test_only_its_own_session_retires_a_dead_watcher_and_never_waits_for_a_stop(
     eng._session, eng._owners.watcher = session, dead
 
     eng._retire_socketwatch(dead, object())
-    check("another session's watchdog leaves it", eng._owners.watcher is dead)
+    check("another session's upkeep leaves it", eng._owners.watcher is dead)
 
     eng._retire_socketwatch(_Dead(), session)
     check("so does one holding a watcher that is not the session's any more",

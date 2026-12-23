@@ -166,3 +166,24 @@ class FakeDivert:
 
     def close(self):
         self.closed = True
+
+
+class QuietDivert:
+    """Never returns a packet; just blocks until closed."""
+
+    def __init__(self):
+        self.closed = False
+
+    def open(self):
+        pass
+
+    def recv(self):
+        while not self.closed:
+            time.sleep(0.005)
+        raise OSError("closed")
+
+    def send(self, packet, recalculate_checksum=True):
+        pass
+
+    def close(self):
+        self.closed = True

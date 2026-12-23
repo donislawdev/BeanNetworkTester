@@ -410,19 +410,23 @@ def _run_session(cfg, log, sleep, clock, engine):
     ``run_cli`` unloaded the driver - which fails under our own open handle, so
     the driver stayed loaded (external review P2-24, NOWE-5b-1). Stopping an
     engine that never started is free and silent.
+
+    Nobody waits for the console while the engine may be running (``clilog.py``), and
+    the report follows once the last line of the session is out.
     """
     engine = engine or BeanEngine(log_fn=log.info)
-    try:
-        scen = _open_session(cfg, log, engine)
-        code, stop_reason, t0 = _drive_session(engine, cfg, log, sleep, clock, scen)
-    except BaseException:
-        # A signal can land on the gate close itself (see run_cli), and the
-        # engine is stopped whatever that call raised.
+    with log.in_background():
         try:
-            clisignals.close_gate()
-        finally:
-            engine.stop()
-        raise
+            scen = _open_session(cfg, log, engine)
+            code, stop_reason, t0 = _drive_session(engine, cfg, log, sleep, clock, scen)
+        except BaseException:
+            # A signal can land on the gate close itself (see run_cli), and the
+            # engine is stopped whatever that call raised.
+            try:
+                clisignals.close_gate()
+            finally:
+                engine.stop()
+            raise
     return _report_session(engine, cfg, log, clock, code, stop_reason, t0)
 
 

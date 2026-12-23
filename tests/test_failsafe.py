@@ -21,7 +21,7 @@ import pytest
 
 from beantester.engine import _LIVE_ENGINES, BeanEngine, deadline_reached
 from beantester.i18n import T
-from fakes import FakePacket, check
+from fakes import FakePacket, QuietDivert, check
 from gui_harness import run_gui
 
 
@@ -47,27 +47,6 @@ class ExplodingDivert:
 
     def send(self, packet, recalculate_checksum=True):
         self.sent.append(packet)
-
-    def close(self):
-        self.closed = True
-
-
-class QuietDivert:
-    """Never returns a packet; just blocks until closed."""
-
-    def __init__(self):
-        self.closed = False
-
-    def open(self):
-        pass
-
-    def recv(self):
-        while not self.closed:
-            time.sleep(0.005)
-        raise OSError("closed")
-
-    def send(self, packet, recalculate_checksum=True):
-        pass
 
     def close(self):
         self.closed = True
@@ -1093,8 +1072,8 @@ def test_a_worker_stop_never_blocks_on_a_held_stop_lock():
     The watchdog firing the deadline - and ``_fail_stop`` on a dead worker - used to call
     the same blocking ``stop()``: it waited for the lock the user's stop was holding,
     while the user's stop waited to join the watchdog, so STOP hung for the full join
-    timeout. They now go through ``_worker_stop``, which takes the lock non-blockingly
-    and bows out when it cannot, so the join completes at once.
+    timeout. They now go through ``_worker_stop``, which bows out of a stop already under
+    way, so the join completes at once.
 
     Asserted structurally (does the worker stop return while the lock is held?), not as
     elapsed wall-clock, so it cannot flake - exactly like
@@ -1104,9 +1083,11 @@ def test_a_worker_stop_never_blocks_on_a_held_stop_lock():
 
     eng = BeanEngine()
     eng.start("test", divert=QuietDivert())
-    # Stand in for an external stop() already in flight: hold _stop_lock the way it does.
+    # Stand in for an external stop() already in flight: hold _stop_lock the way it does,
+    # with _running already cleared, which is the first thing _stop_locked does.
     eng._stop_lock.acquire()
     try:
+        eng._running = False
         returned = threading.Event()
 
         def worker_stop():
@@ -1120,8 +1101,9 @@ def test_a_worker_stop_never_blocks_on_a_held_stop_lock():
         # it bowed out WITHOUT stopping, because the (simulated) external stop owns the
         # teardown - the fail-open close is that stop's job, not a second racing one
         check("F2: while another stop holds the lock, the worker stop is a no-op",
-              eng.is_running() is True, f"(running={eng.is_running()})")
+              eng.stop_reason is None and eng._divert is not None, f"({eng.stop_reason})")
     finally:
+        eng._running = True
         eng._stop_lock.release()
     eng.stop()
     check("F2: the ordinary stop still tears the session down", eng.is_running() is False)
@@ -1151,7 +1133,7 @@ def test_a_capture_fault_racing_an_external_stop_does_not_wait_for_it():
         returned = threading.Event()
 
         def capture_fault():
-            eng._fault_stop_blocking()
+            eng._worker_stop("fault")
             returned.set()
 
         threading.Thread(target=capture_fault, daemon=True).start()
@@ -1179,7 +1161,7 @@ def test_a_capture_fault_still_waits_for_a_start_that_holds_the_lock():
         returned = threading.Event()
 
         def capture_fault():
-            eng._fault_stop_blocking()
+            eng._worker_stop("fault")
             returned.set()
 
         threading.Thread(target=capture_fault, daemon=True).start()
@@ -1194,7 +1176,7 @@ def test_a_capture_fault_still_waits_for_a_start_that_holds_the_lock():
           _wait_until(lambda: not eng.is_running()), f"(running={eng.is_running()})")
 
 
-def test_the_first_fault_is_the_one_kept_for_the_report():
+def test_the_first_fault_is_the_one_kept_for_the_report(monkeypatch):
     """The watchdog's "worker thread died unexpectedly" is a SYMPTOM of the real
     error. When both land, the cause has to survive - it is the only half of the
     report worth reading."""
@@ -1204,23 +1186,20 @@ def test_the_first_fault_is_the_one_kept_for_the_report():
     eng.start("test", divert=QuietDivert())
     # Both faults have to land while the engine is STILL RUNNING - that is the only
     # state in which the second one reaches `self.fault` at all. So the lock is held
-    # here, which makes `_worker_stop` bow out and leaves the session up.
+    # here, the way a start holds it: both stops wait and the session stays up.
     #
-    # From ANOTHER thread, deliberately: `_stop_lock` is an RLock, so calling this
+    # From OTHER threads, deliberately: `_stop_lock` is an RLock, so calling this
     # on the thread holding it re-enters, the stop completes, `_running` goes False
     # and the second fault returns at the guard - the test then passes while
     # guarding nothing. Which is what it did, until the mutation caught the TEST.
+    said = []
+    monkeypatch.setattr(eng, "_worker_stop", lambda reason, say, session=None, real=eng._worker_stop:
+                        said.append(say) or real(reason, say, session))
     eng._stop_lock.acquire()
     try:
-        def two_faults():
-            eng._fail_stop(RuntimeError("the driver went away"), blocking=False)
-            eng._fail_stop(RuntimeError("worker thread Thread-1 died unexpectedly"),
-                           blocking=False)
-
-        t = threading.Thread(target=two_faults, daemon=True)
-        t.start()
-        t.join(timeout=5.0)
-        check("fault: the faulting thread did not block", not t.is_alive())
+        for n, error in enumerate(("the driver went away", "worker thread Thread-1 died unexpectedly")):
+            threading.Thread(target=eng._fail_stop, args=(RuntimeError(error),), daemon=True).start()
+            check("fault: it reached the stop", _wait_until(lambda wanted=n + 1: len(said) == wanted), f"({said})")
         check("fault: the session is still up, so both faults were recorded",
               eng.is_running() is True)
         check("fault: the cause survives the symptom",
@@ -2051,7 +2030,7 @@ def test_a_capture_thread_that_outlives_its_session_never_reads_the_next_one():
         eng.stop()
 
 
-def test_a_watchdog_that_outlives_its_session_never_faults_the_next_one():
+def test_a_watchdog_that_outlives_its_session_never_faults_the_next_one(monkeypatch):
     """An old watchdog, held past its join by a slow tick, woke up inside the next
     START - after the new workers were created, before they were started - judged
     them dead and recorded "worker thread ... died unexpectedly" against a session
@@ -2062,6 +2041,8 @@ def test_a_watchdog_that_outlives_its_session_never_faults_the_next_one():
     there. It used to be let go at the "Start." line, which moved after the
     workers started (D-36): the watchdog then met two live threads and this
     test passed with the guard removed."""
+    import beantester.engine as engine_module
+
     lines, gate = [], threading.Event()
     state = {"held": False, "second": False, "unstarted": None}
 
@@ -2082,15 +2063,15 @@ def test_a_watchdog_that_outlives_its_session_never_faults_the_next_one():
         return real_begin()
 
     eng._driver_wait.begin = begin
-    real_trim = eng._conns_log.trim
+    real_reached = engine_module.deadline_reached
 
-    def slow_trim():
+    def slow_tick(deadline, now):
         if not state["held"]:
             state["held"] = True
-            gate.wait(10)                   # a maintenance tick that outlasts the join
-        return real_trim()
+            gate.wait(10)                   # a tick that outlasts the join
+        return real_reached(deadline, now)
 
-    eng._conns_log.trim = slow_trim
+    monkeypatch.setattr(engine_module, "deadline_reached", slow_tick)
     eng.start("test", divert=QuietDivert())
     old_watchdog = eng._t_wd
     try:
@@ -2165,8 +2146,7 @@ def test_a_stop_or_a_fault_from_a_finished_session_leaves_the_running_one_alone(
     eng.start("test", divert=QuietDivert())
     try:
         said = len(lines)
-        eng._fail_stop(RuntimeError("stale fault"), blocking=False, session=finished)
-        eng._fail_stop(RuntimeError("stale fault"), blocking=True, session=finished)
+        eng._fail_stop(RuntimeError("stale fault"), session=finished)
         with eng._stop_lock:
             eng._stop_locked("fault", ("stale line",), session=finished)
         taken, done = threading.Event(), threading.Event()

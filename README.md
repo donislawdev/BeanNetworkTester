@@ -2226,6 +2226,7 @@ beantester/              the implementation package
                          raw one under sudo
   targeting.py           live target port set: process tree, asks for a rebuild on a miss
   target_resolver.py     rebuilds that port set on its own thread, off the packet path
+  upkeep.py              a session's chores (socket table, log size) on their own thread
   socketwatch.py         live local port -> PID from WinDivert SOCKET events (event-driven source)
   jsonfile.py            atomic write + quarantine of corrupted user files
   ladder.py              the path ladder: which addresses a call's scenario blocks, step by step (pure)

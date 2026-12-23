@@ -40,6 +40,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Fixed
 
+- **A session with a time limit now always ends on time.** Selecting text in the console, which
+  pauses it, or a slow answer from the system about open ports could keep the session running, and
+  your network impaired, past `--duration`.
 - **A session started right after another one ended no longer fails now and then on Windows** with
   "[WinError 1058] The service cannot be started". It mostly hit scripts that run one session
   after another.

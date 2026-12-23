@@ -103,9 +103,9 @@ class ScenarioRunner:
         and it would raise inside the net that exists to handle a failure.
 
         No deadlock against ``BeanEngine.stop()``, which holds ``_stop_lock`` while
-        calling this: the runner thread never BLOCKS on that lock (its only route
-        to it is ``_fail_stop(blocking=False)``, which bows out under contention),
-        and ``apply_settings`` reaches no further than ``core._lock``.
+        calling this: the runner thread never waits for a STOP on that lock (its only
+        route to it is ``_worker_stop``, which bows out of one), and ``apply_settings``
+        reaches no further than ``core._lock``.
         """
         self._stop = True
         self._wake.set()

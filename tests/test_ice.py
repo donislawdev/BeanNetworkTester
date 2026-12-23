@@ -1112,8 +1112,8 @@ def test_the_watchdog_logs_the_path_as_an_event_that_is_no_session_mark(monkeypa
 
 def test_a_failing_timeline_leaves_the_watchdog_its_deadline(monkeypatch):
     noted = []
-    monkeypatch.setattr(crashlog, "note",
-                        lambda exc, subsystem, message="": noted.append(subsystem))
+    monkeypatch.setattr(crashlog, "record",
+                        lambda exc, **about: noted.append(about["subsystem"]))
     engine = BeanEngine()
 
     def broken(now):
