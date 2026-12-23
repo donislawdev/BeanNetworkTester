@@ -1252,7 +1252,12 @@ def test_a_broken_tick_never_kills_the_refresh_loop():
         page.refresh = lambda: None
         app._tick()
         assert len(scheduled) == 2, scheduled          # the loop is alive
-    """)
+
+        from beantester import crashlog
+        kept = [e for e in crashlog.recent(10) if e["subsystem"] == "gui.tick"]
+        assert len(kept) == 1 and "in boom" in kept[0]["traceback"], \
+            f"the line on screen names no place, so the crash log has to: {kept}"
+    """, allow_faults=("page exploded",))
 
 
 def test_the_ui_notices_when_the_engine_stops_itself():

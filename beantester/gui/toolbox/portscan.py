@@ -23,7 +23,9 @@ from ...nettools import Refused, portscan
 from .. import csv_export, dialogs
 from ..clipboard import copy_confirmed
 from ..labels import wrapping_label
-from ..theme import CHARS, PAGE_WRAP_PAD, ROWS, SCAN_COLORS, space, style_menu
+from ..table_layouts import remember as remember_layout
+from ..table_menu import CopyMenu
+from ..theme import CHARS, PAGE_WRAP_PAD, ROWS, SCAN_COLORS, space
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
 from .base import Poller, StatusLine, job, remembered
@@ -219,12 +221,11 @@ class PortScanPanel:
         column, reverse = self._sort()
         self.table = SortableTree(holder, COLUMNS, sort={"col": column, "reverse": reverse},
                                   on_sort=self._on_sort, height=ROWS["table"],
-                                  horizontal=True, min_chars=MIN_CHARS, tips=TIPS,
+                                  min_chars=MIN_CHARS, tips=TIPS,
                                   tags=SCAN_COLORS, numeric=NUMERIC, centered=CENTERED,
                                   empty_text="tools.portscan.empty")
-        self.menu = style_menu(tk.Menu(self.frame, tearoff=0))
-        self.menu.add_command(label=T("menu.copy_row"), command=self._copy_rows)
-        self.table.bind_row_menu(self._show_menu)
+        remember_layout(self.app, "port_scan", self.table)
+        self.copy_menu = CopyMenu(self.app, self.frame, self.table, AREA)
 
     # -- the page calls ------------------------------------------------------ #
     def refresh(self):
@@ -450,19 +451,7 @@ class PortScanPanel:
         for button in (self.copy_btn, self.export_btn):
             button.state(["!disabled"] if done else ["disabled"])
 
-    # -- the menu on a row, copying, saving ------------------------------------ #
-    def _show_menu(self, x_root, y_root):
-        try:
-            self.menu.tk_popup(x_root, y_root)
-        finally:
-            with crashlog.quiet(AREA):
-                self.menu.grab_release()
-
-    def _copy_rows(self):
-        text = self.table.copy_text()
-        if text:
-            self.app.copy_to_clipboard(text)
-
+    # -- copying, saving ------------------------------------------------------- #
     def copy_report(self):
         answer = self.job.value.get(SCAN)
         if answer is not None and not self.job.busy():

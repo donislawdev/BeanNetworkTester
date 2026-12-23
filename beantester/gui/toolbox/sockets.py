@@ -51,11 +51,13 @@ from ...i18n import T
 from ...nettools import sockets
 from ...nettools.tcphealth import Request
 from ...tcprow import Connection
+from ...views import day_or_time
 from .. import csv_export, dialogs
 from ..field_actions import block_ip_address, can_reset, leave_process_alone, reset_connection
 from ..labels import wrapping_label
-from ..theme import (CHARS, PAGE_WRAP_PAD, ROWS, SOCKET_COLORS, set_menu_entry_available,
-                     space, style_menu)
+from ..table_layouts import remember as remember_layout
+from ..table_menu import CopyEntries, popup
+from ..theme import CHARS, PAGE_WRAP_PAD, ROWS, SOCKET_COLORS, space, style_menu
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree, make_room
 from .base import Debounce, Poller, StatusLine, choice, job, on_screen, remembered
@@ -109,12 +111,12 @@ MARK = "mark"
 # room for the window to draw the answer it has just been given.
 MIN_WAIT_MS = 50
 
-# Menu entries a row may be refused, by position (0 is "Copy", 1 the separator).
-NEEDS_NAME = (2, 3)         # target / leave alone: the process's name
-NEEDS_REMOTE = (4, 5)       # limit to / block: an address on the other end
-RESET = 6                   # "Reset this connection": one this system can reset
-HEALTH = 7                  # "Show TCP health": a TCP connection (tcphealth.offered)
-PING = 8                    # "Ping this address": one address on the other end
+# Menu entries a row may be refused, by position: after the copy entries and a line.
+NEEDS_NAME = (4, 5)         # target / leave alone: the process's name
+NEEDS_REMOTE = (6, 7)       # limit to / block: an address on the other end
+RESET = 8                   # "Reset this connection": one this system can reset
+HEALTH = 9                  # "Show TCP health": a TCP connection (tcphealth.offered)
+PING = 10                   # "Ping this address": one address on the other end
 
 
 def clock(at):
@@ -144,16 +146,8 @@ def opened_text(created, now=None, seen=None):
     for an older one. Where the system does not say (Linux): "~" and the time of the
     read that first saw it (``Socket.seen_at``), and "" for one there at the first."""
     if created is None:
-        return "" if seen is None else T(OPENED_SEEN, time=_day_or_time(seen, now))
-    return _day_or_time(created, now)
-
-
-def _day_or_time(at, now=None):
-    when = time.localtime(at)
-    today = time.localtime(time.time() if now is None else now)
-    if (when.tm_year, when.tm_yday) == (today.tm_year, today.tm_yday):
-        return time.strftime("%H:%M:%S", when)
-    return time.strftime("%Y-%m-%d %H:%M", when)
+        return "" if seen is None else T(OPENED_SEEN, time=day_or_time(seen, now))
+    return day_or_time(created, now)
 
 
 def proc_text(s):
@@ -265,21 +259,7 @@ class SocketsPanel:
         # What the rows on screen are missing, or how old they are.
         self.note = wrapping_label(self.frame, "", pad=PAGE_WRAP_PAD)
         self.note.pack(fill="x", padx=space("page"), pady=(space("hair"), 0))
-
-        holder = ttk.Frame(self.frame)
-        holder.pack(fill="both", expand=True, padx=space("page"),
-                    pady=(space("tight"), space("page")))
-        column, reverse = self._sort()
-        self.table = SortableTree(holder, COLUMNS, sort={"col": column, "reverse": reverse},
-                                  on_sort=self._on_sort, height=ROWS["table"],
-                                  horizontal=True, min_chars=MIN_CHARS, tips=TIPS,
-                                  numeric=NUMERIC, centered=CENTERED, tags=SOCKET_COLORS,
-                                  empty_text="tools.common.working")
-        self.table.start_reversed = NEWEST_FIRST
-        a_year_on = 86_400 * 365
-        make_room(self.table, {"change": [T(NEW_WORD), T(CLOSED_AT, time=clock(0))],
-                               "opened": [opened_text(0, now=a_year_on),
-                                          opened_text(None, now=a_year_on, seen=0)]})
+        self._build_table()
         self._build_menu()
 
         self.poller = Poller(self.frame, self.job, self._on_outcome)
@@ -319,9 +299,26 @@ class SocketsPanel:
         self.export_btn.pack(side="left", padx=(space("inline"), 0))
         add_tooltip(self.export_btn, "tips.tools_sockets_export")
 
+    def _build_table(self):
+        holder = ttk.Frame(self.frame)
+        holder.pack(fill="both", expand=True, padx=space("page"),
+                    pady=(space("tight"), space("page")))
+        column, reverse = self._sort()
+        self.table = SortableTree(holder, COLUMNS, sort={"col": column, "reverse": reverse},
+                                  on_sort=self._on_sort, height=ROWS["table"],
+                                  min_chars=MIN_CHARS, tips=TIPS,
+                                  numeric=NUMERIC, centered=CENTERED, tags=SOCKET_COLORS,
+                                  empty_text="tools.common.working")
+        self.table.start_reversed = NEWEST_FIRST
+        a_year_on = 86_400 * 365
+        make_room(self.table, {"change": [T(NEW_WORD), T(CLOSED_AT, time=clock(0))],
+                               "opened": [opened_text(0, now=a_year_on),
+                                          opened_text(None, now=a_year_on, seen=0)]})
+        remember_layout(self.app, "sockets", self.table)
+
     def _build_menu(self):
         self.menu = style_menu(tk.Menu(self.frame, tearoff=0))
-        self.menu.add_command(label=T("menu.copy_row"), command=self._copy_rows)
+        self.copying = CopyEntries(self.app, self.menu, self.table, AREA)
         self.menu.add_separator()
         self.menu.add_command(label=T("menu.target_process"), command=self._target)
         self.menu.add_command(label=T("menu.leave_process_alone"), command=self._leave_alone)
@@ -646,8 +643,8 @@ class SocketsPanel:
 
     # -- the menu on a row ---------------------------------------------------- #
     def _selected(self):
-        keys = self.table.selected_keys()
-        return self.table.item_for_key(keys[0]) if keys else None
+        row = self.table.acting_row()
+        return row.item if row is not None else None
 
     def _health_offered(self, s):
         """"Show TCP health" for a row with a connection behind it. One that has
@@ -663,22 +660,9 @@ class SocketsPanel:
         health = self._health_offered(s)
         # A listening socket's remote side is 0.0.0.0 or ::, which is nobody.
         pingable = bool(s and ping_offered(s.remote_ip))
-        for indexes, allowed in ((NEEDS_NAME, named), (NEEDS_REMOTE, remote),
-                                 ((RESET,), reset_offered(s)),
-                                 ((HEALTH,), health), ((PING,), pingable)):
-            for index in indexes:
-                with crashlog.quiet(AREA):
-                    set_menu_entry_available(self.menu, index, allowed)
-        try:
-            self.menu.tk_popup(x_root, y_root)
-        finally:
-            with crashlog.quiet(AREA):
-                self.menu.grab_release()
-
-    def _copy_rows(self):
-        text = self.table.copy_text()
-        if text:
-            self.app.copy_to_clipboard(text)
+        popup(self.menu, {**self.copying.allowed(), **dict.fromkeys(NEEDS_NAME, named),
+                          **dict.fromkeys(NEEDS_REMOTE, remote), RESET: reset_offered(s),
+                          HEALTH: health, PING: pingable}, x_root, y_root, AREA)
 
     def _target(self):
         s = self._selected()

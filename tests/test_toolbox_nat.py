@@ -216,12 +216,13 @@ def test_copy_results_is_the_english_report():
 def test_the_row_menu_copies_the_public_address_without_logging_it():
     """The menu the way a person reaches it: a right click on a row, through the
     table's own binding, and each entry by its place in the menu - so a menu never
-    bound, or built in another order than COPY_ADDRESS and COPY_ROW say, fails here."""
+    bound, or built in another order than COPY_ADDRESS says, fails here."""
     run_gui(NAT + textwrap.dedent("""
+        from beantester.gui.table_menu import CopyEntries
         from beantester.gui.theme import MENU_ENTRY_INERT, MENU_ENTRY_LIVE
 
         class Click:
-            x_root = y_root = y = 10
+            x = y = x_root = y_root = 10
 
         panel = open_nat()
         menu, tree = panel.menu, panel.table.tree
@@ -246,7 +247,7 @@ def test_the_row_menu_copies_the_public_address_without_logging_it():
         assert panel.runner.rows and nat.public_address(panel.runner.rows) is None
         on_a_row()
         assert menu.entry_states[panel_mod.COPY_ADDRESS] == MENU_ENTRY_INERT, "no address"
-        assert menu.entry_states[panel_mod.COPY_ROW] == MENU_ENTRY_LIVE
+        assert menu.entry_states[CopyEntries.ROW] == MENU_ENTRY_LIVE
 
         start(panel)
         finish(panel.runner, until=lambda: nat.public_address(panel.runner.rows))
@@ -256,7 +257,7 @@ def test_the_row_menu_copies_the_public_address_without_logging_it():
         assert root.clipboard_get() == "203.0.113.7", root.clipboard_get()
         assert T("tools.nat.address_logged") in copied()[-1], copied()
         assert "203.0.113.7" not in copied()[-1], "the log line does not carry it"
-        entry(panel_mod.COPY_ROW)()
+        entry(CopyEntries.ROW)()
         row = panel.table.copy_text()
         assert row and root.clipboard_get() == row, (row, root.clipboard_get())
         finish(panel.runner)

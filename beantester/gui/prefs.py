@@ -20,6 +20,7 @@ config; a Pref is the cross-restart, GUI-only kind.
 from typing import Any, NamedTuple, Optional, Tuple
 
 from .. import hotkeys
+from ..validators import finite_number
 from . import rates
 
 NUMBER = "number"       # validated float/int, inclusive bounds
@@ -41,6 +42,7 @@ class Pref(NamedTuple):
     unit_key: str = ""             # i18n key of the unit shown after a NUMBER
     hint: str = ""                 # i18n key of the greyed hint
     width: int = 8
+    whole: bool = False            # a NUMBER that counts things: 50.5 lines is 50
     action: str = ""               # App method name for kind == ACTION
     # ``(stored value, label shown)`` pairs for kind == CHOICE, in the order the
     # dropdown lists them. The label is a LITERAL, not an i18n key, and that is
@@ -76,7 +78,7 @@ PREFS = (
          hint="prefs.chart_seconds_hint", width=8),
     Pref("log_lines", NUMBER, "prefs.log_lines", "tips.log_lines",
          default=500, bounds=(50.0, 100000.0), unit_key="prefs.unit_lines",
-         hint="prefs.log_lines_hint", width=10),
+         hint="prefs.log_lines_hint", width=10, whole=True),
     # DISPLAY only, and that is forced rather than chosen: KB/s is what the CLI
     # flags, the config file, the schedule string, the shipped scenarios and the
     # NDJSON `down_kbps`/`up_kbps` fields all carry, and several of those are
@@ -192,19 +194,20 @@ def coerce(pref, raw):
         # window never shows a switch on that the server sees as off.
         return raw if isinstance(raw, bool) else pref.default
     if pref.kind == NUMBER:
-        try:
-            value = float(raw)
-        except (TypeError, ValueError):
+        value = finite_number(raw)
+        if value is None:
             return pref.default
         lo, hi = pref.bounds or (float("-inf"), float("inf"))
         value = min(max(value, lo), hi)
-        return int(value) if float(value).is_integer() else value
+        return int(value) if pref.whole or float(value).is_integer() else value
     if pref.kind == CHOICE:
         # A value this build does not offer falls back to the default rather than
         # being kept: ui.json survives downgrades and hand-editing, and a stored
         # value nothing can render would leave the dropdown showing a blank while
         # every reader of the preference got a string it has no branch for.
-        return raw if raw in {value for value, _ in pref.choices} else pref.default
+        # A list, not a set: a set has to hash ``raw``, and a JSON list or object
+        # does not hash.
+        return raw if raw in [value for value, _ in pref.choices] else pref.default
     if pref.kind == SHORTCUT:
         return hotkeys.normalise_window(raw, pref.default)
     if pref.kind == GLOBAL_SHORTCUT:

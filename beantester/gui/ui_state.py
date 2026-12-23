@@ -19,6 +19,7 @@ DEFAULTS = {
     "log_height": 0,          # PanedWindow sash position (px)
     "conn_sort": {"col": "kb", "reverse": True},
     "event_sort": {"col": "t", "reverse": False},
+    "tables": {},             # table id -> its column layout (table_layouts.py)
     "profile": "",
 }
 

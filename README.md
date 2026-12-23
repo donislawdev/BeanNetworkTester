@@ -423,10 +423,21 @@ column widths, table row heights, chart margins, text wrapping - scales with the
 program declares itself **Per-Monitor-V2 DPI aware**, so moving the window to a second monitor
 with different scaling does not blur the interface.
 
-Window size and position, the selected tab, language, collapsed sections, the log/tabs split and
-table sort order are remembered in `bean_network_tester_ui.json` (next to the profiles). The saved
-geometry is validated before use - a window left on a second monitor opens there again, and if that
-monitor is gone it returns to the centre of the current screen.
+Window size and position, the selected tab, language, collapsed sections, the log/tabs split, the
+sort order of the Connections table and of the event log, and how every table is arranged are
+remembered in `bean_network_tester_ui.json` (next to the profiles). The saved geometry is validated
+before use - a window left on a second monitor opens there again, and if that monitor is gone it
+returns to the centre of the current screen.
+
+**Every table can be arranged your way.** Drag a column heading to move the column, and
+right-click it to hide it or move it by one place. The button in the table's top right corner
+opens a list of all its columns, where you choose which ones to show and in what order. Drag the
+line between two headings to set a width, or double-click it to make the column as wide as the
+text on screen needs. Each table keeps its own order, hidden columns and widths for the next run.
+
+`Ctrl+A` selects every row and `Ctrl+C` copies the selected rows. The right-click menu also copies
+the single value you clicked, or the rows with the column names above them. What you get is what
+you see: the visible columns, in their order.
 
 - **Control** - all impairment settings, grouped into **collapsible sections** (the collapsed
   state is remembered). On a wide window the sections lay out **in two columns** (instead of one
@@ -449,7 +460,8 @@ monitor is gone it returns to the centre of the current screen.
     the full sentence. (Before this split there was one pair, holding the captured bytes under
     headings that meant delivered: a row could read 5 MB received while its application got 0.4 MB.) Plus a search box (debounced, so it does not churn the table on every keystroke),
   click-to-sort headers, **"Freeze"** (rows stop escaping from under the cursor) and a
-  **right-click menu**: copy row / IP, **"Target this process"**, **"Limit to this IP:port"** -
+  **right-click menu**: copying, **"Show only"** and **"Hide"** for the value you clicked (they
+  write it into the search box for you), **"Target this process"**, **"Limit to this IP:port"** -
   fills the filter fields with one click. **"Reset this connection"** breaks that one
   connection at once, with or without a session running: the program using it gets an error,
   and the other end gets a TCP reset. During a session that reset goes through the impairments
@@ -1612,8 +1624,9 @@ you are not using an assistant.
 
 ## Connections columns
 
-Eighteen columns, all sortable by clicking the header, and each with the same explanation as a
-tooltip on that header.
+Twenty-three columns, all sortable by clicking the header, and each with the same explanation as a
+tooltip on that header. Four of them are hidden until you ask for them with the button in the
+table's top right corner: `network`, `avg speed`, `first packet` and `last packet`.
 
 | column | what it holds |
 |---|---|
@@ -1622,19 +1635,24 @@ tooltip on that header.
 | `proto` | Transport protocol: TCP / UDP / ICMP / IP. |
 | `ICE` | For a call or another ICE connection (WebRTC and the like): which path this connection is, read from its STUN messages. `LAN` - checks to an address on this network. `NAT` - checks to this network's own public address, which the router sends back in. `WAN` - checks to someone else's public address. `TURN` - the connection to a TURN relay. `STUN` - a question to a STUN server about this network's public address. Empty when the connection carried no STUN. A TURN relay over TCP or TLS is not recognised. |
 | `remote IP` | The address this machine is talking to. Right-click a row to limit the impairments to it. |
+| `network` | Where the remote address is. `LAN` - a private address, so this network or a VPN. `multicast` - a group of devices on this network, used by printers, TVs and the like to find each other. `this PC` - a program here talking to another one here. `internet` - everything else, including a device at home reached by its public IPv6 address, because only the address is looked at. Search with `net:lan` (or `net:internet`...) to see one kind only. Hidden at first. |
 | `r.port` | Port on the remote side (443 = HTTPS, 53 = DNS, 80 = HTTP). Empty for traffic with no ports, such as ping. |
 | `l.port` | Port on this machine - what links the connection to a process. Empty for ping/ICMP, which is also why those rows usually have no process name. |
 | `packets` | Packets seen on this connection since it appeared. |
 | `impaired?` | How much of the connection was **in impairment scope** this session - impaired, not merely watched: `yes` for all of its packets, `no` for none, and a share such as `97%` (or `<1%`) when the targeting left some of them out. A call's checks and its media travel on one connection, so with only **Checks** ticked in **Call targeting** a call shows a small share, and a target set during the session leaves out the packets before it. The answer stays after the connection closes, as a record. While any targeting is on, every row with a packet in scope is highlighted. With no targeting set, everything is in scope. |
 | `dropped` | Packets dropped on this connection by the active impairments (loss, link outage, LAN mode, "Internet only", resets, ...). |
+| `loss[%]` | The share of this connection's packets that were dropped. Under 0.1 percent it reads `<0.1`, so `0` always means that nothing was dropped. |
 | `down` | Data that actually **reached** the application - what it downloaded. Same quantity the session panel calls "Downloaded (MB)". |
 | `up` | Data that actually **left** this machine - what the application uploaded. |
 | `total` | Delivered download + delivered upload. |
 | `down seen` | Data the tool **captured** coming in, before any impairment - what the connection offered. |
 | `up seen` | Data the tool **captured** going out - what the application tried to send. |
 | `avg[B]` | Average packet size on this connection (total bytes / packets). |
+| `avg speed` | Data that got through per second, on average, from this connection's first packet to its last - not the speed right now. Empty for a connection shorter than half a second. The unit is the one chosen in Settings. Hidden at first. |
 | `time[s]` | Seconds between the first and the last packet of this connection in this session. |
 | `idle[s]` | Seconds since the last packet. Stops counting when the session stops. |
+| `first packet` | Time of day when this session saw the connection's first packet, by this computer's clock - for comparing with a server's log. A connection that was open before the session started is older than this. From another day, the date is shown too. Hidden at first. |
+| `last packet` | Time of day of the connection's last packet so far, by this computer's clock. From another day, the date is shown too. Hidden at first. |
 
 **The five traffic columns carry their own unit.** Each cell is shown in whichever of B, KB, MB or
 GB fits it, so a 5 GB flow reads `5.00 GB` instead of `5242880.0` and a ninety-byte DNS answer reads
@@ -1760,7 +1778,8 @@ the **tool's own** losses rather than impairment you asked for, which is why the
 ### Connections CSV columns
 
 Same rows as the table, but **the headers are not the table's labels** - they spell out what the
-table shortens:
+table shortens. The file always has the same columns in the same order, however the table is
+arranged, and `network`, `loss[%]`, `avg speed`, `first packet` and `last packet` are not in it:
 
 | CSV column | table column |
 |---|---|
@@ -2087,6 +2106,7 @@ Every job in that workflow, and what a red one means:
 | `types` | **mypy** over the package |
 | `semgrep` | the default registry ruleset. ERROR, HIGH and CRITICAL fail the run, the rest is printed |
 | `mutations` | breaks each guarded behaviour and proves its test reddens. A pull request runs the entries it touched, the weekly run does all of them |
+| `fuzz` | the tests that feed the program random settings, packets, files and clicks, with 15 times as many inputs as a pull request gets and new ones each time. Weekly, and when started by hand |
 | `audit` | **pip-audit** against the pinned set. Weekly, to ask whether the world moved under versions that did not, and on a pull request that edits a requirements file, to ask whether the set moved. The weekly run opens an issue, and a pull request that pins something vulnerable simply fails |
 | `tests` | the suite, the GUI smoke, the real-Tk render check and the CLI assertions, on Linux and Windows |
 | `linux-capture` | the Linux capture on a real kernel: the command line, as root, inside a network namespace of its own. The latency and the loss must reach the target and nothing else. Not required for a merge |
@@ -2152,6 +2172,7 @@ beantester/              the implementation package
   damage.py              how much a session damaged: drop reasons, loss/corruption shares
   engine.py              capture/inject threads, statistics (BeanEngine)
   connlog.py             the session's connection log: one row per flow, and its cap
+  wallclock.py           the time of day of a moment the session's own clock measured
   ice.py                 the ICE column: which UDP flows carry STUN, and the path the data takes
   wire.py                how many bytes of data a captured packet carries (payload size targeting)
   stun.py                STUN and TURN messages written and read for the NAT and STUN tool (pure)
@@ -2253,7 +2274,11 @@ beantester/              the implementation package
     links.py             the Donate and GitHub buttons - the only code that opens a web page
     configure.py         configuring a widget with only the options that really change
     panels/              secondary windows: "About", "Settings" and the pop-out event log
-    widgets/             SortableTree (sorting, row diff, Ctrl+C, column-width cap, row menu)
+    widgets/             SortableTree (sorting, row diff, row menu), its header (order, hiding and
+                         widths of columns, dragging) and copying rows
+    table_layouts.py     every table's column layout, kept in ui.json between runs
+    table_menu.py        the copy entries of a row's menu, the same in every table
+    columns_dialog.py    the "Columns" window: which columns a table shows, and in what order
     model_worker.py      rebuilds a table's model on a worker thread (UI never blocks)
     windows.py           base class and registry for secondary windows
     dialogs.py           dark, in-app replacements for messagebox/simpledialog

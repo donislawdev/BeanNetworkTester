@@ -25,7 +25,7 @@ own:
 import random
 import time
 
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from beantester.core import BeanCore, Decision
@@ -36,6 +36,7 @@ from beantester.presets import PRESETS, SETTING_TO_PRESET, preset_to_settings
 from beantester.settings import DEFAULT_SETTINGS, apply_settings
 from beantester.synthetic import SyntheticDivert
 from fakes import FakeDivert, FakePacket, check
+from fuzzing import inputs
 
 # Every knob that can make the core do something other than "pass the packet
 # straight through", paired with the value that means "off".
@@ -222,7 +223,7 @@ packet_shapes = st.fixed_dictionaries({
     "now": st.floats(min_value=0.0, max_value=1e6, allow_nan=False, allow_infinity=False),
 })
 
-SLOW = settings(max_examples=400, deadline=None)
+SLOW = inputs(400)
 
 
 @SLOW

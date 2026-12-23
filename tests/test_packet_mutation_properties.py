@@ -25,13 +25,14 @@ survived every example below.
 import random
 from types import SimpleNamespace
 
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from beantester.core import BeanCore
 from fakes import FakePacket, check
+from fuzzing import inputs
 
-SLOW = settings(max_examples=300, deadline=None)
+SLOW = inputs(300)
 
 payloads = st.binary(min_size=1, max_size=2000)
 seeds = st.integers(min_value=0, max_value=2**32 - 1)

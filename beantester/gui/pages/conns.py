@@ -21,6 +21,7 @@ Notable behaviour:
   driver's own filter has been narrowed to the destination.
 """
 
+import functools
 import time
 import tkinter as tk
 from tkinter import ttk
@@ -30,21 +31,27 @@ from ...i18n import T
 from ...nettools.tcphealth import Request
 from ...processes import port_process_map
 from ...utils import human_bytes
-from ...views import (avg_packet_bytes, connection_proc, filter_connections,
-                      scope_share, share_text, sort_connections, sum_traffic)
+from ...views import (average_speed, avg_packet_bytes, connection_proc, day_or_time,
+                      filter_connections, loss_text, network_of, scope_share, share_text,
+                      sort_connections, sum_traffic, term_for, with_term)
 from .. import dialogs
 from ..field_actions import (block_ip_address, can_reset, leave_process_alone,
                              reset_connection)
 from ..model_worker import AsyncModel
+from ..rates import rate_cell
 from ..labels import sync_note, wrapping_label
 from ..scaling import scaled
 from .. import scope
-from ..theme import CONN_COLORS, PAGE_WRAP_PAD, set_menu_entry_available, space, style_menu
+from ..table_layouts import remember
+from ..table_menu import CopyEntries, popup, short
+from ..theme import CONN_COLORS, PAGE_WRAP_PAD, space, style_menu
 from ..toolbox import ping as ping_tool
 from ..toolbox import tcphealth
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
 from ... import crashlog
+
+NO_NAME = "?"         # the process cell of a row whose program is not known
 
 # This page's wording for each coverage state (gui/scope.py insists on all four).
 SCOPE_NOTES = scope.keys_for_states({
@@ -68,12 +75,21 @@ SCOPE_TIPS = scope.keys_for_states({
 # ids are not shown to anybody - convention 2.
 COLUMNS = {"proc": "conns.process", "pid": "conns.pid", "proto": "conns.proto",
            "ice": "conns.ice",
-           "remote_ip": "conns.remote_ip", "remote_port": "conns.remote_port",
+           "remote_ip": "conns.remote_ip", "net": "conns.net",
+           "remote_port": "conns.remote_port",
            "local_port": "conns.local_port", "packets": "conns.packets",
-           "scoped": "conns.scoped", "dropped": "conns.dropped",
+           "scoped": "conns.scoped", "dropped": "conns.dropped", "loss": "conns.loss",
            "down": "conns.down", "up": "conns.up", "kb": "conns.kb",
            "down_seen": "conns.down_seen", "up_seen": "conns.up_seen",
-           "avg": "conns.avg", "dur": "conns.time", "idle": "conns.idle"}
+           "avg": "conns.avg", "speed": "conns.speed",
+           "dur": "conns.time", "idle": "conns.idle",
+           "first": "conns.first", "last": "conns.last"}
+
+# There for whoever asks (the button in the table's corner): all of them would push the
+# columns most people read past the edge of the window. Owner's choice, 2026-12-23. None
+# of them, nor "loss", is recorded by the engine: they are worked out from what a row
+# holds anyway, so they cost the capture thread nothing (``views.DERIVED``).
+OFF = ("net", "speed", "first", "last")
 
 # Columns whose cells are numbers, right-aligned so their orders of magnitude
 # line up (Carbon Design System, and Microsoft's typographic guidance). Declared
@@ -84,16 +100,20 @@ COLUMNS = {"proc": "conns.process", "pid": "conns.pid", "proto": "conns.proto",
 # group, and right-aligning it would ragged the leading octets. `scoped` is a
 # word ("yes"/"no"), not a number.
 NUMERIC = frozenset({"pid", "remote_port", "local_port", "packets", "dropped",
-                     "down", "up", "kb", "down_seen", "up_seen", "avg",
-                     "dur", "idle"})
+                     "loss", "down", "up", "kb", "down_seen", "up_seen", "avg",
+                     "speed", "dur", "idle", "first", "last"})
 
 # Centred, because each of them sits immediately after a number and holds values
 # of one width. `proto` follows `pid` and `scoped` follows `packets`, and with the
 # numbers moved right the first screenshot showed "67400 TCP" and "550 tak" -
-# two columns reading as one value. Centring restores the gap that ttk gives no
-# padding for, and on a column of equal-width values it costs nothing. `ice`
-# follows `proto` and holds tokens of the same kind and width (ice.py).
-CENTERED = frozenset({"proto", "ice", "scoped"})
+# two columns reading as one value. Centring sets them apart, more than the padding
+# every cell has, and on a column of equal-width values it costs nothing. `ice`
+# follows `proto` and holds tokens of the same kind and width (ice.py), and `net` a word
+# of a fixed few.
+CENTERED = frozenset({"proto", "ice", "scoped", "net"})
+# The words of the `net` column, by what ``views.network_of`` answers.
+NETWORK_KEYS = {"pc": "conns.net_pc", "lan": "conns.net_lan",
+                "multicast": "conns.net_multicast", "internet": "conns.net_internet"}
 
 # The columns a layout saved before `conn_columns_known` existed could have known.
 # A column that is not among them was added since: the user never saw it, so they
@@ -105,27 +125,31 @@ COLUMNS_BEFORE_KNOWN = ("proc", "pid", "proto", "remote_ip", "remote_port", "loc
 MIN_CHARS = {"proc": 16, "pid": 7, "proto": 5, "ice": 5, "remote_ip": 18, "remote_port": 6,
              "local_port": 6, "packets": 7, "scoped": 7, "dropped": 8, "down": 8,
              "up": 8, "kb": 8, "down_seen": 11, "up_seen": 11,
-             "avg": 7, "dur": 6, "idle": 6}
+             "avg": 7, "dur": 6, "idle": 6, "net": 9, "loss": 6, "speed": 10,
+             "first": 9, "last": 9}
 
 # One tooltip per COLUMN, shown next to its header. The old single tooltip hung
 # on the whole tree, so it popped up over the rows and explained nothing about
 # the column actually under the pointer.
 COLUMN_TIPS = {"proc": "tips.col_process", "pid": "tips.col_pid",
                "proto": "tips.col_proto", "ice": "tips.col_ice",
-               "remote_ip": "tips.col_remote_ip",
+               "remote_ip": "tips.col_remote_ip", "net": "tips.col_net",
                "remote_port": "tips.col_remote_port", "local_port": "tips.col_local_port",
                "packets": "tips.col_packets", "scoped": "tips.col_scoped",
-               "dropped": "tips.col_dropped", "down": "tips.col_down",
+               "dropped": "tips.col_dropped", "loss": "tips.col_loss",
+               "down": "tips.col_down",
                "up": "tips.col_up", "kb": "tips.col_kb",
                "down_seen": "tips.col_down_seen", "up_seen": "tips.col_up_seen",
-               "avg": "tips.col_avg",
-               "dur": "tips.col_dur", "idle": "tips.col_idle"}
+               "avg": "tips.col_avg", "speed": "tips.col_speed",
+               "dur": "tips.col_dur", "idle": "tips.col_idle",
+               "first": "tips.col_first", "last": "tips.col_last"}
 
 
 def columns_to_show(saved, known):
-    """The columns a saved layout opens with: what the user chose, plus every column
-    added since that layout was saved - once. ``None`` when nothing was saved (every
-    column shows).
+    """The columns a layout saved before tables could be arranged opens with: what the user chose, plus
+    every column added since that layout was saved - once. ``None`` when nothing was
+    saved (every column shows). Asked until the table has a layout of the kind every
+    table has now (``table_layouts.remember``).
 
     ``known`` is the list of columns that existed when the layout was saved (ui.json
     ``conn_columns_known``, written with it); a ui.json from before it existed knew
@@ -219,6 +243,7 @@ class ConnsPage:
         self._built_from = None         # what it was made from, once nothing moves
         self._proc_t = None             # when app.proc_map was last read (None: never)
         self._now = 0.0                 # session clock used by _render
+        self._unit = app.pref("rate_unit")      # and the unit it writes speeds in
         self._scope_active = False      # True when a target is narrowing traffic now
         # the filter+sort runs OFF the UI thread (see gui/model_worker.py)
         self._model = AsyncModel(self._build_model, name="conns-model")
@@ -290,40 +315,37 @@ class ConnsPage:
 
         holder = ttk.Frame(self.frame)
         holder.pack(fill="both", expand=True, padx=scaled(10), pady=(0, scaled(10)))
-        # No stretch columns: this table scrolls horizontally, so a width the user
-        # drags is a width they keep (a stretch column is recomputed by ttk on the
-        # next <Configure> and visibly snaps back).
+        # No stretch columns: a width the user drags is a width they keep (a stretch
+        # column is recomputed by ttk on the next <Configure> and visibly snaps back).
         self.table = SortableTree(holder, COLUMNS, sort=app.conn_sort,
                                   on_sort=self._on_sort, height=18,
-                                  horizontal=True, tags=CONN_COLORS,
+                                  tags=CONN_COLORS,
                                   min_chars=MIN_CHARS, tips=COLUMN_TIPS,
                                   numeric=NUMERIC, centered=CENTERED,
                                   empty_text="tables.no_conns_yet")
         self.table.sort.setdefault("default_reverse", True)
-        # A layout saved by an earlier run. Unknown ids are dropped by the table
-        # (a column may have been removed since), and an empty or missing entry
-        # simply leaves every column showing.
+        self.table.header.keep_off(OFF)
         shown = columns_to_show(app.ui.get("conn_columns"), app.ui.get("conn_columns_known"))
-        if shown is not None:
-            self.table.set_visible_columns(shown)
-            self._remember_columns()
+        remember(app, "connections", self.table, hidden_before=None if shown is None else
+                 [column for column in COLUMNS if column not in shown])
         self._build_menu()
 
-    def _remember_columns(self):
-        """The layout on screen, and the columns it was chosen from (columns_to_show)."""
-        self.app.ui.set("conn_columns", list(self.table.visible_columns()))
-        self.app.ui.set("conn_columns_known", list(COLUMNS))
-
     # -- context menu -------------------------------------------------------- #
-    TARGET_INDEX = 3           # "Target this process" (after the separator)
-    RESET_INDEX = 7            # "Reset this connection" (after "Block this IP address")
-    HEALTH_INDEX = 8           # "Show TCP health" (after it)
-    PING_INDEX = 9             # "Ping this address" (after that)
+    # Where the entries whose state or words change stand, after the copy entries.
+    ONLY_INDEX = 5             # "Show only ..." (after "Copy IP address" and a line)
+    HIDE_INDEX = 6             # "Hide ..." (after it)
+    TARGET_INDEX = 8           # "Target this process" (after a line)
+    RESET_INDEX = 12           # "Reset this connection" (after "Block this IP address")
+    HEALTH_INDEX = 13          # "Show TCP health" (after it)
+    PING_INDEX = 14            # "Ping this address" (after that)
 
     def _build_menu(self):
         self.menu = style_menu(tk.Menu(self.frame, tearoff=0))
-        self.menu.add_command(label=T("menu.copy_row"), command=self._copy_row)
+        self.copying = CopyEntries(self.app, self.menu, self.table, "gui.pages.conns")
         self.menu.add_command(label=T("menu.copy_ip"), command=self._copy_ip)
+        self.menu.add_separator()
+        self.menu.add_command(label=T("menu.show_only"), command=lambda: self._narrow(False))
+        self.menu.add_command(label=T("menu.hide_these"), command=lambda: self._narrow(True))
         self.menu.add_separator()
         self.menu.add_command(label=T("menu.target_process"), command=self._target_process)
         self.menu.add_command(label=T("menu.leave_process_alone"),
@@ -336,9 +358,9 @@ class ConnsPage:
         self.menu.add_command(label=T("menu.ping_address"), command=self._ping)
         self.menu.add_separator()
         self.menu.add_command(label=T("menu.choose_columns"),
-                              command=self._choose_columns)
+                              command=self.table.header.choose)
         self.menu.add_command(label=T("menu.reset_widths"),
-                              command=self.table.reset_widths)
+                              command=self.table.header.reset_widths)
         # Right click and Shift+F10 / the menu key, with the refusals on an empty
         # table and an empty selection: the table's, shared with every table that
         # has row actions (``SortableTree.bind_row_menu``).
@@ -349,42 +371,73 @@ class ConnsPage:
         # targeted - grey the entry out instead of failing after the click
         selected = self._selected() or {}
         name = str(selected.get("proc") or "").strip()
-        try:
-            set_menu_entry_available(self.menu, self.TARGET_INDEX, bool(name and name != "?"))
-            set_menu_entry_available(self.menu, self.RESET_INDEX, can_reset(selected))
+        popup(self.menu, {
+            **self.copying.allowed(), **self._narrowing(),
+            self.TARGET_INDEX: bool(name and name != NO_NAME),
+            self.RESET_INDEX: can_reset(selected),
             # TCP over both IPv4 and IPv6 (tcpestats has the IPv6 form).
-            set_menu_entry_available(self.menu, self.HEALTH_INDEX, tcphealth.offered(
-                selected.get("proto"), selected.get("remote_ip")))
+            self.HEALTH_INDEX: tcphealth.offered(selected.get("proto"),
+                                                 selected.get("remote_ip")),
             # Any one address on the other end, whatever the protocol.
-            set_menu_entry_available(self.menu, self.PING_INDEX,
-                                     ping_tool.offered(selected.get("remote_ip")))
-        except Exception as _exc:
-            crashlog.note(_exc, "gui.pages.conns")
-        try:
-            self.menu.tk_popup(x_root, y_root)
-        finally:
-            try:
-                self.menu.grab_release()
-            except Exception as _exc:
-                crashlog.note(_exc, "gui.pages.conns")
+            self.PING_INDEX: ping_tool.offered(selected.get("remote_ip")),
+        }, x_root, y_root, "gui.pages.conns")
         return "break"
 
+    def _term(self, hide, conns=()):
+        """The search for the cell the menu is on; "" when there is nothing to search
+        for, or no use: a frozen table does not answer the search box."""
+        row = self.table.acting_row()
+        if row is None or row.column is None or self.pause_var.get():
+            return ""
+        item = row.item
+        if row.column == "proc":
+            # The name the menu shows. A row captured without one is named from the socket
+            # table, and by now its port may belong to another program.
+            shown = self._searched_value(row)
+            if shown == NO_NAME:
+                return ""
+            item = dict(item, proc=shown)
+        return term_for(item, row.column, hide, conns, self.app.proc_map)
+
+    def _narrowing(self):
+        """Whether "Show only" and "Hide" can be used here - and the value they would
+        name, so nobody has to guess which cell of the row is meant."""
+        offered = bool(self._term(False))
+        for index, named, plain in ((self.ONLY_INDEX, "menu.show_only_this", "menu.show_only"),
+                                    (self.HIDE_INDEX, "menu.hide_this", "menu.hide_these")):
+            label = T(plain)
+            if offered:
+                row = self.table.acting_row()
+                label = T(named, value=short(self._searched_value(row)), column=T(COLUMNS[row.column]))
+            with crashlog.quiet("gui.pages.conns"):
+                self.menu.entryconfigure(index, label=label)
+        return {self.ONLY_INDEX: offered, self.HIDE_INDEX: offered}
+
+    @staticmethod
+    def _searched_value(row):
+        """What the search will look for, in words. The "impaired?" cell shows a share where
+        the search knows only yes and no."""
+        if row.column == "scoped":
+            return T("conns.yes") if row.item.get("scoped") else T("conns.no")
+        return row.values[list(COLUMNS).index(row.column)]
+
+    def _narrow(self, hide):
+        """Write the term into the search box, where it can be read, changed and cleared."""
+        term = self._term(hide, self.app.engine.connections_snapshot(limit=None))
+        if term:
+            self.search_var.set(with_term(self.search_var.get(), term))
+            self._run_search()
+
     def _selected(self):
-        values = self.table.selection_values()
-        if not values:
+        row = self.table.acting_row()
+        if row is None:
             return None
+        values = row.values
         keys = list(COLUMNS)
         # strict: the row and the column registry are the same length by
         # contract (tests/test_conns_columns.py pins it). Zipping leniently
         # would hand the menu a row with its last columns missing instead.
         return dict(zip(keys, values, strict=True))
-
-    def _copy_row(self):
-        # every selected row, tab separated - the same thing Ctrl+C puts on the
-        # clipboard (SortableTree owns it, so every future table gets it too)
-        text = self.table.copy_text()
-        if text:
-            self.app.copy_to_clipboard(text)
 
     def _copy_ip(self):
         row = self._selected()
@@ -396,22 +449,10 @@ class ConnsPage:
         if not row:
             return
         name = str(row.get("proc") or "").strip()
-        if not name or name == "?":
+        if not name or name == NO_NAME:
             self.app.log(T("log.no_process_for_row"))
             return
         self.app.set_target_expression(name)
-
-    def _choose_columns(self):
-        """Ask which columns to show, then remember the answer in ui.json."""
-        chosen = dialogs.choose_columns(
-            self.app.root, T("dialogs.choose_columns_title"),
-            T("dialogs.choose_columns"),
-            [(col, T(key)) for col, key in COLUMNS.items()],
-            self.table.visible_columns())
-        if chosen is None:
-            return                      # cancelled: leave the table as it was
-        self.table.set_visible_columns(chosen)
-        self._remember_columns()
 
     def focus_search(self, _event=None):
         """Ctrl+F: show this page and put the caret in its search box.
@@ -509,7 +550,14 @@ class ConnsPage:
     # -- refresh ------------------------------------------------------------- #
     def _render(self, c):
         """Format ONE connection row. Called only for the rows on screen."""
-        now = self._now
+        return self._row_text(self._now, self._unit, self.app.proc_map, c)
+
+    def _render_as_of_now(self):
+        """``_render`` that stays at this moment: rows copied together are idle since the
+        same "now", in the same unit, however long the copying takes."""
+        return functools.partial(self._row_text, self._now, self._unit, self.app.proc_map)
+
+    def _row_text(self, now, unit, proc_map, c):
         last = c.get("last", now)
         idle = max(0.0, now - last)
         dur = max(0.0, last - c.get("first", now))
@@ -525,11 +573,12 @@ class ConnsPage:
         share = scope_share(c)
         scoped = (T("conns.yes") if share >= 1.0 else
                   T("conns.no") if share <= 0.0 else share_text(share))
-        return (connection_proc(c, self.app.proc_map) or "?",
+        return (connection_proc(c, proc_map) or NO_NAME,
                 c.get("pid") or "", c.get("proto", "IP"), c.get("ice") or "",
                 c.get("remote_ip"),
+                T(NETWORK_KEYS[network]) if (network := network_of(c)) else "",
                 port_cell(c.get("remote_port")), port_cell(c.get("local_port")), packets,
-                scoped, c.get("dropped", 0),
+                scoped, c.get("dropped", 0), loss_text(c),
                 # delivered first (what the application got), captured after it -
                 # the gap between the two pairs IS the damage this row suffered.
                 # Each cell carries its own unit (utils.human_bytes): these five
@@ -547,7 +596,14 @@ class ConnsPage:
                 # NOT human_bytes: a packet size lives between 40 and 65535 B,
                 # so "1460" is the number a tester wants and "1.43 KB" is not.
                 f"{avg_packet_bytes(c)}",
-                f"{dur:.1f}", f"{idle:.1f}")
+                rate_cell(average_speed(c), unit),
+                f"{dur:.1f}", f"{idle:.1f}",
+                self._clock(c.get("first")), self._clock(c.get("last")))
+
+    def _clock(self, stamp):
+        """A row's stamp as the time of day, "" before any session gave it one."""
+        at = self.app.engine.row_clock.at(stamp)
+        return "" if at is None else day_or_time(at)
 
     def _tag_of(self, c):
         """Colour a row EXACTLY when the "impaired?" column says anything but "no".
@@ -625,6 +681,7 @@ class ConnsPage:
         # 2) the session clock, which STOPS when the session does: "idle" kept
         #    counting seconds on a stopped tester, which is simply not true
         self._now = app.engine.now_ref()
+        self._unit = app.pref("rate_unit")
         self.table.repaint()            # ~0.1 ms: keeps idle/duration ticking over
 
         # 3) ask for a new rebuild, throttled - unless the user did something, in
@@ -812,8 +869,8 @@ class ConnsPage:
     def _apply(self, result):
         """Main thread: swap the finished model in whole."""
         if "frozen" in result:              # the same rows: count and totals stay
-            self.table.set_model(result["frozen"], render=self._render,
-                                 key_of=self._key_of, tag_of=self._tag_of)
+            self.table.set_model(result["frozen"], render=self._render, key_of=self._key_of,
+                                 tag_of=self._tag_of, as_of_now=self._render_as_of_now)
             return
         rows, total, limit = result["rows"], result["total"], result["limit"]
         self._scope_active = result.get("scope_active", False)
@@ -830,7 +887,7 @@ class ConnsPage:
                                   else "tables.no_conns_stopped")
         # LAZY: hand over the raw rows; _render runs for the visible ones only
         self.table.set_model(rows, render=self._render, key_of=self._key_of,
-                             tag_of=self._tag_of)
+                             tag_of=self._tag_of, as_of_now=self._render_as_of_now)
         self.export_btn.state(["!disabled"] if rows else ["disabled"])
         if limit and len(rows) >= limit:
             text = T("conns.shown_of_limited", shown=len(rows), total=total, limit=limit)

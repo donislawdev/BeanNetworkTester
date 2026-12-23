@@ -295,11 +295,24 @@ der Schrift. Das Programm meldet sich als **Per-Monitor-V2 DPI aware** an, sodas
 des Fensters auf einen zweiten Monitor mit anderer Skalierung die Oberfläche nicht unscharf macht.
 
 Fenstergröße und -position, der gewählte Tab, die Sprache, eingeklappte Bereiche, die Teilung
-zwischen Protokoll und Tabs und die Sortierreihenfolge der Tabellen werden in
+zwischen Protokoll und Tabs, die Sortierung der Tabelle Connections und des Ereignisprotokolls sowie
+die Anordnung jeder Tabelle werden in
 `bean_network_tester_ui.json` gespeichert (neben den Profilen). Die gespeicherte Geometrie wird vor
 der Verwendung geprüft - ein auf einem zweiten Monitor zurückgelassenes Fenster öffnet sich dort
 wieder, und ist dieser Monitor nicht mehr da, kehrt es in die Mitte des aktuellen Bildschirms
 zurück.
+
+**Jede Tabelle lässt sich nach Ihren Wünschen anordnen.** Ziehen Sie eine Spaltenüberschrift, um die
+Spalte zu verschieben, und klicken Sie mit rechts darauf, um sie auszublenden oder um einen Platz zu
+versetzen. Die Schaltfläche oben rechts in der Tabelle öffnet eine Liste aller Spalten, in der Sie
+wählen, welche zu sehen sind und in welcher Reihenfolge. Ziehen Sie die Linie zwischen zwei
+Überschriften, um eine Breite festzulegen, oder doppelklicken Sie darauf, damit die Spalte so breit
+wird, wie es der Text auf dem Bildschirm braucht. Jede Tabelle merkt sich ihre Reihenfolge, die
+ausgeblendeten Spalten und die Breiten für den nächsten Start.
+
+`Ctrl+A` wählt alle Zeilen aus, `Ctrl+C` kopiert die ausgewählten. Das Kontextmenü kopiert außerdem
+den einzelnen Wert, auf den Sie geklickt haben, oder die Zeilen mit den Spaltennamen darüber. Sie
+bekommen, was Sie sehen: die sichtbaren Spalten in ihrer Reihenfolge.
 
 - **Control** - alle Störungseinstellungen, gruppiert in **einklappbare Bereiche** (der
   eingeklappte Zustand wird gespeichert). Bei einem breiten Fenster ordnen sich die Bereiche **in
@@ -325,7 +338,8 @@ zurück.
     Paar, das die erfassten Bytes unter Überschriften führte, die „zugestellt“ bedeuteten: Eine
     Zeile konnte 5 MB empfangen anzeigen, während ihre Anwendung 0,4 MB bekam.) Dazu ein Suchfeld (mit Verzögerung, damit es die Tabelle nicht bei jedem Tastendruck neu aufbaut),
   Spaltenüberschriften zum Sortieren per Klick, **"Freeze"** (Zeilen laufen nicht mehr unter dem
-  Cursor weg) und ein **Kontextmenü per Rechtsklick**: Zeile / IP kopieren, **"Target this
+  Cursor weg) und ein **Kontextmenü per Rechtsklick**: Kopieren, **"Show only"** und **"Hide"** für
+  den angeklickten Wert (sie tragen ihn für Sie in das Suchfeld ein), **"Target this
   process"**, **"Limit to this IP:port"** - füllt mit einem Klick die Filterfelder aus. **"Reset
   this connection"** bricht genau diese eine Verbindung sofort ab, mit oder ohne laufende Sitzung:
   Das Programm, das sie nutzt, erhält einen Fehler, und die Gegenseite bekommt einen TCP-Reset.
@@ -1315,8 +1329,9 @@ Weise um einen Test bitten - schalten Sie sie also aus, wenn Sie keinen Assisten
 
 ## Spalten der Verbindungen
 
-Achtzehn Spalten, alle per Klick auf die Kopfzeile sortierbar, und jede mit derselben Erklärung als
-Tooltip an dieser Kopfzeile.
+Dreiundzwanzig Spalten, alle per Klick auf die Kopfzeile sortierbar, und jede mit derselben Erklärung
+als Tooltip an dieser Kopfzeile. Vier davon sind ausgeblendet, bis Sie sie mit der Schaltfläche oben
+rechts in der Tabelle einschalten: `network`, `avg speed`, `first packet` und `last packet`.
 
 | Spalte | Inhalt |
 |---|---|
@@ -1325,19 +1340,24 @@ Tooltip an dieser Kopfzeile.
 | `proto` | Transportprotokoll: TCP / UDP / ICMP / IP. |
 | `ICE` | Für einen Anruf oder eine andere ICE-Verbindung (WebRTC und Ähnliches): welcher Pfad diese Verbindung ist, gelesen aus ihren STUN-Nachrichten. `LAN` - Prüfungen an eine Adresse in diesem Netzwerk. `NAT` - Prüfungen an die eigene öffentliche Adresse dieses Netzwerks, die der Router wieder hereinschickt. `WAN` - Prüfungen an die öffentliche Adresse eines anderen. `TURN` - die Verbindung zu einem TURN-Relay. `STUN` - eine Frage an einen STUN-Server nach der öffentlichen Adresse dieses Netzwerks. Leer, wenn die Verbindung kein STUN trug. Ein TURN-Relay über TCP oder TLS wird nicht erkannt. |
 | `remote IP` | Die Adresse, mit der dieser Rechner spricht. Klicken Sie mit rechts auf eine Zeile, um die Störungen darauf zu beschränken. |
+| `network` | Wo die Gegenadresse liegt. `LAN` - eine private Adresse, also dieses Netzwerk oder ein VPN. `multicast` - eine Gruppe von Geräten in diesem Netzwerk, über die sich etwa Drucker und Fernseher finden. `this PC` - ein Programm hier spricht mit einem anderen hier. `internet` - alles andere, auch ein Gerät zu Hause, das über seine öffentliche IPv6-Adresse erreicht wird, denn geprüft wird nur die Adresse. Die Suche `net:lan` (oder `net:internet` ...) zeigt nur eine Art. Anfangs ausgeblendet. |
 | `r.port` | Port auf der Gegenseite (443 = HTTPS, 53 = DNS, 80 = HTTP). Leer bei Datenverkehr ohne Ports, etwa Ping. |
 | `l.port` | Port auf diesem Rechner - verbindet die Verbindung mit einem Prozess. Leer bei Ping/ICMP, weshalb diese Zeilen meist auch keinen Prozessnamen haben. |
 | `packets` | Pakete, die auf dieser Verbindung seit ihrem Auftauchen gesehen wurden. |
 | `impaired?` | Ob die Verbindung in dieser Sitzung **im Störungsbereich** lag - gestört, nicht bloß beobachtet. Sie bleibt nach dem Schließen der Verbindung als Aufzeichnung `yes`. Ist keine Zielauswahl gesetzt, liegt alles im Bereich. |
 | `dropped` | Pakete, die auf dieser Verbindung von den aktiven Störungen verworfen wurden (Verlust, Ausfall der Verbindung, LAN-Modus, "Internet only", Resets ...). |
+| `loss[%]` | Der Anteil der Pakete dieser Verbindung, die verworfen wurden. Unter 0,1 Prozent steht dort `<0.1`, eine `0` heißt also immer, dass nichts verworfen wurde. |
 | `down` | Daten, die die Anwendung tatsächlich **erreicht** haben - was sie heruntergeladen hat. Dieselbe Größe, die das Sitzungsfeld "Downloaded (MB)" nennt. |
 | `up` | Daten, die diesen Rechner tatsächlich **verlassen** haben - was die Anwendung hochgeladen hat. |
 | `total` | Zugestellter Download + zugestellter Upload. |
 | `down seen` | Daten, die das Werkzeug beim Eingang **erfasst** hat, vor jeder Störung - was die Verbindung angeboten hat. |
 | `up seen` | Daten, die das Werkzeug beim Ausgang **erfasst** hat - was die Anwendung zu senden versucht hat. |
 | `avg[B]` | Durchschnittliche Paketgröße auf dieser Verbindung (Gesamtbytes / Pakete). |
+| `avg speed` | Daten, die im Schnitt pro Sekunde durchkamen, vom ersten bis zum letzten Paket dieser Verbindung - nicht das Tempo in diesem Moment. Leer bei einer Verbindung unter einer halben Sekunde. Die Einheit ist die in den Einstellungen gewählte. Anfangs ausgeblendet. |
 | `time[s]` | Sekunden zwischen dem ersten und dem letzten Paket dieser Verbindung in dieser Sitzung. |
 | `idle[s]` | Sekunden seit dem letzten Paket. Zählt nicht weiter, wenn die Sitzung endet. |
+| `first packet` | Uhrzeit, zu der diese Sitzung das erste Paket der Verbindung gesehen hat, nach der Uhr dieses Rechners - zum Vergleich mit dem Protokoll eines Servers. Eine Verbindung, die schon vor der Sitzung offen war, ist älter. An einem anderen Tag steht auch das Datum dabei. Anfangs ausgeblendet. |
+| `last packet` | Uhrzeit des bisher letzten Pakets der Verbindung, nach der Uhr dieses Rechners. An einem anderen Tag steht auch das Datum dabei. Anfangs ausgeblendet. |
 
 **Die fünf Verkehrsspalten tragen ihre eigene Einheit.** Jede Zelle wird in der Einheit B, KB, MB
 oder GB angezeigt, die zu ihr passt, sodass ein Fluss von 5 GB als `5.00 GB` statt `5242880.0`
@@ -1452,7 +1472,9 @@ sie getrennt gezählt werden.
 ### Spalten des Verbindungs-CSV
 
 Dieselben Zeilen wie in der Tabelle, aber **die Kopfzeilen sind nicht die Beschriftungen der
-Tabelle** - sie schreiben aus, was die Tabelle abkürzt:
+Tabelle** - sie schreiben aus, was die Tabelle abkürzt. Die Datei hat immer dieselben Spalten in
+derselben Reihenfolge, egal wie die Tabelle angeordnet ist, und `network`, `loss[%]`, `avg speed`,
+`first packet` und `last packet` sind nicht darin:
 
 | CSV-Spalte | Tabellenspalte |
 |---|---|
@@ -1752,6 +1774,7 @@ Jeder Job dieses Workflows und was ein roter bedeutet:
 | `types` | **mypy** über das Paket |
 | `semgrep` | der Standard-Regelsatz der Registry. ERROR, HIGH und CRITICAL lassen den Lauf scheitern, der Rest wird ausgegeben |
 | `mutations` | zerstört jedes abgesicherte Verhalten und beweist, dass sein Test rot wird. Ein Pull Request führt die Einträge aus, die er berührt hat, der wöchentliche Lauf alle |
+| `fuzz` | die Tests, die das Programm mit zufälligen Einstellungen, Paketen, Dateien und Klicks füttern, mit 15-mal so vielen Eingaben wie bei einem Pull Request und jedes Mal neuen. Wöchentlich und beim Start von Hand |
 | `audit` | **pip-audit** gegen den gepinnten Satz. Wöchentlich, um zu fragen, ob sich die Welt unter Versionen bewegt hat, die sich nicht bewegt haben, und bei einem Pull Request, der eine Requirements-Datei ändert, um zu fragen, ob sich der Satz bewegt hat. Der wöchentliche Lauf eröffnet ein Issue, und ein Pull Request, der etwas Verwundbares pinnt, scheitert einfach |
 | `tests` | die Suite, der GUI-Smoke, die Render-Prüfung mit echtem Tk und die CLI-Assertions, unter Linux und Windows |
 | `linux-capture` | die Linux-Erfassung auf einem echten Kernel: die Kommandozeile als root, in einem eigenen Netzwerk-Namespace. Latenz und Verlust müssen das Ziel erreichen und sonst nichts. Für einen Merge nicht erforderlich |
@@ -1817,6 +1840,7 @@ beantester/              das Implementierungspaket
   damage.py              wie stark eine Sitzung geschädigt hat: Verwerfungsgründe, Anteile von Verlust/Beschädigung
   engine.py              Erfassungs-/Einspeise-Threads, Statistik (BeanEngine)
   connlog.py             das Verbindungsprotokoll der Sitzung: eine Zeile pro Fluss, und seine Obergrenze
+  wallclock.py           die Uhrzeit eines Moments, den die eigene Uhr der Sitzung gemessen hat
   ice.py                 die ICE-Spalte: welche UDP-Flüsse STUN tragen, und der Pfad, den die Daten nehmen
   driverwait.py          wie lange Pakete in der Warteschlange des Treibers warteten, bevor das Werkzeug sie bekam
   matchers.py            Filterausdrücke (Liste/Bereich/!/>/</Platzhalter/re:) - gemeinsam
@@ -1866,7 +1890,11 @@ beantester/              das Implementierungspaket
     links.py             die Schaltflächen Donate und GitHub - der einzige Code, der eine Webseite öffnet
     configure.py         ein Widget nur mit den Optionen konfigurieren, die sich wirklich ändern
     panels/              Nebenfenster: "About", "Settings" und das ausgelagerte Ereignisprotokoll
-    widgets/             SortableTree (Sortierung, Zeilen-Diff, Ctrl+C, Begrenzung der Spaltenbreite, Zeilenmenü)
+    widgets/             SortableTree (Sortierung, Zeilen-Diff, Zeilenmenü), sein Kopf (Reihenfolge, Ausblenden und
+                         Breiten der Spalten, Ziehen) und das Kopieren von Zeilen
+    table_layouts.py     das Spaltenlayout jeder Tabelle, zwischen den Starts in ui.json aufbewahrt
+    table_menu.py        die Kopiereinträge im Zeilenmenü, in jeder Tabelle gleich
+    columns_dialog.py    das Fenster "Columns": welche Spalten eine Tabelle zeigt und in welcher Reihenfolge
     model_worker.py      baut das Modell einer Tabelle in einem Worker-Thread neu auf (die UI blockiert nie)
     windows.py           Basisklasse und Register für Nebenfenster
     dialogs.py           dunkle In-App-Ersatzlösungen für messagebox/simpledialog

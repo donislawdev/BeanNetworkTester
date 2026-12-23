@@ -33,6 +33,8 @@ from .. import dialogs
 from ..chart import chart_canvas, draw_ping_chart
 from ..clipboard import copy_confirmed
 from ..labels import wrapping_label
+from ..table_layouts import remember as remember_layout
+from ..table_menu import CopyMenu
 from ..theme import CHARS, PAGE_WRAP_PAD, PING_COLORS, ROWS, size, space
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
@@ -408,9 +410,11 @@ class PingPanel:
         # squeezing the numbers. The copied results always carry it whole.
         self.table = SortableTree(
             body, COLUMNS, sort={"col": "", "reverse": False}, on_sort=lambda _s: self._show(),
-            height=ROWS["table"], horizontal=True, min_chars=MIN_CHARS, tips=TIPS,
+            height=ROWS["table"], min_chars=MIN_CHARS, tips=TIPS,
             tags=PING_COLORS, selectmode="browse", numeric=NUMERIC, centered=CENTERED,
             empty_text="tools.ping.empty")
+        remember_layout(self.app, "ping", self.table)
+        self.copy_menu = CopyMenu(self.app, self.frame, self.table, AREA)
 
         self.runner.watch(self)
         self.changed()

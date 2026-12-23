@@ -8,11 +8,30 @@ would contradict the error the user just read - the read-back is what makes the
 confirmation true.
 
 The connection table and the event log copy their selected ROWS through the table
-widget itself (``gui/widgets/sortable_tree.py``): a selection, a keyboard shortcut
-and no App to log to - a different job, not a copy of this one.
+widget itself (``gui/widgets/row_copy.py``): a selection, a keyboard shortcut
+and no App to log to - a different job, not a copy of this one. What the two share is the
+order: many rows take a while to write out, and what was copied LAST has to be what is pasted.
 """
+import itertools
+
 from ..i18n import T
 from .. import crashlog
+
+_numbers = itertools.count(1)
+_latest = 0
+
+
+def take_turn():
+    """Say that something is being copied now. Whatever was being copied before is out of
+    date from here on - see ``is_latest``."""
+    global _latest
+    _latest = next(_numbers)
+    return _latest
+
+
+def is_latest(turn):
+    """Whether nothing has been copied since ``turn`` was taken."""
+    return turn == _latest
 
 
 def put(app, text):
@@ -27,6 +46,7 @@ def put(app, text):
     """
     if not text:
         return False
+    take_turn()
     try:
         app.root.clipboard_clear()
         app.root.clipboard_append(text)

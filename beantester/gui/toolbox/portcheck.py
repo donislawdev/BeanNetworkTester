@@ -23,12 +23,12 @@ from ...nettools import portcheck
 from .. import csv_export, dialogs
 from ..field_actions import leave_process_alone
 from ..labels import wrapping_label
-from ..theme import (CHARS, PAGE_WRAP_PAD, PORT_COLORS, ROWS, set_menu_entry_available, space,
-                     style_menu)
+from ..table_layouts import remember as remember_layout
+from ..table_menu import CopyEntries, popup
+from ..theme import CHARS, PAGE_WRAP_PAD, PORT_COLORS, ROWS, space, style_menu
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
 from .base import Poller, StatusLine, job, remembered
-from ... import crashlog
 
 AREA = "gui.toolbox.portcheck"
 
@@ -63,7 +63,9 @@ ROW_TAGS = {portcheck.IN_USE: "blocked", portcheck.UNSEEN: "blocked",
             portcheck.UNREAD: "unsure"}
 
 # Menu entries a row may be refused, by position (0 is "Copy", 1 the separator).
-NEEDS_NAME = (2, 3)         # target / leave alone: the holder's process name
+# The row's menu after the copy entries and a line: target / leave alone, which need
+# the holder's process name.
+NEEDS_NAME = (CopyEntries.COUNT + 1, CopyEntries.COUNT + 2)
 
 
 def render(row, names=None):
@@ -175,9 +177,10 @@ class PortCheckPanel:
         column, reverse = self._sort()
         self.table = SortableTree(holder_frame, COLUMNS, sort={"col": column, "reverse": reverse},
                                   on_sort=self._on_sort, height=ROWS["table"],
-                                  horizontal=True, min_chars=MIN_CHARS, tips=TIPS,
+                                  min_chars=MIN_CHARS, tips=TIPS,
                                   tags=PORT_COLORS, numeric=NUMERIC, centered=CENTERED,
                                   empty_text="tools.portcheck.empty")
+        remember_layout(self.app, "port_check", self.table)
         self._build_menu()
 
         self.poller = Poller(self.frame, self.job, self._on_outcome)
@@ -208,7 +211,7 @@ class PortCheckPanel:
 
     def _build_menu(self):
         self.menu = style_menu(tk.Menu(self.frame, tearoff=0))
-        self.menu.add_command(label=T("menu.copy_row"), command=self._copy_rows)
+        self.copying = CopyEntries(self.app, self.menu, self.table, AREA)
         self.menu.add_separator()
         self.menu.add_command(label=T("menu.target_process"), command=self._target)
         self.menu.add_command(label=T("menu.leave_process_alone"), command=self._leave_alone)
@@ -432,24 +435,13 @@ class PortCheckPanel:
 
     # -- the menu on a row ---------------------------------------------------- #
     def _selected(self):
-        keys = self.table.selected_keys()
-        return self.table.item_for_key(keys[0]) if keys else None
+        row = self.table.acting_row()
+        return row.item if row is not None else None
 
     def _show_menu(self, x_root, y_root):
         named = bool(holder(self._selected()))
-        for index in NEEDS_NAME:
-            with crashlog.quiet(AREA):
-                set_menu_entry_available(self.menu, index, named)
-        try:
-            self.menu.tk_popup(x_root, y_root)
-        finally:
-            with crashlog.quiet(AREA):
-                self.menu.grab_release()
-
-    def _copy_rows(self):
-        text = self.table.copy_text()
-        if text:
-            self.app.copy_to_clipboard(text)
+        popup(self.menu, {**self.copying.allowed(), **dict.fromkeys(NEEDS_NAME, named)},
+              x_root, y_root, AREA)
 
     def _target(self):
         name = holder(self._selected())

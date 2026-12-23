@@ -93,6 +93,18 @@ def rate_with_unit(kbps: Any, unit: str) -> str:
     return f"{format_rate(kbps, unit)} {UNIT_LABEL.get(unit, BASE_LABEL)}"
 
 
+def rate_cell(kbps: Optional[float], unit: str) -> str:
+    """A connection's speed as a table cell: "" where there is none to tell, and never a
+    zero for one that is only small - a row that delivered something must not read as a
+    row that delivered nothing."""
+    if kbps is None:
+        return ""
+    text = format_rate(kbps, unit)
+    if kbps > 0 and float(text) == 0:
+        text = "<1" if unit == DEFAULT_UNIT else "<0.01"
+    return f"{text} {UNIT_LABEL.get(unit, BASE_LABEL)}"
+
+
 WINDOW_S = 1.0          # average over this much time
 WARMUP_S = 0.8          # below this the window is too young to trust
 AVG_MIN_S = 0.5         # session average needs at least this much elapsed time

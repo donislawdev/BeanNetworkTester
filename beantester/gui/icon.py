@@ -192,6 +192,25 @@ def make_gear_icon(size, color, teeth=8, _ss=4):
         return _make_gear_icon_put(size, color, teeth)
 
 
+def make_columns_icon(size, color):
+    """Three upright bars: the button that chooses a table's columns.
+
+    Whole pixels, no smoothing: at a dozen pixels an upright line is either sharp or
+    grey. None when Tk cannot draw it, and the button is then an empty one with a tip.
+    """
+    size = max(8, int(size))
+    bar = max(2, size // 5)
+    step = bar + max(1, (size - 3 * bar) // 2)
+    try:
+        image = tk.PhotoImage(width=2 * step + bar, height=size)
+        for k in range(3):
+            image.put(color, to=(k * step, 0, k * step + bar, size))
+        return image
+    except Exception as _exc:
+        crashlog.note(_exc, "gui.icon")
+        return None
+
+
 def gear_button(parent, color, size, text, command):
     """The header's button to the Settings window: the gear, or ``text`` when no
     image can be drawn.

@@ -103,9 +103,27 @@ def test_coerce_validates_and_falls_back():
     for raw in ("false", "true", "", 1, 0, None, [True]):
         check(f"prefs: {raw!r} is not a switch value, so the default",
               coerce(sounds, raw) is False and coerce(confirm, raw) is True)
+    unit = PREFS_BY_KEY["rate_unit"]              # CHOICE
+    for raw in ([], {}, ["KB/s"], 7, None, "furlongs"):
+        check(f"prefs: {raw!r} is not one of the choices, so the default",
+              coerce(unit, raw) == unit.default)
+    # A whole number too long for a float is OverflowError, not ValueError; "nan" is a
+    # number to float() and stays one through min() and max().
+    for raw in (10 ** 400, "nan", "inf", [], {}):
+        check(f"prefs: {str(raw)[:12]} is not a number of seconds, so the default",
+              coerce(chart, raw) == chart.default)
 
 
 # -- accessors + persistence ------------------------------------------------ #
+def test_a_count_of_lines_is_whole_whatever_was_typed():
+    """The log is cut with it, and 50.5 lines cannot be cut: the log stopped for good."""
+    lines = PREFS_BY_KEY["log_lines"]
+    for raw in ("50,5", "50.5", 50.5):
+        value = coerce(lines, raw)
+        check(f"prefs: {raw!r} lines are 50", value == 50 and isinstance(value, int), f"({value!r})")
+    check("prefs: seconds may have a fraction", coerce(PREFS_BY_KEY["chart_seconds"], "50,5") == 50.5)
+
+
 def test_pref_accessors_round_trip_and_persist():
     run_gui("""
         # unset -> the declared default

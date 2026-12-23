@@ -166,10 +166,12 @@ def test_both_readmes_document_every_csv_column():
 
 
 def test_both_readmes_document_every_connections_column():
-    """Same rule for the table itself: 18 columns, all sortable, all explained.
+    """Same rule for the table itself: every column is explained.
 
     The check is on the i18n LABEL rather than the internal key, because the
-    label is what the reader sees in the app and has to find in the docs.
+    label is what the reader sees in the app and has to find in the docs - and on
+    its ROW in the table there: "network" alone is on every second line of a README
+    about networks.
     """
     import json
     import os as _os
@@ -179,7 +181,7 @@ def test_both_readmes_document_every_connections_column():
             names = json.load(f)
         text = _read(readme)
         missing = sorted(names[key] for key in COLUMNS.values()
-                         if names[key] not in text)
+                         if f"\n| `{names[key]}` |" not in text)
         check(f"{readme} documents every Connections column", not missing,
               f"(missing: {missing})")
 

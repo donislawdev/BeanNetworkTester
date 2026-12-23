@@ -34,11 +34,12 @@ it will flake, rarely, on the schedule position.
 """
 import random
 
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from beantester.core import BeanCore
 from fakes import check
+from fuzzing import inputs
 
 # --------------------------------------------------------------------------- #
 # Strategies
@@ -104,8 +105,8 @@ packets = st.fixed_dictionaries({
     "is_tcp": st.booleans(),
 })
 
-SLOW = settings(max_examples=300, deadline=None)
-BURST = settings(max_examples=100, deadline=None)
+SLOW = inputs(300)
+BURST = inputs(100)
 
 
 def _core(s):

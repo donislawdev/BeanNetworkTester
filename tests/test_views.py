@@ -13,6 +13,8 @@ that carry real risk:
 * the **split** between filtering, sorting and totalling: one pass has to answer
   what two used to, without changing a row or an order.
 """
+import pytest
+
 from beantester.views import (DERIVED, avg_packet_bytes, connection_proc,
                               filter_sort_connections, traffic_totals)
 from fakes import check
@@ -550,3 +552,137 @@ def test_the_ice_field_finds_a_path_and_plain_text_is_unchanged():
           _connection_blob(lan) == _connection_blob(dict(lan, ice="")))
     found = filter_sort_connections(rows, query="lan")
     check("plain 'lan' matches no row it did not match before", found == [], f"({found})")
+
+
+# -- the columns worked out from what a row holds anyway (2026-12-23) ------------------- #
+@pytest.mark.parametrize("packets, dropped, wanted", [
+    (10, 0, "0"), (10, 3, "30.0"), (10, 10, "100"), (1000, 1, "0.1"), (3, 1, "33.3"),
+    (100_000, 1, "<0.1"),                       # not "nothing lost"
+    (100_000, 99_999, "99.9"),                  # not "everything lost"
+    (0, 0, "0"), (None, None, "0"), (0, 5, "100"), (4, 9, "100"),
+])
+def test_the_loss_cell_says_none_and_all_only_when_it_is_true(packets, dropped, wanted):
+    from beantester.views import loss_text
+    assert loss_text({"packets": packets, "dropped": dropped}) == wanted
+
+
+def test_the_average_speed_is_delivered_data_over_the_time_between_packets():
+    from beantester.views import average_speed
+    row = {"first": 10.0, "last": 20.0, "bytes": 999_999, "sent": 20 * 1024}
+    assert average_speed(row) == 2.0, "delivered, like the columns beside it"
+    # two packets a millisecond apart would work out to megabytes a second
+    assert average_speed(dict(row, last=10.001)) is None
+    assert average_speed(dict(row, last=10.0)) is None and average_speed({}) is None
+    assert average_speed(dict(row, sent=0)) == 0.0, "nothing got through: that IS a speed"
+
+
+def test_a_sort_by_the_worked_out_columns_follows_what_their_cells_say():
+    def row(name, **more):
+        return dict({"proc": name, "packets": 10, "dropped": 0, "first": 0.0, "last": 10.0,
+                     "sent": 1024, "remote_ip": "8.8.8.8"}, **more)
+
+    rows = [row("short", last=0.01), row("silent", sent=0), row("fast", sent=99_999),
+            row("lossy", dropped=9), row("home", remote_ip="192.168.1.2"),
+            row("self", remote_ip="127.0.0.1"), row("tv", remote_ip="239.255.255.250"),
+            row("nowhere", remote_ip=None)]
+
+    def order(column, reverse=False):
+        return [r["proc"] for r in filter_sort_connections(rows, "", column, reverse, None, 20.0, {})]
+
+    speeds = order("speed", True)
+    assert speeds[0] == "fast" and speeds[-2:] == ["silent", "short"], speeds
+    assert order("loss", True)[0] == "lossy", order("loss", True)
+    kinds = [name for name in order("net") if name in ("self", "home", "tv", "fast", "nowhere")]
+    assert kinds == ["self", "home", "tv", "fast", "nowhere"], "from this computer outwards"
+
+
+def test_where_an_address_leads_is_right_at_the_edge_of_every_reserved_block():
+    """The answer is remembered for a whole /16, so one block that is not one kind of
+    address from end to end would make neighbours lie about each other. Every /16 there is
+    is asked at both ends and in the middle, and every range ``ipaddress`` sets apart just
+    inside and just outside."""
+    import ipaddress
+
+    from beantester import views
+    constants = ipaddress.IPv4Address._constants
+    ranges = [*constants._private_networks, *constants._private_networks_exceptions,
+              constants._public_network, constants._multicast_network, constants._loopback_network,
+              constants._linklocal_network, constants._reserved_network]
+    assert len(ranges) > 12, "ipaddress keeps its ranges somewhere else now"
+    edges = {int(end) + by for net in ranges for end in (net[0], net[-1]) for by in (-1, 0, 1)}
+    spread = {(block << 16) + at for block in range(65536) for at in (0, 0x8001, 0xFFFF)}
+    # the edges asked first, and again once the whole range has filled the memory
+    numbers = [n for n in edges if 0 <= n < 2 ** 32]
+    for number in [*numbers, *sorted(spread), *numbers]:
+        address = ipaddress.IPv4Address(number)
+        kind = ("pc" if address.is_loopback else "multicast" if address.is_multicast
+                else "internet" if address.is_global else "lan")
+        assert views.network_of({"remote_ip": str(address)}) == kind, str(address)
+    assert len(views._KNOWN_PLACES) <= views._PLACES_KEPT
+
+
+def test_a_look_at_the_whole_table_leaves_the_packets_memory_alone():
+    """``utils._address_class`` holds the addresses the capture thread is asking about. A
+    sort by "network" that went through it would push them out, one table at a time."""
+    from beantester import utils, views
+    utils._address_class.cache_clear()
+    for last in range(200):
+        views.network_of({"remote_ip": f"198.51.7.{last}"})
+    assert utils._address_class.cache_info().currsize == 0, utils._address_class.cache_info()
+
+
+@pytest.mark.parametrize("ip, wanted", [
+    ("::1", "pc"), ("127.0.0.53", "pc"), ("fe80::1%12", "lan"), ("192.168.0.9", "lan"),
+    ("ff02::fb", "multicast"), ("224.0.0.251", "multicast"), ("2a00:1450:4001:80b::200e", "internet"),
+    ("::ffff:8.8.8.8", "internet"), ("::ffff:224.0.0.251", "multicast"), ("", ""), (None, ""), ("printer.local", ""),
+])
+def test_an_address_of_each_kind(ip, wanted):
+    from beantester.views import network_of
+    assert network_of({"remote_ip": ip}) == wanted
+
+
+def test_the_search_knows_the_kinds_of_address():
+    assert _found("net:internet") == ["chrome.exe:53"], _found("net:internet")
+    assert _found("net:lan") == ["chrome.exe:443", "msedge.exe:8080"], _found("net:lan")
+    assert _found("net:!lan") == ["chrome.exe:53"] and _found("NET:LAN") == _found("net:lan")
+
+
+@pytest.mark.parametrize("column, value, wanted", [
+    ("proc", "chrome.exe", "proc:chrome.exe"),
+    ("proc", "host.exe", "proc:re:^host\\.exe$"),       # it is inside svchost.exe
+    ("proc", "a b.exe", "proc:re:^a\\sb\\.exe$"),       # a space would end the term
+    ("proc", "a,b", "proc:re:^a\\,b$"),                 # a comma would begin another
+    ("proc", "", ""), ("pid", 4242, "pid:4242"), ("pid", 0, ""), ("pid", None, ""),
+    ("remote_ip", "fe80::1", "ip:fe80::1"), ("remote_port", 443, "port:443"),
+    ("remote_port", None, ""), ("ice", "", ""), ("scoped", True, "scoped:yes"),
+    ("packets", 7, ""),                                 # a counter is no question
+])
+def test_the_term_for_a_cell(column, value, wanted):
+    from beantester.views import term_for
+    row = {"proc": "x", column: value}
+    assert term_for(row, column, conns=[row, {"proc": "svchost.exe"}]) == wanted
+
+
+def test_a_name_is_told_apart_from_a_program_the_table_does_not_show_yet():
+    """The names known from the socket table count: their rows may be the next ones."""
+    from beantester.views import term_for
+    row = {"proc": "host.exe"}
+    assert term_for(row, "proc", conns=[row], proc_map={443: "chrome.exe"}) == "proc:host.exe"
+    assert term_for(row, "proc", conns=[row], proc_map={443: "SvcHost.exe"}).startswith("proc:re:^")
+    assert term_for({"proto": "TCP"}, "proto", proc_map={443: "tcpview.exe"}) == "proto:TCP"
+
+
+@pytest.mark.parametrize("typed, wanted", [
+    ("PROC:chrome.exe", "proc:!Chrome.exe"), ("proc:CHROME.EXE x", "x proc:!Chrome.exe"),
+    ("Proc:!chrome.exe", "proc:!Chrome.exe"), ("ip:chrome.exe", "ip:chrome.exe proc:!Chrome.exe"),
+])
+def test_a_term_typed_in_other_letters_is_the_same_term(typed, wanted):
+    """The search reads ``PROC:`` as ``proc:``. Left beside "Hide", it showed nothing."""
+    from beantester.views import with_term
+    assert with_term(typed, "proc:!Chrome.exe") == wanted
+
+
+def test_the_letters_of_an_expression_are_not_all_the_same():
+    from beantester.views import with_term
+    kept = "proc:re:^a" + chr(92) + "S$"            # not a space, and "a space" is no opposite of it
+    assert with_term(kept, kept.replace("S", "s")).split() == [kept, kept.replace("S", "s")]

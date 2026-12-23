@@ -59,6 +59,7 @@ class W:
         self._mirror_state(kw)
         self.alive = True
         self._yview = (0.0, 1.0)    # everything fits until a test says otherwise
+        self._xview = (0.0, 1.0)
         self.scrolled = []          # every scroll the widget was asked to do
         master = args[0] if args else kw.get("master")
         self.master = master if isinstance(master, W) else None
@@ -225,7 +226,13 @@ class W:
 
     # -- events ------------------------------------------------------------- #
     def bind(self, sequence, func=None, add=None):
-        self.bindings.setdefault(sequence, []).append(func)
+        """Without ``add`` a binding REPLACES what the widget had for the sequence, as in
+        Tk. This fake used to add every time, and a table's row menu that had thrown the
+        header's menu out looked right in every test (real Tk, 2026-12-23)."""
+        if add in ("+", True):
+            self.bindings.setdefault(sequence, []).append(func)
+        else:
+            self.bindings[sequence] = [func]
 
     bind_all = bind
 
@@ -421,6 +428,14 @@ class W:
             self.scrolled.append(("yview",) + args)
             return None
         return self._yview
+
+    def xview(self, *args):
+        return None if args else self._xview
+
+    def xview_moveto(self, fraction):
+        first, last = self._xview           # Tk stops at the far edge, and so must this
+        first, width = max(0.0, min(fraction, 1.0 - (last - first))), last - first
+        self._xview = (first, first + width)
 
     def yview_scroll(self, amount, what="units"):
         self.scrolled.append(("scroll", amount, what))
@@ -648,7 +663,10 @@ class Menu(W):
         self.commands = []          # the app always rebuilds the whole menu
 
     def entryconfigure(self, index, **kw):
-        self.entry_states[index] = dict(kw)
+        if "label" in kw:           # what the entry says, kept apart from how it looks
+            self.commands[index]["label"] = kw.pop("label")
+        if kw:
+            self.entry_states[index] = dict(kw)
 
     def tk_popup(self, *a):
         self.posted += 1
@@ -662,6 +680,7 @@ class Treeview(W):
         super().__init__(*a, **kw)
         self.rows = {}
         self.tags = {}              # iid -> tags (row colouring)
+        self.looks = {}             # iid -> text and image of its tree column
         self.tag_styles = {}        # tag -> options
         self.order = []
         self.headings = {}
@@ -705,12 +724,14 @@ class Treeview(W):
     def get_children(self, item=""):
         return tuple(self.order)
 
-    def insert(self, _parent, index, iid=None, values=(), tags=()):
+    def insert(self, _parent, index, iid=None, values=(), tags=(), text="", image=""):
         self.rows[iid] = values
+        self.looks[iid] = {"text": text, "image": image}
         self.tags[iid] = tuple(tags or ())
         self.order.insert(index if isinstance(index, int) else len(self.order), iid)
 
-    def item(self, iid, key=None, values=None, tags=None):
+    def item(self, iid, key=None, values=None, tags=None, **look):
+        self.looks.setdefault(iid, {}).update(look)
         if tags is not None:
             self.tags[iid] = tuple(tags or ())
         if values is not None:

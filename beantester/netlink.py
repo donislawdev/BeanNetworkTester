@@ -107,6 +107,14 @@ class Attribute(NamedTuple):
     value: bytes
 
 
+def unpacked(shape, payload, what):
+    """The fixed header a message of ``what`` starts with. ``OSError`` when it is cut
+    short: the one error every reader of these tables expects, not ``struct.error``."""
+    if len(payload) < shape.size:
+        raise OSError(errno.EBADMSG, f"netlink: {what} in {len(payload)} bytes")
+    return shape.unpack_from(payload)
+
+
 def attributes(data, offset=0):
     """The attributes of one message from ``offset`` on. One that claims more bytes than
     are there is an error, never a shorter value."""

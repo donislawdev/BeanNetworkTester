@@ -17,11 +17,12 @@ and pinned into ``.hypothesis`` so it is re-run for free from then on.
 import ipaddress
 
 import pytest
-from hypothesis import assume, given, settings
+from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from beantester.matchers import (KIND_INT, KIND_IP, KIND_PROCESS, PORT_BOUNDS,
                                  Matcher, parse_matcher, split_terms)
+from fuzzing import inputs
 
 # Deliberately unconstrained: the point is to feed the parser text a USER could
 # type, including nonsense.
@@ -37,7 +38,7 @@ names = st.text(max_size=15)
 
 KINDS = [(KIND_INT, PORT_BOUNDS), (KIND_IP, None), (KIND_PROCESS, None)]
 
-SLOW = settings(max_examples=300, deadline=None)
+SLOW = inputs(300)
 
 
 def _parse(text, kind, bounds):

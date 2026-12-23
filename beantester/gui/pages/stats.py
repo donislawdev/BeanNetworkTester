@@ -25,6 +25,8 @@ from ..rates import average_kbps, format_rate, rate_with_unit, RATE_FIELD_KEYS, 
 from ..scaling import scaled
 from ..scrollable import ScrollableFrame
 from .. import scope
+from ..table_layouts import remember as remember_layout
+from ..table_menu import CopyMenu
 from ..theme import BG2, DOWN_C, EVENT_COLORS, PAGE_WRAP_PAD, UP_C, style_menu
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
@@ -406,6 +408,8 @@ class StatsPage:
                                    # same width: centred, so a right-aligned
                                    # number cannot touch it
                                    centered={"time"})
+        remember_layout(self.app, "events", self.events)
+        self.events_menu = CopyMenu(self.app, self.frame, self.events, "gui.pages.stats")
         self._event_sig = None
 
     # -- responsive counter grid --------------------------------------------- #

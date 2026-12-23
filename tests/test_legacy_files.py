@@ -229,8 +229,7 @@ def test_a_chosen_column_layout_keeps_its_choice_and_gains_only_newer_columns():
     columns the release had, which is what tells a column the person hid from one
     that did not exist yet.
 
-    Compared as a SET: the table keeps its own column order whatever it is given
-    (``SortableTree.set_visible_columns``), so order is not part of the choice.
+    Compared as a SET: those releases had no order of columns to choose.
     """
     from beantester.gui.pages.conns import COLUMNS, columns_to_show
     from beantester.gui.ui_state import UiStateStore
@@ -262,6 +261,41 @@ def test_a_chosen_column_layout_keeps_its_choice_and_gains_only_newer_columns():
         layouts += 1
     check("legacy corpus: at least one release carries a chosen column layout",
           layouts >= 1, "(%d)" % layouts)
+
+
+def test_an_arranged_table_opens_as_it_was_left():
+    """The same promise for a release that keeps every table's layout under ``tables``:
+    the order, the hidden columns and the widths somebody chose, and each newer column
+    the way today's version wants it. The first such release is the one after 1.2.0, so
+    until its files are here the layout below stands for them - written by today's own
+    writer for a table with fewer columns."""
+    from beantester.gui.pages.conns import COLUMNS, OFF
+    from beantester.gui.widgets.columns import Layout, as_saved, read_layout
+
+    known = [column for column in COLUMNS if column not in ("loss", "speed", "net")]
+    made = as_saved(Layout(("kb", *(c for c in known if c != "kb")), frozenset({"pid", "first"}),
+                           {"proc": 210}), known, frozenset({"first", "last"}))
+    cases = [("made by hand", made, known)]
+    for tag in releases():
+        path = os.path.join(CORPUS, tag, "ui.json")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as handle:
+                entry = json.load(handle).get("tables", {}).get("connections")
+            if entry is not None:
+                with open(os.path.join(CORPUS, tag, "MANIFEST.json"), encoding="utf-8") as handle:
+                    cases.append((tag, entry, json.load(handle)["columns"]))
+    for tag, entry, known_then in cases:
+        layout = read_layout(entry, list(COLUMNS), frozenset(OFF))
+        kept = [column for column in entry["order"] if column in COLUMNS]
+        check("%s: the order somebody made" % tag,
+              [c for c in layout.order if c in known_then] == kept, "(%s)" % (layout.order,))
+        check("%s: what they hid stays hidden, what they asked for shows" % tag,
+              set(entry["hidden"]) <= layout.hidden
+              and not set(entry.get("shown", ())) & layout.hidden, "(%s)" % sorted(layout.hidden))
+        newer = set(COLUMNS) - set(known_then)
+        check("%s: a newer column comes the way this version wants it" % tag,
+              newer & layout.hidden == newer & set(OFF), "(%s)" % sorted(layout.hidden))
+        check("%s: the widths" % tag, dict(layout.widths) == entry["widths"], "(%s)" % layout.widths)
 
 
 def test_a_repro_command_from_every_release_still_parses():

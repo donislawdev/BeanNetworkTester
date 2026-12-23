@@ -37,6 +37,7 @@ from ..presets import PRESETS, preset_to_settings
 from ..settings import (DEFAULT_SETTINGS, load_config_file, save_config_file,
                         settings_from_raw)
 from ..utils import number_string
+from ..validators import finite_number
 from . import crash as gui_crash
 from . import (applied, assistant_link, banners, bottom_bar, clipboard, configure, dialogs,
                header, keymap, profile_actions, session_feedback, session_repro, summary_strip)
@@ -48,7 +49,7 @@ from .pages import PAGES, teardown as teardown_pages
 from .profiles import ProfileStore
 from .rates import SessionPeaks
 from .session_control import SessionControl
-from . import scope, toolbox
+from . import scope, table_layouts, toolbox
 from .scaling import (init_scaling, max_window_size, min_window_size, restored_geometry,
                       scaled)
 from .scrollable import WheelDispatcher
@@ -490,11 +491,10 @@ class App:
         tables are virtualised - rendering costs the same at 400 rows as at 400 000
         - so this bounds the pure-Python filter/sort, not the drawing.
         """
-        try:
-            value = int(float(self.vars["row_limit"].get() or 0))
-        except (KeyError, TypeError, ValueError):
-            value = DEFAULT_SETTINGS.get("row_limit", 0)
-        return max(0, value)
+        value = finite_number(self.vars["row_limit"].get() or 0)
+        if value is None:                   # half-typed, or infinity: the form says so
+            value = DEFAULT_SETTINGS["row_limit"]
+        return max(0, int(value))
 
     # -- GUI preferences (ui.json-backed, see gui/prefs.py) --------------------- #
     def pref(self, key):
@@ -540,7 +540,7 @@ class App:
 
     def reset_ui_layout(self):
         """Forget remembered window state: geometry, collapsed sections, table
-        sorts, the sash and the remembered page. Everything else (the form, the
+        sorts and columns, the sash and the remembered page. Everything else (the form, the
         session) is untouched. A deliberate, confirmed action from Settings."""
         if not dialogs.ask_yes_no(self.root, T("dialogs.reset_layout_title"),
                                   T("dialogs.reset_layout_body")):
@@ -555,6 +555,7 @@ class App:
         for wid in list(self.ui.data):
             if wid.startswith("window."):        # secondary-window geometries
                 self.ui.set(wid, "")
+        table_layouts.forget(self.ui)
         self.collapsed_sections = []
         # The live sorts too: the tables are rebuilt from these, not from ui.json.
         self.conn_sort, self.event_sort = dict(UI_DEFAULTS["conn_sort"]), dict(UI_DEFAULTS["event_sort"])
@@ -1187,6 +1188,7 @@ class App:
                 self._refresh_summary()
                 self._refresh_dirty()
         except Exception as e:                 # pragma: no cover - defensive
+            crashlog.note(e, "gui.tick")       # the line below names no place; a repeat costs ~5 us
             self.log(T("log.ui_error", e=e))
         finally:
             self.root.after(TICK_MS, self._tick)

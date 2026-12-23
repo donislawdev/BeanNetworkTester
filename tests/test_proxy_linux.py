@@ -102,7 +102,7 @@ def test_gvariant_text_reads_as_g_variant_print_writes_it():
     for text, want in cases.items():
         value, rest = proxy._value(text)
         check(f"{text} -> {want!r}", (value, rest) == (want, ""), f"({value!r}, {rest!r})")
-    for broken in ("'unclosed", "['a'", "nothing", "['a' 'b']"):
+    for broken in ("'unclosed", "['a'", "nothing", "['a' 'b']", "@as", "@ ", "@as "):
         with pytest.raises(ValueError):
             proxy._value(broken)
     with pytest.raises(ValueError, match="more after a value"):

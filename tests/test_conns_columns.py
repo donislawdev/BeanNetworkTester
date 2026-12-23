@@ -47,42 +47,48 @@ def test_connection_columns_tag_and_footer():
                "limit": app.row_limit(), "now": 100.0, "proc_map": {}}
         page._apply(page._build_model(req))
 
-        # the render tuple must line up with the 18 columns
-        assert len(page.table.columns) == 18, page.table.columns
-        model = {vals[0]: (vals, tags) for _key, vals, tags in page.table.rows}
+        # the render tuple must line up with the columns
+        assert len(page.table.columns) == 23, page.table.columns
+        assert all(len(vals) == 23 for _key, vals, _tags in page.table.rows)
+        model = {vals[0]: (dict(zip(page.table.columns, vals)), tags)
+                 for _key, vals, tags in page.table.rows}
 
         chrome_vals, chrome_tags = model["chrome.exe"]
         svc_vals, svc_tags = model["svchost.exe"]
         dns_vals, _dns_tags = model["dns.exe"]
         call_vals, _call_tags = model["call.exe"]
 
-        # order: proc, pid, proto, ice, r_ip, r_port, l_port, packets, scoped, dropped, ...
-        assert str(chrome_vals[1]) == "1234", chrome_vals            # pid
-        assert chrome_vals[3] == "" and dns_vals[3] == "", dns_vals  # no ICE: blank
-        assert call_vals[3] == "TURN", call_vals                     # ICE
-        assert chrome_vals[8] == bnt.T("conns.yes"), chrome_vals     # impaired?
-        assert str(chrome_vals[9]) == "3", chrome_vals               # dropped
-        assert svc_vals[1] == "", svc_vals                           # pid None -> blank
+        assert str(chrome_vals["pid"]) == "1234", chrome_vals
+        assert chrome_vals["ice"] == "" and dns_vals["ice"] == "", dns_vals
+        assert call_vals["ice"] == "TURN", call_vals
+        assert chrome_vals["scoped"] == bnt.T("conns.yes"), chrome_vals
+        assert str(chrome_vals["dropped"]) == "3", chrome_vals
+        assert chrome_vals["loss"] == "30.0" and svc_vals["loss"] == "0", chrome_vals
+        assert svc_vals["pid"] == "", svc_vals                       # pid None -> blank
+
+        # where the address leads, and how fast the data came: 10 KB in 9 seconds
+        assert chrome_vals["net"] == bnt.T("conns.net_internet"), chrome_vals
+        assert svc_vals["net"] == bnt.T("conns.net_lan"), svc_vals
+        assert chrome_vals["speed"] == "1 KB/s", chrome_vals
+        assert dns_vals["speed"] == "<1 KB/s", "small is not nothing: %r" % (dns_vals,)
 
         # column and highlight AGREE for every row - one stored signal:
-        assert chrome_vals[8] == bnt.T("conns.yes") and "impaired" in chrome_tags, \
+        assert chrome_vals["scoped"] == bnt.T("conns.yes") and "impaired" in chrome_tags, \
             (chrome_vals, chrome_tags)
         # svchost: stored "yes" AND highlighted, even though its port is out of the
         # current target (this is the fix - it used to be "yes" with an empty tag).
-        assert svc_vals[8] == bnt.T("conns.yes") and "impaired" in svc_tags, \
+        assert svc_vals["scoped"] == bnt.T("conns.yes") and "impaired" in svc_tags, \
             (svc_vals, svc_tags)
 
         # Each traffic cell carries the unit that fits its OWN value, so the
         # kilobyte flows and the ninety-byte one are readable in one column.
-        # (index: proc 0 ... dropped 9, down 10, up 11, total 12, down seen 13,
-        # up seen 14, avg 15)
-        assert chrome_vals[10] == "8.00 KB", chrome_vals
-        assert chrome_vals[11] == "2.00 KB", chrome_vals
-        assert svc_vals[11] == "4.00 KB", svc_vals
-        assert dns_vals[10] == "90 B" and dns_vals[11] == "0 B", dns_vals
-        assert dns_vals[12] == "90 B" and dns_vals[13] == "90 B", dns_vals
+        assert chrome_vals["down"] == "8.00 KB", chrome_vals
+        assert chrome_vals["up"] == "2.00 KB", chrome_vals
+        assert svc_vals["up"] == "4.00 KB", svc_vals
+        assert dns_vals["down"] == "90 B" and dns_vals["up"] == "0 B", dns_vals
+        assert dns_vals["kb"] == "90 B" and dns_vals["down_seen"] == "90 B", dns_vals
         # avg is a PACKET size and stays in bytes: "45", not "45 B" and not "0.04 KB"
-        assert dns_vals[15] == "45", dns_vals
+        assert dns_vals["avg"] == "45", dns_vals
 
         # footer sums every filtered flow, including the one the old rendering
         # rounded away (down 8192 + 0 + 90 + 300 B, up 2048 + 4096 + 0 + 300 B)
@@ -108,9 +114,10 @@ def test_a_portless_row_renders_empty_port_cells_and_is_not_searchable_as_none()
         page._apply(page._build_model(req))
 
         _key, vals, _tags = page.table.rows[0]
-        # order: proc, pid, proto, ice, r_ip, r_port, l_port, packets, ...
-        assert vals[2] == "ICMP", vals
-        assert vals[5] == "" and vals[6] == "", ("port cells must be blank", vals)
+        cells = dict(zip(page.table.columns, vals))
+        assert cells["proto"] == "ICMP", cells
+        assert cells["remote_port"] == "" and cells["local_port"] == "", (
+            "port cells must be blank", cells)
         assert "None" not in [str(v) for v in vals], vals
 
         from beantester.views import filter_sort_connections
@@ -151,7 +158,8 @@ def test_the_impaired_column_shows_the_share_of_a_split_connection():
         page._apply(page._build_model(req))
 
         model = {vals[0]: (vals, tags) for _key, vals, tags in page.table.rows}
-        cell = {name: vals[8] for name, (vals, _tags) in model.items()}
+        place = list(page.table.columns).index("scoped")
+        cell = {name: vals[place] for name, (vals, _tags) in model.items()}
         assert cell["all.exe"] == bnt.T("conns.yes"), cell
         assert cell["flag.exe"] == bnt.T("conns.yes"), cell
         assert cell["none.exe"] == bnt.T("conns.no"), cell
@@ -164,6 +172,59 @@ def test_the_impaired_column_shows_the_share_of_a_split_connection():
         order = [vals[0] for _key, vals, _tags in page.table.rows]
         assert order.index("none.exe") < order.index("checks.exe") < order.index("most.exe") \\
             < order.index("almost.exe") < order.index("all.exe"), order
+    ''')
+
+
+def test_the_columns_that_come_hidden_wait_to_be_asked_for():
+    """Loss shows on a first start; the four others are in the "Columns" window. Shown
+    once, they come back after a restart - and "Default columns" hides them again."""
+    run_gui('''
+        from beantester.gui.pages.conns import COLUMNS, OFF
+        header = app.pages["connections"].table.header
+        assert header.shown() == [c for c in COLUMNS if c not in OFF], header.shown()
+        assert "loss" in header.shown() and OFF == ("net", "speed", "first", "last")
+        header._rearrange(header.order, header.hidden - {"first", "net"})
+        app._build_ui()
+        header = app.pages["connections"].table.header
+        assert header.hidden == {"speed", "last"}, header.hidden
+        assert app.ui.get("tables")["connections"] == {"shown": ["net", "first"]}
+        header.reset_columns()
+        assert header.hidden == set(OFF) and app.ui.get("tables")["connections"] == {}
+    ''')
+
+
+def test_first_and_last_say_the_time_of_day_the_packets_came():
+    run_gui('''
+        import time
+        from beantester.views import day_or_time
+        page = app.pages["connections"]
+        noon = time.mktime((2026, 3, 14, 12, 0, 0, 0, 0, -1))
+        clock = app.engine.row_clock
+        clock._known = ((), False)
+        clock.note(1000.0, noon)
+        row = dict(proc="a.exe", remote_ip="8.8.8.8", proto="TCP", packets=2, dropped=0,
+                   first=1000.0, last=1090.0)
+        cells = dict(zip(page.table.columns, page._render(row)))
+        assert cells["first"] == day_or_time(noon) == "2026-03-14 12:00", cells["first"]
+        assert cells["last"] == "2026-03-14 12:01", cells["last"]
+        bare = {k: v for k, v in row.items() if k not in ("first", "last")}
+        cells = dict(zip(page.table.columns, page._render(bare)))
+        assert (cells["first"], cells["last"], cells["speed"]) == ("", "", ""), cells
+    ''')
+
+
+def test_the_speed_cell_uses_the_unit_the_statistics_use():
+    run_gui('''
+        page = app.pages["connections"]
+        row = dict(proc="a.exe", remote_ip="8.8.8.8", proto="TCP", packets=2, dropped=0,
+                   sent=3 * 1024 * 1024, first=0.0, last=2.0)
+        place = list(page.table.columns).index("speed")
+        assert page._render(row)[place] == "1536 KB/s", page._render(row)[place]
+        app.set_pref("rate_unit", "mb")
+        page.refresh(force=True)
+        assert page._render(row)[place] == "1.50 MB/s", page._render(row)[place]
+        assert page._render(dict(row, sent=10))[place] == "<0.01 MB/s"
+        assert page._render(dict(row, sent=0))[place] == "0.00 MB/s"
     ''')
 
 
@@ -308,10 +369,10 @@ def test_the_table_is_reachable_and_readable_without_a_mouse():
         # menu. Calling the handlers by name proved nothing about the bindings.
         values = ["-"] * len(page.table.columns)
         values[0] = "chrome.exe"
-        page.table.sync([("r1", values)])
+        page.table.sync([("r1", tuple(values))])
 
         class Ev:
-            x_root = y_root = y = 10
+            x = y = x_root = y_root = 10
 
         tree = page.table.tree
         for seq in ("<<ContextMenu>>", "<Shift-F10>", menu_key):
@@ -372,13 +433,16 @@ def test_an_empty_table_says_so_instead_of_showing_a_blank_rectangle():
 def test_columns_to_show_adds_only_what_the_saved_layout_never_knew():
     from beantester.gui.pages import conns
 
+    # Every column added since: the ones that come hidden are taken out again by the
+    # layout itself (``keep_off``), which is not this function's business.
+    since = ["ice", "net", "loss", "speed", "first", "last"]
     cases = {
         "nothing saved: every column shows": (conns.columns_to_show(None, None), None),
         "an empty layout is no layout": (conns.columns_to_show([], list(conns.COLUMNS)), None),
         "a layout from before the list of known columns gets the new ones":
-            (conns.columns_to_show(["proc", "pid"], None), ["proc", "pid", "ice"]),
+            (conns.columns_to_show(["proc", "pid"], None), ["proc", "pid", *since]),
         "a list that is not a list counts as that old layout":
-            (conns.columns_to_show(["proc"], "garbage"), ["proc", "ice"]),
+            (conns.columns_to_show(["proc"], "garbage"), ["proc", *since]),
         "a layout that knew every column is left alone":
             (conns.columns_to_show(["proc"], list(conns.COLUMNS)), ["proc"]),
         # a hand-edited ui.json: a dict is unhashable, and it reached a set
@@ -387,10 +451,28 @@ def test_columns_to_show_adds_only_what_the_saved_layout_never_knew():
         "a layout of nothing but such ids is no layout":
             (conns.columns_to_show([{}], list(conns.COLUMNS)), None),
         "a known list with one in it counts as that old layout":
-            (conns.columns_to_show(["proc"], ["proc", {}]), ["proc", "ice"]),
+            (conns.columns_to_show(["proc"], ["proc", {}]), ["proc", *since]),
     }
     for name, (got, wanted) in cases.items():
         assert got == wanted, (name, got)
     # frozen: it is what a layout saved by those builds knew, whatever is added later
     assert len(conns.COLUMNS_BEFORE_KNOWN) == 17 and "ice" not in conns.COLUMNS_BEFORE_KNOWN, \
         "COLUMNS_BEFORE_KNOWN is the list the old layouts knew: never add to it"
+
+
+def test_a_row_limit_no_number_can_hold_is_the_default_not_an_error():
+    """``int(float("1e400"))`` raised on every refresh: the table stood still and the log
+    said "internal error", while the field only looked half-typed."""
+    run_gui("""
+        from beantester import DEFAULT_SETTINGS
+        page = app.pages["connections"]
+        app.select_page("connections")
+        limits = {}
+        for text in ("inf", "1e400", "nan", "abc", "-5", "", "25"):
+            app.vars["row_limit"].set(text)
+            page.refresh(force=True)
+            limits[text] = app.row_limit()
+        default = DEFAULT_SETTINGS["row_limit"]
+        assert limits == {"inf": default, "1e400": default, "nan": default, "abc": default,
+                          "-5": 0, "": 0, "25": 25}, limits
+    """)

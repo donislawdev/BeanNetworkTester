@@ -17,10 +17,13 @@ def clamp01(x: float) -> float:
 
 
 def to_number(value: Any) -> float:
-    """Lenient float conversion: ``None`` / garbage -> ``0.0``."""
+    """Lenient float conversion: ``None`` / garbage -> ``0.0``.
+
+    A whole number too long for a float is garbage too (OverflowError, not ValueError).
+    """
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
 
 
@@ -119,22 +122,9 @@ def canonical_ip(ip: Any) -> Optional[str]:
         return None
 
 
-@functools.lru_cache(maxsize=4096)
-def _address_class(text: str) -> str:
+def address_class(text: str) -> str:
     """``"global"``, ``"loopback"``, ``"lan"`` or ``"invalid"`` - the one reading of
-    an address that both ``is_local_ip`` and ``is_lan_ip`` answer from.
-
-    REMEMBERED, because LAN mode and "Internet only" ask it for every packet and
-    ``ipaddress`` parses the text and walks its private-network list each time
-    (performance review 2026-09-26, W-A2). MEASURED 2026-10-02 (CPython 3.14.7, 64
-    rotating addresses): ``is_lan_ip`` 3.17 us -> 81 ns; ``decide()`` with LAN mode
-    5.39 -> 2.50 us (IPv4) and 7.66 -> 2.50 us (IPv6), every decision identical. An
-    address never seen before costs what it did (measured equal).
-
-    ``lru_cache`` is the standard library's bounded memory and it fits here: a
-    module function, nothing to hold on to, thread-safe, and evicting the oldest
-    entry instead of clearing all of them. 4096 entries is at most ~0.5 MB.
-    ``matchers._ValueMatcher`` says why a matcher, an object, keeps a dict instead.
+    an address, for the packet predicates below and for the connections table.
 
     Only ``ValueError`` is caught: it is what ``ip_address`` raises for text that is
     not an address. Anything else reaches the public wrapper, whose answer for "cannot
@@ -148,6 +138,28 @@ def _address_class(text: str) -> str:
     if address.is_global:
         return "global"
     return "loopback" if address.is_loopback else "lan"
+
+
+@functools.lru_cache(maxsize=4096)
+def _address_class(text: str) -> str:
+    """``address_class`` for PACKETS: what ``is_local_ip``, ``is_lan_ip`` and
+    ``is_loopback_ip`` answer from.
+
+    REMEMBERED, because LAN mode and "Internet only" ask it for every packet and
+    ``ipaddress`` parses the text and walks its private-network list each time
+    (performance review 2026-09-26, W-A2). MEASURED 2026-10-02 (CPython 3.14.7, 64
+    rotating addresses): ``is_lan_ip`` 3.17 us -> 81 ns; ``decide()`` with LAN mode
+    5.39 -> 2.50 us (IPv4) and 7.66 -> 2.50 us (IPv6), every decision identical. An
+    address never seen before costs what it did (measured equal).
+
+    ``lru_cache`` is the standard library's bounded memory and it fits here: a
+    module function, nothing to hold on to, thread-safe, and evicting the oldest
+    entry instead of clearing all of them. 4096 entries is at most ~0.5 MB.
+    ``matchers._ValueMatcher`` says why a matcher, an object, keeps a dict instead.
+    For the packet path ALONE: a caller that walks a whole table keeps its own memory
+    (``views._network``), or it would empty this one of the addresses in use.
+    """
+    return address_class(text)
 
 
 def is_local_ip(ip: Any) -> bool:

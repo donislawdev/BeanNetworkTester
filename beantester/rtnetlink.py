@@ -129,7 +129,7 @@ def _dump(kind, body, talk, what):
 
 
 def _link(payload):
-    _family, arphrd, index, flags, _change = _LINK.unpack_from(payload)
+    _family, arphrd, index, flags, _change = netlink.unpacked(_LINK, payload, "an adapter")
     fields = {IFLA_IFNAME: b"", IFLA_ADDRESS: b"", IFLA_MTU: b"", IFLA_OPERSTATE: b"\0"}
     kind = ""
     for attribute in netlink.attributes(payload, _LINK.size):
@@ -144,7 +144,7 @@ def _link(payload):
 
 
 def _address(payload):
-    family, prefix, flags, scope, index = _ADDRESS.unpack_from(payload)
+    family, prefix, flags, scope, index = netlink.unpacked(_ADDRESS, payload, "an address")
     found = {}
     for attribute in netlink.attributes(payload, _ADDRESS.size):
         found[attribute.kind] = attribute.value
@@ -182,7 +182,8 @@ def _via(attribute):
 
 def _routes(payload):
     """One route message as ``Route`` rows: one per way out."""
-    family, dst_len, _src, _tos, table, protocol, _scope, kind, _flags = _ROUTE.unpack_from(payload)
+    family, dst_len, _src, _tos, table, protocol, _scope, kind, _flags = netlink.unpacked(
+        _ROUTE, payload, "a route")
     oif, gateway, priority, hops = 0, "", None, []
     for attribute in netlink.attributes(payload, _ROUTE.size):
         if attribute.kind == RTA_OIF:

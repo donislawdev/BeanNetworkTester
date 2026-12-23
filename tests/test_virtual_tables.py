@@ -21,8 +21,8 @@ that true - and that a well-meaning "simplification" would quietly undo:
 import ast
 import os
 
-from beantester.gui.widgets.sortable_tree import (MAX_WIDTH_FACTOR, fitted_widths,
-                                                  rows_shown_in_full)
+from beantester.gui.widgets.columns import MAX_WIDTH_FACTOR, fitted_widths
+from beantester.gui.widgets.sortable_tree import rows_shown_in_full
 from fakes import ROOT, check
 from gui_harness import run_gui
 
@@ -152,18 +152,24 @@ def test_a_width_the_user_dragged_survives_a_fit_but_hiding_a_column_re_fits():
     """
     run_gui("""
         table = app.pages["connections"].table
-        table.set_visible_columns(["proc", "pid", "down_seen", "up_seen"])
-        natural = table._natural["proc"]
+        header = table.header
+
+        def show(*columns):
+            header.set_layout(header.layout()._replace(
+                hidden=frozenset(header.order) - set(columns)))
+
+        show("proc", "pid", "down_seen", "up_seen")
+        natural = header.natural["proc"]
 
         # the user drags "proc" narrower than anything a fit would pick
         table.tree.column("proc", width=90)
-        table.fit_columns()
+        header.fit_columns()
         assert int(table.tree.column("proc", "width")) == 90, (
             "a fit must not undo a width the user chose",
             table.tree.column("proc", "width"))
 
         # ...but hiding a column is a new question, and it gets a new answer
-        table.set_visible_columns(["proc", "pid"])
+        show("proc", "pid")
         after = int(table.tree.column("proc", "width"))
         assert after > 90, ("hiding a column must re-fit the rest", after)
         assert after <= natural * 3, ("and still respect the cap", after, natural)
@@ -187,9 +193,9 @@ def test_a_column_is_born_as_wide_as_the_words_it_can_show():
         long = "a word far longer than its header"
         table = SortableTree(ttk.Frame(root), {"a": "conns.pid", "b": "conns.pid"})
         make_room(table, {"a": [long, "short"]})
-        assert int(table.tree.column("a", "width")) == table._natural["a"], table._natural
-        assert table._natural["a"] >= scaling.cell_width(long), table._natural
-        assert table._natural["a"] > table._natural["b"], table._natural
+        assert int(table.tree.column("a", "width")) == table.header.natural["a"], table.header.natural
+        assert table.header.natural["a"] >= scaling.cell_width(long), table.header.natural
+        assert table.header.natural["a"] > table.header.natural["b"], table.header.natural
 
         app.select_page("tools")
         for sub, module in (("tcphealth", health_panel), ("adapters", adapters_panel)):
@@ -198,8 +204,8 @@ def test_a_column_is_born_as_wide_as_the_words_it_can_show():
             for column, said in module.WORDS.items():
                 widest = max(said, key=lambda w: scaling.cell_width(say(w)))
                 need = scaling.cell_width(say(widest))
-                assert panel.table._natural[column] >= need, (sub, column, say(widest),
-                                                              panel.table._natural[column], need)
+                assert panel.table.header.natural[column] >= need, (sub, column, say(widest),
+                                                              panel.table.header.natural[column], need)
         # ...and the words that were cut are among them
         said = {say(w) for w in health_panel.WORDS["rtt"]} | \\
             {say(w) for w in adapters_panel.WORDS["kind"]}
@@ -414,20 +420,22 @@ def test_selection_is_by_model_key_and_survives_sorting():
     """
     run_gui("""
         table = app.pages["connections"].table
-        rows = [(f"k{i}", (f"p{i}", "TCP", "1.2.3.4", "443",
-                           str(i), "1", "0.1", "0.2", "0.3"))
-                for i in range(500)]
+        width = len(table.columns)
+        rows = [(f"k{i}", (f"p{i}",) + ("",) * (width - 1)) for i in range(500)]
         table.sync(rows)
+
+        def chosen():
+            return [values[0] for values in table.selected_rows()]
 
         table.select_keys(["k7"])
         assert table.selected_keys() == ["k7"]
-        assert table.selection_values()[0] == "p7"
+        assert chosen() == ["p7"], chosen()
 
         # re-sorting reshuffles every row into a different slot; the SELECTION
         # follows the row, not the slot it happened to be sitting in
         table.sync(list(reversed(rows)))
         assert table.selected_keys() == ["k7"], "selection lost when the order changed"
-        assert table.selection_values()[0] == "p7"
+        assert chosen() == ["p7"], chosen()
 
         # scrolling the selected row out of view does not deselect it - not even
         # once Tk's queued echo of that write arrives, naming no row at all
@@ -482,7 +490,7 @@ def test_shift_selects_a_range_across_pages_and_scrolling_keeps_it():
     """
     run_gui("""
         table = app.pages["connections"].table
-        table.sync([(f"k{i}", (str(i), "", "", "", "", "", "", "", ""))
+        table.sync([(f"k{i}", (str(i),) + ("",) * (len(table.columns) - 1))
                     for i in range(100)])
     """ + INJECT_FITS + """
         key("<Home>")
@@ -834,8 +842,7 @@ def test_a_refresh_can_keep_the_row_at_the_top_of_the_view_where_it_is():
 def test_copying_with_headers_puts_the_column_names_on_the_first_line():
     run_gui("""
         table = app.pages["connections"].table
-        table.sync([("a", ("chrome.exe", "TCP", "1.2.3.4", "443", "5000",
-                           "7", "0.5", "1.0", "0.1"))])
+        table.sync([("a", ("chrome.exe",) + ("",) * (len(table.columns) - 1))])
         table.select_keys(["a"])
 
         plain = table.copy_text()
@@ -845,6 +852,11 @@ def test_copying_with_headers_puts_the_column_names_on_the_first_line():
         assert with_head.splitlines()[1] == plain, "the rows must be unchanged"
         assert "chrome.exe" in with_head
 
+        # a tab or a line break inside a cell would tear the row apart where it is pasted
+        torn = ("a\\tb\\nc.exe",) + ("",) * (len(table.columns) - 1)
+        table.sync([("a", torn)])
+        assert table.copy_text() == plain.replace("chrome.exe", "a b c.exe"), table.copy_text()
+
         # nothing selected copies nothing at all, rather than a lone header row
         table.select_keys([])
         assert table.copy_text() == "" and table.copy_text(header=True) == ""
@@ -852,7 +864,7 @@ def test_copying_with_headers_puts_the_column_names_on_the_first_line():
 
 
 def test_hiding_columns_never_leaves_the_table_with_none():
-    """`set_visible_columns` is how a table hides a column, and it has a floor.
+    """A table hides columns, and there is a floor.
 
     Hiding is done with ttk's `displaycolumns` rather than by rebuilding the tree
     with fewer columns, which is what keeps it cheap: the model, the render
@@ -865,24 +877,23 @@ def test_hiding_columns_never_leaves_the_table_with_none():
     """
     run_gui("""
         table = app.pages["connections"].table
-        everything = table.visible_columns()
+        header = table.header
+        everything = header.shown()
         assert len(everything) > 10, everything
 
-        table.set_visible_columns(["proc", "remote_ip", "packets"])
-        assert table.visible_columns() == ["proc", "remote_ip", "packets"]
-        assert table.tree.kw.get("displaycolumns") == ("proc", "remote_ip", "packets")
+        for column in everything[3:]:
+            header.hide(column)
+        assert header.shown() == everything[:3]
+        assert table.tree.kw.get("displaycolumns") == tuple(everything[:3])
 
-        # the order is the TABLE's, not the caller's
-        table.set_visible_columns(["packets", "proc"])
-        assert table.visible_columns() == ["proc", "packets"]
+        # one after another, by the menu: the last one stays
+        for column in everything[:3]:
+            header.hide(column)
+        assert header.shown() == [everything[2]], "an empty table is a dead end"
+        assert not header.can_hide(everything[2])
+        assert table.tree.kw.get("displaycolumns") == (everything[2],)
 
-        table.set_visible_columns([])
-        assert len(table.visible_columns()) == 1, "an empty table is a dead end"
-
-        # a layout saved by an older build may name a column that no longer exists
-        table.set_visible_columns(["nosuchcolumn", "pid"])
-        assert table.visible_columns() == ["pid"]
-
-        table.set_visible_columns(everything)
-        assert table.visible_columns() == everything
+        # all of them at once, by whoever asks for it: the table as it comes instead
+        header._rearrange(header.order, frozenset(header.order))
+        assert header.shown() == everything, header.shown()
     """)

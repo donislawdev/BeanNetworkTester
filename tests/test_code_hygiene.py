@@ -404,7 +404,7 @@ SILENT_BROAD_HANDLERS = {
     # 8 until 2026-11-13: saving a profile moved to gui/profile_actions.py, where
     # the form's refusal it swallowed is caught as the ValueError it is.
     # 7 until 2026-12-22: "Apply changes" moved to gui/session_control.py.
-    "gui/app.py": 6,
+    "gui/app.py": 5,
     # A form "Apply changes" cannot read is said in the log, which is the answer.
     "gui/session_control.py": 1,
     # The two from app.py: a report that cannot be written is shown in a dialog,
@@ -425,7 +425,7 @@ SILENT_BROAD_HANDLERS = {
     # repository's own rule (see the per-file ignore in pyproject.toml): a crash
     # reporter that raises while reporting a crash is worse than a quiet one.
     "crashlog.py": 10,
-    "gui/widgets/sortable_tree.py": 9,
+    "gui/widgets/sortable_tree.py": 4,
     # 5 until 2026-09-29: the run and --dry-run each carried a copy of the scenario
     # reader, and R-13a made them one (`_read_scenario`).
     "cli.py": 4,
