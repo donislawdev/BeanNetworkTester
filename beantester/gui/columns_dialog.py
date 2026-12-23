@@ -65,16 +65,17 @@ class ColumnsList:
         """The heading's words, with the arrow it wears: a hidden column may still be
         the one the rows are sorted by, and here is where that can be seen."""
         name, descending = self.sort
-        arrow = "" if column != name else "  " + (DOWN if descending else UP)
-        return self.labels[column] + arrow
+        if column != name:
+            return self.labels[column]
+        return self.labels[column] + "  " + (DOWN if descending else UP)
 
     def _image(self, column):
         return self.on if column in self.ticked else self.off
 
     # -- acting ------------------------------------------------------------------ #
     def chosen(self):
-        picked = tuple(self.list.selection() or ())
-        return picked[0] if picked and picked[0] in self.labels else None
+        picked = next(iter(self.list.selection() or ()), None)
+        return picked if picked in self.labels else None
 
     def choose(self, column):
         self.list.selection_set(column)

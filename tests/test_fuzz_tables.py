@@ -63,7 +63,7 @@ def a_drop_lands_where_its_line_stood(order, hidden, carried, x, widths):
     the one the line stood in front of, and with no line nothing moves."""
     shown = [c for c in order if c not in hidden]
     edges, left = [], -40
-    for column, width in zip(shown, widths):
+    for column, width in zip(shown, widths, strict=False):
         edges.append((column, left, width))
         left += width
     place = columns.drop_place(edges, carried, x)

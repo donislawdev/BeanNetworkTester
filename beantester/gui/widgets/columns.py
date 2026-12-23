@@ -185,9 +185,13 @@ def fitted_widths(order, visible, natural, current, tree_width,
         if col in filler:
             return {col: now[col] + slack}
     growable = [c for c in cols if caps[c] > now[c] and c not in pinned]
-    if not growable:
-        return {}
     base = {c: max(1, int(natural.get(c) or now[c])) for c in growable}
+    out = _shared(slack, growable, now, base, caps)
+    return {c: w for c, w in out.items() if w != now[c]}
+
+
+def _shared(slack, growable, now, base, caps):
+    """``now`` with ``slack`` handed out in proportion to ``base``, none past its cap."""
     total = sum(base.values())
     out = dict(now)
     left = slack
@@ -203,4 +207,4 @@ def fitted_widths(order, visible, natural, current, tree_width,
         take = min(left, caps[col] - out[col])
         out[col] += take
         left -= take
-    return {c: w for c, w in out.items() if w != now[c]}
+    return out

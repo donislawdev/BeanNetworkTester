@@ -456,20 +456,28 @@ def term_for(c, column, hide=False, conns=(), proc_map=None):
         return ""
     text = str(value)
     if kind == KIND_PROCESS:
-        name = text.lower()
-        others = {str(value_of(row) or "").lower() for row in conns}
-        if not _PLAIN_NAME.fullmatch(text) or any(name in o and name != o for o in others):
-            text = "re:^" + "".join(_exactly(ch) for ch in name) + "$"
+        text = _told_apart(text, {str(value_of(row) or "").lower() for row in conns})
     found = compile_query(f"{field}:{text}")
     if len(found) != 1 or not found[0](c, proc_map):
         return ""
     return f"{field}:{'!' if hide else ''}{text}"
 
 
+def _told_apart(text, others):
+    """``text`` as the search has to be asked for it: as it is, or exactly - when it would
+    also be found inside one of the ``others``, or means something else to the search."""
+    name = text.lower()
+    if _PLAIN_NAME.fullmatch(text) and not any(name in other and name != other for other in others):
+        return text
+    return "re:^" + "".join(_exactly(ch) for ch in name) + "$"
+
+
 def _exactly(ch):
     """One character inside an exact search term. A space would end the term and a comma
     would begin another value, so neither is written as it is."""
-    return r"\s" if ch.isspace() else r"\," if ch == "," else re.escape(ch)
+    if ch.isspace():
+        return r"\s"
+    return r"\," if ch == "," else re.escape(ch)
 
 
 def with_term(query, term):

@@ -397,13 +397,18 @@ class ConnsPage:
             label = T(plain)
             if offered:
                 row = self.table.acting_row()
-                value = (T("conns.yes" if row.item.get("scoped") else "conns.no")
-                         if row.column == "scoped" else
-                         row.values[list(COLUMNS).index(row.column)])
-                label = T(named, value=short(value), column=T(COLUMNS[row.column]))
+                label = T(named, value=short(self._searched_value(row)), column=T(COLUMNS[row.column]))
             with crashlog.quiet("gui.pages.conns"):
                 self.menu.entryconfigure(index, label=label)
         return {self.ONLY_INDEX: offered, self.HIDE_INDEX: offered}
+
+    @staticmethod
+    def _searched_value(row):
+        """What the search will look for, in words. The "impaired?" cell shows a share where
+        the search knows only yes and no."""
+        if row.column == "scoped":
+            return T("conns.yes") if row.item.get("scoped") else T("conns.no")
+        return row.values[list(COLUMNS).index(row.column)]
 
     def _narrow(self, hide):
         """Write the term into the search box, where it can be read, changed and cleared."""
