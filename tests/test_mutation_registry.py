@@ -136,7 +136,7 @@ MUTATIONS = [
         # The timeline dies, the session keeps impairing traffic, nobody is told.
         "label": "scenario: a broken timeline stops telling the engine",
         "file": "beantester/scenario_runner.py",
-        "old": "                self.engine.worker_failed(exc)",
+        "old": "                self.engine.worker_failed(exc, self._session)",
         "new": "                pass",
         "test": "test_a_timeline_that_breaks_takes_the_session_down_with_it",
     },
@@ -145,10 +145,10 @@ MUTATIONS = [
         # traffic for as long as it is held.
         "label": "scenario: a broken timeline says so before the engine is told",
         "file": "beantester/scenario_runner.py",
-        "old": "                self.engine.worker_failed(exc)\n"
+        "old": "                self.engine.worker_failed(exc, self._session)\n"
                "                log(T(\"log.scenario_failed\", e=f\"{type(exc).__name__}: {exc}\"))",
         "new": "                log(T(\"log.scenario_failed\", e=f\"{type(exc).__name__}: {exc}\"))\n"
-               "                self.engine.worker_failed(exc)",
+               "                self.engine.worker_failed(exc, self._session)",
         "test": "test_a_broken_timeline_stops_the_session_before_it_says_so",
     },
     {
@@ -475,9 +475,10 @@ MUTATIONS = [
         # watchdog fault and the foreign-worker door hold the divert open again.
         "label": "engine: a fault is said before the session is stopped",
         "file": "beantester/engine.py",
-        "old": "        say = (*lead, T(\"log.engine_fault\", e=str(error)))",
+        "old": "        self._worker_stop(\"fault\", (*lead, T(\"log.engine_fault\", "
+               "e=str(error))), session)",
         "new": "        self._say((*lead, T(\"log.engine_fault\", e=str(error))))\n"
-               "        say = ()",
+               "        self._worker_stop(\"fault\", (), session)",
         "test": "test_a_stop_closes_the_divert_while_the_log_is_still_blocked",
     },
     {
@@ -562,12 +563,12 @@ MUTATIONS = [
         # The other way to make the guard useless without touching its call: stop
         # the ladder before it reaches a length where backtracking shows. The
         # budget cannot be loosened instead - a mutant with no ceiling would run
-        # the explosive pattern at 45 characters and hang the suite rather than
+        # the explosive pattern at 48 characters and hang the suite rather than
         # fail it.
         "label": "matchers: the probe ladder stops before backtracking shows",
         "file": "beantester/matchers.py",
-        "old": "_REGEX_PROBE_LENGTHS = (6, 8, 10, 12, 14, 16, 20, 24, 32, 45)",
-        "new": "_REGEX_PROBE_LENGTHS = (6,)",
+        "old": "        probe = (unit * length)[:length] + tail",
+        "new": "        probe = (unit * length)[:min(length, 6)] + tail",
         "test": ("test_a_pattern_that_cannot_finish_leaves_the_table_search"
                  "_answering_normally"),
     },
@@ -576,8 +577,8 @@ MUTATIONS = [
         # inside a repeat that fails only at its end walks through again.
         "label": "matchers: the probe forgets the character after the run",
         "file": "beantester/matchers.py",
-        "old": "_REGEX_PROBE_TAILS = (\"\", \"!\")",
-        "new": "_REGEX_PROBE_TAILS = (\"\",)",
+        "old": "_PROBE_TAILS = (\"\", \"!\", \"1\", \"a\", \" \")",
+        "new": "_PROBE_TAILS = (\"\",)",
         "test": "test_a_pattern_that_fails_only_at_its_end_is_refused_too",
     },
     {
@@ -1293,12 +1294,10 @@ MUTATIONS = [
     },
     {
         "label": "gui: a row action pushes straight through to the running engine",
-        "file": "beantester/gui/app.py",
-        "old": ("        self.on_form_changed()\n"
-                "        self.log(f\"{T('log.target_set')}: {expression}\")"),
-        "new": ("        self.on_form_changed()\n"
-                "        self.apply_if_running(announce=False)\n"
-                "        self.log(f\"{T('log.target_set')}: {expression}\")"),
+        "file": "beantester/gui/field_actions.py",
+        "old": "    app.on_form_changed()\n    app.log(f\"{T(log_key, **fmt)}: {value}\")\n",
+        "new": ("    app.on_form_changed()\n    app.apply_if_running(announce=False)\n"
+                "    app.log(f\"{T(log_key, **fmt)}: {value}\")\n"),
         "test": "test_a_row_action_fills_the_form_and_does_not_reach_a_running_engine",
     },
     {
@@ -1377,9 +1376,9 @@ MUTATIONS = [
         "label": "warning: --dry-run previews the values but not the shape",
         "file": "beantester/cli.py",
         "old": "        if not cfg[\"simulate\"]:\n"
-               "            warn_if_unbounded(cfg[\"settings\"], log.warn)",
+               "            warn_at_start(cfg[\"settings\"], log.warn)",
         "new": "        if False:\n"
-               "            warn_if_unbounded(cfg[\"settings\"], log.warn)",
+               "            warn_at_start(cfg[\"settings\"], log.warn)",
         "test": "test_dry_run_previews_the_shape_and_not_only_the_values",
     },
     {
@@ -2612,12 +2611,13 @@ MUTATIONS = [
         "test": "test_gpl2_or_later_passes_because_it_can_be_taken_under_gpl3",
     },
     {
-        # Scorecard alert 20 (mcp pinned by semgrep): an ignore must expire.
-        "label": "deps: an advisory set aside in osv-scanner.toml has no end date",
+        # The driver's package in place of the CI-only scanner: its advisories are the
+        # ones a user's machine would pay for.
+        "label": "deps: osv-scanner.toml sets aside a package the program ships",
         "file": "osv-scanner.toml",
-        "old": "ignoreUntil = 2026-11-20\n",
-        "new": "# ignoreUntil = 2026-11-20\n",
-        "test": "test_every_ignored_advisory_says_why_and_until_when",
+        "old": "name = \"semgrep\"\n",
+        "new": "name = \"pydivert\"\n",
+        "test": "test_what_the_advisory_scan_sets_aside_is_narrow_and_says_why",
     },
     {
         "label": "deps: the build-time hooks lose their named exception",
@@ -3484,18 +3484,17 @@ MUTATIONS = [
         "label": "ping: a request stopped before it began still looks up",
         "file": "beantester/nettools/ping.py",
         "old": ("    if wanted is not None and not wanted():\n        return target, None\n"
-                "    target = resolve(target, lookup)\n"),
-        "new": "    target = resolve(target, lookup)\n",
+                "    target = resolve(target, lookup, wanted=wanted)\n"),
+        "new": "    target = resolve(target, lookup, wanted=wanted)\n",
         "test": "test_a_request_no_longer_wanted_before_or_after_the_lookup_sends_nothing",
     },
     {
         # Stop pressed during a lookup that takes seconds: the echo goes after it.
         "label": "ping: Stop during the lookup still sends the echo",
         "file": "beantester/nettools/ping.py",
-        "old": ("    target = resolve(target, lookup)\n    if wanted is not None and not wanted():\n"
-                "        return target, None\n"),
-        "new": "    target = resolve(target, lookup)\n",
-        "test": "test_nothing_is_sent_after_stop_even_by_a_request_asked_for_before_it",
+        "old": "    if not target.address or (wanted is not None and not wanted()):\n",
+        "new": "    if not target.address:\n",
+        "test": "test_a_request_no_longer_wanted_before_or_after_the_lookup_sends_nothing",
     },
     {
         # a run replaced by "Ping this address" during its lookup still pings its address.
@@ -3682,11 +3681,11 @@ MUTATIONS = [
         "test": "test_connection_menu_pings_the_far_end_of_any_row_with_one_address",
     },
     {
-        # the log's sticky flag ignored: every captured ping read as impaired.
-        "label": "connlog: scope_of ignores what the row recorded",
+        # the log's count ignored: every captured ping read as impaired.
+        "label": "connlog: packets_of ignores what the row recorded",
         "file": "beantester/connlog.py",
-        "old": '            return None if row is None else bool(row.get("scoped"))\n',
-        "new": "            return None if row is None else True\n",
+        "old": '            return None if row is None else (row["packets"], row["scoped_packets"], row["first"])\n',
+        "new": '            return None if row is None else (row["packets"], row["packets"], row["first"])\n',
         "test": "test_the_ping_tool_reads_what_the_session_did_to_its_pings_from_the_log",
     },
     {
@@ -4633,8 +4632,8 @@ MUTATIONS = [
         # A scan's worker outlives the window: closing it must stop the sending.
         "label": "portscan: closing the window leaves the scan running",
         "file": "beantester/gui/toolbox/portscan.py",
-        "old": "    if progress is not None:\n        progress.stop()",
-        "new": "    if False:\n        progress.stop()",
+        "old": "        if progress is not None:\n            progress.stop()",
+        "new": "        if False:\n            progress.stop()",
         "test": "test_closing_the_window_stops_a_running_scan",
     },
     {
@@ -5262,20 +5261,20 @@ MUTATIONS = [
         # P2-24/NOWE-5b-1: a signal between engine.start and the loop's finally.
         "label": "cli: the session guard leaves the engine running",
         "file": "beantester/cli.py",
-        "old": "        finally:\n            engine.stop()\n        raise\n",
-        "new": "        finally:\n            pass\n        raise\n",
+        "old": "            finally:\n                engine.stop()\n            raise\n",
+        "new": "            finally:\n                pass\n            raise\n",
         "test": "test_a_signal_while_the_capture_starts_stops_the_engine_before_the_driver_goes",
     },
     {
         # Review of #237: a signal on the guard's gate close skipped the engine stop.
         "label": "cli: a signal on the session guard's gate skips the engine stop",
         "file": "beantester/cli.py",
-        "old": ("        try:\n"
-                "            clisignals.close_gate()\n"
-                "        finally:\n"
-                "            engine.stop()\n"
-                "        raise\n"),
-        "new": "        clisignals.close_gate()\n        engine.stop()\n        raise\n",
+        "old": ("            try:\n"
+                "                clisignals.close_gate()\n"
+                "            finally:\n"
+                "                engine.stop()\n"
+                "            raise\n"),
+        "new": "            clisignals.close_gate()\n            engine.stop()\n            raise\n",
         "test": "test_a_signal_on_the_session_guard_still_stops_the_engine",
     },
     {
@@ -5554,8 +5553,8 @@ MUTATIONS = [
         # lost the whole record (0 bytes, exit 0) over one non-ASCII character.
         "label": "clilog: a JSON record carries non-ASCII text as it is",
         "file": "beantester/clilog.py",
-        "old": "        _write(self._out, json.dumps(record, ensure_ascii=True)",
-        "new": "        _write(self._out, json.dumps(record, ensure_ascii=False)",
+        "old": "        self._send((self._out, json.dumps(record, ensure_ascii=True)",
+        "new": "        self._send((self._out, json.dumps(record, ensure_ascii=False)",
         "test": "test_a_json_record_is_ascii_so_no_code_page_can_drop_it",
     },
     {
@@ -6026,12 +6025,12 @@ MUTATIONS = [
         # leaves the session running with nothing delivered.
         "label": "engine: the inject thread's busy marker is never set",
         "file": "beantester/engine.py",
-        "old": ("                heapq.heappop(self._heap)\n"
+        "old": ("                self._queued_bytes -= size\n"
                 "                # Busy from HERE, not from the wait above: a packet waiting out its\n"
                 "                # delay is the job, and seconds of it are normal. Until the line\n"
                 "                # after the except, so a warning held by the log counts as well.\n"
                 "                session.busy = now\n"),
-        "new": "                heapq.heappop(self._heap)\n",
+        "new": "                self._queued_bytes -= size\n",
         "test": "test_an_inject_thread_that_is_alive_but_no_longer_moving_fails_open",
     },
     {
@@ -6525,10 +6524,10 @@ MUTATIONS = [
         "test": "test_a_stats_reset_counts_from_the_drivers_last_reading_not_from_zero",
     },
     {
-        "label": "engine: the watchdog never asks the driver's overload counters",
-        "file": "beantester/engine.py",
-        "old": "            self._driver_wait.watch_overflow(\n",
-        "new": "            (lambda *_a: None)(\n",
+        "label": "upkeep: nobody asks the driver's overload counters",
+        "file": "beantester/upkeep.py",
+        "old": "        self._driver_wait.watch_overflow(\n",
+        "new": "        (lambda *_a: None)(\n",
         "test": "test_the_engine_watches_the_drivers_counters_and_says_its_own_words",
     },
     {
@@ -7396,8 +7395,8 @@ MUTATIONS = [
         # P3-7a: the injector threw the copy flag away, as it shipped.
         "label": "engine: the injector forgets which release is a copy",
         "file": "beantester/engine.py",
-        "old": "                release, arrived, packet, copy, key, modified, scoped = self._heap[0]\n",
-        "new": "                release, arrived, packet, _, key, modified, scoped = self._heap[0]\n"
+        "old": "                release, arrived, packet, copy, key, modified, scoped, size = self._heap[0]\n",
+        "new": "                release, arrived, packet, _, key, modified, scoped, size = self._heap[0]\n"
                "                copy = False\n",
         "test": "test_a_copy_the_driver_refused_is_not_a_lost_packet",
     },
@@ -11472,8 +11471,8 @@ MUTATIONS = [
     {
         "label": "ice: forgetting a gone row's flow forgets nothing",
         "file": "beantester/ice.py",
-        "old": "        gone = [key for key in self._flows if key not in rows]\n",
-        "new": "        gone = []\n",
+        "old": "            self._flows.pop(key, None)\n",
+        "new": "",
         "test": "test_prune_and_clear_forget_what_they_should",
     },
     {
@@ -11532,8 +11531,8 @@ MUTATIONS = [
     {
         "label": "connlog: a trim leaves the ICE state of the rows it dropped",
         "file": "beantester/connlog.py",
-        "old": "            self._ice.prune(self.rows)\n",
-        "new": "",
+        "old": "                self._ice.forget(self._drop_idle(doomed[start:start + self.EVICT_CHUNK], cutoff))\n",
+        "new": "                self._drop_idle(doomed[start:start + self.EVICT_CHUNK], cutoff)\n",
         "test": "test_trim_and_clear_take_the_ice_state_with_the_rows",
     },
     {
@@ -11596,20 +11595,14 @@ MUTATIONS = [
         "test": "test_a_dropped_packet_is_read_too",
     },
     {
-        # Without its own try, a timeline fault kills the watchdog thread - and with
-        # it the deadline and the fail-open checks.
-        "label": "engine: the ICE timeline runs outside a try of its own",
+        # The deadline waits for the chores again: a slow read of the socket table keeps
+        # the network impaired past --duration (old review R03).
+        "label": "engine: the watchdog does the chores before it looks at the deadline",
         "file": "beantester/engine.py",
-        "old": "            try:\n"
-               "                path = self._conns_log.ice_tick(time.monotonic())\n"
-               "                if path:\n"
-               "                    self.log_event(\"PATH\", path)\n"
-               "            except Exception as _exc:\n"
-               "                crashlog.note(_exc, \"engine.ice\")\n",
-        "new": "            path = self._conns_log.ice_tick(time.monotonic())\n"
-               "            if path:\n"
-               "                self.log_event(\"PATH\", path)\n",
-        "test": "test_a_failing_timeline_leaves_the_watchdog_its_deadline",
+        "old": "            if deadline_reached(self._deadline, time.monotonic()):\n",
+        "new": "            self._owners.keep_fresh()\n"
+               "            if deadline_reached(self._deadline, time.monotonic()):\n",
+        "test": "test_a_slow_chore_does_not_hold_up_the_deadline",
     },
     {
         # Ping splits its results at a mark: a path change would split them for a
@@ -11869,9 +11862,9 @@ MUTATIONS = [
         "label": "engine: the capture thread queues a packet without its verdict",
         "file": "beantester/engine.py",
         "old": "            queued = self._enqueue(rels[0], packet, key=key, modified=modified,\n"
-               "                                   scoped=dec.scoped)\n",
+               "                                   scoped=dec.scoped, size=size)\n",
         "new": "            queued = self._enqueue(rels[0], packet, key=key, modified=modified,\n"
-               "                                   scoped=True)\n",
+               "                                   scoped=True, size=size)\n",
         "test": "test_a_split_call_counts_in_scope_only_the_packets_that_were",
     },
     {
@@ -12136,8 +12129,9 @@ MUTATIONS = [
     {
         "label": "nat: Stop during the first name lookup does not stop the second",
         "file": "beantester/nettools/nat.py",
-        "old": "        self.stun_at = lookup(self.stun, self.net)\n        if not wanted():\n            return\n",
-        "new": "        self.stun_at = lookup(self.stun, self.net)\n",
+        "old": ("        self.stun_at = lookup(self.stun, self.net, wanted)\n"
+                "        if not wanted():\n            return\n"),
+        "new": "        self.stun_at = lookup(self.stun, self.net, wanted)\n",
         "test": "test_stop_during_a_name_lookup_asks_and_sends_nothing_more",
     },
     {

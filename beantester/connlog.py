@@ -34,6 +34,11 @@ from .wallclock import WallClock
 class ConnectionLog:
     """Flow rows for one session: ``flowkey -> dict``.
 
+    A key is ``(local port, remote address, remote port, protocol)``, or ``(protocol,
+    remote address)`` for what has no ports (a ping). The protocol is part of it because TCP
+    and UDP on the same ports are two conversations: in one row their packets and bytes were
+    added together under whichever name came last (DNS and HTTP/3 beside HTTPS do this).
+
     Threading, and it is not uniform - each rule is measured where it is written:
 
     * ``log``, ``charge``, ``snapshot``, ``trim`` and ``ice_tick`` take the lock.
@@ -42,7 +47,7 @@ class ConnectionLog:
       (``BeanCore.read_call_flows_from``) to see whether it has carried STUN.
       On the CAPTURE thread, inside the core's lock - convention 20 again: taking this
       one there would put a lock order core -> log on the packet path. The ICE label
-      it reads has one writer, ``log`` on that same thread, and ``trim`` (watchdog
+      it reads has one writer, ``log`` on that same thread, and ``trim`` (upkeep
       thread) removes rows in place, so one lookup sees a row or does not.
 
     The ICE column (``ice.IceWatch``) lives under the same lock: its state is per
@@ -61,6 +66,8 @@ class ConnectionLog:
     MAX_CONNS = 200_000
     EVICT_KEEP = 0.9                    # trim back to this fraction of the cap
     EVICT_SAMPLES = 2000                # stamps sampled to estimate the cutoff
+    EVICT_CHUNK = 1000                  # rows deleted in one hold of the lock
+    EVICT_PAUSE_S = 0.001               # between two of them, so the capture thread gets in
 
     def __init__(self, process_for, pid_for):
         self.rows = {}                  # connection log: flowkey -> stats
@@ -74,7 +81,7 @@ class ConnectionLog:
         self._pid_for = pid_for
         self._ice = IceWatch()
         # What time of day a row's ``first`` and ``last`` were. Noted where a session
-        # begins (clear) and on every tick of the watchdog (trim), never per packet.
+        # begins (clear) and on every tick of the upkeep (trim), never per packet.
         self.clock = WallClock()
 
     def __len__(self):
@@ -88,7 +95,7 @@ class ConnectionLog:
 
     def ice_tick(self, now):
         """The event log's line when the ICE path with the data changed, or ``None``
-        (``IceWatch.tick``). For the WATCHDOG thread: at most once a second it reads
+        (``IceWatch.tick``). For the UPKEEP thread: at most once a second it reads
         the few flows that are path candidates, under the lock, for microseconds."""
         with self._lock:
             return self._ice.tick(now)
@@ -121,33 +128,35 @@ class ConnectionLog:
             return values
         return heapq.nlargest(limit, values, key=lambda c: c["last"])
 
-    def scope_of(self, key):
-        """Whether the flow ``key`` was in impairment scope: True or False, or None
-        when the log has no row for it (the capture never saw it).
+    def packets_of(self, key):
+        """``(captured, in impairment scope, when the row began)`` of the flow ``key``, or
+        None when the log has no row for it (the capture never saw it). The third tells
+        two readings of one row from those of a row and the one after it.
 
-        For the Tools tab's Ping, which says what the session does to ITS packets
+        For the Tools tab, whose tools say what the session does to THEIR packets
         from this log rather than guessing from the settings - a guess is how two
         surfaces came to contradict each other once (``gui/scope.py``). One lookup
         under the lock, once per ping: nothing on the packet path waits for it.
         """
         with self._lock:
             row = self.rows.get(key)
-            return None if row is None else bool(row.get("scoped"))
+            return None if row is None else (row["packets"], row["scoped_packets"], row["first"])
 
     def trim(self):
         """Evict the oldest flows once the log outgrows its cap.
 
-        Runs on the WATCHDOG thread, never on the capture thread, and does the
-        expensive part without the lock. The old version sorted the whole table
-        from inside ``log()`` - i.e. on the capture thread, under the lock.
-        At the previous 2000-row cap nobody could feel it; at 200 000 it is a
-        ~300 ms freeze of the capture thread, and a frozen capture thread means
-        WinDivert is quietly queueing (and then dropping) the user's packets.
+        Runs on the UPKEEP thread, never on the capture thread, and holds the lock
+        only for moments. The old version sorted the whole table from inside
+        ``log()`` - i.e. on the capture thread, under the lock. At the previous
+        2000-row cap nobody could feel it; at 200 000 it is a ~300 ms freeze of the
+        capture thread, and a frozen capture thread means WinDivert is quietly
+        queueing (and then dropping) the user's packets.
 
-        Measured at the cap: sorting = ~300 ms, a sampled cutoff = ~6 ms (no lock)
-        plus a scan-and-delete = ~16 ms (lock held). The cutoff is an estimate,
-        so the table lands near - not exactly on - ``EVICT_KEEP``; for dropping
-        stale flows that is entirely good enough.
+        The rows to go are found outside the lock and deleted ``EVICT_CHUNK`` at a time,
+        each asked again. Found and deleted in one hold, they held the capture thread for
+        up to 14.7 ms on Linux, where it otherwise waits 1.4 ms at most (MEASURED
+        2026-12-23 at the cap). The cutoff is an estimate, so the table lands near - not
+        exactly on - ``EVICT_KEEP``; for dropping stale flows that is good enough.
 
         Called every tick, so it also keeps the rows' clock true (``wallclock.py``).
         """
@@ -155,8 +164,9 @@ class ConnectionLog:
         with self._lock:
             if len(self.rows) <= self.MAX_CONNS:
                 return
-            # a pointer copy, not a deep copy: cheap even at 200k
-            values = list(self.rows.values())
+            # pointer copies, not deep ones: cheap even at 200k. They also keep the rows
+            # deleted below alive until this returns, so nothing is FREED under the lock.
+            keys, values = list(self.rows), list(self.rows.values())
         # ---- outside the lock: estimate the activity cutoff from a sample ----
         target_drop = len(values) - int(self.MAX_CONNS * self.EVICT_KEEP)
         if target_drop <= 0:
@@ -166,24 +176,39 @@ class ConnectionLog:
         sample.sort()
         index = int(len(sample) * target_drop / len(values))
         cutoff = sample[min(index, len(sample) - 1)]
-        # ---- lock again, only for the cheap part -----------------------------
-        with self._lock:
-            doomed = [k for k, c in self.rows.items() if c["last"] <= cutoff]
-            # The cutoff is a SAMPLED estimate and the comparison is inclusive, so
-            # rows sharing one timestamp all fall on the same side of it. With
-            # enough ties that is far more than the estimate intended - and with
-            # every row on one stamp it is the WHOLE table. Measured against a
-            # 1000-row cap: 1200 rows trimmed to 0 instead of 900.
-            #
-            # Not reachable from ordinary traffic on this machine (time.monotonic()
-            # resolves to ~100 ns here, so a 1200-row burst still produced 865
-            # distinct stamps and trimmed correctly), but it costs one max() to
-            # make the estimate incapable of emptying the log, and a coarser clock
-            # is a platform property this code should not have to rely on.
-            allowed = max(0, len(self.rows) - int(self.MAX_CONNS * self.EVICT_KEEP))
-            for key in doomed[:allowed]:
-                self.rows.pop(key, None)
-            self._ice.prune(self.rows)
+        # The cutoff is a SAMPLED estimate and the comparison is inclusive, so
+        # rows sharing one timestamp all fall on the same side of it. With
+        # enough ties that is far more than the estimate intended - and with
+        # every row on one stamp it is the WHOLE table. Measured against a
+        # 1000-row cap: 1200 rows trimmed to 0 instead of 900.
+        #
+        # Not reachable from ordinary traffic on this machine (time.monotonic()
+        # resolves to ~100 ns here, so a 1200-row burst still produced 865
+        # distinct stamps and trimmed correctly), but it costs one slice to
+        # make the estimate incapable of emptying the log, and a coarser clock
+        # is a platform property this code should not have to rely on.
+        doomed = [k for k, c in zip(keys, values, strict=True) if c["last"] <= cutoff][:target_drop]
+        # ---- the lock again, a moment at a time --------------------------------
+        for start in range(0, len(doomed), self.EVICT_CHUNK):
+            with self._lock:
+                # In one hold with its rows: a flow that comes back in between would meet
+                # the ICE state of the row it lost.
+                self._ice.forget(self._drop_idle(doomed[start:start + self.EVICT_CHUNK], cutoff))
+            time.sleep(self.EVICT_PAUSE_S)
+
+    def _drop_idle(self, keys, cutoff):
+        """Delete those of ``keys`` still silent since ``cutoff`` and return them. The caller
+        holds the lock.
+
+        Asked again, because the list was made without it: a flow may have carried a
+        packet since, or its key may belong to the session after (``clear``)."""
+        gone = []
+        for key in keys:
+            row = self.rows.get(key)
+            if row is not None and row["last"] <= cutoff:
+                del self.rows[key]
+                gone.append(key)
+        return gone
 
     def log(self, key, remote_ip, remote_port, local_port, is_out, size, now,
             proto="IP", dropped=False, scoped=False, packet=None):
@@ -200,7 +225,7 @@ class ConnectionLog:
         with self._lock:
             c = self.rows.get(key)
             if c is None:
-                # NO eviction here: trimming is the watchdog's job (trim()).
+                # NO eviction here: trimming is the upkeep's job (trim()).
                 # Doing it on the capture thread meant a new flow could pay for a
                 # full sort of the table while holding the lock.
                 # bytes/bytes_in/bytes_out are what this flow OFFERED (captured);
@@ -265,7 +290,6 @@ class ConnectionLog:
                 c["scoped_packets"] += 1
             c["last"] = now
             c["dir"] = "out" if is_out else "in"
-            c["proto"] = proto
             if c["ice_n"] > 0 and packet is not None:
                 try:
                     self._ice.observe(c, key, packet.raw, is_out)
@@ -289,7 +313,7 @@ class ConnectionLog:
         Called from the INJECT thread, once per delivered packet, and deliberately
         WITHOUT the lock - the same reasoning as ``SocketWatcher.pid_for`` (see
         convention 20): taking a maintenance lock on a per-packet path puts that
-        path in the queue behind the watchdog's trimming. Measured with the lock:
+        path in the queue behind the upkeep's trimming. Measured with the lock:
         160.4k -> 152.0k pkt/s on the synthetic path, a 5% regression bought for
         nothing.
 
@@ -300,7 +324,7 @@ class ConnectionLog:
         new one, never a torn one. Any other counter shared with the capture thread
         still goes through ``charge()``, which does take the lock.
 
-        A row can be missing when the watchdog trimmed the flow while its packet
+        A row can be missing when the upkeep trimmed the flow while its packet
         sat in the delay queue. Then there is nothing to credit, and the row is
         gone from the table anyway.
         """

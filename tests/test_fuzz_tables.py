@@ -7,12 +7,13 @@ Each promise is a function first, so its canary can run it on a planted fault
 import functools
 import ipaddress
 import json
+import re
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from beantester import views
+from beantester import matchers, views
 from beantester.gui.widgets import columns
 from fuzzing import finds, inputs, json_values
 
@@ -115,11 +116,17 @@ PROCS = (st.sampled_from(["host.exe", "svchost.exe", "Chrome.EXE", "a b.exe", "a
          | st.text(max_size=8))
 ADDRESSES = st.ip_addresses().map(str) | st.sampled_from(
     ["10.0.0.1", "8.8.8.8", "::1", "fe80::1%12", "2001:4860:4860::8888", "", None])
-ROWS = st.lists(st.fixed_dictionaries({
-    "proc": PROCS, "pid": st.sampled_from([None, 0, 4, 1234]), "proto": st.sampled_from(["TCP", "UDP", "ICMP"]),
-    "ice": st.sampled_from([None, "", "TURN", "STUN"]), "remote_ip": ADDRESSES,
-    "remote_port": st.sampled_from([None, 0, 443, 50000]), "local_port": st.sampled_from([None, 80, 51000]),
-    "scoped": st.booleans()}), min_size=1, max_size=6)
+
+
+def _rows(procs):
+    return st.lists(st.fixed_dictionaries({
+        "proc": procs, "pid": st.sampled_from([None, 0, 4, 1234]), "proto": st.sampled_from(["TCP", "UDP", "ICMP"]),
+        "ice": st.sampled_from([None, "", "TURN", "STUN"]), "remote_ip": ADDRESSES,
+        "remote_port": st.sampled_from([None, 0, 443, 50000]), "local_port": st.sampled_from([None, 80, 51000]),
+        "scoped": st.booleans()}), min_size=1, max_size=6)
+
+
+ROWS = _rows(PROCS)
 COLUMNS = st.sampled_from(sorted(views.TERM_FIELDS))
 
 
@@ -153,10 +160,52 @@ def test_a_search_made_from_a_cell_finds_the_rows_that_say_the_same(rows, column
 
 def test_a_name_searched_for_as_it_stands_is_noticed(monkeypatch):
     """The plain ``host.exe`` finds ``svchost.exe`` too - hiding one would hide the other."""
-    monkeypatch.setattr(views, "_PLAIN_NAME", views.re.compile(".*", views.re.DOTALL))
+    monkeypatch.setattr(matchers, "_PLAIN_NAME", re.compile(".*", re.DOTALL))
     monkeypatch.setattr(views, "term_for", functools.partial(
         lambda real, row, column, hide, _rows: real(row, column, hide, ()), views.term_for))
-    finds(a_term_finds_the_rows_that_say_the_same, rows=ROWS, column=st.just("proc"), typed=st.just(""))
+    finds(a_term_finds_the_rows_that_say_the_same, rows=_rows(st.sampled_from(["host.exe", "svchost.exe"])),
+          column=st.just("proc"), typed=st.just(""))
+
+
+# -- the target made from a row ------------------------------------------------------------------- #
+# What a system calls its programs, and what the target field reads as something else.
+PROGRAMS = st.one_of(
+    st.sampled_from(["host.exe", "svchost.exe", "code.exe", "vscode.exe", "1234", "10-20", ">5", "re:.*", "!x.exe",
+                     "render,worker", "render", "a[1].exe", "what?.exe", "Web Content", "(sd-pam)", "kworker/0:1",
+                     "7zFM.exe", "C:\\a\\b.exe", "caf\u00e9.exe", "\u0130stanbul.exe", "stra\u00dfe"]),
+    st.text(alphabet=st.characters(blacklist_categories=("Cs", "Cc")), min_size=1, max_size=15).map(str.strip)
+    .filter(bool),
+    st.text(alphabet="ab.,\\!*?-:1 ", min_size=1, max_size=6).map(str.strip).filter(bool))
+
+
+def a_target_means_the_program_it_was_taken_from(name, others, typed):
+    """Its own name and no other - as the target, and as an exception added to one."""
+    running = {other.lower() for other in others}
+    term = matchers.name_term(name, running)
+    target = matchers.parse_matcher(matchers.add_term("", term), matchers.KIND_PROCESS)
+    assert target.matches(7, name), (name, term)
+    wrong = [other for other in others if other.lower() != name.lower() and target.matches(7, other)]
+    assert not wrong, (name, term, wrong)
+    field = matchers.add_term(typed, "!" + term)
+    assert matchers.add_term(field, "!" + term) == field, "asked twice, written once"
+    spared = matchers.parse_matcher(field, matchers.KIND_PROCESS)
+    assert not spared.matches(7, name), (field, name)
+    before = matchers.parse_matcher(typed, matchers.KIND_PROCESS)
+    for other in others:
+        if other.lower() != name.lower():
+            assert spared.matches(7, other) == (before is None or before.matches(7, other)), (field, other)
+
+
+@inputs(400)
+@given(name=PROGRAMS, others=st.lists(PROGRAMS, max_size=6), typed=st.sampled_from(["", "re:^.{1,40}$", "!zoom.exe"]))
+def test_a_target_taken_from_a_row_means_that_program_only(name, others, typed):
+    a_target_means_the_program_it_was_taken_from(name, others, typed)
+
+
+def test_a_target_written_as_the_bare_name_is_noticed(monkeypatch):
+    monkeypatch.setattr(matchers, "name_term", lambda name, others=(), spaces=True: name)
+    finds(a_target_means_the_program_it_was_taken_from, name=PROGRAMS, others=st.lists(PROGRAMS, max_size=6),
+          typed=st.just(""))
 
 
 # -- where an address leads ------------------------------------------------------------------------ #

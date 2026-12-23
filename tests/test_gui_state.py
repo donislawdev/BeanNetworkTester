@@ -281,7 +281,8 @@ def test_during_a_session_the_strip_says_what_runs_and_what_waits_apart():
 
 def test_connection_row_feeds_the_targeting_fields():
     run_gui("""
-        app.set_target_expression("chrome.exe")
+        from beantester.gui.field_actions import target_process
+        target_process(app, "chrome.exe")
         assert app.target_var.get() == "chrome.exe"
         s = app._settings_from_widgets()
         assert s["target"] == "chrome.exe"
@@ -289,6 +290,38 @@ def test_connection_row_feeds_the_targeting_fields():
         app.set_destination("10.0.0.7", "443")
         s = app._settings_from_widgets()
         assert s["dst_ip"] == "10.0.0.7" and s["dst_port"] == "443"
+    """)
+
+
+def test_the_target_from_a_row_means_that_program_only():
+    """``host.exe`` as it stands also finds every ``svchost.exe``: the network of the
+    system's own services was impaired with it. Told apart, and said in the log."""
+    run_gui("""
+        from beantester.gui import field_actions as rows
+        real = rows.portmap.process_names
+        rows.portmap.process_names = lambda: {4: "System", 8: "SvcHost.exe", 9: "host.exe", 10: None}
+        rows._running = snapshot_of_programs
+        said = lambda name: any(bnt.T("log.name_exact", name=name) in line for line in app._log_lines)
+
+        rows.target_process(app, "chrome.exe")
+        app._logview.drain()
+        assert app.target_var.get() == "chrome.exe" and not said("chrome.exe")
+        rows.target_process(app, "host.exe")
+        app._logview.drain()
+        assert app.target_var.get() == "re:^host" + chr(92) + ".exe$", app.target_var.get()
+        assert said("host.exe"), app._log_lines[-3:]
+
+        app.target_var.set("")
+        for _ in range(2):
+            rows.leave_process_alone(app, "render,worker")
+        assert app.target_var.get() == "!re:^render" + chr(92) + ",worker$", app.target_var.get()
+        target = bnt.parse_matcher(app._settings_from_widgets()["target"], bnt.KIND_PROCESS)
+        assert not target.matches(1, "render,worker") and target.matches(1, "render")
+
+        for nobody in ("", "?", None):
+            rows.target_process(app, nobody)
+        assert app.target_var.get().startswith("!re:"), "a row with no name changes nothing"
+        rows.portmap.process_names = real
     """)
 
 
@@ -307,7 +340,8 @@ def test_a_row_action_and_a_rebuild_keep_a_number_as_it_was_typed():
     run_gui("""
         app.vars["loss"].set("2,5")
         app.vars["latency"].set("150,5")
-        app.set_target_expression("chrome.exe")
+        from beantester.gui.field_actions import target_process
+        target_process(app, "chrome.exe")
         assert (app.vars["loss"].get(), app.vars["latency"].get()) == ("2,5", "150,5")
         assert app._settings_from_widgets()["loss"] == 2.5
 
@@ -317,7 +351,7 @@ def test_a_row_action_and_a_rebuild_keep_a_number_as_it_was_typed():
 
         app.vars["loss"].set("inf")
         app._form_changed = False
-        app.set_target_expression("firefox.exe")
+        target_process(app, "firefox.exe")
         app._logview.drain()
         assert app._form_changed, "the row action stopped before on_form_changed"
         assert any("firefox.exe" in line for line in app._log_lines), app._log_lines[-3:]
@@ -354,7 +388,8 @@ def test_a_row_action_fills_the_form_and_does_not_reach_a_running_engine():
         core = app.engine.core
         assert not core.target_active and not core.dst_active, "engine starts unaimed"
 
-        app.set_target_expression("chrome.exe")
+        from beantester.gui.field_actions import target_process
+        target_process(app, "chrome.exe")
         app.set_destination("10.0.0.7", "443")
         assert app._form_changed, "the Apply button must light up instead"
         for _ in range(3):

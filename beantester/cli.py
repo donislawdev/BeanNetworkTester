@@ -29,7 +29,7 @@ from .paths import is_frozen, user_data_dir
 from .repro import REPORT_CONNECTIONS, save_repro_report, session_command
 from .scenario import load_scenario_file
 from .settings import (apply_settings, build_matchers, save_config_file,
-                       setting_expression, warn_if_unbounded)
+                       setting_expression, warn_at_start)
 from .synthetic import SyntheticDivert
 from .utils import bytes_to_mb
 
@@ -410,19 +410,23 @@ def _run_session(cfg, log, sleep, clock, engine):
     ``run_cli`` unloaded the driver - which fails under our own open handle, so
     the driver stayed loaded (external review P2-24, NOWE-5b-1). Stopping an
     engine that never started is free and silent.
+
+    Nobody waits for the console while the engine may be running (``clilog.py``), and
+    the report follows once the last line of the session is out.
     """
     engine = engine or BeanEngine(log_fn=log.info)
-    try:
-        scen = _open_session(cfg, log, engine)
-        code, stop_reason, t0 = _drive_session(engine, cfg, log, sleep, clock, scen)
-    except BaseException:
-        # A signal can land on the gate close itself (see run_cli), and the
-        # engine is stopped whatever that call raised.
+    with log.in_background():
         try:
-            clisignals.close_gate()
-        finally:
-            engine.stop()
-        raise
+            scen = _open_session(cfg, log, engine)
+            code, stop_reason, t0 = _drive_session(engine, cfg, log, sleep, clock, scen)
+        except BaseException:
+            # A signal can land on the gate close itself (see run_cli), and the
+            # engine is stopped whatever that call raised.
+            try:
+                clisignals.close_gate()
+            finally:
+                engine.stop()
+            raise
     return _report_session(engine, cfg, log, clock, code, stop_reason, t0)
 
 
@@ -468,7 +472,7 @@ def _open_session(cfg, log, engine):
     # warning, not a refusal - refusing would break every pipeline that already
     # runs this way. Nothing to warn about in --simulate: there is no real traffic.
     if not cfg["simulate"]:
-        warn_if_unbounded(cfg["settings"], log.warn)
+        warn_at_start(cfg["settings"], log.warn)
 
     # Loaded BEFORE the capture starts, exactly like --dry-run does it. A scenario
     # file that cannot be read is knowable without touching the driver, and the
@@ -817,7 +821,7 @@ def _run_command(args, log, sleep, clock, engine, stdin=None, control=False):
         # nothing to end it. This is the cheapest place a user can find that
         # out, since --dry-run touches neither the driver nor the traffic.
         if not cfg["simulate"]:
-            warn_if_unbounded(cfg["settings"], log.warn)
+            warn_at_start(cfg["settings"], log.warn)
         log.info("Configuration is valid (--dry-run: nothing was started). "
                  "This checks the settings, not the machine - run --doctor "
                  "for the rights and the capture driver a session needs.")

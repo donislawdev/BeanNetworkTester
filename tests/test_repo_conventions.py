@@ -5,6 +5,7 @@ package, the launcher and the GUI smoke script.
 """
 import glob
 import os
+import re
 
 from fakes import ROOT, check
 
@@ -769,32 +770,70 @@ def test_no_menu_entry_is_greyed_out_with_tk_disabled_state():
           not offenders, f"({offenders})")
 
 
-def test_every_ignored_advisory_says_why_and_until_when():
-    """An advisory set aside in ``osv-scanner.toml`` carries a reason and an end date.
+def _pins(name):
+    """The packages a requirements file pins, by the name an index knows them under."""
+    with open(os.path.join(ROOT, name), encoding="utf-8") as handle:
+        return {re.sub(r"[-_.]+", "-", found).lower()
+                for found in re.findall(r"^([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?==", handle.read(), re.M)}
 
-    OSV-Scanner and Scorecard's Vulnerabilities check both read that file next to
-    the requirements files. A permanent ignore is how a real finding stays hidden
-    for years, so an entry needs an advisory id, a reason a reader can check and
-    ``ignoreUntil``, after which the advisory comes back by itself and is judged
-    again (Scorecard alert 20, the semgrep-pinned ``mcp``, 2026-10-20). Whole
-    packages are never set aside here: ``PackageOverrides`` would hide every
-    advisory a package will ever get. No file is fine; a file is judged.
+
+def _named(name):
+    """The packages a requirements file names, with a version or without one."""
+    with open(os.path.join(ROOT, name), encoding="utf-8") as handle:
+        return {re.sub(r"[-_.]+", "-", found).lower()
+                for found in re.findall(r"^([A-Za-z0-9][A-Za-z0-9._-]*)", handle.read(), re.M)}
+
+
+def _set_aside_too_widely(config):
+    """What is wrong with ``osv-scanner.toml``, one line each.
+
+    OSV-Scanner and Scorecard's Vulnerabilities check both read that file next to the
+    requirements files. A permanent ignore is how a real finding stays hidden for years, so
+    a single advisory needs a reason and an end date. A whole package (the owner's decision
+    for semgrep, 2026-12-23) may go without a date, and only when it cannot reach anybody:
+    pinned for the CI scanners and nowhere else.
     """
     import datetime
-    import tomllib
-
-    path = os.path.join(ROOT, "osv-scanner.toml")
-    if not os.path.exists(path):
-        return
-    with open(path, "rb") as handle:
-        config = tomllib.load(handle)
-    check("only single advisories are set aside, never whole packages",
-          set(config) <= {"IgnoredVulns"}, f"({sorted(config)})")
+    wrong = [f"unknown section {key}" for key in config if key not in ("IgnoredVulns", "PackageOverrides")]
+    for entry in (*config.get("IgnoredVulns", []), *config.get("PackageOverrides", [])):
+        if len(str(entry.get("reason", "")).strip()) <= 40:
+            wrong.append(f"no reason a reader can check: {entry}")
     for entry in config.get("IgnoredVulns", []):
-        name = entry.get("id", "?")
-        check(f"{name}: names an advisory", isinstance(entry.get("id"), str)
-              and "-" in entry["id"], f"({entry})")
-        check(f"{name}: says why, in words a reader can check",
-              len(str(entry.get("reason", "")).strip()) > 40, f"({entry.get('reason')!r})")
-        check(f"{name}: says until when", isinstance(entry.get("ignoreUntil"), datetime.date),
-              f"({entry.get('ignoreUntil')!r})")
+        if "-" not in str(entry.get("id", "")) or not isinstance(entry.get("effectiveUntil"), datetime.date):
+            wrong.append(f"an advisory needs its id and effectiveUntil: {entry}")
+    scanners = _pins("requirements-scan.txt")
+    ours = set().union(*(_named(os.path.basename(path)) for path in glob.glob(os.path.join(ROOT, "requirements*.txt"))
+                         if os.path.basename(path) != "requirements-scan.txt"))
+    for entry in config.get("PackageOverrides", []):
+        if set(entry) != {"name", "ecosystem", "vulnerability", "reason"} or entry["vulnerability"] != {"ignore": True}:
+            wrong.append(f"one package by name, its advisories and nothing else: {entry}")
+        elif entry["name"] not in scanners or entry["name"] in ours:
+            wrong.append(f"{entry['name']}: only what requirements-scan.txt alone pins may be set aside")
+    return wrong
+
+
+def test_what_the_advisory_scan_sets_aside_is_narrow_and_says_why():
+    import tomllib
+    with open(os.path.join(ROOT, "osv-scanner.toml"), "rb") as handle:
+        config = tomllib.load(handle)
+    check("the file is read", bool(config))
+    check("nothing is set aside too widely", not _set_aside_too_widely(config),
+          f"({_set_aside_too_widely(config)})")
+
+
+def test_setting_aside_too_much_is_noticed():
+    import datetime
+    why = "a reason long enough for a reader to check it against the tree"
+    package = {"name": "semgrep", "ecosystem": "PyPI", "vulnerability": {"ignore": True}, "reason": why}
+    advisory = {"id": "GHSA-1", "effectiveUntil": datetime.date(2027, 1, 1), "reason": why}
+    check("both kinds are fine as they should be",
+          not _set_aside_too_widely({"IgnoredVulns": [advisory], "PackageOverrides": [package]}))
+    for changed in ({"name": "pydivert"}, {"name": "pyinstaller"}, {"name": "ruff"}, {"name": "sem.*"},
+                    {"name": "pytest"},
+                    {"nameIsRegex": True}, {"ignore": True}, {"reason": "noise"}):
+        check(f"a package with {changed}", _set_aside_too_widely({"PackageOverrides": [{**package, **changed}]}))
+    everything = {key: value for key, value in package.items() if key != "name"}
+    check("every package at once", _set_aside_too_widely({"PackageOverrides": [everything]}))
+    for missing in advisory:
+        entry = {key: value for key, value in advisory.items() if key != missing}
+        check(f"an advisory without {missing}", _set_aside_too_widely({"IgnoredVulns": [entry]}))

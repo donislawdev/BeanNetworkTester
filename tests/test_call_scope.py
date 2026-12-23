@@ -22,7 +22,7 @@ from test_ice import (ALLOCATE_REQUEST, BINDING_REQUEST, DTLS, HOME, PEER_LAN, P
 CHECK = message(BINDING_REQUEST, PRIORITY)
 CONTROL = message(ALLOCATE_REQUEST)
 QUIC = bytes([0xc3]) + bytes(40)            # a long header: no part of any call
-FLOW = (50000, PEER_LAN, 50001)
+FLOW = (50000, PEER_LAN, 50001, "UDP")
 LABELLED = {"ice": "LAN"}                   # a connection log row that carried STUN
 UNLABELLED = {"ice": ""}                    # ...and one that never did
 

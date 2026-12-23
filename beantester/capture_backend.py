@@ -628,6 +628,12 @@ def select(platform: str) -> CaptureBackend:
 _CURRENT: CaptureBackend = select(sys.platform)
 
 
+def finds_new_sockets_late() -> bool:
+    """No socket events here: which program a new connection belongs to is read from the
+    system's table, a moment after its first packets."""
+    return current().socket_source_factory() is None
+
+
 def current() -> CaptureBackend:
     """This process's backend, chosen once at import."""
     return _CURRENT

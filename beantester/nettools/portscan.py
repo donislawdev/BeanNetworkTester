@@ -256,15 +256,20 @@ def where(address, read):
     return False, near
 
 
-def plan(target, matcher, protocols, lookup=None, read=None):
+def plan(target, matcher, protocols, lookup=None, read=None, wanted=None):
     """The scan to run: the ports listed, the name looked up, the pace chosen. On a
-    worker - the lookup can take seconds and listing 65535 ports up to 100 ms."""
-    wanted, zero = portcheck.ports(matcher, REFUSALS)
-    target = _with_zone(ping.resolve(target, lookup, REFUSALS))
+    worker - the lookup can take seconds and listing 65535 ports up to 100 ms. None when
+    ``wanted()`` said no before the plan was ready."""
+    listed, zero = portcheck.ports(matcher, REFUSALS)
+    target = ping.resolve(target, lookup, REFUSALS, wanted)
+    if not target.address:
+        return None
+    target = _with_zone(target)
     if read is None and adapters.supported():
         read = adapters.read
     own, near = where(target.address, read)
-    return Plan(target, wanted, tuple(protocols), NEAR if near else FAR, own, zero)
+    made = Plan(target, listed, tuple(protocols), NEAR if near else FAR, own, zero)
+    return made if wanted is None or wanted() else None
 
 
 def estimate_s(scan_plan):
@@ -434,18 +439,19 @@ class _Net:
                 code = sock.connect_ex(sockaddr(self.address, port))
                 if code and code not in _IN_PROGRESS:
                     return self._end(sock, proto, classify(code))
-                self._keep(sock, port, selectors.EVENT_WRITE)
+                self._keep(proto, sock, port, selectors.EVENT_WRITE)
             else:
                 sock.connect(sockaddr(self.address, port))
                 sock.send(payload(port))
-                self._keep(sock, port, selectors.EVENT_READ)
+                self._keep(proto, sock, port, selectors.EVENT_READ)
         except OSError as exc:
             return self._end(sock, proto, classify(_code(exc)))
         return None
 
-    def _keep(self, sock, port, event):
+    def _keep(self, proto, sock, port, event):
         with crashlog.quiet(AREA):
-            self.flows.append((sock.getsockname()[1], self._remote, port))
+            # as the connection log keys it (connlog.py)
+            self.flows.append((sock.getsockname()[1], self._remote, port, proto))
         self.selector.register(sock, event, port)
         self.waiting[port] = sock
 

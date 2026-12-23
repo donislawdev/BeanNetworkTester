@@ -722,7 +722,7 @@ def test_prune_and_clear_forget_what_they_should():
     watch = IceWatch()
     gone = Flow(watch, PEER_LAN, 50001).out(message(BINDING_REQUEST, PRIORITY)).out(DTLS)
     kept = Flow(watch, TURN_SERVER).out(message(ALLOCATE_REQUEST)).back(channel_data(DTLS))
-    watch.prune({kept.key: kept.row})
+    watch.forget([gone.key])
     check("a gone row's flow is forgotten", gone.key not in watch._flows)
     check("and is no path", set(watch._paths) == {kept.key})
     Flow(watch, STUN_SERVER).back(message(BINDING_SUCCESS, xor_mapped(PUBLIC)))
@@ -917,7 +917,7 @@ def test_a_path_whose_row_was_trimmed_goes_quiet():
     watch = IceWatch()
     lan = lan_path(watch)
     run(watch, [{lan: 5000}] * 3)
-    watch.prune({})
+    watch.forget([lan.key])
     events = run(watch, [{}] * 8, start=4)
     check("named as stopped", [t for _, t in events] == [
         "ICE path: no data (was LAN 10.0.0.20:50001)"], f"({events})")
@@ -1112,8 +1112,8 @@ def test_the_watchdog_logs_the_path_as_an_event_that_is_no_session_mark(monkeypa
 
 def test_a_failing_timeline_leaves_the_watchdog_its_deadline(monkeypatch):
     noted = []
-    monkeypatch.setattr(crashlog, "note",
-                        lambda exc, subsystem, message="": noted.append(subsystem))
+    monkeypatch.setattr(crashlog, "record",
+                        lambda exc, **about: noted.append(about["subsystem"]))
     engine = BeanEngine()
 
     def broken(now):

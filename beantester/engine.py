@@ -114,6 +114,7 @@ from .ownloss import OwnLoss
 from .portowner import PortOwners
 from .scenario_runner import ScenarioRunner
 from .target_resolver import TargetResolver
+from .upkeep import Upkeep
 from . import crashlog
 from . import driverwait
 
@@ -224,7 +225,8 @@ class BeanEngine:
         self._session = None        # the running (or last) session's _Session
         self._heap = []
         self._cv = threading.Condition()
-        self.max_queue = 20000
+        self.max_queue = 20000      # packets; MAX_QUEUE_BYTES is its other limit
+        self._queued_bytes = 0      # what the heap holds; under _cv, like the heap
         self._slock = threading.Lock()
         # The session's flow rows, their lock and their cap policy (connlog.py).
         # The two resolvers are passed as bound methods rather than the table and the
@@ -284,6 +286,7 @@ class BeanEngine:
         # reset_stats() below, which resets it with the counters.
         self._driver_wait = driverwait.DriverWait(self.log, self.log_event)
         self._own_loss = OwnLoss(self.log, self.log_event)      # reset there too
+        self._upkeep = Upkeep(self._owners, self._conns_log, self.core, self._driver_wait)
         # True while this session holds a fine Windows timer tick (see start()).
         # Tracked rather than released blindly: the OS refcounts the requests per
         # process, so releasing one we were never granted unbalances the count.
@@ -666,7 +669,7 @@ class BeanEngine:
         is not a property of the engine.
         """
         self.stop_scenario()
-        self._scenario_runner = ScenarioRunner(self)
+        self._scenario_runner = ScenarioRunner(self, session=self._session)
         self._scenario_runner.start(scenario, base_settings, log)
         # After the runner took it, so a scenario that never ran is not reported.
         # The loop is read now: both callers set it on the object just before.
@@ -677,7 +680,7 @@ class BeanEngine:
         if self._scenario_runner is not None:
             self._scenario_runner.stop()
 
-    def worker_failed(self, error):
+    def worker_failed(self, error, session=None):
         """A worker thread this engine does not OWN has died. Same answer as ours.
 
         The scenario runner lives above the engine (it is a separate module for a
@@ -686,11 +689,11 @@ class BeanEngine:
         the engine cannot watch, and it exists so there is only one answer to "a
         worker died" rather than a second, quieter one for the scenario.
 
-        ``blocking=False`` for the reason the watchdog uses it (F2): the caller is
-        a worker thread of its own, and an external ``stop()`` must never be left
-        waiting on a lock this call is blocked on.
+        The caller is a worker thread of its own, which an external ``stop()`` joins:
+        ``_worker_stop`` never waits for one. ``session`` - the one it worked for, as in
+        ``_stop_locked``.
         """
-        self._fail_stop(error, blocking=False)
+        self._fail_stop(error, session=session)
 
     def scenario_finished(self):
         """True once a non-looping scenario has played its whole timeline.
@@ -811,11 +814,12 @@ class BeanEngine:
         """
         return self._conns_log.snapshot(limit)
 
-    def flow_scope(self, key):
-        """Whether the connection log's flow ``key`` was impaired: True / False, or
-        None when this session never captured it - ``connlog.ConnectionLog.scope_of``.
-        A ping is the row ``("ICMP", remote address)``."""
-        return self._conns_log.scope_of(key)
+    def flow_packets(self, key):
+        """How many packets of the connection log's flow ``key`` were captured, how many
+        of them impaired and when its row began, or None when this session never captured it -
+        ``connlog.ConnectionLog.packets_of``. A ping is the row
+        ``("ICMP", remote address)``."""
+        return self._conns_log.packets_of(key)
 
     def connections_settled(self):
         """True when the connection log cannot change before the next START.
@@ -1135,9 +1139,9 @@ class BeanEngine:
             # text selection): said while the handle was open and nothing read it,
             # a blocked line held ALL the filtered traffic for as long as it blocked
             # (external review, pinned to P1-5 from NOWE-5a-1; reproduced). Now the
-            # capture and inject threads run meanwhile. NOT after the watchdog: a
-            # watchdog that finds a fault while this start still holds _stop_lock
-            # leaves the stop to the lock's holder - this line, blocked.
+            # capture and inject threads run meanwhile. Still a START that blocks here
+            # holds _stop_lock, so nothing can stop the session either: both programs
+            # hand the engine a log that only queues (gui/logview.py, clilog.py).
             #
             # The log still reads START -> fault -> STOP. These lines once sat after
             # the workers had RUN, and a session that faulted at once printed its
@@ -1156,6 +1160,7 @@ class BeanEngine:
                            t=q["queue_time"], kb=q["queue_size"] // 1024,
                            warn=f"{driverwait.WARN_MS:g}"))
             self._t_wd.start()
+            self._upkeep.start(session, self._retire_socketwatch, self.log_event)
         except BaseException as exc:
             # A worker (or the resolver) could not be spawned. Do NOT leave a running
             # engine with an open divert and no capture thread draining it - fail OPEN:
@@ -1230,7 +1235,7 @@ class BeanEngine:
         The map would live on the watchdog's reconcile alone, while targeting's
         ``refresh`` is a no-op on it - so a new socket waited for the next snapshot
         (0.2-0.5 s), where the poller rebuilds on a miss (0.05 s). Same guards as
-        ``_worker_stop``: this session's watchdog only, and never waiting for
+        ``_worker_stop``: this session's upkeep only, and never waiting for
         ``_stop_lock`` - a START or STOP holding it runs this again next tick.
         """
         if session is not self._session or not self._stop_lock.acquire(blocking=False):
@@ -1297,10 +1302,16 @@ class BeanEngine:
         ``_stop_lock``, which serialises stop against ``start()``. A worker thread that
         needs to stop the engine from the inside (the watchdog on a deadline, or
         ``_fail_stop`` when a worker dies) must NOT use this - it goes through
-        ``_worker_stop``, which never blocks on the lock. See there for why.
+        ``_worker_stop``, which never waits for another stop. See there for why.
         """
         with self._stop_lock:
             self._stop_locked(reason)
+
+    # The most bytes the delay queue holds, beside its limit in packets (max_queue).
+    # Packets alone let it grow to 1.24 GB (MEASURED 2026-12-23): not every packet is
+    # 1500 B - loopback, and a Linux card that cuts segments itself, hand over up to
+    # 64 KB each. At 1500 B 20 000 packets are 29 MB, so an ordinary link never meets it.
+    MAX_QUEUE_BYTES = 512 * 1024 * 1024
 
     # How long STOP waits for the worker threads, all of them together (see the
     # joins in _stop_locked). The divert is closed before it starts, so this bounds
@@ -1311,19 +1322,29 @@ class BeanEngine:
     # packets would notice.
     GUARD_S = 0.1
 
-    def _worker_stop(self, reason, say=(), session=None):
-        """Stop initiated BY one of the engine's own worker threads.
+    # How long a worker waits on _stop_lock before re-checking WHO holds it. Short
+    # enough that a racing external STOP is never delayed noticeably, long enough
+    # not to spin. See _worker_stop.
+    FAULT_LOCK_POLL_S = 0.05
 
-        It must not BLOCK on ``_stop_lock``. A concurrent external ``stop()`` holds
-        that lock AND joins this very thread (within ``JOIN_S``), so blocking here
-        would hang STOP for the whole of it - measured at 2.09 s when the user
-        pressed STOP at the same instant the duration deadline fired: the watchdog's
-        ``stop()`` waited for the lock while the user's ``stop()`` waited to join the
-        watchdog. The user's ``stop()`` is already closing the divert, so the
-        fail-open guarantee holds without us. So: take the lock only if it is free
-        and do the stop ourselves (the uncontended deadline / fault case); if another
-        stop already holds it, return AT ONCE so its join of this thread completes and
-        this thread dies.
+    def _worker_stop(self, reason, say=(), session=None):
+        """Stop initiated BY one of the engine's own threads: wait for a start or a
+        chore that holds ``_stop_lock``, never for another stop.
+
+        Waiting for a stop would hang it: an external ``stop()`` holds the lock AND joins
+        this very thread (within ``JOIN_S``) - measured at 2.09 s when the user pressed
+        STOP at the instant the duration deadline fired. That stop is already closing the
+        divert, so the fail-open guarantee holds without us: bow out, its join completes
+        and this thread dies.
+
+        Not waiting for the others would lose the stop. A START may still be saying its
+        first lines, and the upkeep holds the lock while it retires a dead socket map: a
+        watchdog that gave up there left the session running with nobody to end it.
+
+        The difference is visible without any extra state. ``_stop_locked`` clears
+        ``_running`` before anything that can block, so while the lock is held: no longer
+        running means a stop owns the teardown, still running means somebody who is about
+        to let go.
 
         ``say`` is said either way: by ``_stop_locked`` once the divert is closed, or
         here when bowing out, where the stop holding the lock does the closing.
@@ -1331,17 +1352,18 @@ class BeanEngine:
         """
         if session is not None and session is not self._session:
             return                      # a worker of a session that is over: _Session
-        if not self._stop_lock.acquire(blocking=False):
-            self._say(say)
-            return
+        while not self._stop_lock.acquire(timeout=self.FAULT_LOCK_POLL_S if self._running else 0):
+            if not self._running:
+                self._say(say)
+                return
         try:
             self._stop_locked(reason, say, session)
         finally:
             self._stop_lock.release()
 
     def _stop_locked(self, reason, say=(), session=None):
-        """The stop body. The caller MUST hold ``_stop_lock`` - ``stop()`` blocks to
-        take it, ``_worker_stop`` takes it without blocking.
+        """The stop body. The caller MUST hold ``_stop_lock`` (``stop()``,
+        ``_worker_stop``).
 
         ``say`` - the lines explaining WHY (a fault, the deadline). They are said
         here, at the very end of the teardown just before "Stop.", and never by the
@@ -1414,20 +1436,20 @@ class BeanEngine:
         # capture thread off the NEW session's divert - and it gives up.) The
         # watchdog can be among them, and it is joined here too - safe only
         # because a watchdog-initiated stop goes through _worker_stop and never
-        # blocks on _stop_lock, so joining it cannot deadlock against this stop.
+        # waits for this stop, so joining it cannot deadlock.
         #
-        # ONE deadline for all three (JOIN_S), not a timeout each: two stuck workers
+        # ONE deadline for all of them (JOIN_S), not a timeout each: two stuck workers
         # made STOP wait 2 s per worker, up to 6 s (external review NOWE-5a-2), and
         # the divert is already closed, so waiting longer restores nothing. The
         # thread doing this stop is left out - it is about to end, not stuck - and
         # whoever outlives the deadline is recorded for the next START to report.
         deadline, me = time.monotonic() + self.JOIN_S, threading.current_thread()
-        workers = [t for t in (self._t_cap, self._t_inj, self._t_wd)
+        workers = [t for t in (self._t_cap, self._t_inj, self._t_wd, self._upkeep.thread)
                    if t is not None and t.is_alive() and t is not me]
         for t in workers:
             t.join(timeout=max(0.0, deadline - time.monotonic()))
         self._session.stuck += tuple(t for t in workers if t.is_alive())
-        self._t_cap = self._t_inj = self._t_wd = None
+        self._t_cap = self._t_inj = self._t_wd = self._upkeep.thread = None
         self._divert = None
         # After the join, because the injector is what the fine tick is for. Only
         # when this session was actually granted one: these are refcounted per
@@ -1454,6 +1476,7 @@ class BeanEngine:
             stranded = [entry[4] for entry in self._heap if not entry[3]]
             discarded = len(stranded)
             self._heap.clear()
+            self._queued_bytes = 0
         # Charge each stranded packet to the row that was expecting it, so a flow
         # does not report "dropped 0" in a session that ended with thousands of its
         # packets still queued. Outside the _cv block and off the capture thread:
@@ -1481,38 +1504,15 @@ class BeanEngine:
             self.log(T("log.flap_hold_full", n=self.core.flap_refused, cap=FLAP_HOLD_MAX))
         self.log(T("log.stop"))
 
-    # How long the capture thread waits on _stop_lock before re-checking WHO holds
-    # it. Short enough that a racing external STOP is never delayed noticeably,
-    # long enough not to spin. See _fault_stop_blocking.
-    FAULT_LOCK_POLL_S = 0.05
-
-    def _fail_stop(self, error, blocking=True, lead=(), session=None, rights_missing=False):
+    def _fail_stop(self, error, lead=(), session=None, rights_missing=False):
         """A worker died: stop the session so the network is never left impaired.
 
-        ``blocking`` picks HOW the stop is taken, and the two callers genuinely differ:
-
-        * The CAPTURE thread calls this on a real recv() fault (blocking=True). It has
-          to be able to WAIT: the fault can arrive while ``start()`` still holds
-          ``_stop_lock`` (a divert that fails on its very first reads, before start()
-          has returned), and that is not a corner case - it is what
-          ``test_a_dead_capture_thread_fails_open`` exercises. Bowing out there would
-          hand the teardown to the watchdog a tick later for no reason.
-        * The WATCHDOG calls this from its liveness check (blocking=False). It must NOT
-          block on ``_stop_lock``: an external ``stop()`` holds it while joining the
-          watchdog thread, so blocking would hang STOP for the join timeout (F2). It
-          goes through ``_worker_stop``, which bows out under contention.
-
-        What changed (F13): the capture path waits for ``start()`` but never for
-        another STOP - see ``_fault_stop_blocking``. The docstring here used to claim
-        it "cannot deadlock against an external STOP: that path closes the divert
-        first, so the capture loop sees _running already False and never reaches
-        here". True when the fault IS that stop closing the divert; it does not cover
-        a ``recv()`` failing for its own reason in the few instructions between the
-        ``_running`` check below and the stop call. The capture thread then waited on
-        the lock while the external stop waited to join it, and STOP took the full
-        join budget (``JOIN_S``). Never a deadlock - but "cannot" was too strong, and a
-        sentence like that is what stops the next session from looking. NOT
-        reproduced: found by reading, and the window is a few instructions wide.
+        Called BY the worker that met the fault (a ``recv()`` that failed, a scenario
+        that died) or by the watchdog that found it, so the stop goes through
+        ``_worker_stop``: a fault can arrive while ``start()`` still holds
+        ``_stop_lock`` (a divert that fails on its very first reads, exercised by
+        ``test_a_dead_capture_thread_fails_open``), and it can arrive in the few
+        instructions before an external STOP, which is joining this very thread (F13).
 
         ``lead`` - lines the caller has to say ahead of the fault line (the recv
         error). Handed over instead of said, and the fault line with them: the stop
@@ -1534,89 +1534,22 @@ class BeanEngine:
         if not self.fault:
             self.fault = str(error)
             self.fault_rights_missing = rights_missing
-        say = (*lead, T("log.engine_fault", e=str(error)))
-        if blocking:
-            self._fault_stop_blocking(say, session)
-        else:
-            self._worker_stop("fault", say, session)
+        self._worker_stop("fault", (*lead, T("log.engine_fault", e=str(error))), session)
 
-    def _fault_stop_blocking(self, say=(), session=None):
-        """Take ``_stop_lock`` for a capture-thread fault: wait for a start, never
-        for another stop.
-
-        The difference is visible without any extra state. ``_stop_locked`` clears
-        ``_running`` before anything that can block, so while the lock is held: still
-        running means ``start()`` owns it and is about to release it (wait - that is
-        the case the blocking path exists for), and no longer running means a stop
-        already owns the teardown, is closing the divert, and is joining THIS thread
-        within ``JOIN_S``. Waiting on that one buys nothing and costs the user a STOP
-        that takes the whole of it. ``say`` and ``session`` as in ``_worker_stop``.
-        """
-        while not self._stop_lock.acquire(timeout=self.FAULT_LOCK_POLL_S):
-            if not self._running:
-                self._say(say)
-                return
-        try:
-            self._stop_locked("fault", say, session)
-        finally:
-            self._stop_lock.release()
-
-    # -- watchdog -------------------------------------------------------------- #
     def _watchdog_loop(self, session):
-        """Enforce the deadline, keep the connection log bounded, and make a dead
-        worker thread fail *open*. Every stop it asks for names ``session``: a
-        watchdog kept past its session by a slow tick must not act on the next one
-        (``_Session``)."""
+        """Enforce the deadline and make a dead or stuck worker fail *open*.
+
+        Nothing else, and nothing that can take its time: whatever may be late is the
+        upkeep's (``upkeep.py``). Every stop it asks for names ``session``: a watchdog
+        that outlived its session must not act on the next one (``_Session``)."""
         while session.live:
             session.woken.wait(WATCHDOG_TICK_S)     # a tick, or STOP - whichever first
             if not session.live:
                 return
-            # bounded memory is this thread's job now, so the capture thread never
-            # pays for it (see _trim_conns)
-            # The same goes for the socket table, whose names and owners the rows show.
-            #
-            # Its OWN try block, and deliberately after the memory work below would
-            # be wrong too - this is cosmetic (process names) while trimming is
-            # memory safety. Sharing a failure path meant a socket-table hiccup
-            # silently cancelled _trim_conns() and drain_retired() for that tick,
-            # so the connection log would grow unbounded because a NAME lookup
-            # failed. Different jobs, different failure domains.
-            try:
-                died = self._owners.keep_fresh()
-                if died is not None:
-                    self._retire_socketwatch(died, session)
-            except Exception as _exc:
-                crashlog.note(_exc, "engine.ports")
-            try:
-                self._conns_log.trim()
-                # Same principle: freeing a retired 200k flow generation costs
-                # ~7-22 ms (measured). The capture thread must not spend that in a
-                # tool whose job is to inject a PRECISE amount of latency, so the
-                # rotation only hands the dict over and the frees happen here.
-                self.core.drain_retired()
-            except Exception as _exc:
-                crashlog.note(_exc, "engine")
-            # The ICE path timeline (ice.IceWatch.tick, at most once a second). Its
-            # OWN try, for the reason the port refresh above has one: a fault in a
-            # label must not cost the memory work its tick.
-            try:
-                path = self._conns_log.ice_tick(time.monotonic())
-                if path:
-                    self.log_event("PATH", path)
-            except Exception as _exc:
-                crashlog.note(_exc, "engine.ice")
-            # What an overloaded driver let past this tool or dropped (eBPFDivert
-            # counts both; a no-op where the driver counts neither, see driverwait).
-            # This session's own handle, read under the guard STOP closes it under,
-            # and only while the session is live.
-            self._driver_wait.watch_overflow(
-                session.divert, time.monotonic(), session.guard, lambda: session.live)
             if deadline_reached(self._deadline, time.monotonic()):
                 # _worker_stop, not stop(): this runs on the watchdog thread, and a
                 # user pressing STOP at the same instant holds _stop_lock while joining
-                # this very thread. Blocking on the lock here would hang STOP for its
-                # whole join budget (measured 2.09 s); the user's stop already closes
-                # the divert, so we can just bow out.
+                # this very thread.
                 # The line goes WITH the stop, not before it: a console paused by a
                 # text selection kept the session going past its --duration.
                 self._worker_stop(
@@ -1624,10 +1557,8 @@ class BeanEngine:
                 return
             for t in (self._t_cap, self._t_inj):
                 if t is not None and not t.is_alive():
-                    # blocking=False: this is the watchdog thread, and an external
-                    # stop() joining it must never wait on a lock we are blocked on (F2).
                     self._fail_stop(RuntimeError(f"worker thread {t.name} died unexpectedly"),
-                                    blocking=False, session=session)
+                                    session=session)
                     return
             if self._capture_has_stalled():
                 # The other half of fail-open. The check above sees a thread that
@@ -1635,7 +1566,7 @@ class BeanEngine:
                 # longer doing anything, which produces the identical outcome for
                 # the user and used to produce no reaction at all.
                 self._fail_stop(RuntimeError("capture thread stopped making progress"),
-                                blocking=False, session=session)
+                                session=session)
                 return
             busy = session.busy                     # read once: the injector writes it
             if busy is not None and time.monotonic() - busy > self.CAPTURE_STALL_S:
@@ -1645,7 +1576,7 @@ class BeanEngine:
                 # packet rate the queue behind it never fills far enough for the
                 # overflow path to notice anything.
                 self._fail_stop(RuntimeError("inject thread stopped making progress"),
-                                blocking=False, session=session)
+                                session=session)
                 return
 
     # How long a worker may spend on one step before the session is stopped: the
@@ -1746,7 +1677,7 @@ class BeanEngine:
             (is_out, local_port, remote_port, remote_ip, proto, is_syn, is_tcp,
              is_synack) = meta(packet)
 
-            key = BeanCore._flowkey(local_port, remote_ip, remote_port)
+            key = BeanCore._flowkey(local_port, remote_ip, remote_port, proto)
             if key is None and remote_ip is not None:
                 # Portless traffic - ICMP, and anything else the IP layer carries
                 # without a transport header - has no flow key, and the connection
@@ -1761,7 +1692,7 @@ class BeanEngine:
                 # core's flow table (NAT expiry, RST cooldown, flapping), and
                 # making ICMP a flow there would change what gets IMPAIRED, not
                 # just what gets listed. A tuple of a different shape cannot
-                # collide with the 3-tuple flow keys.
+                # collide with the keys of flows that have ports.
                 key = (proto, remote_ip)
 
             dec = self.core.decide(size, is_out, local_port, now, rng,
@@ -1850,7 +1781,7 @@ class BeanEngine:
             if type(packet) is real_packet:
                 packet.__dict__.clear()
             queued = self._enqueue(rels[0], packet, key=key, modified=modified,
-                                   scoped=dec.scoped)
+                                   scoped=dec.scoped, size=size)
             if len(rels) > 1:
                 # Counted per copy that the queue ACCEPTED, not per decision to
                 # duplicate. The tile says "Packets sent twice", and it used to be
@@ -1862,7 +1793,7 @@ class BeanEngine:
                 # `corrupted` is held to: the work was really done, even though a
                 # STOP can still strand the copy before it leaves.
                 copies = sum(1 for rel in rels[1:]
-                             if self._enqueue(rel, packet, copy=True, key=key,
+                             if self._enqueue(rel, packet, copy=True, key=key, size=size,
                                               modified=modified, scoped=dec.scoped))
                 if copies:
                     self._bump("duplicated", copies)
@@ -1939,7 +1870,7 @@ class BeanEngine:
             self._own_loss.send_failed(self.st, exc)
 
     def _enqueue(self, release, packet, copy=False, key=None, modified=False,
-                 scoped=False):
+                 scoped=False, size=0):
         """Queue one release of ``packet`` for delayed injection.
 
         Returns True when the packet was actually QUEUED - not whether an overflow
@@ -1960,9 +1891,15 @@ class BeanEngine:
         new field goes at the END, the one shape that cannot silently move somebody
         else's field.
 
-        ``scoped`` is this packet's verdict from ``decide()`` (``Decision.scoped``),
-        the last field: the injector credits the delivered bytes to the session's
-        scoped totals by it (see ``_log_delivered``).
+        ``scoped`` is this packet's verdict from ``decide()`` (``Decision.scoped``):
+        the injector credits the delivered bytes to the session's scoped totals by it
+        (see ``_log_delivered``). ``size`` is the packet's length, for the byte limit.
+
+        A FULL QUEUE REFUSES THE TRAFFIC THAT FILLED IT, not the bystanders. A packet out
+        of scope waits for nothing - its release is now - but it goes out through this
+        queue, and refused by the same limit it was lost to a target it has nothing to do
+        with (old review R04, reproduced: 5 of 5). So it has as much room again. Not no
+        limit: with the injector itself behind, those packets do pile up.
 
         ``copy=True`` marks a DUPLICATE release (pipeline step 12): the same
         packet already has an earlier entry in this queue. Overflow and shutdown
@@ -1984,7 +1921,9 @@ class BeanEngine:
         copy/original pairs through the heap; the window is not worth it.
         """
         with self._cv:
-            if len(self._heap) >= self.max_queue:
+            waiting, held = len(self._heap), self._queued_bytes
+            room = 1 if scoped else 2
+            if waiting >= room * self.max_queue or held >= room * self.MAX_QUEUE_BYTES:
                 queued = False
                 # A refused COPY is still not an overflow: see above.
                 overflowed = not copy
@@ -2009,8 +1948,9 @@ class BeanEngine:
                 wake = not self._heap or release < self._heap[0][0]
                 heapq.heappush(self._heap,
                                (release, next(self._counter), packet, copy, key,
-                                modified, scoped))
-                q = len(self._heap)
+                                modified, scoped, size))
+                self._queued_bytes = held + size
+                q = waiting + 1
                 # Without _slock, like _log_delivered's counters: this thread is the
                 # only writer (both callers are _capture_loop, and reset_stats runs
                 # before any worker), readers only copy, and an int store is atomic.
@@ -2022,7 +1962,7 @@ class BeanEngine:
                     self._cv.notify()
         if overflowed:
             # outside the lock: it logs, and logging waits
-            self._own_loss.overflow(self.st, self.max_queue)
+            self._own_loss.overflow(self.st, waiting, held)
         return queued
 
     def _note_order(self, arrived, is_out, copy=False):
@@ -2092,12 +2032,13 @@ class BeanEngine:
                     self._cv.wait()
                 if not session.live:
                     break
-                release, arrived, packet, copy, key, modified, scoped = self._heap[0]
+                release, arrived, packet, copy, key, modified, scoped, size = self._heap[0]
                 now = time.monotonic()
                 if release > now:
                     self._cv.wait(timeout=min(release - now, 0.5))
                     continue
                 heapq.heappop(self._heap)
+                self._queued_bytes -= size
                 # Busy from HERE, not from the wait above: a packet waiting out its
                 # delay is the job, and seconds of it are normal. Until the line
                 # after the except, so a warning held by the log counts as well.
@@ -2136,7 +2077,6 @@ class BeanEngine:
                     # inside one session), because the work removed was competing
                     # with the CAPTURE thread, which is what sets the rate.
                     divert.send(packet, recalculate_checksum=modified)
-                    size = len(packet.raw)
                     is_out = getattr(packet, "is_outbound", True)
                     # DELIVERED, for the session and per flow. The row already counts what was captured;
                     # this is the other half, and the two differ by exactly the

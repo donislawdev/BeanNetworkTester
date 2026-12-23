@@ -5,6 +5,7 @@ and the callers catch exactly that. Another exception goes past them: an adapter
 ends in a traceback, a ping that stops counting.
 """
 import ipaddress
+import socket
 import struct
 
 import pytest
@@ -13,7 +14,8 @@ from hypothesis import strategies as st
 
 from beantester import icmp, icmpsock, netlink, proxy, rtnetlink, sockdiag
 from beantester.localchannel import common
-from fuzzing import damaged, finds, inputs
+from beantester.nettools import Refused, ping
+from fuzzing import damaged, finds, inputs, ipv4_text, ipv6_text, port
 from test_rtnetlink import RECORDED
 
 DATAGRAMS = [bytes.fromhex(answer) for case in RECORDED for answer in case["answer"]]
@@ -63,6 +65,36 @@ def test_any_answer_to_a_linux_ping_is_read_or_ignored(raw, version, kind, extra
     icmpsock.parse_reply(raw, version, kind)
     icmpsock.received(extra)
     icmpsock.queued_error(extra)
+
+
+# -- a name lookup ------------------------------------------------------------------ #
+def a_name_leads_to_what_may_be_typed_or_is_refused(answers):
+    """What a DNS server answers is never sent to unless a person could have typed it."""
+    found = [(family, 0, 0, "", where) for family, where in answers]
+    try:
+        target = ping.resolve(ping.parse("some.test"), lambda _name: found)
+    except Refused:
+        return
+    assert ping.parse(target.address).address == target.address
+
+
+ANSWERS = st.lists(st.one_of(
+    st.tuples(st.just(socket.AF_INET), st.tuples(ipv4_text, port)),
+    st.tuples(st.just(socket.AF_INET6), st.tuples(ipv6_text, port, st.just(0), st.integers(0, 99))),
+    st.tuples(st.just(1), st.tuples(st.text(max_size=5)))), max_size=5)
+
+
+@inputs(300)
+@given(answers=ANSWERS)
+def test_a_name_leads_to_what_may_be_typed_or_is_refused(answers):
+    a_name_leads_to_what_may_be_typed_or_is_refused(answers)
+
+
+def test_an_answer_taken_unchecked_is_noticed(monkeypatch):
+    monkeypatch.setattr(ping, "one_computer", lambda address: True)
+    finds(a_name_leads_to_what_may_be_typed_or_is_refused, count=2000, raises=Refused,
+          answers=st.lists(st.tuples(st.just(socket.AF_INET), st.tuples(
+              st.sampled_from(["192.0.2.1", "0.0.0.0", "224.0.0.9"]), port)), max_size=2))
 
 
 ROOM = icmp.reply_bytes(32)

@@ -12,7 +12,7 @@ import threading
 
 import pytest
 
-from beantester import fields, i18n, ladder, paths, presets, repro
+from beantester import capture_backend, fields, i18n, ladder, paths, presets, repro
 from beantester.settings import DEFAULT_SETTINGS
 from beantester.gui.profiles import ProfileStore
 from beantester.mcp import catalogue, gate, plan, tools
@@ -67,7 +67,8 @@ def test_every_setting_a_session_reads_is_listed_with_its_option_and_help():
     check("a label without the colon the form shows", not loss["label"].endswith(":"))
 
 
-def test_a_valid_plan_says_what_it_does_and_the_command_that_runs_it():
+def test_a_valid_plan_says_what_it_does_and_the_command_that_runs_it(monkeypatch):
+    monkeypatch.setattr(capture_backend, "finds_new_sockets_late", lambda: False)
     data, _ = call_tool("explain_settings", {"preset": "presets.lte", "settings": {
         "target": "game.exe", "duration": 60}})
     check("valid, with a target", data["valid"] and data["has_target"], f"({data})")
@@ -75,6 +76,17 @@ def test_a_valid_plan_says_what_it_does_and_the_command_that_runs_it():
     check("the command repeats it", "--target game.exe" in data["command"]
           and "--duration 60" in data["command"], f"({data['command']})")
     check("the summary is English", data["summary"].startswith("Preview:"), f"({data})")
+
+
+@pytest.mark.parametrize("late", [True, False])
+def test_a_target_that_misses_first_packets_is_said_where_it_does(monkeypatch, late):
+    """Linux has no socket events: the program behind a new connection is known later."""
+    monkeypatch.setattr(capture_backend, "finds_new_sockets_late", lambda: late)
+    said = i18n.translate("warn.target_first_packets", "en")
+    data, _ = call_tool("explain_settings", {"settings": {"target": "game", "loss": 5}})
+    check("a target", (said in data["warnings"]) is late, f"({data})")
+    data, _ = call_tool("explain_settings", {"settings": {"dst_ip": "192.0.2.1", "loss": 5}})
+    check("no target, nothing to miss", said not in data["warnings"], f"({data})")
 
 
 def test_a_plan_without_a_target_carries_the_start_warning():

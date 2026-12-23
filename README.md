@@ -1128,8 +1128,8 @@ firefox, 12345                 a name and a PID in one field
 
 All matching processes contribute their local ports - targeting covers the **union** of their
 ports. The port set is kept current during the session from the system's socket events, so newly
-opened connections of the process are caught as they open (without real WinDivert it falls back to
-re-scanning the socket table a few times a second).
+opened connections of the process are caught as they open (on Linux and in a simulation the tool
+re-scans the socket table a few times a second instead).
 
 **What "its local ports" means in practice.** A packet carries addresses and ports, never a program
 name, so the tool cannot match on "Chrome" directly. It looks up which **local** ports the process
@@ -2226,6 +2226,7 @@ beantester/              the implementation package
                          raw one under sudo
   targeting.py           live target port set: process tree, asks for a rebuild on a miss
   target_resolver.py     rebuilds that port set on its own thread, off the packet path
+  upkeep.py              a session's chores (socket table, log size) on their own thread
   socketwatch.py         live local port -> PID from WinDivert SOCKET events (event-driven source)
   jsonfile.py            atomic write + quarantine of corrupted user files
   ladder.py              the path ladder: which addresses a call's scenario blocks, step by step (pure)
@@ -2352,8 +2353,9 @@ seeded).
   limit is dropped once the buffer fills and counted in the **"Rate-limit drop"** statistic (a
   separate counter, not "Loss") - that is how a congested link behaves, so the effective loss can
   then be higher than the set "Loss" percentage. Only with `--buffer 0` (an unbounded buffer) does
-  the tool's queue grow to its hard cap of **20 000** packets, and then the excess is counted as
-  **"Buffer overflow"**.
+  the tool's queue grow to its hard cap of **20 000** packets or **512 MB**, and then the excess is
+  counted as **"Buffer overflow"**. Traffic outside your target has as much room again, so it still
+  gets through.
 - **An empty Seed field = a random seed** - the program still draws a concrete value and shows it in
   the session panel. In config files the value `-1` means "randomise", so `-1` cannot be used as a
   plain seed (any other number, including a negative one, works normally).
@@ -2367,9 +2369,9 @@ seeded).
   UDP flow** of a program that is **already** in scope is impaired from its very first packet - that
   covers DNS queries and QUIC, each of which takes a fresh port. The exception is the
   program's *first* connection: until it owns at least one socket there is nothing to recognise it
-  by, so that one connection goes through untouched. Without real WinDivert (the test / simulation
-  path) it falls back to scanning the socket table a few times a second, where the first packet of
-  any brand-new connection can slip through. Either way the watching runs on its own thread, never
+  by, so that one connection goes through untouched. On Linux and in a simulation the tool scans the
+  socket table a few times a second instead: the first packets of any brand-new connection can slip
+  through, and a very short exchange (one DNS query) can pass whole. Either way the watching runs on its own thread, never
   on the one handling your packets, so it can never turn into lost traffic.
 - **If the program under test restarts, aim by NAME, not by process id.** Measured: a target that
   exits and comes back under a new process id is picked up again by itself, and the restart costs

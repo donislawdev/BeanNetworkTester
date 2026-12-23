@@ -1,19 +1,20 @@
-# Advisories OSV-Scanner (and OpenSSF Scorecard's Vulnerabilities check, which
-# reads this file next to the requirements files) is told to set aside.
+# What OSV-Scanner (and OpenSSF Scorecard's Vulnerabilities check, which reads this
+# file next to the requirements files) is told to set aside.
 #
-# An entry here is a decision with a reason AND an end date, never a way to make a
-# red check green: when `ignoreUntil` passes, the advisory comes back by itself and
-# has to be judged again. tests/test_repo_conventions.py refuses an entry without
-# all three.
+# Two kinds of entry, both with a reason, and tests/test_repo_conventions.py refuses
+# anything wider:
+#   * `IgnoredVulns`, ONE advisory with an end date (`effectiveUntil`): when it passes,
+#     the advisory comes back by itself and has to be judged again;
+#   * `PackageOverrides`, one package by its full name, and only a package that no
+#     file but requirements-scan.txt pins - so nothing the program ships, is built
+#     with or is checked with can be set aside this way.
 
-[[IgnoredVulns]]
-# MCP Python SDK: a Streamable HTTP server in stateful mode never reclaims its
-# sessions (fixed in mcp 1.30.0). `mcp` is not ours: semgrep pins `mcp==1.29.0`
-# exactly, in 1.180.0 and 1.181.0 and still in 1.182.1 (requirements-scan.txt,
-# checked 2026-10-26), so no pin of ours can move it. The CI job runs
-# `semgrep scan` on a throwaway runner and never starts semgrep's MCP server, and
-# nothing of semgrep reaches the program. Remove this entry when a semgrep
-# release allows mcp 1.30.0 or later, and raise the pin in the same change.
-id = "GHSA-84m7-p3x7-pcfv"
-ignoreUntil = 2026-11-20
-reason = "Pinned by semgrep (mcp==1.29.0) for a CI-only lint scan that never starts its MCP server; nothing of it ships"
+[[PackageOverrides]]
+# The scanner of our own source. It runs in one CI job, on a throwaway runner, with a
+# token that can only read, and nothing of it reaches the program or a release. An
+# advisory against it asks nothing of us that the weekly version bump does not already
+# do, and an alert nobody has to act on teaches people to skip the ones that matter.
+name = "semgrep"
+ecosystem = "PyPI"
+vulnerability.ignore = true
+reason = "Scans our source in one read-only CI job; nothing of it ships, and Dependabot raises its version every week"

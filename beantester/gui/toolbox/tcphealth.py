@@ -257,8 +257,7 @@ class TcpHealthPanel:
         while a run is out - see the module's last paragraph."""
         if self.job.busy() or not self.list.busy():
             return
-        requests, self.list.pending = self.list.pending, []
-        connections = self.list.to_read()
+        requests, connections = self.list.take(), self.list.to_read()
         self.job.run(CYCLE, lambda: tcphealth.cycle(requests, connections))
         self.poller.start()
 
@@ -281,13 +280,13 @@ class TcpHealthPanel:
     def _on_outcome(self, outcome):
         if outcome.error:
             self.status.show(outcome)
+            for request in self.list.lost():
+                self._say_not_added("tools.tcphealth.log_lost", request)
         else:
             added = [key for key in self.list.watches]
             for request, kind in self.list.apply(outcome.value, outcome.finished):
-                target = request.target
-                self.app.log(T(REFUSED_LOG.get(kind, "tools.tcphealth.log_unreadable"),
-                               address=f"{target.remote_ip}:{target.remote_port}"
-                               if target else ""))
+                self._say_not_added(REFUSED_LOG.get(kind, "tools.tcphealth.log_unreadable"),
+                                    request)
             new = [key for key in self.list.watches if key not in added]
             if new:
                 self.memory["chosen"] = new[-1]
@@ -298,6 +297,10 @@ class TcpHealthPanel:
         if self.list.pending:
             self._read()
         self._arm()
+
+    def _say_not_added(self, key, request):
+        asked = request.target or request.connection
+        self.app.log(T(key, address=f"{asked.remote_ip}:{asked.remote_port}"))
 
     def _show(self):
         watches = list(self.list.watches.values())

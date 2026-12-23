@@ -797,7 +797,8 @@ firefox, 12345                 a name and a PID in one field
 Todos los procesos que coinciden aportan sus puertos locales: el objetivo abarca la **unión** de sus
 puertos. El conjunto de puertos se mantiene actualizado durante la sesión a partir de los eventos de
 sockets del sistema, de modo que las conexiones nuevas del proceso se detectan en cuanto se abren
-(sin un WinDivert real, recurre a volver a examinar la tabla de sockets varias veces por segundo).
+(en Linux y en una simulación, la herramienta vuelve a examinar la tabla de sockets varias veces por
+segundo).
 
 **Qué significa "sus puertos locales" en la práctica.** Un paquete lleva direcciones y puertos, nunca
 el nombre de un programa, así que la herramienta no puede coincidir directamente con "Chrome". Busca
@@ -1925,7 +1926,8 @@ generador (opcionalmente con semilla).
   **"Rate-limit drop"** (un contador aparte, no "Loss"). Así se comporta un enlace congestionado, de
   modo que la pérdida efectiva puede ser entonces mayor que el porcentaje de "Loss" definido. Solo con
   `--buffer 0` (un búfer sin límite) la cola de la herramienta crece hasta su tope máximo de
-  **20 000** paquetes, y entonces el exceso se contabiliza como **"Buffer overflow"**.
+  **20 000** paquetes o **512 MB**, y entonces el exceso se contabiliza como **"Buffer overflow"**.
+  El tráfico ajeno al objetivo tiene otro tanto de espacio, así que sigue pasando.
 - **Un campo Seed vacío = una semilla aleatoria**: el programa sortea igualmente un valor concreto y
   lo muestra en el panel de sesión. En los archivos de configuración el valor `-1` significa
   "aleatorizar", por lo que `-1` no se puede usar como semilla normal (cualquier otro número, incluso
@@ -1942,9 +1944,10 @@ generador (opcionalmente con semilla).
   **ya** está dentro del alcance se deteriora desde su mismísimo primer paquete: eso cubre las
   consultas DNS y QUIC, cada una de las cuales toma un puerto nuevo. La excepción es la *primera*
   conexión del programa: hasta que posee al menos un socket no hay nada por lo que reconocerlo, así
-  que esa conexión pasa sin tocar. Sin un WinDivert real (la vía de pruebas / simulación) recurre a
-  examinar la tabla de sockets varias veces por segundo, donde el primer paquete de cualquier conexión
-  completamente nueva puede colarse. En ambos casos la vigilancia se ejecuta en su propio hilo, nunca
+  que esa conexión pasa sin tocar. En Linux y en una simulación, la herramienta examina
+  en su lugar la tabla de sockets varias veces por segundo: los primeros paquetes de cualquier
+  conexión completamente nueva pueden colarse, y un intercambio muy corto (una consulta DNS) puede
+  pasar entero. En ambos casos la vigilancia se ejecuta en su propio hilo, nunca
   en el que maneja los paquetes, así que nunca puede convertirse en tráfico perdido.
 - **Si el programa probado se reinicia, apunte por NOMBRE, no por id de proceso.** Medido: un objetivo
   que sale y vuelve con un id de proceso nuevo se vuelve a detectar solo, y el reinicio cuesta

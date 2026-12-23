@@ -190,6 +190,36 @@ def test_a_request_no_longer_wanted_before_or_after_the_lookup_sends_nothing(mon
     check("and the address it found is kept", target.address == "192.0.2.10")
 
 
+@pytest.mark.parametrize("before, now, said", [
+    (None, None, None),             # never captured
+    (None, (1, 1, 5.0), True),              # its first packet, impaired
+    (None, (2, 0, 5.0), False),
+    ((10, 10, 5.0), (12, 10, 5.0), False),  # the target went elsewhere: the past does not count
+    ((10, 0, 5.0), (12, 1, 5.0), True),     # only the request was in scope
+    ((10, 10, 5.0), (10, 10, 5.0), None),   # the session's filter no longer takes pings
+    ((500, 500, 5.0), (2, 0, 9.0), False),  # a new session's log
+    ((1, 1, 5.0), (1, 1, 9.0), True),       # as many packets as the last session's row had
+    ((1, 0, 5.0), (3, 3, 9.0), True),
+])
+def test_what_the_session_did_is_read_from_this_pings_own_packets(before, now, said):
+    check(f"{before} -> {now}", ping.impaired_between(before, now) is said)
+
+
+def test_a_run_keeps_a_bounded_number_of_parts_and_every_rows_part():
+    """A scenario that steps for days: a part per step, 20 000 of them were 13 MB."""
+    run = ping.Run(ping.parse("192.0.2.10"), started=0.0)
+    count = ping.KEPT + 50
+    for n in range(count):
+        run.add(float(n), REPLY, mark=(n, "SCENARIO", f"step {n}"), answered_mark=None)
+    check("bounded", len(run.parts) == ping.KEPT and run.parts_gone == 50, f"({len(run.parts)})")
+    check("every row on screen has the part it went in",
+          all(run.part_of(row).settings == f"step {row.seq - 1}" for row in run.results))
+    check("the chart still marks each change", len(run.chart_changes()) == ping.CHARTED - 1)
+    text = ping.report(run)
+    check("the report says how many are left out", "(the first 50 parts are not listed)" in text)
+    check("and heads the oldest row with its own part", "scenario step: step 50\n" in text)
+
+
 def test_a_run_counts_every_ping_and_keeps_the_last_ones():
     run = ping.Run(ping.parse("192.0.2.10"), every_s=1, wait_s=4, started=1000.0)
     for i in range(10):

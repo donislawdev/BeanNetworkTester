@@ -13,6 +13,7 @@ import ctypes
 import io
 import json
 import sys
+import time
 
 import pytest
 from hypothesis import given
@@ -22,6 +23,7 @@ from beantester import DEFAULT_SETTINGS, clicontrol, repro, scenario
 from beantester import fields as F
 from beantester import settings as settings_module
 from beantester.cli import build_arg_parser, config_from_args
+from beantester.matchers import KIND_PROCESS, parse_matcher
 from fuzzing import (expression, finds, inputs, ip_term, json_values, name_term, port_term,
                      schedule, session_fields, some_settings)
 
@@ -95,6 +97,35 @@ def test_windows_reads_every_quoted_argument_as_it_was(values):
 def test_a_missing_escape_in_the_quotes_is_noticed(monkeypatch):
     monkeypatch.setattr(repro, "_quote", lambda v: f'"{v}"')
     finds(windows_hands_over_what_was_quoted, values=ARGUMENTS)
+
+
+# -- a pattern that never comes back ------------------------------------------------ #
+_LETTER = st.sampled_from("bcqxz7_-")
+_CLASS = st.sampled_from([r"\w", r"\D", r"\S", "[b-f]", "[^x]", "[^a-c]", "[xz_]"])
+_REPEATED = st.one_of(
+    _LETTER.map(lambda c: f"({c}+)+"), _CLASS.map(lambda c: f"({c}+)+"),
+    _LETTER.map(lambda c: f"({c}+{c}+)+"), st.tuples(_LETTER, _LETTER).map(lambda t: "({0}|{0}{1}|{1})+".format(*t)),
+    st.tuples(_CLASS, _LETTER).map(lambda t: "({}+{}?)+".format(*t)), _LETTER.map(lambda c: f"({c}*)*"),
+    st.tuples(_LETTER, _LETTER).map(lambda t: "({}{}*)+".format(*t)), _LETTER.map(lambda c: f"{c}+"))
+
+
+@inputs(150)
+@given(body=_REPEATED, before=st.sampled_from(["^", "", "^x?"]), after=st.sampled_from(["$", "q$", r"\.exe$"]),
+       unit=st.text(alphabet="bcqxz7_-", min_size=1, max_size=2), end=st.sampled_from("!1ax. "))
+def test_a_pattern_that_was_accepted_comes_back_for_any_name(body, before, after, unit, end):
+    """Refused, or quick on a name of its own letters: a search cannot be interrupted, and
+    one that runs away holds the thread that picks the target's packets. The answer itself
+    comes soon too: the window asks for it on a keystroke."""
+    asked = time.perf_counter()
+    try:
+        matcher = parse_matcher(f"re:{before}{body}{after}", KIND_PROCESS)
+    except ValueError:
+        assert time.perf_counter() - asked < 5, body
+        return
+    name = (unit * 22)[:22] + end           # long enough to show it, short enough to end
+    began = time.perf_counter()
+    matcher.matches(1, name)
+    assert time.perf_counter() - began < 0.5, (body, name)
 
 
 # -- the doors -------------------------------------------------------------------- #

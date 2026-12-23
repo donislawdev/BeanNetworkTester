@@ -165,10 +165,12 @@ def settings_from(arguments: Dict[str, Any], base=None):
 
 def warnings_for(s: Dict[str, Any]) -> list:
     """What the program warns about these settings when a session starts with them:
-    damage with nothing to bound it, and settings the traffic filter starves."""
+    damage with nothing to bound it, a target that misses first packets, and settings the
+    traffic filter starves."""
     said = []
     if settings.unbounded_impairment(s):
         said.append(english("warn.global_impairment"))
+    settings.warn_about_late_targeting(s, said.append)
     settings.say_what_the_filter_leaves_out(s, said.append)
     return said
 

@@ -16,6 +16,8 @@ import sys
 import threading
 import time
 
+import pytest
+
 from beantester import cli as cli_module
 from beantester import capture_backend, clisignals, exitcodes, winenv
 from beantester.i18n import T
@@ -1956,6 +1958,26 @@ def _real_run(monkeypatch, argv, engine=None):
 def _warned(err):
     from beantester.i18n import translate
     return translate("warn.global_impairment", "en") in err
+
+
+@pytest.mark.parametrize("argv, late, said", [
+    (["--target", "game", "--loss", "5"], True, True), (["--target", "game", "--loss", "5"], False, False),
+    (["--dst-ip", "192.0.2.1", "--loss", "5"], True, False)])
+def test_a_target_that_misses_first_packets_is_said_at_start(monkeypatch, argv, late, said):
+    """On Linux the program behind a new connection is known a moment after it opens. Said
+    where the target is used, not only in the README (old review L1, 2026-12-23)."""
+    from beantester.i18n import translate
+    monkeypatch.setattr(capture_backend, "finds_new_sockets_late", lambda: late)
+    line = translate("warn.target_first_packets", "en")
+    for command in (argv, [*argv, "--dry-run"]):
+        _, out, err, _ = _real_run(monkeypatch, command)
+        check("the line", (line in err) is said and line not in out, f"({err})")
+
+
+def test_the_backends_say_which_of_them_has_socket_events():
+    for backend in (capture_backend.WinDivertBackend, capture_backend.EBPFDivertBackend):
+        check(f"{backend.__name__}", (backend.socket_source_factory() is None)
+              is (backend is capture_backend.EBPFDivertBackend))
 
 
 def test_a_run_that_impairs_everything_forever_says_so_before_it_starts(monkeypatch):

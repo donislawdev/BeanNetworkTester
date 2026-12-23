@@ -145,13 +145,13 @@ def test_the_session_line_says_what_the_session_does_to_these_packets():
         panel = open_nat()
         asked = []
         app.running = True
-        app.engine.flow_scope = lambda key: asked.append(key) or True
+        app.engine.flow_packets = lambda key: asked.append(key) or (1, 1)
         start(panel)
         finish(panel.runner)
         panel.refresh()
         assert panel.session.cget("text") == T("tools.nat.session.impaired")
-        assert asked and all(len(key) == 3 for key in asked), "the log's flow keys"
-        app.engine.flow_scope = lambda key: None
+        assert asked and all(len(key) == 4 and key[3] == "UDP" for key in asked), "the log's flow keys"
+        app.engine.flow_packets = lambda key: None
         start(panel)
         finish(panel.runner)
         panel.refresh()

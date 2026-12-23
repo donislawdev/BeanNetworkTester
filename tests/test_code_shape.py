@@ -54,7 +54,7 @@ from fakes import ROOT, check
 # code goes out. Down is routine, up is a decision. How the numbers moved, and what each
 # move carved out, is in the git history of this file.
 FUNCTION_CEILING = 91           # beantester/cliargs.py::build_arg_parser
-FILE_CEILING = 760              # beantester/engine.py
+FILE_CEILING = 738              # beantester/gui/app.py
 
 # 🔴 THE SECOND KNOB. A ceiling on the worst single item sees one thing growing
 # to a record and is blind to everything creeping upward together: five files at
@@ -716,7 +716,7 @@ def test_the_strictly_typed_modules_only_ever_grow():
 # Today's measurement. Same rule as every ratchet in this file: down is routine, up is the owner's decision, and the numbers must
 # BE the measurement rather than sit above it (two tests below enforce that, the
 # same pair that guards the ceilings).
-CLASS_METHOD_CEILING = 76       # engine.py::BeanEngine
+CLASS_METHOD_CEILING = 75       # engine.py::BeanEngine
 CLASS_ATTR_CEILING = 74         # core.py::BeanCore
 # The crowd counts, past lines that stand still (see FILE_LINE). `BeanCore` is the
 # interesting one: a file no size ratchet has had a reason to look at, whose attributes

@@ -840,7 +840,8 @@ class BeanCore:
             # asked only now: STUN and TURN control prove themselves, and most
             # packets a call scope turns down never get this far
             row_of = self._call_flow
-            row = row_of((local_port, remote_ip, remote_port)) if row_of is not None else None
+            row = (row_of((local_port, remote_ip, remote_port, "UDP"))
+                   if row_of is not None else None)
             part = CALL_MEDIA if row is not None and row["ice"] else 0
         if not part & parts:
             return True
@@ -1096,11 +1097,11 @@ class BeanCore:
     def _flowkey(local_port, remote_ip, remote_port, *protocol):
         """The flow a packet belongs to, or None when it has no ports.
 
-        Two shapes from one function. The connection log keys its rows by the
-        3-tuple (the engine calls this without a protocol). This module's own flow
-        tables pass ``is_tcp`` as well: without it a TCP and a UDP flow on the same
-        ports and peer shared ONE NAT mapping, so UDP traffic kept a silent TCP
-        mapping alive (external review, P3-8).
+        Always with the protocol: a TCP and a UDP flow on the same ports and peer are
+        two flows. This module's own tables pass ``is_tcp`` - without it the two shared
+        ONE NAT mapping, so UDP traffic kept a silent TCP mapping alive (external
+        review, P3-8). The connection log's rows carry its name ("TCP", "UDP"), which
+        is what the engine passes.
         """
         if local_port is None or remote_ip is None or remote_port is None:
             return None

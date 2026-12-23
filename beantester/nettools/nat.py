@@ -4,9 +4,9 @@ One Start runs the jobs below, one worker run each: the panel checks Stop betwee
 them, and a job asks ``wanted()`` before everything it sends and after each name
 lookup, so Stop pressed during a slow job sends nothing more (the lesson of Ping's
 first version). Over TCP and TLS it is asked once the connection is made and again
-after the TLS handshake. A lookup, a connection or a handshake under way cannot be
-cut short (``getaddrinfo`` has no timeout, the other two end within ``TCP_S``): a
-slow resolver or server makes the stop late, and no request follows it.
+after the TLS handshake. Stop walks away from a lookup under way (``names.py``); a
+connection or a handshake cannot be cut short and ends within ``TCP_S``: a slow server
+makes the stop that late, and no request follows it.
 
 1. ``addresses`` - one UDP socket asks the STUN server which address it sees (the
    public address, and whether the router kept this computer's port), then asks the
@@ -66,7 +66,7 @@ from typing import NamedTuple
 
 from .. import crashlog, stun
 from ..i18n import translate
-from . import Refused, ping
+from . import Refused, names, ping
 
 AREA = "nettools.nat"
 OK, WARN, FAIL, SKIPPED = "ok", "warn", "fail", "skipped"
@@ -404,18 +404,20 @@ def _family(address):
     return socket.AF_INET6 if ":" in address else socket.AF_INET
 
 
-def lookup(server, net):
-    """``server`` with its address, or None when the name gives none. IPv4 first: NAT
-    is an IPv4 matter, and a name with both is asked the way a call would try it."""
+def lookup(server, net, wanted=None):
+    """``server`` with its address, or None when the name gives none - or ``wanted()``
+    said no meanwhile. IPv4 first: NAT is an IPv4 matter, and a name with both is asked
+    the way a call would try it. The address of one computer only, as for a typed one
+    (``ping.one_computer``)."""
     if server.address:
         return server
     try:
-        answers = net.lookup(server.host, server.port)
+        answers = names.look_up(lambda: net.lookup(server.host, server.port), wanted)
     except (OSError, UnicodeError):
         return None
     for family in (socket.AF_INET, socket.AF_INET6):
-        for found, address in answers:
-            if found == family:
+        for found, address in answers or ():
+            if found == family and ping.one_computer(ipaddress.ip_address(_canonical(address))):
                 return server._replace(address=_canonical(address))
     return None
 
@@ -629,8 +631,8 @@ class Run:
         self.stun_at = self.turn_at = None
         self.public = self.local = None             # (address, port), address
         self.mapping = None
-        # The UDP flows this run sent on, as the connection log keys them (local port,
-        # remote address, remote port): what the panel asks the session about.
+        # The UDP flows this run sent on, as the connection log keys them (connlog.py):
+        # what the panel asks the session about.
         self.flows = set()
 
     def done(self):
@@ -707,7 +709,7 @@ class Run:
             if not wanted():
                 return None
             sock.send(request, (address, port))
-            self.flows.add((sock.port, address, port))
+            self.flows.add((sock.port, address, port, "UDP"))
             deadline = time.monotonic() + wait
             while (left := deadline - time.monotonic()) > 0:
                 got = sock.receive(left)
@@ -763,10 +765,10 @@ class Run:
     def _addresses(self, wanted):
         # Stop is read after each lookup (the module's docstring): the rows of a run
         # stopped here say "not checked".
-        self.stun_at = lookup(self.stun, self.net)
+        self.stun_at = lookup(self.stun, self.net, wanted)
         if not wanted():
             return
-        self.turn_at = lookup(self.turn, self.net)
+        self.turn_at = lookup(self.turn, self.net, wanted)
         if not wanted():
             return
         if self.stun_at is None:
@@ -886,7 +888,7 @@ class Run:
             return
         a, b = socks
         heard = _Heard(self.token, public, self.local)
-        self.flows.update(((a.port, *public[1]), (b.port, *public[0])))
+        self.flows.update(((a.port, *public[1], "UDP"), (b.port, *public[0], "UDP")))
         self._open_way(socks, public)
         self._drain(socks, heard, OPEN_S)
         if lead:

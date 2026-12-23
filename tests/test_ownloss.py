@@ -31,7 +31,7 @@ def loss(monkeypatch):
 
 
 def _say(loss, kind):
-    {"overflow": lambda: loss.overflow(STATS, 20000),
+    {"overflow": lambda: loss.overflow(STATS, 20000, 29 * 1048576),
      "send": lambda: loss.send_failed(STATS, OSError("busy")),
      "reset": lambda: loss.reset_failed(OSError("busy"))}[kind]()
 
@@ -64,7 +64,7 @@ def test_the_line_carries_the_count_and_only_the_first_reaches_the_report(loss):
     loss.clock.now += ownloss.WARN_S + 1
     _say(loss, "overflow")
     check("the line says how many and how long the queue is",
-          loss.lines[0] == T("log.queue_overflow", n=7, q=20000), f"({loss.lines[0]!r})")
+          loss.lines[0] == T("log.queue_overflow", n=7, q=20000, mb=29), f"({loss.lines[0]!r})")
     check("one event for the report, not one per line",
           loss.events == [("WARN", "events.queue_overflow")], f"({loss.events})")
 

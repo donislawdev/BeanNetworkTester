@@ -145,6 +145,35 @@ def test_the_list_takes_a_connection_once_and_at_most_twenty():
           watchlist.ask(Request("c", 3, connection=C._replace(local_port=99))) == tcphealth.FULL)
 
 
+def _full_but_on_its_way():
+    """Twenty connections asked for and handed to a worker that has not answered."""
+    watchlist = Watchlist()
+    for port in range(tcphealth.MAX_WATCHED):
+        watchlist.ask(Request("b", 2, connection=C._replace(local_port=port + 1)))
+    return watchlist, watchlist.take()
+
+
+def test_a_connection_the_worker_has_now_counts_towards_the_limit():
+    """The worker holds them for a moment and the list was then empty: twenty more were
+    let in, and the list grew past its limit."""
+    watchlist, sent = _full_but_on_its_way()
+    late = Request("c", 3, connection=C._replace(local_port=99))
+    check("refused while they are out", watchlist.ask(late) == tcphealth.FULL)
+    check("one of them asked again is on its way, not a new one",
+          watchlist.ask(sent[0]) == tcphealth.WATCHING and watchlist.pending == [])
+    watchlist.apply(tcphealth.Result(tuple((r, r.connection, tcphealth.WATCHING, ok())
+                                           for r in sent), {}), 1.0)
+    check("answered: counted once", len(watchlist.watches) == tcphealth.MAX_WATCHED
+          and watchlist.sent == [] and watchlist.ask(late) == tcphealth.FULL)
+
+
+def test_a_reading_that_failed_gives_its_places_back_and_names_what_was_lost():
+    watchlist, sent = _full_but_on_its_way()
+    check("named, once", watchlist.lost() == sent and watchlist.lost() == [])
+    check("and there is room again",
+          watchlist.ask(Request("c", 3, connection=C)) == tcphealth.WATCHING)
+
+
 def test_a_reading_for_a_connection_taken_off_the_list_meanwhile_is_dropped():
     watchlist = Watchlist()
     watchlist.apply(tcphealth.Result(((Request("a", 1, connection=C), C, tcphealth.WATCHING,

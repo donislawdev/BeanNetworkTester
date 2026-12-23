@@ -30,10 +30,10 @@ BAD_VALUE = "bad_value"
 BAD_EXPRESSION = "bad_expression"
 
 # The longest test value taken. The expression parser vets a regular expression by
-# timing it on probes of up to 45 characters (`matchers._REGEX_PROBE_LENGTHS`), each
+# timing it on probes of up to 48 characters (`matchers._PROBE_LONGEST`), each
 # also followed by a character it cannot consume, and this runs on the UI thread.
-# Not cut down to 45: MEASURED 2026-09-28, the shapes that still pass that vetting
-# cost at most ~1 ms per search at 256 characters (`(\w|\d)+z`), while 45 would
+# Not cut down to 48: MEASURED 2026-09-28, the shapes that still pass that vetting
+# cost at most ~1 ms per search at 256 characters (`(\w|\d)+z`), while 48 would
 # refuse long process names the tester exists to try. 256 is far past any process
 # name this tool has met; an address or a port never gets near it.
 MAX_VALUE_CHARS = 256

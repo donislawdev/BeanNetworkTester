@@ -13,7 +13,8 @@ import threading
 from .. import crashlog
 from ..filters import windivert_for
 from ..i18n import T
-from ..settings import apply_settings, warn_if_unbounded
+from ..settings import (apply_settings, warn_about_late_targeting, warn_at_start,
+                        warn_if_unbounded)
 from ..summary import settings_summary
 from . import applied, assistant_link, banners, dialogs, scope, session_feedback, session_repro
 
@@ -106,7 +107,7 @@ class SessionControl:
         # the banner (gui/banners.py) keeps saying it: before the driver opened, a
         # START refused for missing rights logged "affects every connection" over
         # a run that never touched one (UX audit 2026-11-13, UX-GUI-019).
-        warn_if_unbounded(s, app.log)
+        warn_at_start(s, app.log)
         app.running = True
         app.peaks.reset()
         try:
@@ -148,7 +149,10 @@ class SessionControl:
             app.log(f"{T('log.error')}: {e}")
             return
         session_repro.apply(app, s)
-        self.applied_target = str(s.get("target", "")).strip()
+        target = str(s.get("target", "")).strip()
+        if target != self.applied_target:
+            warn_about_late_targeting(s, app.log)
+        self.applied_target = target
         # A session can BECOME unbounded: clear the target, press "Apply changes",
         # and from that moment everything on the machine is in scope. Warning only
         # at START would mean the one path that reaches this state in silence is

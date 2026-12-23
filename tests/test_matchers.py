@@ -448,6 +448,19 @@ def test_add_term_appends_without_breaking_the_expression():
           add_term("chrome.exe", "!msedge.exe") == "chrome.exe,!msedge.exe")
 
 
+@pytest.mark.parametrize("name, others, wanted", [
+    ("chrome.exe", {"svchost.exe", "chrome.exe"}, "chrome.exe"),
+    ("host.exe", {"svchost.exe"}, r"re:^host\.exe$"),          # a part of another name
+    ("Microsoft Teams.exe", {"chrome.exe"}, "Microsoft Teams.exe"),
+    ("1234", set(), "re:^1234$"),                               # alone: a PID
+    ("render,worker", set(), r"re:^render\,worker$"),           # alone: two names
+    ("re:.*", set(), r"re:^re:\.\*$"), ("!x.exe", set(), r"re:^!x\.exe$"),
+])
+def test_a_program_name_is_written_so_that_it_means_that_program(name, others, wanted):
+    from beantester.matchers import add_term, name_term
+    assert add_term("", name_term(name, others)) == wanted
+
+
 def test_add_term_keeps_the_comma_escape_of_a_regex():
     r"""The bug this function shipped with for about ten minutes, now pinned.
 
@@ -510,8 +523,8 @@ def test_the_patterns_a_person_would_actually_write_are_still_accepted():
     for the alternation, 0.0036 ms for the character class. The budget is 5 ms, so
     the gap between "fine" and "not fine" is three orders of magnitude - which is
     why a wall clock is a fair judge here and why this does not flake on a loaded
-    runner. Re-measured 2026-09-28 with the probe tail: the WHOLE ladder costs
-    these 0.021-0.044 ms.
+    runner. Re-measured 2026-12-23 over the pattern's own characters too: the WHOLE
+    ladder costs an ordinary pattern 1-6 ms on a busy machine.
 
     🔴 `^((a|b|c)+(d|e)*)+$` stood on this list as "nested groups, fine" and was
     the proof of the ladder's blind spot, not of its accuracy: a repeat inside a
@@ -568,6 +581,93 @@ def test_a_pattern_that_fails_only_at_its_end_is_refused_too():
               "too slow" in str(caught.value).lower()
               or "za wolne" in str(caught.value).lower(),
               f"({str(caught.value)[:90]!r})")
+
+
+OWN_LETTERS = (r"re:^(b+)+$", r"re:(x+x+)+y", r"re:^([b-f]+)+$", r"re:^(\D+)+$",
+               r"re:^([^a]+)+$", r"re:^(q|qq)+$", r"re:^(go|g|o)+$", r"re:^(abc|a|bc)+$",
+               "re:^(\u00e9+)+$", r"re:^((z*)*)*b$", r"re:^(-+_*)+$", r"re:([xz_]+c?)+\.exe$",
+               r"re:(q|q_|_)+q$",
+               r"re:^.{12}((b+)+)+$", "re:^" + "(" * 25 + "b+" + ")+" * 25 + "$")
+
+
+def _too_slow(text):
+    try:
+        parse_matcher(text, KIND_PROCESS, "fields.target")
+    except ValueError as exc:
+        return "too slow" in str(exc).lower() or "za wolne" in str(exc).lower()
+    return False
+
+
+@pytest.mark.parametrize("text", OWN_LETTERS)
+def test_a_pattern_that_explodes_only_on_its_own_characters_is_refused(text):
+    """The ladder asked about digits and the letter "a": these passed it, and the first one
+    then ran for over 4 s on a process name of thirty b's (old review R01)."""
+    check(f"{ascii(text)}: refused as too slow", _too_slow(text))
+
+
+def test_without_its_own_characters_the_ladder_lets_them_through(monkeypatch):
+    from beantester import matchers
+    monkeypatch.setattr(matchers, "_own_units", lambda pattern: ((), ""))
+    let_through = [text for text in OWN_LETTERS if not _too_slow(text + "(?#canary)")]
+    check("the test above measures the pattern's own characters", len(let_through) >= 6,
+          f"({len(let_through)} of {len(OWN_LETTERS)})")
+
+
+def _longest_single_search(monkeypatch, factor, late=0, every=1, first=0):
+    """The ladder over a pattern whose time grows ``factor`` times with every character past
+    the ``late`` first ones, and only when the length is ``first`` past a multiple of
+    ``every`` - on a clock of its own: a real one that runs away would hang the test, not
+    fail it."""
+    from beantester import matchers
+    clock, spent = [0.0], []
+
+    class Pattern:
+        pattern = "[xz_]b"
+
+        def search(self, probe):
+            grown = max(len(probe) - 1 - late, 0) if len(probe) % every == first else 0
+            spent.append(3e-7 + 3e-8 * factor ** grown)
+            clock[0] += spent[-1]
+
+    with monkeypatch.context() as patched:
+        patched.setattr(matchers.time, "perf_counter", lambda: clock[0])
+        refused = matchers._blows_the_budget(Pattern())
+    check(f"x{factor}: refused", refused or every > 1)
+    return max(spent)
+
+
+@pytest.mark.parametrize("factor", [1.7, 2, 3, 5, 9, 20, 60])
+def test_no_single_search_of_the_ladder_runs_away_itself(factor, monkeypatch):
+    """It is judged on a keystroke, and a search cannot be interrupted: rungs at fixed
+    lengths took 27 s to refuse ``([xz_]+c?)+\\.exe$``."""
+    longest = _longest_single_search(monkeypatch, factor)
+    check(f"x{factor}: the longest search is short", longest < 0.5, f"({longest:.3f} s)")
+
+
+@pytest.mark.parametrize("factor", [1.7, 2, 3, 4])
+def test_nor_when_the_pattern_begins_to_run_away_late_or_on_some_lengths_only(factor, monkeypatch):
+    """``^.{12}(b+)+$``, and ``(q|q_|_)+q$``: at once on "q_q", never on "q_q_"."""
+    for late in (0, 5, 12, 20):
+        for every, first in ((1, 0), (2, 0), (2, 1), (3, 0), (3, 1), (3, 2)):
+            longest = _longest_single_search(monkeypatch, factor, late, every, first)
+            check(f"x{factor}, from {late}, every {every}+{first}: the longest search is short",
+                  longest < 1, f"({longest:.3f} s)")
+
+
+def test_a_ladder_that_skips_the_short_lengths_is_noticed(monkeypatch):
+    from beantester import matchers
+    monkeypatch.setattr(matchers, "_EVERY_LENGTH_TO", 1)
+    monkeypatch.setattr(matchers, "_STEP", 6)
+    longest = _longest_single_search(monkeypatch, 20)
+    check("the test above measures the distance between rungs", longest > 0.5, f"({longest:.3f} s)")
+
+
+@pytest.mark.parametrize("text", [
+    r"re:^\w+[-_ ]?\w+[-_ ]?\w+$", r"re:.*a.*b.*c.*d", r"re:.*.*host.*\.exe$", r"re:^([a-z]+\.)*exe$",
+    r"re:^(?:[a-z0-9]+[ ._-])*[a-z0-9]+\.exe$", r"re:^(svc|svchost|s)+\.exe$",
+    "re:the quick brown fox jumps over the lazy dog 0123456789", r"re:^my app \(x64\)\.exe$"])
+def test_a_pattern_heavy_in_its_own_characters_is_still_accepted(text):
+    check(f"{text}: accepted", parse_matcher(text, KIND_PROCESS, "fields.target") is not None)
 
 
 def test_a_pattern_the_parser_cannot_build_is_a_value_error_on_every_kind():

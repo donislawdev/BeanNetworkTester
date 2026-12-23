@@ -36,7 +36,7 @@ class FakeEngine:
     def reset_now(self, duration):
         self.resets.append(duration)
 
-    def worker_failed(self, error):
+    def worker_failed(self, error, session=None):
         """The real engine stops the session here (``BeanEngine._fail_stop``); the
         fake only records that it was told, which is the part being asserted."""
         self.failures.append(error)
@@ -271,7 +271,7 @@ def test_stopping_from_inside_the_runner_thread_does_not_raise(spy_apply,
                                         # table is global and outlives one test
     engine = FakeEngine()
     runner = ScenarioRunner(engine)
-    engine.worker_failed = lambda error: runner.stop()      # what the engine does
+    engine.worker_failed = lambda *_: runner.stop()         # what the engine does
     runner.start(FakeScenario(loop=False, duration=5.0), base_settings={})
     _join(runner)
 

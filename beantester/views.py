@@ -8,12 +8,12 @@ import functools
 import heapq
 import ipaddress
 import itertools
-import re
 import time
 from typing import Any, Callable, Dict
 
 from .i18n import T, event_kind_label
-from .matchers import KIND_INT, KIND_IP, KIND_PROCESS, PORT_BOUNDS, parse_matcher
+from .matchers import (KIND_INT, KIND_IP, KIND_PROCESS, PORT_BOUNDS, add_term, name_term,
+                       parse_matcher)
 from .utils import address_class
 
 PARTIAL_SORT_RATIO = 10     # use a heap only when the limit is this much smaller
@@ -428,9 +428,6 @@ def compile_query(query, fields=None, blob=None, bools=None):
 TERM_FIELDS = {"proc": "proc", "pid": "pid", "proto": "proto", "ice": "ice",
                "remote_ip": "ip", "remote_port": "port", "local_port": "lport",
                "scoped": "scoped", "net": "net"}
-# A name that means itself in the search language: a letter first, so it is no number,
-# range, comparison or "!", and nothing after it that splits, matches or escapes.
-_PLAIN_NAME = re.compile(r"[^\W\d][\w.-]*")
 
 
 def term_for(c, column, hide=False, conns=(), proc_map=None):
@@ -458,7 +455,9 @@ def term_for(c, column, hide=False, conns=(), proc_map=None):
         return ""
     text = str(value)
     if kind == KIND_PROCESS:
-        text = _told_apart(text, _names_in_use(field, value_of, conns, proc_map))
+        # A space ends a search term, so a name with one is asked for exactly.
+        text = add_term("", name_term(text, _names_in_use(field, value_of, conns, proc_map),
+                                      spaces=False))
     found = compile_query(f"{field}:{text}")
     if len(found) != 1 or not found[0](c, proc_map):
         return ""
@@ -472,23 +471,6 @@ def _names_in_use(field, value_of, conns, proc_map):
     if field == "proc":
         names.update((proc_map or {}).values())
     return {str(name or "").lower() for name in names}
-
-
-def _told_apart(text, others):
-    """``text`` as the search has to be asked for it: as it is, or exactly - when it would
-    also be found inside one of the ``others``, or means something else to the search."""
-    name = text.lower()
-    if _PLAIN_NAME.fullmatch(text) and not any(name in other and name != other for other in others):
-        return text
-    return "re:^" + "".join(_exactly(ch) for ch in name) + "$"
-
-
-def _exactly(ch):
-    """One character inside an exact search term. A space would end the term and a comma
-    would begin another value, so neither is written as it is."""
-    if ch.isspace():
-        return r"\s"
-    return r"\," if ch == "," else re.escape(ch)
 
 
 def with_term(query, term):
