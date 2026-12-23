@@ -457,14 +457,20 @@ def term_for(c, column, hide=False, conns=(), proc_map=None):
         return ""
     text = str(value)
     if kind == KIND_PROCESS:
-        others = {value_of(row) for row in conns}       # few names in many rows: told apart once
-        if field == "proc":
-            others.update((proc_map or {}).values())
-        text = _told_apart(text, {str(other or "").lower() for other in others})
+        text = _told_apart(text, _names_in_use(field, value_of, conns, proc_map))
     found = compile_query(f"{field}:{text}")
     if len(found) != 1 or not found[0](c, proc_map):
         return ""
     return f"{field}:{'!' if hide else ''}{text}"
+
+
+def _names_in_use(field, value_of, conns, proc_map):
+    """Every name ``conns`` hold in ``field``, in small letters - and for a process also the
+    programs the session knows of and no row shows yet."""
+    names = {value_of(row) for row in conns}        # few names in many rows: told apart once
+    if field == "proc":
+        names.update((proc_map or {}).values())
+    return {str(name or "").lower() for name in names}
 
 
 def _told_apart(text, others):
