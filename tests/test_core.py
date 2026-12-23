@@ -1358,6 +1358,7 @@ def test_flow_table_stays_bounded_under_heavy_churn():
           not isinstance(core._flow_last, dict))
 
 
+@pytest.mark.clock
 def test_rotation_is_o1_not_a_rebuild():
     """The whole point: no O(n) work may happen inside decide()'s lock.
 

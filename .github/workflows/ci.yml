@@ -472,13 +472,18 @@ jobs:
       # On every processor of the runner (pytest-xdist): most of these tests start a
       # program of their own and wait for it. `logical`, because `auto` counts physical
       # cores, half of what the runner has. `worksteal`: a file of slow tests is shared
-      # out instead of holding the run at the end.
+      # out instead of holding the run at the end. The tests that measure time (the
+      # `clock` mark) follow on a computer that does nothing else, and the coverage gate
+      # judges both parts together.
       - name: Test suite + coverage gate (engine, i18n, CLI, fail-safe, tables, chaos)
         env:
           COVERAGE_PROCESS_START: ${{ github.workspace }}/pyproject.toml
-        run: >-
-          python -m pytest tests -n logical --dist worksteal --durations 15
-          --cov=beantester --cov-report=term --cov-report=xml
+        shell: bash
+        run: |
+          python -m pytest tests -m "not clock" -n logical --dist worksteal --durations 15 \
+            --cov=beantester --cov-report= --cov-fail-under=0
+          python -m pytest tests -m clock \
+            --cov=beantester --cov-append --cov-report=term --cov-report=xml
 
       # The whole-repository gate (pyproject: fail_under) answers "is this project
       # tested". It cannot answer "is this CHANGE tested": at ~1200 tests the
@@ -773,9 +778,9 @@ jobs:
           "$EXE" --simulate --loss 250 ; bad=$?
           set -e
           echo "version=$version run=$run bad=$bad"
-          test "$version" = "0" || { echo "--version must work from the exe";        exit 1; }
-          test "$run" = "0"     || { echo "the exe must run a simulated session";    exit 1; }
-          test "$bad" = "3"     || { echo "the exe must report a config error as 3"; exit 1; }
+          test "$version" = "0" || { echo "--version must work from the exe" >&2;        exit 1; }
+          test "$run" = "0"     || { echo "the exe must run a simulated session" >&2;    exit 1; }
+          test "$bad" = "3"     || { echo "the exe must report a config error as 3" >&2; exit 1; }
 
       - name: The exe ships the WinDivert driver next to itself (never in %TEMP%)
         shell: bash

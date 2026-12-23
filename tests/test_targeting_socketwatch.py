@@ -20,7 +20,7 @@ from beantester.target_resolver import TargetResolver
 from fakes import FakeDivert, check
 
 
-def _wait(pred, timeout=5.0):
+def _wait(pred, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if pred():
@@ -638,21 +638,21 @@ def test_a_table_swap_does_not_wait_for_a_walk_nor_change_the_one_under_way():
         # Held BEFORE any name is asked, so every name the walk reads comes after
         # the swap - the walk has to read them from its own table to stay on A.
         in_walk.set()
-        release.wait(10)
+        release.wait(30)
         return dict(a.ports)
 
     a.snapshot = snapshot
     walker = threading.Thread(target=targeting.refresh, daemon=True)
     walker.start()
     try:
-        check("the walk is under way", in_walk.wait(5))
+        check("the walk is under way", in_walk.wait(30))
         swapper = threading.Thread(target=targeting.set_table, args=(b,), daemon=True)
         swapper.start()
         swapper.join(2)
         check("P3-20: the swap does not wait for the walk", not swapper.is_alive())
     finally:
         release.set()
-    walker.join(5)
+    walker.join(30)
     check("the walk finished on the table it started with",
           targeting.pids() == {100}, f"({targeting.pids()})")
     targeting.refresh()

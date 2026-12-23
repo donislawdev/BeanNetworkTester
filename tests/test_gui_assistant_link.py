@@ -82,7 +82,7 @@ def test_the_switches_open_the_channel_and_a_real_client_is_answered():
         asking = threading.Thread(target=lambda: out.update(answer=client.ask(
             "hello", 5.0, version=localchannel.VERSION, program=appinfo.__version__)))
         asking.start()
-        deadline = time.monotonic() + 5.0
+        deadline = time.monotonic() + 30
         while asking.is_alive() and time.monotonic() < deadline:
             link.drain()            # the Tk thread's poll
             time.sleep(0.02)
@@ -303,7 +303,7 @@ def test_a_stop_while_the_test_starts_stops_it_once_it_has_started():
     _run("""
         import threading
         gate_open = threading.Event()
-        app.engine.start = lambda filt, divert=None, duration=0, **kw: gate_open.wait(5)
+        app.engine.start = lambda filt, divert=None, duration=0, **kw: gate_open.wait(30)
         conn = connect()
         assert ask(conn, "start", settings=AIM)["ok"]
         out = ask(conn, "stop")

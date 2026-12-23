@@ -15,6 +15,8 @@ connectivity while the UI still says "running".
 import threading
 import time
 
+import pytest
+
 import bean_network_tester as bnt
 from beantester import crashlog
 from beantester.engine import BeanEngine
@@ -72,7 +74,7 @@ def _targeting(expr="chrome", table=None):
     return ProcessTargeting(bnt.parse_target(expr), table=table), table
 
 
-def _wait(predicate, timeout=5.0):
+def _wait(predicate, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
@@ -116,6 +118,7 @@ def test_stop_joins_the_thread_because_it_holds_os_handles():
     check("stop() joined, it did not merely signal", not resolver.is_running())
 
 
+@pytest.mark.clock
 def test_stop_never_waits_for_a_scan_in_flight():
     """STOP is the control this tool may never make slow.
 
@@ -157,7 +160,7 @@ def test_stop_never_waits_for_a_scan_in_flight():
     resolver.retarget(targeting)
     resolver.start()
     try:
-        check("the resolver is inside a scan", slow.inside.wait(timeout=5))
+        check("the resolver is inside a scan", slow.inside.wait(timeout=30))
 
         t0 = time.monotonic()
         resolver.stop()
@@ -178,7 +181,7 @@ class _HeldTable:
     def refresh(self, now=None, force=False):
         if not self.inside.is_set():
             self.inside.set()
-            self.release.wait(10)
+            self.release.wait(30)
         return True
 
     def snapshot(self):
@@ -211,7 +214,7 @@ def test_a_thread_that_outlived_its_stop_is_not_revived_by_the_next_start():
     resolver.retarget(targeting)
     resolver.start()
     try:
-        check("the resolver is inside a scan", table.inside.wait(5))
+        check("the resolver is inside a scan", table.inside.wait(30))
         straggler = resolver._thread
         resolver.stop()
         check("stop() did not wait for it", straggler.is_alive())
@@ -219,7 +222,7 @@ def test_a_thread_that_outlived_its_stop_is_not_revived_by_the_next_start():
         resolver.retarget(targeting)
         resolver.start()                # the next session, at once
         table.release.set()
-        straggler.join(5)
+        straggler.join(30)
         check("P2-12: the old thread ended after its scan", not straggler.is_alive())
         alive = set(_resolver_threads()) - before
         check("P2-12: one resolver thread in the new session", len(alive) == 1,
@@ -410,6 +413,7 @@ def test_a_second_kind_of_resolver_failure_is_recorded_too():
         resolver.stop()
 
 
+@pytest.mark.clock
 def test_constant_misses_cannot_turn_into_a_continuous_scan():
     """The floor, and why it is not optional.
 

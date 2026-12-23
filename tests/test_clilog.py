@@ -25,7 +25,7 @@ def make_log(level=INFO, fmt=TEXT, samples=True):
     return CliLog(level=level, fmt=fmt, samples=samples, out=out, err=err), out, err
 
 
-def _until(ready, timeout=10.0):
+def _until(ready, timeout=30):
     end = time.monotonic() + timeout
     while not ready() and time.monotonic() < end:
         time.sleep(0.01)
@@ -254,7 +254,7 @@ def test_a_paused_console_does_not_keep_the_session_running(paused, monkeypatch)
     done = _in_a_thread(lambda: codes.append(cli.run_cli(
         ["--simulate", "--duration", "0.4", "--interval", "0.1"], out=out, err=err)))
     try:
-        check("the console is being written to", console.reached.wait(10))
+        check("the console is being written to", console.reached.wait(30))
         check("the session started", _until(lambda: engines and engines[0].stats_snapshot()["seen"]))
         check("it ended on time", _until(lambda: not engines[0].is_running(), 5),
               f"(running={engines[0].is_running()})")
@@ -294,7 +294,7 @@ def test_a_line_said_while_the_last_ones_are_written_keeps_its_place():
     log = CliLog(level=INFO, out=console, err=console)
     with log.in_background():
         log.info("first")
-        check("the writer is stuck on the first", console.reached.wait(5))
+        check("the writer is stuck on the first", console.reached.wait(30))
         log.info("second")
         background = log._background
         ending = threading.Thread(target=background.finish)
@@ -305,7 +305,7 @@ def test_a_line_said_while_the_last_ones_are_written_keeps_its_place():
         said.join(0.5)
         check("nobody waits for the console to say it", not said.is_alive())
         console.gate.set()
-        ending.join(10)
+        ending.join(30)
         check("and the end comes", not ending.is_alive())
     seen = "".join(console.text).replace("[bean] ", "").split()
     check("in the order they were said", seen == ["first", "second", "late"], f"({seen})")
@@ -320,14 +320,14 @@ def test_a_flood_nobody_reads_is_bounded_and_says_what_is_missing(monkeypatch):
     log = CliLog(level=INFO, out=out, err=console)
     with log.in_background():
         log.info("line 0")
-        check("the writer is stuck on the first", console.reached.wait(5))
+        check("the writer is stuck on the first", console.reached.wait(30))
         for n in range(1, 101):
             log.info(f"line {n}")
         check("the rest is bounded", len(log._background._waiting) == 10)
         record = _in_a_thread(lambda: log.data({}, "the record"))
         check("a record waits for room", not record.wait(0.3))
         console.gate.set()
-        check("and gets it", record.wait(5))
+        check("and gets it", record.wait(30))
         log.info("the last one")
     lines = "".join(console.text).splitlines()
     check("the first lines are there", lines[:11] == [f"[bean] line {n}" for n in range(11)],
@@ -345,7 +345,7 @@ def test_quiet_says_nothing_about_missing_lines(monkeypatch):
     log = CliLog(level=ERROR, out=io.StringIO(), err=console)
     with log.in_background():
         log.error("one")
-        console.reached.wait(5)
+        console.reached.wait(30)
         for _ in range(5):
             log.info("hidden")
         console.gate.set()

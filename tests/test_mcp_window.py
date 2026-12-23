@@ -195,7 +195,7 @@ def test_place_is_obeyed_both_ways(win):
     out, result = _start(win, place="background")
     check("background when asked", out and out["session"] == "s1", f"({result})")
     run_tool(win.registry, "stop_session", {"session": "s1"})
-    check("it ended", wait_until(lambda: win.registry.live() is None, 5.0))
+    check("it ended", wait_until(lambda: win.registry.live() is None, 30))
     out, result = _start(win, place="window")
     check("the window when asked", out and out["runs"] == sessions.WINDOW, f"({result})")
 
@@ -268,7 +268,7 @@ def test_the_connection_ending_ends_the_session(win):
     out, _result = _start(win)
     session = win.registry.get(out["session"])
     win.window.conns[0].close()
-    check("ended", wait_until(lambda: session.state == sessions.ENDED, 5.0))
+    check("ended", wait_until(lambda: session.state == sessions.ENDED, 30))
     check("saying the window or the switch ended it", session.why_ended == window.GONE,
           f"({session.why_ended})")
     check("a new start is allowed", win.registry.live() is None)

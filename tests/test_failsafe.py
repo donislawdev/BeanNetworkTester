@@ -52,7 +52,7 @@ class ExplodingDivert:
         self.closed = True
 
 
-def _wait_until(predicate, timeout=5.0):
+def _wait_until(predicate, timeout=30):
     deadline = time.time() + timeout
     while time.time() < deadline:
         if predicate():
@@ -574,7 +574,7 @@ class _IdleSocketSource:
         self.closed = threading.Event()
 
     def __iter__(self):
-        self.closed.wait(10)
+        self.closed.wait(30)
         return iter(())
 
     def close(self):
@@ -1065,6 +1065,7 @@ def test_a_running_engine_is_registered_for_the_exit_hook():
     check("atexit: the divert was released", divert.closed is True)
 
 
+@pytest.mark.clock
 def test_a_worker_stop_never_blocks_on_a_held_stop_lock():
     """Regression (F2): STOP took 2.09 s when it raced the duration deadline.
 
@@ -1109,6 +1110,7 @@ def test_a_worker_stop_never_blocks_on_a_held_stop_lock():
     check("F2: the ordinary stop still tears the session down", eng.is_running() is False)
 
 
+@pytest.mark.clock
 def test_a_capture_fault_racing_an_external_stop_does_not_wait_for_it():
     """F13: the CAPTURE thread waits for a start, never for another stop.
 
@@ -1294,6 +1296,7 @@ def test_the_gui_starts_the_session_with_its_duration():
     """)
 
 
+@pytest.mark.clock
 def test_start_and_stop_run_off_the_ui_thread():
     """A slow WinDivert driver load must not freeze the window (chunk B).
 
@@ -1363,7 +1366,7 @@ def test_closing_the_window_while_start_resolves_opens_no_driver_afterwards():
 
         def slow_apply(*a, **k):
             resolving.set()
-            resolved.wait(10)                   # the synchronous target resolution
+            resolved.wait(30)                   # the synchronous target resolution
             return real_apply(*a, **k)
 
         control.apply_settings = slow_apply
@@ -1378,10 +1381,10 @@ def test_closing_the_window_while_start_resolves_opens_no_driver_afterwards():
         drv.release_on_exit = lambda log=None: []
         app.session.start()
         worker = app.session._thread
-        assert resolving.wait(5)
+        assert resolving.wait(30)
         app.on_close()                          # stop and release, still resolving
         resolved.set()
-        worker.join(5)
+        worker.join(30)
         assert not worker.is_alive()
         assert not opened, "the driver was opened after the window had closed"
         assert not app.engine.is_running()
@@ -1404,7 +1407,7 @@ def test_closing_the_window_waits_for_a_start_already_opening_the_driver():
         class Driver(SyntheticDivert):
             def open(self):
                 opening.set()
-                loaded.wait(10)                 # the driver load
+                loaded.wait(30)                 # the driver load
                 order.append("opened")
 
             def close(self):
@@ -1415,7 +1418,7 @@ def test_closing_the_window_waits_for_a_start_already_opening_the_driver():
         app.engine.start = lambda filt, **k: real_start(filt, divert=Driver(seed=1), **k)
         drv.release_on_exit = lambda log=None: order.append("released") or []
         app.session.start()
-        assert opening.wait(5)
+        assert opening.wait(30)
         threading.Timer(0.3, loaded.set).start()
         app.on_close()
         assert order == ["opened", "closed", "released"], order
@@ -1853,7 +1856,7 @@ def test_a_timeline_that_breaks_late_leaves_the_next_session_alone(monkeypatch):
 
     def step(*_args, **_kwargs):
         entered.set()
-        gate.wait(10)
+        gate.wait(30)
         raise RuntimeError("the old timeline broke")
 
     monkeypatch.setattr(scenario_runner, "apply_settings", step)
@@ -1863,11 +1866,11 @@ def test_a_timeline_that_breaks_late_leaves_the_next_session_alone(monkeypatch):
     try:
         eng.start_scenario(Scenario(steps=[{"at": 0.0, "settings": {"loss": 1}}]), {})
         old = eng._scenario_runner._thread
-        check("the old timeline is in its step", entered.wait(5))
+        check("the old timeline is in its step", entered.wait(30))
         eng.stop()
         eng.start("test", divert=QuietDivert())
         gate.set()
-        old.join(10)
+        old.join(30)
         check("the old timeline ended", not old.is_alive())
         check("the new session runs on, with no fault",
               eng.is_running() and not eng.fault, f"({eng.is_running()}, {eng.fault!r})")
@@ -2051,7 +2054,7 @@ def test_a_capture_thread_that_outlives_its_session_never_reads_the_next_one():
         eng.start("test", divert=second)            # waits out the 2 s join
         check("the stuck thread outlived its session's STOP", stuck.is_alive())
         first.release()                             # it gets its packet back
-        stuck.join(5)
+        stuck.join(30)
         check("P2-12: it ended with its session", not stuck.is_alive())
         check("P2-12: without reading the next session's handle",
               stuck not in second.readers)
@@ -2091,7 +2094,7 @@ def test_a_watchdog_that_outlives_its_session_never_faults_the_next_one(monkeypa
             state["unstarted"] = all(t is not None and t.ident is None
                                      for t in (eng._t_cap, eng._t_inj))
             gate.set()
-            old_watchdog.join(5)
+            old_watchdog.join(30)
         return real_begin()
 
     eng._driver_wait.begin = begin
@@ -2100,7 +2103,7 @@ def test_a_watchdog_that_outlives_its_session_never_faults_the_next_one(monkeypa
     def slow_tick(deadline, now):
         if not state["held"]:
             state["held"] = True
-            gate.wait(10)                   # a tick that outlasts the join
+            gate.wait(30)                   # a tick that outlasts the join
         return real_reached(deadline, now)
 
     monkeypatch.setattr(engine_module, "deadline_reached", slow_tick)
@@ -2142,7 +2145,7 @@ class _HungSendDivert(QuietDivert):
 
     def send(self, packet, recalculate_checksum=True):
         self.sending.set()
-        self.released.wait(10)
+        self.released.wait(30)
 
 
 def test_an_inject_thread_that_outlives_its_session_ends_with_it():
@@ -2154,12 +2157,12 @@ def test_an_inject_thread_that_outlives_its_session_ends_with_it():
     eng.start("test", divert=first)
     hung = eng._t_inj
     try:
-        check("the injector is hung in send()", first.sending.wait(5))
+        check("the injector is hung in send()", first.sending.wait(30))
         eng.stop()                                  # gives up on it after 2 s
         check("and outlived the STOP", hung.is_alive())
         eng.start("test", divert=QuietDivert())
         first.released.set()
-        hung.join(5)
+        hung.join(30)
         check("P2-12: it ended with its session", not hung.is_alive())
     finally:
         first.released.set()
@@ -2188,16 +2191,16 @@ def test_a_stop_or_a_fault_from_a_finished_session_leaves_the_running_one_alone(
             def hold_the_lock():
                 with eng._stop_lock:
                     taken.set()
-                    done.wait(5)
+                    done.wait(30)
 
             holder = threading.Thread(target=hold_the_lock, daemon=True)
             holder.start()
-            taken.wait(5)
+            taken.wait(30)
             try:
                 eng._worker_stop("duration", ("stale line",), session=finished)
             finally:
                 done.set()
-                holder.join(5)
+                holder.join(30)
 
         bow_out_beside_a_held_lock()
         check("the running session is still running", eng.is_running())
@@ -2230,7 +2233,7 @@ def test_an_inject_thread_that_is_alive_but_no_longer_moving_fails_open():
     divert = _HungSendDivert()
     eng.start("test", divert=divert)
     try:
-        check("the injector is hung in send()", divert.sending.wait(5))
+        check("the injector is hung in send()", divert.sending.wait(30))
         check("P3-9: the session stops and the divert closes",
               _wait_until(lambda: not eng.is_running() and divert.closed),
               f"(running={eng.is_running()}, closed={divert.closed})")
@@ -2281,14 +2284,15 @@ class _EveryWorkerHungDivert(QuietDivert):
             self._handed_over = True
             return FakePacket(size=100, port=7003)
         self.reading.set()
-        self.released.wait(10)
+        self.released.wait(30)
         raise OSError("closed")
 
     def send(self, packet, recalculate_checksum=True):
         self.sending.set()
-        self.released.wait(10)
+        self.released.wait(30)
 
 
+@pytest.mark.clock
 def test_stop_gives_its_stuck_workers_one_budget_between_them():
     """Two stuck workers made STOP wait 2 s EACH - up to 6 s with the watchdog -
     with the divert already closed and nothing left to restore (NOWE-5a-2)."""
@@ -2299,7 +2303,7 @@ def test_stop_gives_its_stuck_workers_one_budget_between_them():
     capture, injector = eng._t_cap, eng._t_inj
     try:
         check("both workers are stuck",
-              divert.reading.wait(5) and divert.sending.wait(5))
+              divert.reading.wait(30) and divert.sending.wait(30))
         began = time.monotonic()
         eng.stop()
         took = time.monotonic() - began
@@ -2309,11 +2313,12 @@ def test_stop_gives_its_stuck_workers_one_budget_between_them():
         check("the divert was closed all the same", divert.closed is True)
     finally:
         divert.released.set()
-        capture.join(5)
-        injector.join(5)
+        capture.join(30)
+        injector.join(30)
         eng.stop()
 
 
+@pytest.mark.clock
 def test_an_ordinary_stop_does_not_wait_for_the_watchdog_tick(monkeypatch):
     """The watchdog slept through its tick and STOP's join waited for it: nearly all
     of an ordinary STOP (median 82 ms, worst 212 ms, measured 2026-09-29). A tick
@@ -2342,7 +2347,7 @@ def test_an_ordinary_stop_does_not_wait_for_the_watchdog_tick(monkeypatch):
     eng = BeanEngine()
     eng.start("test", divert=QuietDivert())
     watchdog = eng._t_wd
-    check("the watchdog is inside its first tick", entered.wait(5))
+    check("the watchdog is inside its first tick", entered.wait(30))
     began = time.monotonic()
     eng.stop()
     took = time.monotonic() - began
@@ -2368,7 +2373,7 @@ def test_a_start_says_when_part_of_the_previous_session_is_still_stuck():
         return stuck_line in lines[mark:], lines[mark:mark + 1]
 
     try:
-        check("the injector is hung in send()", first.sending.wait(5))
+        check("the injector is hung in send()", first.sending.wait(30))
         eng.stop()
         check("and outlived the STOP", hung.is_alive())
         said, head = said_at_start()
@@ -2380,7 +2385,7 @@ def test_a_start_says_when_part_of_the_previous_session_is_still_stuck():
               f"({lines[-4:]})")
         eng.stop()
         first.released.set()
-        hung.join(5)
+        hung.join(30)
         said, _ = said_at_start()
         check("D-33: nothing once it has ended", not said, f"({lines[-4:]})")
     finally:
@@ -2412,7 +2417,7 @@ class _FrozenLog:
         self.lines.append(line)
         if self.needle and self.needle in line and not self.thaw.is_set():
             self.frozen.set()
-            self.thaw.wait(10)
+            self.thaw.wait(30)
 
 
 def _frozen_at_the_deadline(eng, log, monkeypatch):
@@ -2492,9 +2497,9 @@ def test_a_stop_closes_the_divert_while_the_log_is_still_blocked(path, monkeypat
     divert = path(eng, log, monkeypatch)
     try:
         check("the stop path reached the log and the log is held",
-              log.frozen.wait(5), f"({log.lines})")
+              log.frozen.wait(30), f"({log.lines})")
         check("the divert is closed while the log is still held (network restored)",
-              _wait_until(lambda: divert.closed, 3.0),
+              _wait_until(lambda: divert.closed, 30),
               f"(running={eng.is_running()}, lines={log.lines})")
         check("and the session is no longer running", eng.is_running() is False)
         # The rest of the teardown does not wait for the log either: the
@@ -2547,12 +2552,12 @@ def test_a_start_line_held_by_the_log_does_not_hold_the_traffic():
     starting.start()
     try:
         check("the start line reached the log and the log is held",
-              log.frozen.wait(5), f"({log.lines})")
+              log.frozen.wait(30), f"({log.lines})")
         check("and the handle is being read while it is held",
-              divert.reading.wait(5), f"({log.lines})")
+              divert.reading.wait(30), f"({log.lines})")
     finally:
         log.thaw.set()
-        starting.join(5)
+        starting.join(30)
         eng.stop()
 
 
@@ -2581,10 +2586,10 @@ def test_an_injector_held_by_the_log_it_warns_in_still_fails_open():
     divert = _RefusingSendDivert()
     eng.start("test", divert=divert)
     try:
-        check("the injector is held by its own warning", log.frozen.wait(5),
+        check("the injector is held by its own warning", log.frozen.wait(30),
               f"({log.lines})")
         check("P3-9: the divert closes while the log is still held (network restored)",
-              _wait_until(lambda: divert.closed, 3.0),
+              _wait_until(lambda: divert.closed, 30),
               f"(running={eng.is_running()}, lines={log.lines})")
         check("P3-9: and the session is over", eng.is_running() is False)
         check("P3-9: stopped for the injector", "inject thread" in str(eng.fault),
@@ -2617,7 +2622,7 @@ def test_a_log_that_raises_cannot_cancel_a_stop(monkeypatch):
                 and ("STOP", "events.duration_reached") in kinds)
 
     check("deadline: and still stops at its deadline, teardown and all",
-          _wait_until(stopped_completely, 3.0),
+          _wait_until(stopped_completely, 30),
           f"(running={eng.is_running()}, closed={divert.closed})")
 
     def refuse():

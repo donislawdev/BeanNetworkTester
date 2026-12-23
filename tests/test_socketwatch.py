@@ -52,7 +52,7 @@ class _FakeSource:
         self._closed.set()
 
 
-def _wait(predicate, timeout=5.0):
+def _wait(predicate, timeout=30):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
@@ -661,7 +661,7 @@ def test_stop_does_not_record_the_close_induced_error_as_a_crash(monkeypatch):
     check("a watcher not started has not died", not _watcher().died)
     w2 = SocketWatcher(names=_FakeNames(), source_factory=_DiesWhileRunning)
     w2.start()
-    check("the failing source ran", raised.wait(timeout=5))
+    check("the failing source ran", raised.wait(timeout=30))
     check("the watcher says it died, for the engine to act on", _wait(lambda: w2.died))
     check("a mid-run failure IS recorded", _wait(lambda: len(recorded) == 1),
           f"({recorded})")
@@ -671,7 +671,7 @@ def test_stop_does_not_record_the_close_induced_error_as_a_crash(monkeypatch):
     raised.clear()
     w3 = SocketWatcher(names=_FakeNames(), source_factory=_DiesWhileRunning)
     w3.start()
-    check("the next session's source failed too", raised.wait(timeout=5))
+    check("the next session's source failed too", raised.wait(timeout=30))
     check("and it died as well", _wait(lambda: w3.died))
     check("its failure is recorded as well", _wait(lambda: len(recorded) == 2),
           f"({recorded})")
@@ -743,7 +743,7 @@ def test_a_lock_free_reader_survives_writes_in_flight():
             w.reconcile({5000: 100, 80: 1}, clock.tick())     # whole-map republish
     finally:
         stop.set()
-        t.join(timeout=5)
+        t.join(timeout=30)
 
     check("the lock-free reader never raised", not errors, f"({errors[:3]})")
     check("it actually kept reading", reads[0] > 0)

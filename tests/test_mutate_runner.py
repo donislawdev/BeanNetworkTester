@@ -146,7 +146,7 @@ def test_entries_run_side_by_side_and_are_told_in_their_order(capsys, monkeypatc
         if root in inside:
             clash.append(root)
         inside.add(root)
-        together.wait(10)               # opens only when four are here at once
+        together.wait(30)               # opens only when four are here at once
         inside.discard(root)
         return "caught", ""
     monkeypatch.setattr(mutate, "apply_one", apply_one)

@@ -12,6 +12,8 @@ pip install -r requirements-dev.txt
 pip install --require-hashes -r requirements-lint.txt   # ruff, mypy and diff-cover
 pip install -r requirements-scan.txt   # semgrep (Linux and macOS) and pip-audit
 python -m pytest tests            # full suite - no Windows, no driver, no admin rights
+python -m pytest tests -m "not clock" -n logical   # the same on every processor, much faster;
+python -m pytest tests -m clock                    # then the tests that measure time, alone
 python smoke_gui.py               # GUI smoke with a fake tkinter
 ruff check                        # F, B, C90 and PLR0913 fail a PR; S and ASYNC are a report
 mypy                              # types, over the package

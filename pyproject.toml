@@ -24,7 +24,7 @@ classifiers = [
 
 [project.optional-dependencies]
 windows = ["pydivert", "psutil"]
-dev = ["pytest", "hypothesis", "pytest-cov"]
+dev = ["pytest", "hypothesis", "pytest-cov", "pytest-xdist"]
 
 [project.urls]
 Homepage = "https://donislawdev.com/"
@@ -41,7 +41,12 @@ include = ["beantester*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --strict-markers"
+markers = [
+    # A busy computer would fail them, so CI keeps them out of the parallel part and runs
+    # them after it, one at a time.
+    "clock: the verdict is a time measured on the real clock",
+]
 
 [tool.ruff]
 # Ruff: a NAMED list, and nothing joins it without a reason written down. Four

@@ -100,7 +100,7 @@ def test_the_watch_reads_what_is_written_and_fires_only_on_the_close():
         time.sleep(0.3)
         check("canary: written data is not a close", not watch.closed.is_set())
         os.close(write_end)
-        check("the close is seen", watch.closed.wait(5))
+        check("the close is seen", watch.closed.wait(30))
 
 
 def test_no_standard_input_is_a_usage_error_before_anything_opens():

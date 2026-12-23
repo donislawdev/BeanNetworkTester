@@ -5,6 +5,8 @@ import json
 import os
 import time
 
+import pytest
+
 from beantester.nettools import proxy
 from beantester.nettools.adapters import Words
 from beantester.proxy import MachineProxy, Reading, UserProxy, Variable
@@ -48,6 +50,7 @@ def test_a_proxy_list_is_split_the_way_learn_writes_it():
               f"({got})")
 
 
+@pytest.mark.clock
 def test_a_password_never_survives_and_the_report_drops_a_query():
     check("one URL", proxy.masked("http://user:secret@192.0.2.40:8080") ==
           "http://***@192.0.2.40:8080")

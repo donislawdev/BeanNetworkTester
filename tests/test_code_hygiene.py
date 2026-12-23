@@ -54,6 +54,59 @@ def test_no_silently_swallowed_exceptions():
           not offenders, f"({offenders})")
 
 
+# -- a measured time is a verdict only on a computer that does nothing else ------- #
+CLOCKS = {"monotonic", "perf_counter"}
+TIGHT_S = 3
+
+
+def _reads_a_clock(node):
+    return isinstance(node, ast.Call) and getattr(node.func, "attr", "") in CLOCKS
+
+
+def _judged_by_the_clock(function):
+    """Does the test hold "this moment minus that one" under a few seconds?"""
+    spans = {target.id for node in ast.walk(function) if isinstance(node, ast.Assign)
+             and any(isinstance(part, ast.BinOp) and isinstance(part.op, ast.Sub)
+                     and (_reads_a_clock(part.left) or _reads_a_clock(part.right)) for part in ast.walk(node.value))
+             for target in node.targets if isinstance(target, ast.Name)}
+    for node in ast.walk(function):
+        if not isinstance(node, ast.Compare):
+            continue
+        sides = [node.left, *node.comparators]
+        timed = any(isinstance(part, ast.Name) and part.id in spans
+                    or isinstance(part, ast.BinOp) and isinstance(part.op, ast.Sub) and _reads_a_clock(part.left)
+                    for side in sides for part in ast.walk(side))
+        # "< 0.9" on seconds and "< 900" on milliseconds are the same promise.
+        limits = [side.value for side, op in zip(node.comparators, node.ops, strict=True)
+                  if isinstance(op, (ast.Lt, ast.LtE)) and isinstance(side, ast.Constant)]
+        if timed and any(limit <= TIGHT_S or 50 <= limit <= TIGHT_S * 1000 for limit in limits):
+            return True
+    return False
+
+
+def _unmarked_clock_tests(source):
+    return [node.name for node in ast.parse(source).body
+            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_") and _judged_by_the_clock(node)
+            and not any(ast.unparse(mark) == "pytest.mark.clock" for mark in node.decorator_list)]
+
+
+def test_a_test_that_measures_time_does_not_run_beside_others():
+    """CI runs the suite on every processor at once, and there a test that allows itself a
+    second fails for no reason of its own. The ``clock`` mark sends it to the part that runs
+    alone. A GUI test is a program in a string, which this does not read."""
+    planted = ("def test_x():\n    t0 = time.monotonic()\n    work()\n"
+               "    took = time.monotonic() - t0\n    check('fast', took < 1.0)\n")
+    check("canary: it sees one", _unmarked_clock_tests(planted) == ["test_x"])
+    check("canary: marked, or patient, it is let be",
+          not _unmarked_clock_tests("@pytest.mark.clock\n" + planted)
+          and not _unmarked_clock_tests(planted.replace("1.0", "8")))
+    found = []
+    for path in sorted(glob.glob(os.path.join(ROOT, "tests", "test_*.py"))):
+        with open(path, encoding="utf-8") as handle:
+            found += [f"{os.path.basename(path)}: {name}" for name in _unmarked_clock_tests(handle.read())]
+    check("every one of ours carries the mark", not found, f"({found})")
+
+
 def test_core_decision_hot_path_is_pure():
     src = open(os.path.join(ROOT, "beantester", "core.py"), encoding="utf-8").read()
     tree = ast.parse(src)

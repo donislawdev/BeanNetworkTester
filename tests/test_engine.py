@@ -48,6 +48,7 @@ def test_threaded_loss_end_to_end():
           sent == s["seen"] - s["drop_loss"], f"(sent={sent}, drop={s['drop_loss']})")
 
 
+@pytest.mark.clock
 def test_threaded_throttle_timing():
     # 200 packets of 1024 B, download limit 50 KB/s => ~4 s for 200 KB
     n, size, kbps = 200, 1024, 50
@@ -1272,7 +1273,7 @@ def test_a_scenario_step_still_resolving_at_stop_never_reaches_the_next_session(
         runner = sh._scenario_runner
         if runner is not None and threading.current_thread() is runner._thread:
             inside.set()
-            release.wait(10)
+            release.wait(30)
         return real_refresh(self, *args, **kwargs)
 
     monkeypatch.setattr(ProcessTargeting, "refresh", held)
@@ -1281,7 +1282,7 @@ def test_a_scenario_step_still_resolving_at_stop_never_reaches_the_next_session(
     try:
         sh.start_scenario(Scenario(steps=[{"at": 0.0, "settings": {"target": "oldapp"}}]),
                           dict(DEFAULT_SETTINGS))
-        check("the step is resolving its target", inside.wait(5))
+        check("the step is resolving its target", inside.wait(30))
         stepping = sh._scenario_runner._thread
         sh.stop()
         check("STOP did not wait for it", stepping.is_alive())
@@ -1289,7 +1290,7 @@ def test_a_scenario_step_still_resolving_at_stop_never_reaches_the_next_session(
         apply_settings(sh, dict(DEFAULT_SETTINGS))      # the next START: no target
         sh.start("test", divert=FakeDivert([]))
         release.set()
-        stepping.join(5)
+        stepping.join(30)
         check("the old step has finished", not stepping.is_alive())
         check("P2-12: the next session got no target from it", sh.targeting() is None,
               f"({getattr(sh.targeting(), 'expression', None)})")

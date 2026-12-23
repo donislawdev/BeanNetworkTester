@@ -189,7 +189,7 @@ def test_windows_a_question_gets_its_answer_and_both_ends_know_the_pid():
         answer = _ask(conn, "window_status")
         check("answered", answer.get("echo") == "window_status", f"({answer})")
         check("the window knows the client's pid", echo.conns[0].peer_pid == os.getpid())
-        check("the window saw it close", wait_until(lambda: echo.closed, 3.0))
+        check("the window saw it close", wait_until(lambda: echo.closed, 30))
     finally:
         listener.close()
 
@@ -207,7 +207,7 @@ def test_windows_a_line_sent_just_before_closing_still_arrives():
     try:
         conn = _connect(listener)
         conn.start(lambda message, _p: received.append(message), ended.set)
-        check("the connection ended", ended.wait(3.0))
+        check("the connection ended", ended.wait(30))
         check("after the line arrived", received == [{"last": True}], f"({received})")
     finally:
         listener.close()
@@ -258,14 +258,18 @@ def test_windows_the_next_instance_is_there_before_a_connection_is_handed_on():
 
     listener = windows.Listener(on_connection, sddl=every_right)
     try:
-        _connect(listener).close()
-        check("the hand-on ran", wait_until(lambda: seen, 3.0))
+        # Open until then: a client gone before the window saw it is never handed on.
+        client = _connect(listener)
+        came = wait_until(lambda: seen, 30)
+        client.close()
+        check("the hand-on ran", came)
         check("a free instance was already there", seen == [0], f"(error {seen})")
     finally:
         listener.close()
 
 
 @windows_only
+@pytest.mark.clock
 def test_windows_the_client_waits_out_a_moment_with_no_instance_and_no_longer():
     windows = _windows()
     k, _a = windows._api()
@@ -382,9 +386,9 @@ def test_windows_a_window_without_administrator_rights_takes_the_next_client_aft
     listener, echo = _listener(windows.descriptor(windows.user_sid(), admins=False))
     try:
         check("the first client", _ask(_connect(listener)).get("echo") == "hello")
-        check("it left", wait_until(lambda: echo.closed, 3.0))
+        check("it left", wait_until(lambda: echo.closed, 30))
         second = None
-        deadline = time.monotonic() + 5.0
+        deadline = time.monotonic() + 30
         while second is None and time.monotonic() < deadline:
             try:
                 second = _connect(listener, 0.5)
@@ -434,8 +438,11 @@ def test_windows_a_window_that_answers_nobody_still_keeps_the_channel(monkeypatc
 def test_windows_a_client_closed_before_it_started_lets_the_window_see_it_go():
     listener, echo = _listener()
     try:
-        _connect(listener).close()          # never started: its handle must go all the same
-        check("the window saw it go", wait_until(lambda: echo.closed, 3.0))
+        client = _connect(listener)
+        came = wait_until(lambda: echo.conns, 30)
+        client.close()                      # never started: its handle must go all the same
+        check("the window saw it come", came)
+        check("and go", wait_until(lambda: echo.closed, 30))
     finally:
         listener.close()
 
@@ -456,14 +463,18 @@ linux_only = pytest.mark.skipif(not LINUX or (LINUX and os.geteuid() == 0),
 
 
 @pytest.fixture
-def runtime_dir(monkeypatch, tmp_path):
+def runtime_dir(monkeypatch, tmp_path_factory):
     """The person's runtime folder AND root's, both the test's own: the client tries
-    root's socket first, and a window open as root on this machine must not answer."""
-    folder = tmp_path / "run"
+    root's socket first, and a window open as root on this machine must not answer.
+
+    Not ``tmp_path``: with the test's name in it, and the worker's under pytest-xdist, the
+    socket's path is longer than the 107 characters Linux takes."""
+    own = tmp_path_factory.mktemp("s")
+    folder = own / "run"
     folder.mkdir(mode=0o700)
     os.chmod(folder, 0o700)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(folder))
-    monkeypatch.setattr(_linux(), "ROOT_DIR", str(tmp_path / "root-run"))
+    monkeypatch.setattr(_linux(), "ROOT_DIR", str(own / "root-run"))
     return folder
 
 

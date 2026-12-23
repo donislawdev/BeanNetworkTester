@@ -34,7 +34,7 @@ def check(name, cond, detail=""):
     assert cond, f"{name} {detail}".strip()
 
 
-def wait_until(predicate, timeout=5.0, interval=0.005):
+def wait_until(predicate, timeout=30, interval=0.005):
     """Block until ``predicate()`` is true; returns whether it became true.
 
     Use this instead of ``time.sleep(0.05)`` before an assertion about worker

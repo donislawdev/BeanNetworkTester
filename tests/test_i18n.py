@@ -407,7 +407,7 @@ def test_a_cold_catalogue_is_loaded_once_however_many_threads_ask():
         errors = []
 
         def reader():
-            ready.wait(timeout=5)
+            ready.wait(timeout=30)
             try:
                 seen.append(i18n.T("app.name"))
             except Exception as exc:                # noqa: BLE001 - reported below
@@ -416,9 +416,9 @@ def test_a_cold_catalogue_is_loaded_once_however_many_threads_ask():
         threads = [threading.Thread(target=reader) for _ in range(5)]
         for t in threads:
             t.start()
-        ready.wait(timeout=5)
+        ready.wait(timeout=30)
         for t in threads:
-            t.join(timeout=5)
+            t.join(timeout=30)
 
         check("no reader failed on a half-loaded catalogue", not errors, f"({errors})")
         check("the catalogue was scanned once, not once per thread",

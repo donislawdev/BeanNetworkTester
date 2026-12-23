@@ -556,7 +556,7 @@ def test_the_audit_log_never_waits_for_a_client_that_stopped_reading():
             log(f"line {number}")
         logged.set()
     threading.Thread(target=ten_lines, daemon=True).start()
-    check("ten lines logged while the stream is stuck", logged.wait(5.0))
+    check("ten lines logged while the stream is stuck", logged.wait(30))
     check("flush gives up instead of waiting for ever", log.flush(0.05) is False)
     stuck.set()
     check("everything queued is written once the stream moves", log.flush(5.0))

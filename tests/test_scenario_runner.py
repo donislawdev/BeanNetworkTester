@@ -69,7 +69,7 @@ def spy_apply(monkeypatch):
     return applied
 
 
-def _join(runner, timeout=3.0):
+def _join(runner, timeout=30):
     if runner._thread is not None:
         runner._thread.join(timeout)
 
@@ -151,6 +151,7 @@ def test_a_looping_scenario_keeps_running_past_its_duration(spy_apply):
     check("stop() actually stops the loop", not runner._thread.is_alive())
 
 
+@pytest.mark.clock
 def test_stop_returns_with_the_thread_already_gone(spy_apply):
     """``stop()`` used to set a flag and return, which is not the same thing.
 
@@ -227,7 +228,7 @@ def test_a_thread_still_in_a_step_when_started_again_is_not_the_timeline_any_mor
     def apply(eng, s, log=None, live=None):
         if threading.current_thread() is state["first"]:
             inside.set()
-            release.wait(5)
+            release.wait(30)
             raise TypeError("the old step fails on its way out")
 
     monkeypatch.setattr(scenario_runner, "apply_settings", apply)
@@ -235,11 +236,11 @@ def test_a_thread_still_in_a_step_when_started_again_is_not_the_timeline_any_mor
     runner.start(FakeScenario(loop=True, duration=5.0), base_settings={})
     state["first"] = first = runner._thread
     try:
-        check("the first thread is inside a step", inside.wait(5))
+        check("the first thread is inside a step", inside.wait(30))
         runner.start(FakeScenario(loop=True, duration=5.0), base_settings={})
         check("stop() inside start() gave up on it", first.is_alive())
         release.set()
-        first.join(5)
+        first.join(30)
         check("the old thread has ended", not first.is_alive())
         check("P2-12: its failure did not stop the session it no longer belongs to",
               not engine.failures, f"({engine.failures})")
@@ -540,7 +541,7 @@ def _spy_rebase_run(monkeypatch, apply_after_tick, apply=None):
     runner._wake = _TicksWith(clock, engine, 60, {
         apply_after_tick: lambda: runner.rebase(dict(base, **_APPLY))})
     runner.start(_steps(1, 5), base)
-    _join(runner, 5.0)
+    _join(runner)
     return applied
 
 
@@ -585,7 +586,7 @@ def test_an_apply_waits_for_a_step_being_applied(monkeypatch):
         applied.append((s["loss"], s["target"]))
         if s["loss"] == 5 and threading.current_thread() is runner._thread:
             entered.set()
-            release.wait(5)
+            release.wait(30)
 
     monkeypatch.setattr(scenario_runner, "apply_settings", spy)
     monkeypatch.setattr(scenario_runner, "settings_summary", lambda s, lang: "summary")
@@ -593,15 +594,15 @@ def test_an_apply_waits_for_a_step_being_applied(monkeypatch):
     runner._wake = _Ticks(clock, engine, 100)
     runner.start(_steps(1, 5, 9), base)
     try:
-        assert entered.wait(5), "the step at 10 s was never applied"
+        assert entered.wait(30), "the step at 10 s was never applied"
         apply = threading.Thread(target=runner.rebase, args=(dict(base, **_APPLY),))
         apply.start()
         apply.join(0.3)
         waited = apply.is_alive()
     finally:
         release.set()
-    apply.join(5)
-    _join(runner, 5.0)
+    apply.join(30)
+    _join(runner)
     check("the Apply waited for the step being applied", waited, f"({applied})")
     check("so the step came first and the Apply's target is what stayed",
           applied.index((5, "a.exe")) < applied.index((20, "b.exe"))
