@@ -9,7 +9,7 @@ import math
 import socket
 from contextlib import nullcontext
 
-from . import crashlog
+from . import capture_backend, crashlog
 from . import fields as F
 from . import portmap
 from .core import burst_loss_params, compile_endpoint, compile_payload
@@ -262,6 +262,18 @@ def warn_if_unbounded(s, log):
     """
     if unbounded_impairment(s):
         log(T("warn.global_impairment"))
+
+
+def warn_about_late_targeting(s, log):
+    """Say that a target misses the first packets of a new connection, where it does."""
+    if str(s.get("target") or "").strip() and capture_backend.finds_new_sockets_late():
+        log(T("warn.target_first_packets"))
+
+
+def warn_at_start(s, log):
+    """What both interfaces say about these settings when a session starts with them."""
+    warn_if_unbounded(s, log)
+    warn_about_late_targeting(s, log)
 
 
 def validate_ranges(s, lang=None):

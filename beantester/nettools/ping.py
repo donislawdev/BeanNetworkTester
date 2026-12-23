@@ -38,7 +38,7 @@ import time
 from typing import NamedTuple
 
 from .. import icmp, icmpsock
-from . import Refused
+from . import Refused, names
 from .adapters import Words
 
 # The choices the window offers, in seconds. The wait is whole seconds because
@@ -104,7 +104,7 @@ REPORT_PARTS = {"none": "no session", "start": "session running", "change": "cha
 
 
 # Where the reading of an address says why it refuses one: ``<prefix>empty``,
-# ``bad_address``, ``bad_name``, ``not_one`` and ``not_found``. Ping's by default;
+# ``bad_address``, ``bad_name``, ``not_one``, ``not_found`` and ``name_not_one``. Ping's by default;
 # the Port scan reads an address the same way and refuses it in its own words.
 REFUSALS = "tools.ping.refused."
 
@@ -170,25 +170,54 @@ def _lookup(name):
     return socket.getaddrinfo(name, None)
 
 
-def resolve(target, lookup=None, refusals=REFUSALS):
+def _answered(family, where):
+    """An answer of the system's lookup as an address, or None for another family."""
+    if family == socket.AF_INET:
+        return ipaddress.IPv4Address(where[0])
+    if family != socket.AF_INET6:
+        return None
+    address = ipaddress.IPv6Address(where[0])
+    scope = where[3] if len(where) > 3 else 0
+    if scope and address.scope_id is None:
+        address = ipaddress.IPv6Address(f"{address}%{scope}")
+    return address
+
+
+def one_computer(address):
+    """Whether an address a lookup gave is one the person could have typed here."""
+    try:
+        _one_address(address, str(address))
+    except Refused:
+        return False
+    return True
+
+
+def resolve(target, lookup=None, refusals=REFUSALS, wanted=None):
     """The Target with the address to ping: the name looked up, the first answer in
-    the order the system gives. On a worker - a lookup can take seconds."""
+    the order the system gives that is one computer's. On a worker - a lookup can take
+    seconds. When ``wanted()`` says no meanwhile the Target comes back as it was, with
+    no address.
+
+    The answers are held to the rules of a typed address: a DNS filter that blocks a
+    name answers 0.0.0.0, and Linux pings THIS computer for it."""
     if target.address:
         return target
+    ask = lookup or _lookup
     try:
-        answers = (lookup or _lookup)(target.name)
+        answers = names.look_up(lambda: ask(target.name), wanted)
     except (OSError, UnicodeError):
         raise Refused(f"{refusals}not_found", name=target.typed) from None
-    for family, _kind, _proto, _canonical, where in answers:
-        if family == socket.AF_INET:
-            return target._replace(address=str(ipaddress.IPv4Address(where[0])))
-        if family == socket.AF_INET6:
-            address = ipaddress.IPv6Address(where[0])
-            scope = where[3] if len(where) > 3 else 0
-            if scope and address.scope_id is None:
-                address = ipaddress.IPv6Address(f"{address}%{scope}")
+    if answers is None:
+        return target
+    found = [address for address in (_answered(family, where)
+                                     for family, _kind, _proto, _canonical, where in answers)
+             if address is not None]
+    if not found:
+        raise Refused(f"{refusals}not_found", name=target.typed)
+    for address in found:
+        if one_computer(address):
             return target._replace(address=str(address))
-    raise Refused(f"{refusals}not_found", name=target.typed)
+    raise Refused(f"{refusals}name_not_one", name=target.typed, address=str(found[0]))
 
 
 def send(target, wait_s, system=None, size=DEFAULT_SIZE):
@@ -196,20 +225,40 @@ def send(target, wait_s, system=None, size=DEFAULT_SIZE):
     return icmp.echo(ipaddress.ip_address(target.address), int(wait_s * 1000), system, size)
 
 
-def start_and_send(target, wait_s, system=None, lookup=None, wanted=None, size=DEFAULT_SIZE):
+def start_and_send(target, wait_s, system=None, lookup=None, wanted=None, size=DEFAULT_SIZE,
+                   going=None):
     """The first request of a run: the lookup (when a name was typed), then the ping.
     One worker run, so the address is known before anything is drawn. Returns
     ``(target, echo)``.
 
-    ``wanted()`` is asked before the lookup and again before the ping: Stop pressed
-    while the request waited for the worker, or while a lookup took its seconds,
-    sends nothing after it - the echo comes back ``None``."""
+    ``wanted()`` is asked before the lookup, during it and again before the ping: Stop
+    pressed while the request waited for the worker, or while a lookup took its seconds,
+    sends nothing after it - the echo comes back ``None``. ``going(target)`` is called
+    the moment before the request goes."""
     if wanted is not None and not wanted():
         return target, None
-    target = resolve(target, lookup)
-    if wanted is not None and not wanted():
+    target = resolve(target, lookup, wanted=wanted)
+    if not target.address or (wanted is not None and not wanted()):
         return target, None
+    if going is not None:
+        going(target)
     return target, send(target, wait_s, system, size=size)
+
+
+def impaired_between(before, now):
+    """Whether the packets a flow gained between two answers of ``engine.flow_packets``
+    were impaired: True, False, or None when it gained none (the session never captured
+    them).
+
+    From what was gained, not from the flow: a flow once impaired stays so in the log for
+    the rest of the session, and Ping went on saying "impaired" after the target had been
+    changed to another program."""
+    if now is None:
+        return None
+    captured, impaired = now
+    if before is not None and before[0] <= captured:    # else: a new session's log, or a new row
+        captured, impaired = captured - before[0], impaired - before[1]
+    return impaired > 0 if captured else None
 
 
 def kind_of(echo):
@@ -241,7 +290,7 @@ class Result(NamedTuple):
     seq: int
     sent: float             # time.time() when the request went out
     echo: icmp.Echo
-    part: int = 0           # the index of the run's part its request went in
+    part: int = 0           # the number of the run's part its request went in, from 0
     counted: bool = True    # False: the session changed while it was out (in no part)
 
     @property
@@ -344,7 +393,9 @@ class Run:
     """One run, Ping to Stop: the target, what was asked, what came back, the totals
     and the parts.
 
-    The totals count every ping of the run; the rows keep the last ``KEPT``.
+    The totals count every ping of the run; the rows keep the last ``KEPT``, and so do
+    the parts: a part begins with a ping, so every row's part is among them. A scenario
+    that steps for days made one per step without end (20 000 were 13 MB).
     """
 
     def __init__(self, target, every_s=DEFAULT_EVERY_S, wait_s=DEFAULT_WAIT_S, started=None,
@@ -358,14 +409,19 @@ class Run:
         self.results = collections.deque(maxlen=KEPT)
         self.total = Stats()
         self.parts: list[Part] = []
+        self.parts_gone = 0         # the oldest, let go
 
     def add(self, sent_at, echo, mark=None, answered_mark=None):
         """One answer. ``mark`` is the session's mark when its request went and
         ``answered_mark`` when the answer came; both None with no engine to ask."""
         if not self.parts or self.parts[-1].mark != mark:
             self.parts.append(Part(mark, sent_at))
+            if len(self.parts) > KEPT:
+                del self.parts[0]
+                self.parts_gone += 1
         counted = answered_mark == mark
-        result = Result(self.total.sent + 1, sent_at, echo, len(self.parts) - 1, counted)
+        result = Result(self.total.sent + 1, sent_at, echo,
+                        self.parts_gone + len(self.parts) - 1, counted)
         self.total.add(echo)
         if counted:
             self.parts[-1].stats.add(echo)
@@ -399,6 +455,10 @@ class Run:
         """It sent the number of pings it was asked for (never, without a number)."""
         return bool(self.count) and self.total.sent >= self.count
 
+    def part_of(self, result):
+        """The part a kept row's request went in."""
+        return self.parts[result.part - self.parts_gone]
+
     def _charted(self):
         return list(self.results)[-CHARTED:]
 
@@ -417,7 +477,8 @@ class Run:
     def next_at(self, sent_at, answered_at):
         """When the next request goes: a pace after the last one went, and never
         before its answer came - one request is out at a time, so a reply always
-        belongs to the row it is shown on."""
+        belongs to the row it is shown on. All three on ``time.monotonic()``: the
+        computer's clock can be set back, and a run paced by it went silent for as long."""
         return max(sent_at + self.every_s, answered_at)
 
 
@@ -490,13 +551,15 @@ def report(run):
     shown = None
     for result in run.results:
         if result.part != shown:
-            lines.append(_part_heading(run.parts[result.part]))
+            lines.append(_part_heading(run.part_of(result)))
             shown = result.part
         lines.append(_report_result(result, target))
     if len(run.parts) > 1:
         for part in run.parts:
             lines.append(f"part from {_clock(part.started)}, {REPORT_PARTS[part.kind]}:")
             lines += ["  " + line for line in _report_stats(part.stats)]
+        if run.parts_gone:
+            lines.append(f"(the first {run.parts_gone} parts are not listed)")
         lines.append("the whole run:")
     lines += _report_stats(run.total)
     if len(run.results) < run.sent:

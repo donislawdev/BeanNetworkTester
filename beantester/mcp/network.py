@@ -104,10 +104,12 @@ class _Ping:
 
     def run(self, job: jobs.Job) -> bool:
         try:
-            target = ping.resolve(self.pings.target)
+            target = ping.resolve(self.pings.target, wanted=lambda: not job.stopped)
         except Refused as exc:
             self.problem = problem_text(exc)
             return True
+        if not target.address:          # stopped during the lookup
+            return False
         with self._lock:
             self.pings.target = target
         while not job.stopped:
@@ -227,11 +229,12 @@ class _Scan:
 
     def run(self, job: jobs.Job) -> bool:
         try:
-            self.plan = self._plan(self.target, self.matcher, self.protocols)
+            self.plan = self._plan(self.target, self.matcher, self.protocols,
+                                   wanted=lambda: not job.stopped)
         except Refused as exc:
             self.problem = problem_text(exc)
             return True
-        if job.stopped:
+        if job.stopped or self.plan is None:
             return False
         self.scanning = _ScanProgress(job)
         self.done = self._scan(self.plan, self.scanning)

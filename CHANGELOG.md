@@ -37,6 +37,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **Linux is no longer marked as experimental.** The program no longer prints a note about it
   when it starts, and Diagnostics no longer shows it as a warning. What works on Linux has not
   changed.
+- **On Linux, a session with a target process says what it can miss.** Which program a new
+  connection belongs to is known a moment after it opens, so its first packets can get past the
+  target. This was described only in the README.
 
 ### Fixed
 
@@ -51,6 +54,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   were added together under one protocol name.
 - **Very long sessions no longer pause the traffic for a moment** when the oldest connections are
   removed from a full Connections table.
+- **"Target this process" and "Leave this process alone" now mean only that program.** A name that is
+  part of another one, such as `host.exe` in `svchost.exe`, also picked the other program, and a
+  name such as `1234` or `render,worker` was read as a process ID or as two names. The target is
+  then written as an exact match, and the log says so.
+- **More regular expressions that could hold up your traffic for seconds are refused.** A pattern
+  such as `re:^(b+)+$` was accepted, because it was tried only on digits and on the letter `a`.
+- **Stop works at once in Ping, NAT and STUN and Port scan while a name is being looked up.** A DNS
+  server that did not answer held them for many seconds, and the next run waited behind it.
+- **A name that leads to an address no single computer has, such as `0.0.0.0`, is refused with the
+  reason** in Ping, NAT and STUN and Port scan, as it already was when you typed the address.
+- **Ping's line about the session follows the target.** After "Apply changes" it still said what was
+  true for the target before.
+- **Setting the computer's clock back no longer stops Ping** for as long as the clock went back.
+- **TCP health never watches more than 20 connections.** Adding many of them quickly let more in. A
+  connection that could not be added is now named in the log.
+- **The window closes at once when you quit.** It could stand there for a few seconds without
+  answering while the session stopped and the driver was unloaded.
 - **A session started right after another one ended no longer fails now and then on Windows** with
   "[WinError 1058] The service cannot be started". It mostly hit scripts that run one session
   after another.

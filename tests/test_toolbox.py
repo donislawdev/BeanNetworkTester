@@ -1864,6 +1864,22 @@ def test_show_tcp_health_from_the_connections_page_looks_the_local_address_up():
     """))
 
 
+def test_a_reading_that_failed_says_which_connection_was_not_added():
+    run_gui(TCPH + textwrap.dedent("""
+        def broken(connection, system=None):
+            raise OSError("refused on purpose")
+        tcpestats.watch = broken
+        panel = watch_linked()
+        app._logview.drain()
+        lost = T("tools.tcphealth.log_lost", address="fe80::5%12:443")
+        assert any(lost in line for line in app._log_lines), app._log_lines[-3:]
+        assert not panel.table.items and not panel.list.busy()
+        tcpestats.watch = est_watch
+        panel = watch_linked()
+        assert len(panel.table.items) == 1, "asked again: watched"
+    """), allow_faults=("refused on purpose", "toolbox"))
+
+
 def test_connections_asked_in_quick_succession_all_reach_the_list():
     """A worker run waiting behind another is REPLACED by a newer one (ToolJob): asked
     while a run is out, a second run would wait and a third replace it - the second
@@ -2958,19 +2974,72 @@ def test_the_session_line_says_what_the_engine_did_to_these_pings():
     """From the engine's own log of what it captured and impaired - never guessed."""
     run_gui(PING + textwrap.dedent("""
         panel = open_ping()
-        asked, verdict = [], [True]
-        app.engine.flow_scope = lambda key: (asked.append(key), verdict[0])[1]
+        asked, log, adds = [], [None], [(0, 0)]
+        app.engine.flow_packets = lambda key: (asked.append(key), log[0])[1]
+        really_send = pg.send
+
+        def through_the_session(*args, **kw):
+            if log[0] is not None or adds[0][0]:
+                log[0] = tuple(a + b for a, b in zip(log[0] or (0, 0), adds[0]))
+            return really_send(*args, **kw)
+        pg.send = through_the_session
         start(panel, "192.0.2.10")
         assert panel.session.cget("text") == T("tools.ping.session.none"), "no session"
-        assert asked == [], "and the log is not asked without one"
         app.running = True
-        for value, key in ((True, "impaired"), (False, "outside"), (None, "not_captured")):
-            verdict[0] = value
+        # Each ping by its own packets: the flow that was impaired once stays so in the
+        # log, and a target changed since must still turn the line to "outside".
+        for step, gained, key in (("no row", (0, 0), "not_captured"),
+                                  ("the request and the reply", (2, 2), "impaired"),
+                                  ("the target went elsewhere", (2, 0), "outside"),
+                                  ("the filter no longer takes pings", (0, 0), "not_captured"),
+                                  ("back in the target, the request lost", (1, 1), "impaired")):
+            adds[0] = gained
             panel.runner._send()
             answered(panel.runner)
-            assert panel.session.cget("text") == T("tools.ping.session." + key), value
-        assert asked[-1] == ("ICMP", "192.0.2.10"), asked
+            assert panel.session.cget("text") == T("tools.ping.session." + key), step
+        assert set(asked) == {("ICMP", "192.0.2.10")}, asked
         app.running = False
+    """))
+
+
+def test_stop_lets_go_of_a_name_that_is_still_being_looked_up():
+    """The next run used to wait behind it: 10 to 20 s with a DNS server that is not there."""
+    run_gui(PING + textwrap.dedent("""
+        held, out = threading.Event(), []
+
+        def dead_dns(name):
+            out.append(name)
+            held.wait(20)
+            return [(2, 1, 0, "", ("192.0.2.10", 0))]
+        pg._lookup = dead_dns
+        panel = open_ping()
+        panel.host.set("slow.test")
+        panel._start()
+        while not out:
+            time.sleep(0.01)
+        panel._start_or_stop()           # Stop
+        answered(panel.runner)           # the worker is free, the lookup is not over
+        start(panel, "192.0.2.10")
+        assert [a for a, _w in sent] == ["192.0.2.10"] and not held.is_set(), sent
+        held.set()
+    """))
+
+
+def test_the_pace_does_not_follow_the_computers_clock():
+    """The clock set back by an hour during a run left it silent for that hour."""
+    run_gui(PING + textwrap.dedent("""
+        panel = open_ping()
+        waits = []
+        app.root.after = lambda ms, fn=None, *a: waits.append(ms)
+        start(panel, "192.0.2.10")
+        real = time.time
+        pg.send = lambda *a, **k: (setattr(time, "time", lambda: real() - 3600),
+                                   fake_send(*a, **k))[1]
+        panel.runner._send()
+        answered(panel.runner)
+        time.time = real
+        paced = [ms for ms in waits if ms > 100]     # the rest are the answer's polls
+        assert paced and max(paced) <= 1000, waits
     """))
 
 
@@ -3186,10 +3255,13 @@ class Net:
     def close(self):
         pass
 
-def fake_plan(target, matcher, protocols, lookup=None, read=None):
+def scan_lookup(name):
+    return [(2, 1, 6, "", ("192.0.2.10", 0))]
+
+def fake_plan(target, matcher, protocols, lookup=None, read=None, wanted=None):
     plans.append((target.typed, str(matcher), protocols))
-    return real_plan(target, matcher, protocols,
-                     lookup=lambda name: [(2, 1, 6, "", ("192.0.2.10", 0))], read=adapters_here)
+    return real_plan(target, matcher, protocols, lookup=lambda name: scan_lookup(name),
+                     read=adapters_here, wanted=wanted)
 
 def fake_scan(scan_plan, progress=None, net=None, clock=time.monotonic):
     scans.append(scan_plan)
@@ -3226,6 +3298,31 @@ def worked_until(panel, made):
         panel.pending()
         time.sleep(0.01)
 """
+
+
+def test_a_port_scan_stopped_while_its_name_is_looked_up_never_starts():
+    run_gui(SCAN + textwrap.dedent("""
+        held, out = threading.Event(), []
+
+        def scan_lookup(name):
+            out.append(name)
+            held.wait(20)
+            return [(2, 1, 6, "", ("192.0.2.10", 0))]
+        panel = open_scan()
+        type_in(panel, "slow.test", "22")
+        panel._scan_or_stop()
+        while not out:
+            time.sleep(0.01)
+        panel.refresh()
+        assert "disabled" not in panel.scan_btn.states, "Stop can be pressed"
+        assert panel.scan_btn.cget("text") == T("tools.portscan.stop")
+        panel._scan_or_stop()            # Stop
+        settle(panel)
+        assert scans == [] and not held.is_set(), "no scan, and the lookup is still out"
+        assert panel.status.label.cget("text") == T("tools.portscan.not_started")
+        assert panel.scan_btn.cget("text") == T("tools.portscan.scan")
+        held.set()
+    """))
 
 
 def test_the_port_scan_plans_then_scans_and_says_what_it_found():

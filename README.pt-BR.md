@@ -782,7 +782,7 @@ firefox, 12345                 a name and a PID in one field
 Todos os processos que combinam contribuem com as suas portas locais - o direcionamento cobre a
 **união** das portas deles. O conjunto de portas é mantido atualizado durante a sessão a partir dos
 eventos de socket do sistema, então as novas conexões abertas do processo são capturadas assim que
-abrem (sem o WinDivert de verdade, recorre a reexaminar a tabela de sockets algumas vezes por
+abrem (no Linux e em uma simulação, a ferramenta reexamina a tabela de sockets algumas vezes por
 segundo).
 
 **O que "as suas portas locais" significa na prática.** Um pacote carrega endereços e portas, nunca
@@ -1912,10 +1912,10 @@ com semente).
   accept / close) conforme acontecem, então uma nova conexão **ou fluxo UDP** de um programa que **já**
   está no escopo é degradada desde o seu primeiríssimo pacote - isso cobre consultas DNS e QUIC, cada
   um dos quais usa uma porta nova. A exceção é a *primeira* conexão do programa: até que ele possua
-  pelo menos um socket, não há nada pelo qual reconhecê-lo, então essa conexão passa intacta. Sem o
-  WinDivert de verdade (o caminho de teste / simulação), recorre a examinar a tabela de sockets
-  algumas vezes por segundo, em que o primeiro pacote de qualquer conexão novinha em folha pode
-  escapar. De um jeito ou de outro, a observação roda em uma thread própria, nunca na que cuida dos
+  pelo menos um socket, não há nada pelo qual reconhecê-lo, então essa conexão passa intacta. No
+  Linux e em uma simulação, a ferramenta examina a tabela de sockets algumas vezes por segundo: os
+  primeiros pacotes de qualquer conexão novinha em folha podem escapar, e uma troca muito curta (uma
+  consulta DNS) pode passar inteira. De um jeito ou de outro, a observação roda em uma thread própria, nunca na que cuida dos
   seus pacotes, então nunca pode virar tráfego perdido.
 - **Se o programa em teste reiniciar, mire pelo NOME, não pelo id do processo.** Medido: um alvo que
   sai e volta com um novo id de processo é retomado sozinho, e a reinicialização custa exatamente uma

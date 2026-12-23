@@ -53,7 +53,8 @@ from ...nettools.tcphealth import Request
 from ...tcprow import Connection
 from ...views import day_or_time
 from .. import csv_export, dialogs
-from ..field_actions import block_ip_address, can_reset, leave_process_alone, reset_connection
+from ..field_actions import (block_ip_address, can_reset, leave_process_alone,
+                             reset_connection, target_process)
 from ..labels import wrapping_label
 from ..table_layouts import remember as remember_layout
 from ..table_menu import CopyEntries, popup
@@ -667,7 +668,7 @@ class SocketsPanel:
     def _target(self):
         s = self._selected()
         if s and s.proc:
-            self.app.set_target_expression(s.proc)
+            target_process(self.app, s.proc)
 
     def _leave_alone(self):
         s = self._selected()

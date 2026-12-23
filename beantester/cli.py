@@ -29,7 +29,7 @@ from .paths import is_frozen, user_data_dir
 from .repro import REPORT_CONNECTIONS, save_repro_report, session_command
 from .scenario import load_scenario_file
 from .settings import (apply_settings, build_matchers, save_config_file,
-                       setting_expression, warn_if_unbounded)
+                       setting_expression, warn_at_start)
 from .synthetic import SyntheticDivert
 from .utils import bytes_to_mb
 
@@ -472,7 +472,7 @@ def _open_session(cfg, log, engine):
     # warning, not a refusal - refusing would break every pipeline that already
     # runs this way. Nothing to warn about in --simulate: there is no real traffic.
     if not cfg["simulate"]:
-        warn_if_unbounded(cfg["settings"], log.warn)
+        warn_at_start(cfg["settings"], log.warn)
 
     # Loaded BEFORE the capture starts, exactly like --dry-run does it. A scenario
     # file that cannot be read is knowable without touching the driver, and the
@@ -821,7 +821,7 @@ def _run_command(args, log, sleep, clock, engine, stdin=None, control=False):
         # nothing to end it. This is the cheapest place a user can find that
         # out, since --dry-run touches neither the driver nor the traffic.
         if not cfg["simulate"]:
-            warn_if_unbounded(cfg["settings"], log.warn)
+            warn_at_start(cfg["settings"], log.warn)
         log.info("Configuration is valid (--dry-run: nothing was started). "
                  "This checks the settings, not the machine - run --doctor "
                  "for the rights and the capture driver a session needs.")

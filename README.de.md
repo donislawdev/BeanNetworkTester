@@ -816,8 +816,8 @@ firefox, 12345                 a name and a PID in one field
 Alle passenden Prozesse steuern ihre lokalen Ports bei - die Auswahl umfasst die **Vereinigung**
 ihrer Ports. Die Port-Menge wird während der Sitzung anhand der Socket-Ereignisse des Systems
 aktuell gehalten, sodass neu geöffnete Verbindungen des Prozesses erfasst werden, sobald sie
-entstehen (ohne echtes WinDivert fällt es darauf zurück, die Socket-Tabelle einige Male pro Sekunde
-neu abzusuchen).
+entstehen (unter Linux und in einer Simulation durchsucht das Werkzeug stattdessen einige Male pro
+Sekunde die Socket-Tabelle).
 
 **Was "seine lokalen Ports" in der Praxis bedeutet.** Ein Paket trägt Adressen und Ports, niemals
 einen Programmnamen, das Werkzeug kann also nicht direkt auf „Chrome“ passen. Es schlägt nach,
@@ -1982,10 +1982,10 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
   neuer UDP-Fluss** eines Programms, das **bereits** im Bereich ist, ab seinem allerersten Paket
   gestört wird - das deckt DNS-Anfragen und QUIC ab, die jeweils einen frischen Port nehmen. Die
   Ausnahme ist die *erste* Verbindung des Programms: Solange es noch keinen Socket besitzt, gibt es
-  nichts, woran man es erkennen könnte, sodass diese eine Verbindung ungestört durchgeht. Ohne
-  echtes WinDivert (der Pfad für Test/Simulation) fällt es darauf zurück, die Socket-Tabelle einige
-  Male pro Sekunde zu durchsuchen, wobei das erste Paket jeder ganz neuen Verbindung durchrutschen
-  kann. So oder so läuft die Beobachtung in einem eigenen Thread, nie in dem, der Ihre Pakete
+  nichts, woran man es erkennen könnte, sodass diese eine Verbindung ungestört durchgeht.
+  Unter Linux und in einer Simulation durchsucht das Werkzeug stattdessen einige Male pro Sekunde
+  die Socket-Tabelle: Die ersten Pakete jeder ganz neuen Verbindung können durchrutschen, und ein
+  sehr kurzer Austausch (eine DNS-Anfrage) kann ganz durchgehen. So oder so läuft die Beobachtung in einem eigenen Thread, nie in dem, der Ihre Pakete
   bearbeitet, sodass sie nie zu verlorenem Datenverkehr werden kann.
 - **Wenn das getestete Programm neu startet, zielen Sie auf den NAMEN, nicht auf die Prozess-ID.**
   Gemessen: Ein Ziel, das sich beendet und unter einer neuen Prozess-ID zurückkommt, wird von selbst

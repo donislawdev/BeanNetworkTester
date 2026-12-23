@@ -813,11 +813,12 @@ class BeanEngine:
         """
         return self._conns_log.snapshot(limit)
 
-    def flow_scope(self, key):
-        """Whether the connection log's flow ``key`` was impaired: True / False, or
-        None when this session never captured it - ``connlog.ConnectionLog.scope_of``.
-        A ping is the row ``("ICMP", remote address)``."""
-        return self._conns_log.scope_of(key)
+    def flow_packets(self, key):
+        """How many packets of the connection log's flow ``key`` were captured and how
+        many of them impaired, or None when this session never captured it -
+        ``connlog.ConnectionLog.packets_of``. A ping is the row
+        ``("ICMP", remote address)``."""
+        return self._conns_log.packets_of(key)
 
     def connections_settled(self):
         """True when the connection log cannot change before the next START.

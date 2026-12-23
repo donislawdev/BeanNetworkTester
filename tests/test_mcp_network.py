@@ -190,12 +190,32 @@ def _slow_scan(open_ports, hold_after, holding):
     return scan
 
 
+@pytest.mark.parametrize("tool", ["ping", "port_scan"])
+def test_a_job_stopped_during_its_name_lookup_ends_then(registry, monkeypatch, tool):
+    asked, held = threading.Event(), threading.Event()
+
+    def dead_dns(name):
+        asked.set()
+        held.wait(20)
+        return []
+    monkeypatch.setattr(ping, "_lookup", dead_dns)
+    monkeypatch.setattr(ping, "send", lambda *a, **k: pytest.fail("sent after Stop"))
+    work = (network._Ping(ping.parse("slow.test"), 1, 4, 32, 1) if tool == "ping"
+            else network._Scan(ping.parse("slow.test"), ps.parse_ports("22"), (ps.TCP,), "open"))
+    out = jobs.run(_call(registry), tool, gate.ACT, work, work.progress, within=0.05)
+    check("looking up", asked.wait(5))
+    ended = call_tool(registry, "stop_job", {"job": out["structuredContent"]["job"]})[0]
+    check("stopped, with the lookup still out", ended["state"] == jobs.STOPPED
+          and not held.is_set(), f"({ended})")
+    held.set()
+
+
 def test_a_long_scan_shows_the_open_ports_so_far_and_stops(registry):
     # Read where the scan holds, not after a guessed time: a slow runner had not
     # reached the open ports half a second in.
     holding = threading.Event()
     work = network._Scan(None, None, (ps.TCP,), "open",
-                         plan=lambda target, matcher, protocols: a_plan(range(1, 2001)),
+                         plan=lambda *asked, wanted: a_plan(range(1, 2001)),
                          scan=_slow_scan({22, 80}, 300, holding))
     out = jobs.run(_call(registry), "port_scan", gate.ACT, work, work.progress, within=0.05)
     first = out["structuredContent"]
@@ -396,7 +416,7 @@ def test_the_driver_cleanup_stands_down_and_hides_the_home_folder(registry, monk
 
 def test_refused_is_a_problem_not_a_crash(registry, monkeypatch):
     """A lookup the scan refuses on its worker is the job's ``problem``, not a failed job."""
-    def refuse(target, matcher, protocols):
+    def refuse(target, matcher, protocols, wanted):
         raise Refused("tools.ping.refused.not_found", name="nowhere.invalid")
     work = network._Scan(None, None, (ps.TCP,), "open", plan=refuse)
     body = jobs.run(_call(registry), "port_scan", gate.ACT, work, work.progress,

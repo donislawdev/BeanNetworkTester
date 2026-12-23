@@ -109,9 +109,9 @@ def progress_text(progress, now):
 
 def stop_window(app):
     """The window is closing (``toolbox.stop_sending``): its scan sends nothing more."""
-    progress = job(app, ID).progress.get(SCAN)
-    if progress is not None:
-        progress.stop()
+    for progress in job(app, ID).progress.values():
+        if progress is not None:
+            progress.stop()
 
 
 class PortScanPanel:
@@ -258,15 +258,18 @@ class PortScanPanel:
         # No scan's progress while the plan is made: what is running now is the plan
         # (``_scanning``), and a window closed now has no scan to stop.
         self.job.progress.pop(SCAN, None)
-        self.job.run(PLAN, lambda: portscan.plan(target, matcher, protocols))
+        planning = portscan.Progress()
+        self.job.run(PLAN, lambda: portscan.plan(target, matcher, protocols,
+                                                 wanted=lambda: not planning.stopped), planning)
         self.status.working(T("tools.portscan.planning"))
         self._sync_controls()
         self.poller.start()
 
     def stop(self):
-        """Stop the running scan: what it asked so far is shown, said as such."""
-        progress = self.job.progress.get(SCAN)
-        if progress is None or not self.job.busy():
+        """Stop the running scan: what it asked so far is shown, said as such. While its
+        name is still being looked up there is nothing to show, and it never starts."""
+        progress = self._running()
+        if progress is None:
             return
         progress.stop()
         self._say_progress()
@@ -291,11 +294,14 @@ class PortScanPanel:
                 T("tools.portscan.long_body", time=duration_text(longest),
                   ports=len(scan_plan.ports), protocols=", ".join(scan_plan.protocols),
                   address=scan_plan.target.address)):
-            self.status.label.config(text=T("tools.portscan.not_started"), style="Muted.TLabel")
+            self._say_not_started()
             return
         progress = portscan.Progress()
         self.job.run(SCAN, lambda: portscan.scan(scan_plan, progress), progress)
         self._say_progress()
+
+    def _say_not_started(self):
+        self.status.label.config(text=T("tools.portscan.not_started"), style="Muted.TLabel")
 
     def _chosen(self):
         return tuple(p for p, var in self.protocols.items() if var.get())
@@ -342,6 +348,10 @@ class PortScanPanel:
         """The scan's progress while a scan runs; None while the plan is made, or idle."""
         return self.job.progress.get(SCAN) if self.job.busy() else None
 
+    def _running(self):
+        """What Stop ends now: the scan, or the plan made before it; None when idle."""
+        return self._scanning() or (self.job.progress.get(PLAN) if self.job.busy() else None)
+
     def _say_progress(self):
         if not self.job.busy():
             return
@@ -354,6 +364,8 @@ class PortScanPanel:
         if outcome.kind == PLAN:
             if outcome.error:
                 self.status.show(outcome)
+            elif outcome.value is None:         # Stop, while the name was looked up
+                self._say_not_started()
             else:
                 self._start(outcome.value)
         else:
@@ -409,10 +421,10 @@ class PortScanPanel:
         if not answer.flows:
             return None
         with crashlog.quiet(AREA):
-            scopes = [self.app.engine.flow_scope(key) for key in answer.flows]
-            if any(scope is True for scope in scopes):
+            seen = [self.app.engine.flow_packets(key) for key in answer.flows]
+            if any(packets and packets[1] for packets in seen):
                 return "tools.portscan.session.impaired"
-            if all(scope is None for scope in scopes):
+            if all(packets is None for packets in seen):
                 return "tools.portscan.session.not_captured"
             return "tools.portscan.session.outside"
         return None
@@ -436,11 +448,10 @@ class PortScanPanel:
 
     def _sync_controls(self):
         busy = self.job.busy()
-        progress = self._scanning()
+        progress = self._running()
         self.scan_btn.config(text=T("tools.portscan.stop") if busy else T("tools.portscan.scan"))
         if busy:
-            # Stop, until it has been pressed; not while the plan is made (a name
-            # looked up), which sends nothing to the computer and ends by itself.
+            # Stop, until it has been pressed.
             stoppable = progress is not None and not progress.stopped
             self.scan_btn.state(["!disabled"] if stoppable else ["disabled"])
         else:

@@ -21,7 +21,7 @@ from tkinter import ttk
 from ...i18n import T
 from ...nettools import portcheck
 from .. import csv_export, dialogs
-from ..field_actions import leave_process_alone
+from ..field_actions import leave_process_alone, target_process
 from ..labels import wrapping_label
 from ..table_layouts import remember as remember_layout
 from ..table_menu import CopyEntries, popup
@@ -446,7 +446,7 @@ class PortCheckPanel:
     def _target(self):
         name = holder(self._selected())
         if name:
-            self.app.set_target_expression(name)
+            target_process(self.app, name)
 
     def _leave_alone(self):
         name = holder(self._selected())

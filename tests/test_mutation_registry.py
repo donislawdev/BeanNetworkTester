@@ -1294,12 +1294,10 @@ MUTATIONS = [
     },
     {
         "label": "gui: a row action pushes straight through to the running engine",
-        "file": "beantester/gui/app.py",
-        "old": ("        self.on_form_changed()\n"
-                "        self.log(f\"{T('log.target_set')}: {expression}\")"),
-        "new": ("        self.on_form_changed()\n"
-                "        self.apply_if_running(announce=False)\n"
-                "        self.log(f\"{T('log.target_set')}: {expression}\")"),
+        "file": "beantester/gui/field_actions.py",
+        "old": "    app.on_form_changed()\n    app.log(f\"{T(log_key, **fmt)}: {value}\")\n",
+        "new": ("    app.on_form_changed()\n    app.apply_if_running(announce=False)\n"
+                "    app.log(f\"{T(log_key, **fmt)}: {value}\")\n"),
         "test": "test_a_row_action_fills_the_form_and_does_not_reach_a_running_engine",
     },
     {
@@ -1378,9 +1376,9 @@ MUTATIONS = [
         "label": "warning: --dry-run previews the values but not the shape",
         "file": "beantester/cli.py",
         "old": "        if not cfg[\"simulate\"]:\n"
-               "            warn_if_unbounded(cfg[\"settings\"], log.warn)",
+               "            warn_at_start(cfg[\"settings\"], log.warn)",
         "new": "        if False:\n"
-               "            warn_if_unbounded(cfg[\"settings\"], log.warn)",
+               "            warn_at_start(cfg[\"settings\"], log.warn)",
         "test": "test_dry_run_previews_the_shape_and_not_only_the_values",
     },
     {
@@ -3485,18 +3483,17 @@ MUTATIONS = [
         "label": "ping: a request stopped before it began still looks up",
         "file": "beantester/nettools/ping.py",
         "old": ("    if wanted is not None and not wanted():\n        return target, None\n"
-                "    target = resolve(target, lookup)\n"),
-        "new": "    target = resolve(target, lookup)\n",
+                "    target = resolve(target, lookup, wanted=wanted)\n"),
+        "new": "    target = resolve(target, lookup, wanted=wanted)\n",
         "test": "test_a_request_no_longer_wanted_before_or_after_the_lookup_sends_nothing",
     },
     {
         # Stop pressed during a lookup that takes seconds: the echo goes after it.
         "label": "ping: Stop during the lookup still sends the echo",
         "file": "beantester/nettools/ping.py",
-        "old": ("    target = resolve(target, lookup)\n    if wanted is not None and not wanted():\n"
-                "        return target, None\n"),
-        "new": "    target = resolve(target, lookup)\n",
-        "test": "test_nothing_is_sent_after_stop_even_by_a_request_asked_for_before_it",
+        "old": "    if not target.address or (wanted is not None and not wanted()):\n",
+        "new": "    if not target.address:\n",
+        "test": "test_a_request_no_longer_wanted_before_or_after_the_lookup_sends_nothing",
     },
     {
         # a run replaced by "Ping this address" during its lookup still pings its address.
@@ -3683,11 +3680,11 @@ MUTATIONS = [
         "test": "test_connection_menu_pings_the_far_end_of_any_row_with_one_address",
     },
     {
-        # the log's sticky flag ignored: every captured ping read as impaired.
-        "label": "connlog: scope_of ignores what the row recorded",
+        # the log's count ignored: every captured ping read as impaired.
+        "label": "connlog: packets_of ignores what the row recorded",
         "file": "beantester/connlog.py",
-        "old": '            return None if row is None else bool(row.get("scoped"))\n',
-        "new": "            return None if row is None else True\n",
+        "old": '            return None if row is None else (row["packets"], row["scoped_packets"])\n',
+        "new": '            return None if row is None else (row["packets"], row["packets"])\n',
         "test": "test_the_ping_tool_reads_what_the_session_did_to_its_pings_from_the_log",
     },
     {
@@ -4634,8 +4631,8 @@ MUTATIONS = [
         # A scan's worker outlives the window: closing it must stop the sending.
         "label": "portscan: closing the window leaves the scan running",
         "file": "beantester/gui/toolbox/portscan.py",
-        "old": "    if progress is not None:\n        progress.stop()",
-        "new": "    if False:\n        progress.stop()",
+        "old": "        if progress is not None:\n            progress.stop()",
+        "new": "        if False:\n            progress.stop()",
         "test": "test_closing_the_window_stops_a_running_scan",
     },
     {
@@ -12131,8 +12128,9 @@ MUTATIONS = [
     {
         "label": "nat: Stop during the first name lookup does not stop the second",
         "file": "beantester/nettools/nat.py",
-        "old": "        self.stun_at = lookup(self.stun, self.net)\n        if not wanted():\n            return\n",
-        "new": "        self.stun_at = lookup(self.stun, self.net)\n",
+        "old": ("        self.stun_at = lookup(self.stun, self.net, wanted)\n"
+                "        if not wanted():\n            return\n"),
+        "new": "        self.stun_at = lookup(self.stun, self.net, wanted)\n",
         "test": "test_stop_during_a_name_lookup_asks_and_sends_nothing_more",
     },
     {

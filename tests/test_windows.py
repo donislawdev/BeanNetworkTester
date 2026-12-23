@@ -248,6 +248,41 @@ def test_closing_the_app_saves_an_open_window_before_the_root_goes():
     """)
 
 
+def test_a_closed_window_disappears_before_anything_that_can_wait():
+    """STOP waits up to 2 s for a thread that hangs and unloading the driver takes up to
+    a second, both on the window's own thread: it stood there and did not answer."""
+    run_gui("""
+        import beantester.driver as drv
+        order = []
+        def in_order(owner, name):
+            real = getattr(owner, name)
+            def wrapped(*a, **k):
+                order.append(name)
+                return real(*a, **k)
+            setattr(owner, name, wrapped)
+        for owner, name in ((app.windows, "close_all"), (app, "_save_geometry"), (app.ui, "persist"),
+                            (app.root, "withdraw"), (app.engine, "stop"), (drv, "release_on_exit"),
+                            (app.root, "destroy")):
+            in_order(owner, name)
+        app.on_close()
+        assert order == ["close_all", "_save_geometry", "persist", "withdraw", "stop",
+                         "release_on_exit", "destroy"], order
+    """)
+
+
+def test_a_window_whose_place_cannot_be_saved_still_closes():
+    run_gui("""
+        gone = []
+        def full(*_a, **_k):
+            raise OSError("no space left, on purpose")
+        app.ui.persist = full
+        app.root.withdraw = lambda: gone.append("hidden")
+        app.root.destroy = lambda: gone.append("destroyed")
+        app.on_close()
+        assert gone == ["hidden", "destroyed"], gone
+    """, allow_faults=("no space left, on purpose",))
+
+
 def test_a_broken_window_cannot_kill_the_tick():
     """The tick drains the log and moves the statistics. One bad window must not
     take it down - that was the whole point of wrapping _tick in try/finally."""

@@ -215,19 +215,34 @@ class Watchlist:
     def __init__(self):
         self.watches = {}           # key -> Watch
         self.pending = []           # Requests not yet sent to a worker
+        self.sent = []              # Requests a worker has now (``take``)
         self.read_at = None         # time.time() of the last answer
 
     def ask(self, request):
         """Queue ``request``: WATCHING (queued, or watched already) or FULL."""
-        if request.connection is not None and key_of(request.connection) in self.watches:
+        waiting = [*self.pending, *self.sent]
+        if request.connection is not None and (
+                key_of(request.connection) in self.watches
+                or any(request.connection == other.connection for other in waiting)):
             return WATCHING
-        if len(self.watches) + len(self.pending) >= MAX_WATCHED:
+        if len(self.watches) + len(waiting) >= MAX_WATCHED:
             return FULL
         self.pending.append(request)
         return WATCHING
 
     def remove(self, key):
         self.watches.pop(key, None)
+
+    def take(self):
+        """The requests for the next ``cycle``. They keep their places on the list until
+        its answer: ``apply``, or ``lost`` when it failed."""
+        self.sent, self.pending = self.pending, []
+        return self.sent
+
+    def lost(self):
+        """The ``cycle`` failed: the requests it had, which are on no list now."""
+        sent, self.sent = self.sent, []
+        return sent
 
     def to_read(self):
         """``(connection, handle)`` of each connection still read."""
@@ -241,6 +256,7 @@ class Watchlist:
         """The worker's answer (``cycle``): new watches first, then the readings.
         Returns the requests that did not end in a watch, for the log."""
         at = time.time() if at is None else at
+        self.sent = []
         refused = []
         for request, connection, kind, reading in result.added:
             if kind != WATCHING:

@@ -395,6 +395,8 @@ def test_the_known_unused_list_only_ever_shrinks():
 # ratchet rather than a list of the usual suspects: a NEW file full of silent
 # handlers cannot slip in by simply not being mentioned.
 SILENT_BROAD_HANDLERS = {
+    # Not swallowed: carried to the thread that asked, and raised there.
+    "nettools/names.py": 1,
     # 12 until 2026-09-29, when the repro report and "Copy CLI command" moved to
     # gui/session_repro.py with their two handlers (below) - moved, not new.
     # 10 until 2026-10-02: writing the clipboard moved to gui/clipboard.put

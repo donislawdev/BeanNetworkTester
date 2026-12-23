@@ -1128,8 +1128,8 @@ firefox, 12345                 a name and a PID in one field
 
 All matching processes contribute their local ports - targeting covers the **union** of their
 ports. The port set is kept current during the session from the system's socket events, so newly
-opened connections of the process are caught as they open (without real WinDivert it falls back to
-re-scanning the socket table a few times a second).
+opened connections of the process are caught as they open (on Linux and in a simulation the tool
+re-scans the socket table a few times a second instead).
 
 **What "its local ports" means in practice.** A packet carries addresses and ports, never a program
 name, so the tool cannot match on "Chrome" directly. It looks up which **local** ports the process
@@ -2368,9 +2368,9 @@ seeded).
   UDP flow** of a program that is **already** in scope is impaired from its very first packet - that
   covers DNS queries and QUIC, each of which takes a fresh port. The exception is the
   program's *first* connection: until it owns at least one socket there is nothing to recognise it
-  by, so that one connection goes through untouched. Without real WinDivert (the test / simulation
-  path) it falls back to scanning the socket table a few times a second, where the first packet of
-  any brand-new connection can slip through. Either way the watching runs on its own thread, never
+  by, so that one connection goes through untouched. On Linux and in a simulation the tool scans the
+  socket table a few times a second instead: the first packets of any brand-new connection can slip
+  through, and a very short exchange (one DNS query) can pass whole. Either way the watching runs on its own thread, never
   on the one handling your packets, so it can never turn into lost traffic.
 - **If the program under test restarts, aim by NAME, not by process id.** Measured: a target that
   exits and comes back under a new process id is picked up again by itself, and the restart costs

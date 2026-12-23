@@ -256,15 +256,19 @@ def where(address, read):
     return False, near
 
 
-def plan(target, matcher, protocols, lookup=None, read=None):
+def plan(target, matcher, protocols, lookup=None, read=None, wanted=None):
     """The scan to run: the ports listed, the name looked up, the pace chosen. On a
-    worker - the lookup can take seconds and listing 65535 ports up to 100 ms."""
-    wanted, zero = portcheck.ports(matcher, REFUSALS)
-    target = _with_zone(ping.resolve(target, lookup, REFUSALS))
+    worker - the lookup can take seconds and listing 65535 ports up to 100 ms. None when
+    ``wanted()`` said no during the lookup."""
+    listed, zero = portcheck.ports(matcher, REFUSALS)
+    target = ping.resolve(target, lookup, REFUSALS, wanted)
+    if not target.address:
+        return None
+    target = _with_zone(target)
     if read is None and adapters.supported():
         read = adapters.read
     own, near = where(target.address, read)
-    return Plan(target, wanted, tuple(protocols), NEAR if near else FAR, own, zero)
+    return Plan(target, listed, tuple(protocols), NEAR if near else FAR, own, zero)
 
 
 def estimate_s(scan_plan):

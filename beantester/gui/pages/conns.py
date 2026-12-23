@@ -36,7 +36,7 @@ from ...views import (average_speed, avg_packet_bytes, connection_proc, day_or_t
                       sort_connections, sum_traffic, term_for, with_term)
 from .. import dialogs
 from ..field_actions import (block_ip_address, can_reset, leave_process_alone,
-                             reset_connection)
+                             reset_connection, target_process)
 from ..model_worker import AsyncModel
 from ..rates import rate_cell
 from ..labels import sync_note, wrapping_label
@@ -448,11 +448,7 @@ class ConnsPage:
         row = self._selected()
         if not row:
             return
-        name = str(row.get("proc") or "").strip()
-        if not name or name == NO_NAME:
-            self.app.log(T("log.no_process_for_row"))
-            return
-        self.app.set_target_expression(name)
+        target_process(self.app, row.get("proc"))
 
     def focus_search(self, _event=None):
         """Ctrl+F: show this page and put the caret in its search box.

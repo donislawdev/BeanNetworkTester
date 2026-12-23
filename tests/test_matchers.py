@@ -448,6 +448,19 @@ def test_add_term_appends_without_breaking_the_expression():
           add_term("chrome.exe", "!msedge.exe") == "chrome.exe,!msedge.exe")
 
 
+@pytest.mark.parametrize("name, others, wanted", [
+    ("chrome.exe", {"svchost.exe", "chrome.exe"}, "chrome.exe"),
+    ("host.exe", {"svchost.exe"}, r"re:^host\.exe$"),          # a part of another name
+    ("Microsoft Teams.exe", {"chrome.exe"}, "Microsoft Teams.exe"),
+    ("1234", set(), "re:^1234$"),                               # alone: a PID
+    ("render,worker", set(), r"re:^render\,worker$"),           # alone: two names
+    ("re:.*", set(), r"re:^re:\.\*$"), ("!x.exe", set(), r"re:^!x\.exe$"),
+])
+def test_a_program_name_is_written_so_that_it_means_that_program(name, others, wanted):
+    from beantester.matchers import add_term, name_term
+    assert add_term("", name_term(name, others)) == wanted
+
+
 def test_add_term_keeps_the_comma_escape_of_a_regex():
     r"""The bug this function shipped with for about ten minutes, now pinned.
 
@@ -568,6 +581,42 @@ def test_a_pattern_that_fails_only_at_its_end_is_refused_too():
               "too slow" in str(caught.value).lower()
               or "za wolne" in str(caught.value).lower(),
               f"({str(caught.value)[:90]!r})")
+
+
+OWN_LETTERS = (r"re:^(b+)+$", r"re:(x+x+)+y", r"re:^([b-f]+)+$", r"re:^(\D+)+$",
+               r"re:^([^a]+)+$", r"re:^(q|qq)+$", r"re:^(go|g|o)+$", r"re:^(abc|a|bc)+$",
+               "re:^(\u00e9+)+$", r"re:^((z*)*)*b$", r"re:^(-+_*)+$")
+
+
+def _too_slow(text):
+    try:
+        parse_matcher(text, KIND_PROCESS, "fields.target")
+    except ValueError as exc:
+        return "too slow" in str(exc).lower() or "za wolne" in str(exc).lower()
+    return False
+
+
+@pytest.mark.parametrize("text", OWN_LETTERS)
+def test_a_pattern_that_explodes_only_on_its_own_characters_is_refused(text):
+    """The ladder asked about digits and the letter "a": these passed it, and the first one
+    then ran for over 4 s on a process name of thirty b's (old review R01)."""
+    check(f"{ascii(text)}: refused as too slow", _too_slow(text))
+
+
+def test_without_its_own_characters_the_ladder_lets_them_through(monkeypatch):
+    from beantester import matchers
+    monkeypatch.setattr(matchers, "_own_probes", lambda pattern: ())
+    let_through = [text for text in OWN_LETTERS if not _too_slow(text + "(?#canary)")]
+    check("the test above measures the second ladder", len(let_through) >= 6,
+          f"({len(let_through)} of {len(OWN_LETTERS)})")
+
+
+@pytest.mark.parametrize("text", [
+    r"re:^\w+[-_ ]?\w+[-_ ]?\w+$", r"re:.*a.*b.*c.*d", r"re:^([a-z]+\.)*exe$",
+    r"re:^(?:[a-z0-9]+[ ._-])*[a-z0-9]+\.exe$", r"re:^(svc|svchost|s)+\.exe$",
+    "re:the quick brown fox jumps over the lazy dog 0123456789", r"re:^my app \(x64\)\.exe$"])
+def test_a_pattern_heavy_in_its_own_characters_is_still_accepted(text):
+    check(f"{text}: accepted", parse_matcher(text, KIND_PROCESS, "fields.target") is not None)
 
 
 def test_a_pattern_the_parser_cannot_build_is_a_value_error_on_every_kind():

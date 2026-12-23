@@ -124,8 +124,8 @@ def test_tcp_and_udp_on_the_same_ports_are_two_connections():
               (rows["TCP"]["packets"], rows["TCP"]["bytes"]) == (1, 1000)
               and (rows["UDP"]["packets"], rows["UDP"]["bytes"]) == (2, 200), f"({rows})")
         check("and the tools ask for the one they mean",
-              eng.flow_scope((50000, "9.9.9.9", 443, "UDP")) is not None
-              and eng.flow_scope((50000, "9.9.9.9", 443)) is None)
+              eng.flow_packets((50000, "9.9.9.9", 443, "UDP"))[0] == 2
+              and eng.flow_packets((50000, "9.9.9.9", 443)) is None)
     finally:
         eng.stop()
 

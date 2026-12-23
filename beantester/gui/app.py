@@ -721,14 +721,6 @@ class App:
         clipboard.put(self, text)
 
     # -- targeting straight from the connection table ------------------------------ #
-    def set_target_expression(self, expression):
-        self.vars["target"].set(expression)
-        self.form.set_values(self._settings_for_form())
-        self.on_form_changed()
-        self.log(f"{T('log.target_set')}: {expression}")
-        if self.running:
-            self.log(T("log.apply_needed"))
-
     def set_destination(self, ip, port):
         self.vars["dst_ip"].set(str(ip or ""))
         self.vars["dst_port"].set(str(port or ""))
@@ -1009,6 +1001,14 @@ class App:
             # secondary windows persist their geometry on the way out, so they
             # come back where the user left them
             self.windows.close_all()
+        with crashlog.quiet("gui.app"):
+            self._save_geometry()
+            self.ui.persist()
+        with crashlog.quiet("gui.app"):
+            # Out of sight BEFORE what follows: it runs on this thread, so the window
+            # does not answer - the STOP waits up to 2 s for a thread that hangs, and
+            # unloading the driver takes up to a second (measured 2026-12-23).
+            self.root.withdraw()
         try:
             # always release the divert: a leaked handle keeps the WinDivert
             # driver loaded, which locks its .sys file until a reboot
@@ -1022,11 +1022,6 @@ class App:
             # holds WinDivert64.sys next to the exe, and the app's own folder
             # cannot be deleted - even after its contents are gone.
             driver.release_on_exit(lambda line: self.log(f"{T('log.driver')}: {line}"))
-        except Exception as _exc:
-            crashlog.note(_exc, "gui.app")
-        try:
-            self._save_geometry()
-            self.ui.persist()
         except Exception as _exc:
             crashlog.note(_exc, "gui.app")
         self.root.destroy()

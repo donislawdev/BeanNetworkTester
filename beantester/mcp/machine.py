@@ -396,8 +396,7 @@ class _Health:
         ends = time.monotonic() + self.seconds
         while True:
             with self._lock:
-                pending, self.watchlist.pending = self.watchlist.pending, []
-                watched = self.watchlist.to_read()
+                pending, watched = self.watchlist.take(), self.watchlist.to_read()
             result = self._cycle(pending, watched)
             with self._lock:
                 self.watchlist.apply(result)

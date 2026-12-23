@@ -35,6 +35,10 @@ import bean_network_tester as bnt
 # import the test file made - three of them said NameError the first time.
 from fakes import LANGS
 bnt.set_language({lang!r})
+# A name taken from a row is told apart from the programs running NOW: here none, so
+# that no test depends on what else this computer runs.
+from beantester.gui import field_actions
+snapshot_of_programs, field_actions._running = field_actions._running, lambda: set()
 root = tk.Tk()
 app = bnt.App(root)
 """

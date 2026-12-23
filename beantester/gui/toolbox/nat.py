@@ -155,10 +155,10 @@ class NatRun:
         if not run.flows:
             return None
         with crashlog.quiet(AREA):
-            scopes = [self.app.engine.flow_scope(key) for key in sorted(run.flows)]
-            if any(scope is True for scope in scopes):
+            seen = [self.app.engine.flow_packets(key) for key in sorted(run.flows)]
+            if any(packets and packets[1] for packets in seen):
                 return "tools.nat.session.impaired"
-            if all(scope is None for scope in scopes):
+            if all(packets is None for packets in seen):
                 return "tools.nat.session.not_captured"
             return "tools.nat.session.outside"
         return None

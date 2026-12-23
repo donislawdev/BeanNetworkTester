@@ -25,6 +25,7 @@ import time
 import tkinter as tk
 import weakref
 from tkinter import ttk
+from typing import NamedTuple, Optional
 
 from ... import capabilities, crashlog
 from ...i18n import T
@@ -197,7 +198,7 @@ class PingRun:
         run = self.run
         mark = self._mark()
         self.job.run(START if not run.target.address else ECHO,
-                     lambda: _one(run, lambda: self._wanted(run), mark))
+                     lambda: _one(run, lambda: self._wanted(run), mark, self._packets))
         self.poller.start()
         self._changed()
 
@@ -220,7 +221,7 @@ class PingRun:
             self._cancel()
             self._changed(outcome)
             return
-        run, sent_at, target, answer, mark = outcome.value
+        run, target, answer, mark, sent_at, began, before = outcome.value
         if run is not self.run:
             # The answer to the last request of a run replaced since: the worker
             # delivers it before it starts the new run's first one.
@@ -235,26 +236,32 @@ class PingRun:
             return
         run.target = target
         run.add(sent_at, answer, mark, self._mark())
-        self.session = self._session_words(target)
+        self.session = self._session_words(target, before)
         if self.running and run.done():
             # The number of pings asked for: the run ends on its last answer.
             self.running = False
             self.stopped_at = time.time()
         if self.running:
-            delay = run.next_at(sent_at, time.time()) - time.time()
+            now = time.monotonic()
+            delay = run.next_at(began, now) - now
             with crashlog.quiet(AREA):
                 self._timer = self.app.root.after(max(0, round(delay * 1000)), self._send)
         self._changed()
 
-    def _session_words(self, target):
-        """What the session is doing to these pings, from the engine's own log of
-        what it captured and impaired - never guessed from the settings."""
+    def _packets(self, target):
+        """What the session has captured and impaired of the pings to ``target`` so far
+        (``engine.flow_packets``). Any thread."""
+        with crashlog.quiet(AREA):
+            return self.app.engine.flow_packets(("ICMP", target.address.split("%")[0]))
+        return None
+
+    def _session_words(self, target, before):
+        """What the session did to the ping just answered, from the engine's own log of
+        what it captured and impaired - never guessed from the settings. ``before`` is
+        what the log said the moment before the request went."""
         if not self.app.running:
             return "tools.ping.session.none"
-        key = ("ICMP", target.address.split("%")[0])
-        with crashlog.quiet(AREA):
-            return SESSION_WORDS[self.app.engine.flow_scope(key)]
-        return None
+        return SESSION_WORDS[ping.impaired_between(before, self._packets(target))]
 
     def _cancel(self):
         if self._timer is not None:
@@ -269,21 +276,31 @@ class PingRun:
                 panel.changed(problem)
 
 
-def _one(run, wanted, mark):
+class _Answered(NamedTuple):
+    """One request of a run, as the worker hands it over."""
+    run: ping.Run
+    target: ping.Target
+    answer: object              # Echo; Refused; None when Stop came before it went
+    mark: object                # the session's when the request was asked for
+    sent_at: float = 0.0        # the time of day it went
+    began: float = 0.0          # the same moment on ``time.monotonic()``, for the pace
+    before: Optional[tuple] = None  # ``engine.flow_packets`` at that moment
+
+
+def _one(run, wanted, mark, packets):
     """WORKER: the run's next request - with the name looked up first, the first time.
-    ``(run, sent_at, target, Echo or Refused, mark)``; the time is taken here, the
-    moment before the request goes, because a request asked for while the last one of
-    a replaced run still waits starts only when that one is answered. The Echo is
-    ``None`` when ``wanted()`` said Stop came first (README, "Tools": from Ping to
-    Stop). ``mark`` - the session's when the request was asked for - only rides along
-    to the answer."""
-    sent_at = time.time()
+    The times and ``packets(target)`` are taken the moment before it goes: a name can
+    take seconds to look up, and a request asked for while the last one of a replaced
+    run still waits starts only when that one is answered. There is no Echo when
+    ``wanted()`` said Stop came first (README, "Tools": from Ping to Stop)."""
+    went = []
     try:
-        target, echo = ping.start_and_send(run.target, run.wait_s, wanted=wanted,
-                                           size=run.size)
+        target, echo = ping.start_and_send(
+            run.target, run.wait_s, wanted=wanted, size=run.size,
+            going=lambda target: went.extend((time.time(), time.monotonic(), packets(target))))
     except Refused as refused:
-        return run, sent_at, run.target, refused, mark
-    return run, sent_at, target, echo, mark
+        return _Answered(run, run.target, refused, mark)
+    return _Answered(run, target, echo, mark, *went)
 
 
 _RUNS: "weakref.WeakKeyDictionary[object, PingRun]" = weakref.WeakKeyDictionary()

@@ -823,8 +823,8 @@ firefox, 12345                 a name and a PID in one field
 Tous les processus correspondants apportent leurs ports locaux - le ciblage couvre l'**union** de
 leurs ports. L'ensemble des ports est tenu à jour pendant la session à partir des événements de
 sockets du système, de sorte que les connexions nouvellement ouvertes par le processus sont
-interceptées dès leur ouverture (sans le vrai WinDivert, il se rabat sur une nouvelle analyse de la
-table des sockets quelques fois par seconde).
+interceptées dès leur ouverture (sous Linux et en simulation, l'outil analyse plutôt la table des
+sockets quelques fois par seconde).
 
 **Ce que signifie "ses ports locaux" en pratique.** Un paquet porte des adresses et des ports, jamais
 un nom de programme, l'outil ne peut donc pas filtrer directement sur "Chrome". Il cherche quels
@@ -1984,9 +1984,10 @@ initialisé par une graine).
   connexion **ou un nouveau flux UDP** d'un programme **déjà** dans le périmètre est dégradé dès son
   tout premier paquet - cela couvre les requêtes DNS et QUIC, qui prennent chacun un nouveau port.
   L'exception est la *première* connexion du programme : tant qu'il ne possède pas au moins un socket,
-  il n'y a rien pour le reconnaître, et cette connexion passe donc intacte. Sans le vrai WinDivert (le
-  chemin de test / simulation), l'outil se rabat sur une analyse de la table des sockets quelques fois
-  par seconde, où le premier paquet de toute connexion toute neuve peut passer à travers. Dans les deux
+  il n'y a rien pour le reconnaître, et cette connexion passe donc intacte. Sous Linux et en
+  simulation, l'outil analyse plutôt la table des sockets quelques fois par seconde : les premiers
+  paquets de toute connexion toute neuve peuvent passer à travers, et un échange très court (une
+  requête DNS) peut passer en entier. Dans les deux
   cas, la surveillance tourne sur son propre thread, jamais sur celui qui traite vos paquets, elle ne
   peut donc jamais se transformer en trafic perdu.
 - **Si le programme testé redémarre, visez par son NOM, pas par son identifiant de processus.**

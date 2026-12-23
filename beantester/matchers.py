@@ -528,6 +528,26 @@ def add_term(text, term):
     return ",".join(t.replace(",", "\\,") for t in terms)
 
 
+# A name that means itself here: a letter first, so it is no number, range, comparison or
+# "!", and nothing after it that splits, matches or escapes. (``re:`` has its colon.)
+_PLAIN_NAME = re.compile(r"[^\W\d][\w.-]*")
+
+
+def name_term(name, others=(), spaces=True):
+    """The term that means the process ``name`` and none of the ``others`` (small letters):
+    the name itself, or an exact match - when it is also a part of another name
+    (``host.exe`` in ``svchost.exe``), or would be read as something else (``1234`` is a
+    PID, ``render,worker`` two names). ``spaces``: whether a space may stand in a term.
+
+    A term, not yet a field's text: ``add_term`` escapes the comma."""
+    small = name.lower()
+    plain = _PLAIN_NAME.fullmatch(name.replace(" ", "_") if spaces else name)
+    if plain and not any(small in other and small != other for other in others):
+        return name
+    return REGEX_PREFIX + "^" + "".join(r"\s" if ch.isspace() else re.escape(ch)
+                                        for ch in small) + "$"
+
+
 def _split_negation(raw_term):
     """``(negated, body)`` of one term as ``split_terms`` returned it."""
     negated = raw_term.startswith("!")
@@ -646,8 +666,7 @@ _REGEX_PROBE_UNITS = ("1", "a", "1:", "a.")
 # characters; the whole ladder for eleven ordinary patterns went from
 # 0.013-0.025 ms to 0.021-0.044 ms; and a pattern near the budget that was refused
 # 20 times in 40 is now refused 40 in 40.
-# Known limit, said rather than hidden: a repeat that explodes only on ONE letter
-# no unit contains (`(x+x+)+y`) still passes. That is not written by accident.
+# What explodes only on characters of its own is `_own_probes`' to find.
 _REGEX_PROBE_TAILS = ("", "!")
 # Up to 45, the longest IPv6 address in text form, which is the longest value an
 # IP matcher is ever handed - and addresses and ports are the only values matched
@@ -671,14 +690,75 @@ _REGEX_PROBES = tuple((unit * length)[:length] + tail
                       for tail in _REGEX_PROBE_TAILS)
 
 
+# A second ladder, from the characters the PATTERN is written with. The fixed one asks
+# about digits and the letter "a", so `^(b+)+$` was accepted and then ran for over 4 s on
+# a process name of thirty b's (old review R01, 2026-12-23). A repeat can only run away on
+# what it consumes, and that is written in it - or left out of it (`[^x]`, `\D`), which is
+# what the tails are for. MEASURED the same day over eighteen ordinary patterns: 0.03-0.6 ms
+# for the whole ladder, 1.5 ms for the heaviest (`^\w+[-_ ]?\w+[-_ ]?\w+$`).
+# Known limit: a word of four letters or more repeated inside a repeat - a name would have
+# to be that word fifteen times over.
+#
+# Judged by the single search, not by the sum: there are hundreds of these, and the sum of
+# the heaviest ordinary pattern is a third of the budget - on a machine at full load it was
+# refused. One search that runs away is far past the budget at any load. The sum has a
+# limit of its own, for a pattern that is merely slow on everything.
+_OWN_LADDER_S = 10 * REGEX_BUDGET_S
+_OWN_LENGTHS = (8, 12, 16, 18, 20, 24)      # repeats of a character, or of a short word
+_OWN_LONGEST = 48                           # characters, whatever the word
+_OWN_TAILS = ("!", "1", "a", " ")
+_PATTERN_TOKEN = re.compile(r"\\.|.", re.DOTALL)
+_PATTERN_SYNTAX = frozenset("^$*+?{}[]()|.")
+_NEGATED_SET = re.compile(r"\[\^((?:\\.|[^\]])+)")
+
+
+def _own_probes(pattern):
+    """Runs of each character and of each two or three letter word in ``pattern``, each
+    followed by something it may refuse."""
+    pattern = pattern.lower()               # matched without regard to case
+    words = [""]
+    for token in _PATTERN_TOKEN.findall(pattern):
+        escaped = token[1:]                 # "" for a single character
+        if escaped.isalnum() or (not escaped and token in _PATTERN_SYNTAX):
+            words.append("")                # a class (\w), a group, a repeat: ends a word
+        else:
+            words[-1] += escaped or token
+    units = list(dict.fromkeys(["1", "a", *"".join(words)]))[:40]
+    units += list(dict.fromkeys(word for word in words if 2 <= len(word) <= 3))[:8]
+    refused = "".join(body[:4] for body in _NEGATED_SET.findall(pattern))[:8]
+    tails = tuple(dict.fromkeys([*_OWN_TAILS, *refused]))
+    for length in _OWN_LENGTHS:
+        for unit in units:
+            run = unit * min(length, _OWN_LONGEST // len(unit))
+            for tail in tails:
+                yield run + tail
+
+
 def _blows_the_budget(rx):
-    """True when climbing the ladder spends more than the budget."""
+    """True when climbing the ladder spends more than the budget, or when the pattern
+    runs away on what it is written with."""
     deadline = time.perf_counter() + REGEX_BUDGET_S
     for probe in _REGEX_PROBES:
         rx.search(probe)
         if time.perf_counter() > deadline:
             return True
+    return _runs_away(rx, _own_probes(rx.pattern))
+
+
+def _runs_away(rx, probes):
+    deadline = time.perf_counter() + _OWN_LADDER_S
+    for probe in probes:
+        # The same search again before it is believed: backtracking repeats, a thread that
+        # lost the processor does not. MEASURED at full load: 10 runs in 150 lost it.
+        if all(_is_slow(rx, probe) for _ in range(3)) or time.perf_counter() > deadline:
+            return True
     return False
+
+
+def _is_slow(rx, probe):
+    began = time.perf_counter()
+    rx.search(probe)
+    return time.perf_counter() - began > REGEX_BUDGET_S
 
 
 class _Refused(Exception):
@@ -758,7 +838,7 @@ def _accepted_regex(pattern):
     returned six distinct values, 2026-09-02), which cannot see a 5 ms budget at
     all. A second run can: a scheduling hiccup does not repeat in the same place,
     and backtracking does, every time, deterministically. A good pattern never
-    pays for this - it takes the first run only, at 0.04 ms.
+    pays for this - it takes the first run only, at 0.1-1.6 ms.
     """
     try:
         # A user pattern like "[a-z[0-9]]" makes `re` emit a FutureWarning ("possible
