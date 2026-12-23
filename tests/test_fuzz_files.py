@@ -132,6 +132,8 @@ def test_the_window_opens_whatever_its_two_files_hold():
         import json, random
         import beantester.gui.profiles as _profiles
         import beantester.gui.ui_state as _ui
+        from beantester import globalkeys
+        globalkeys.backend = lambda *a, **k: None       # a file may turn system-wide shortcuts on
 
         asked, real = set(), _ui.UiStateStore.get
         def get(self, key, default=None):
