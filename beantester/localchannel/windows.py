@@ -214,7 +214,7 @@ def descriptor(sid: str, admins: bool = True) -> str:
 
 
 def _attributes(sddl: str):
-    k, a = _api()
+    _k, a = _api()
     sd = ctypes.c_void_p()
     if not a.ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, 1, ctypes.byref(sd),
                                                                   None):

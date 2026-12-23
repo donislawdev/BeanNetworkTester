@@ -243,7 +243,8 @@ test('wait and startTimeout are numbers of seconds, like duration', () => {
   for (const startTimeout of [0, -1, 'x', NaN, Infinity]) {
     assert.throws(() => new BadNetwork({ simulate: true, startTimeout }), /startTimeout=/);
   }
-  assert.ok(new BadNetwork({ simulate: true, wait: 0, startTimeout: 1 }), 'canary: 0 s of wait is a choice');
+  assert.doesNotThrow(() => new BadNetwork({ simulate: true, wait: 0, startTimeout: 1 }),
+    'canary: 0 s of wait is a choice');
 });
 
 test('a start called off in its wait leaves nothing behind', { skip: !process.env[PROGRAM_ENV] }, async () => {

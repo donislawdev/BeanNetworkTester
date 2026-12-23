@@ -1039,7 +1039,7 @@ MUTATIONS = [
         # once, and an entry that fells a crowd proves nothing about any one of them.
         "label": "ratchet: the nesting crowd count is frozen looser than the measurement",
         "file": "tests/test_code_shape.py",
-        "old": "DEPTHS_NEAR_CEILING = 4         # make_gear_icon at 5, three more at 4",
+        "old": "DEPTHS_NEAR_CEILING = 3         # make_gear_icon at 5, two more at 4",
         "new": "DEPTHS_NEAR_CEILING = 20        # make_gear_icon at 5, eleven more at 4",
         "test": "test_the_depth_ceiling_and_its_count_are_not_set_so_loosely_they_never_fire",
     },
@@ -1840,8 +1840,8 @@ MUTATIONS = [
     {
         "label": "driver: --doctor calls a machine mid-unload healthy again",
         "file": "beantester/driver.py",
-        "old": "                           \"warn\" if (running or blocked or stopping) else \"ok\",",
-        "new": "                           \"warn\" if (running or blocked) else \"ok\",",
+        "old": '    if "stop pending" in states:\n',
+        "new": "    if False:\n",
         "test": "test_doctor_does_not_call_a_machine_healthy_while_nothing_can_start",
     },
     {
@@ -8006,15 +8006,15 @@ MUTATIONS = [
     {
         "label": "form (R-4, W-C4): a keystroke re-marks every field it validates",
         "file": "beantester/gui/form.py",
-        "old": "            configure_changed(entry, style=\"TEntry\" if ok else \"Bad.TEntry\")\n",
-        "new": "            entry.config(style=\"TEntry\" if ok else \"Bad.TEntry\")\n",
+        "old": "        _restyle(entry, style=\"TEntry\" if ok else \"Bad.TEntry\")\n",
+        "new": "        entry.config(style=\"TEntry\" if ok else \"Bad.TEntry\")\n",
         "test": "test_a_keystroke_reconfigures_nothing_that_did_not_change",
     },
     {
         "label": "form (R-4, W-C4): a keystroke re-sets the state of every overridable field",
         "file": "beantester/gui/form.py",
-        "old": "                        configure_changed(entry, state=\"disabled\" if dead else \"normal\")\n",
-        "new": "                        entry.config(state=\"disabled\" if dead else \"normal\")\n",
+        "old": "            _restyle(self.entries.get(key), state=\"disabled\" if dead else \"normal\")\n",
+        "new": "            self.entries[key].config(state=\"disabled\" if dead else \"normal\")\n",
         "test": "test_a_keystroke_reconfigures_nothing_that_did_not_change",
     },
     {

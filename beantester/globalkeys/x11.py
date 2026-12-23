@@ -176,7 +176,7 @@ class X11Grabs:
         if request is None:
             return True
         table, seq = request
-        for keycode, mods in list(grabbed):
+        for keycode, mods in grabbed:
             for variant in _LOCK_VARIANTS:
                 lib.XUngrabKey(display, keycode, mods | variant, root)
         grabbed.clear()

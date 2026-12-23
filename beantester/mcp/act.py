@@ -207,30 +207,47 @@ def _start(arguments: Dict[str, Any], call: Call) -> dict:
         return failed(f"Not started: session {running.id} is still {running.state}. One "
                       "test at a time: stop it with stop_session, or change it with "
                       "update_session.")
+    try:
+        session = _launch(registry, s, content, simulate, place)
+    except _NotStarted as exc:
+        return failed(str(exc))
+    return _started(session, s, scen, caught, call)
+
+
+class _NotStarted(Exception):
+    """Why the test did not start, in the words the assistant gets."""
+
+
+def _launch(registry: sessions.Registry, s: dict, content: Any, simulate: bool,
+            place: Optional[str]) -> sessions.Tracked:
+    """Start the test where it belongs: in the window, or in the background."""
     window, unreachable = (None, "") if simulate else _window_state(registry)
     if not simulate and _in_window(place, window):
-        if window is None:
-            return failed(f"Not started: the window cannot be reached ({unreachable}).")
-        if driver.in_use_elsewhere() and not window.get("driver_opened"):
-            return failed(DRIVER_NOT_WINDOW)
-        try:
-            session = registry.start_window(s, content)
-        except RuntimeError as exc:
-            return failed(f"Not started: {exc}")
-        except ValueError as exc:
-            return failed(f"Not started in the window: {exc}.")
-        return _started(session, s, scen, caught, call)
+        return _launch_in_window(registry, s, content, window, unreachable)
     if not simulate and driver.in_use_elsewhere():
-        return failed(DRIVER_AND_WINDOW if window is not None and window.get("driver_opened")
-                      else DRIVER_ELSEWHERE)
+        raise _NotStarted(DRIVER_AND_WINDOW if window is not None and window.get("driver_opened")
+                          else DRIVER_ELSEWHERE)
     where = sessions.rights(simulate)
     if not where.how:
-        return failed(f"Not started: {where.why}")
+        raise _NotStarted(f"Not started: {where.why}")
     try:
-        session = registry.start(s, content, simulate, where.how)
+        return registry.start(s, content, simulate, where.how)
     except RuntimeError as exc:
-        return failed(f"Not started: {exc}")
-    return _started(session, s, scen, caught, call)
+        raise _NotStarted(f"Not started: {exc}") from exc
+
+
+def _launch_in_window(registry: sessions.Registry, s: dict, content: Any,
+                      window: Optional[dict], unreachable: str) -> sessions.Tracked:
+    if window is None:
+        raise _NotStarted(f"Not started: the window cannot be reached ({unreachable}).")
+    if driver.in_use_elsewhere() and not window.get("driver_opened"):
+        raise _NotStarted(DRIVER_NOT_WINDOW)
+    try:
+        return registry.start_window(s, content)
+    except RuntimeError as exc:
+        raise _NotStarted(f"Not started: {exc}") from exc
+    except ValueError as exc:
+        raise _NotStarted(f"Not started in the window: {exc}.") from exc
 
 
 def _in_window(place: Optional[str], window: Optional[dict]) -> bool:

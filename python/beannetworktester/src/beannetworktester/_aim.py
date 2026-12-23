@@ -207,10 +207,7 @@ def checked_scenario(path: object, aim_keys: frozenset[str], shipped: Sequence[s
     return os.path.abspath(found)
 
 
-def session_flags(*, server: object = None, process: object = None, simulate: bool = False,
-                  settings: Mapping[str, object], resolve=socket.getaddrinfo,
-                  shipped_scenarios: Sequence[str] = ()) -> list[str]:
-    """The program's flags for one session, without the ones the session adds itself."""
+def _check_names(settings: Mapping[str, object]) -> None:
     for key in settings:
         if not _KEY.match(key):
             raise BadNetworkError(f"{key!r} is not a setting name. Settings are the program's "
@@ -218,6 +215,10 @@ def session_flags(*, server: object = None, process: object = None, simulate: bo
         if key in RESERVED:
             raise BadNetworkError(f"{key} is set by beannetworktester itself and cannot be "
                                   "passed as a setting.")
+
+
+def _own_aims(settings: Mapping[str, object]) -> list[str]:
+    """The program's own aims among the settings. One that names nothing is refused."""
     for key in AIM_KEYS:
         value = settings.get(key)
         # An empty aim reaches the program as an empty flag, which aims at nothing in
@@ -228,7 +229,27 @@ def session_flags(*, server: object = None, process: object = None, simulate: bo
             raise BadNetworkError(
                 f"{key}={value!r} names nothing, and an empty aim would reach every connection "
                 f"of this machine. Give an address, a port or a name, or leave {key} out.")
-    aims = [key for key in AIM_KEYS if _given(settings.get(key))]
+    return [key for key in AIM_KEYS if _given(settings.get(key))]
+
+
+def _server_flags(server: object, resolve) -> list[str]:
+    """Several servers are every address of them with every port of them: the program's
+    two aim flags are matched apart, not as pairs."""
+    ips: list[str] = []
+    ports: list[str] = []
+    for host, port in servers(server):
+        ips += [ip for ip in server_ips(host, port, resolve=resolve) if ip not in ips]
+        if str(port) not in ports:
+            ports.append(str(port))
+    return ["--dst-ip", ",".join(ips), "--dst-port", ",".join(ports)]
+
+
+def session_flags(*, server: object = None, process: object = None, simulate: bool = False,
+                  settings: Mapping[str, object], resolve=socket.getaddrinfo,
+                  shipped_scenarios: Sequence[str] = ()) -> list[str]:
+    """The program's flags for one session, without the ones the session adds itself."""
+    _check_names(settings)
+    aims = _own_aims(settings)
     if server is None and process is None and not aims and not simulate:
         raise BadNetworkError(
             "bad_network needs an aim: server= (a URL, 'host:port', or a list of them), "
@@ -240,15 +261,7 @@ def session_flags(*, server: object = None, process: object = None, simulate: bo
     if server is not None:
         if SERVER_KEYS & set(aims):
             raise BadNetworkError("server= sets dst_ip and dst_port: give one or the other.")
-        # Several servers are every address of them with every port of them: the
-        # program's two aim flags are matched apart, not as pairs.
-        ips: list[str] = []
-        ports: list[str] = []
-        for host, port in servers(server):
-            ips += [ip for ip in server_ips(host, port, resolve=resolve) if ip not in ips]
-            if str(port) not in ports:
-                ports.append(str(port))
-        flags += ["--dst-ip", ",".join(ips), "--dst-port", ",".join(ports)]
+        flags += _server_flags(server, resolve)
         aim_keys |= SERVER_KEYS
     if process is not None:
         if "target" in aims:

@@ -43,7 +43,7 @@ const test = base.extend({
     // with nobody to stop it before its duration. It is called off, and one already past
     // its wait is let finish, so the loop below stops it with the others.
     testEnded.abort();
-    await Promise.allSettled([...starting]);
+    await Promise.allSettled(starting);
     let failure = null;
     for (const session of sessions) {
       try {

@@ -357,6 +357,47 @@ def _add_output_and_ci_arguments(p):
                          ".sys file without a reboot) and exit")
 
 
+def _from_file(path):
+    """The settings of ``--config``. A bad file is a clear CLI error, never a traceback."""
+    try:
+        return load_config_file(path)
+    except ValueError as e:
+        # The translated message already says "in the config file" and which
+        # setting - so this prefix carries the PATH and nothing else.
+        fail(exitcodes.CONFIG, f"{path!r}: {e}")
+    except OSError as e:
+        fail(exitcodes.CONFIG, f"cannot read config file {path!r}: {e}")
+
+
+def _from_preset(name):
+    """The settings of ``--preset``, through the mapping the window uses too: a copy of
+    it here would give the same preset a different meaning on each side."""
+    canon = resolve_preset(name)
+    if canon is None:
+        # Nearest match first, the full list second, as for a mistyped config key.
+        close = closest_preset(name)
+        hint = f" (did you mean {close!r}?)" if close else ""
+        fail(exitcodes.CONFIG, f"unknown preset: {name!r}{hint} "
+                                f"(canonical ids: {', '.join(PRESETS)})")
+    return preset_to_settings(PRESETS[canon])
+
+
+def _from_flags(args):
+    """The settings the flags give, and only the flags somebody typed.
+
+    Which flag sets which setting is read from the field registry: a field added there
+    has its flag here too (``tests/test_field_registry.py`` checks it).
+    """
+    given = {}
+    for field in FIELD_DEFS:
+        value = getattr(args, field.cli.replace("-", "_"), None) if field.cli else None
+        # An on/off flag nobody typed is False, not None, and must not overwrite the
+        # True of a --config file.
+        if value is not None and not (field.kind == BOOL and not value):
+            given[field.key] = True if field.kind == BOOL else value
+    return given
+
+
 def config_from_args(args, base=None):
     """Build ``(settings, control)`` from: defaults < file < preset < flags.
 
@@ -373,56 +414,10 @@ def config_from_args(args, base=None):
 
     s = dict(DEFAULT_SETTINGS if base is None else base)
     if args.config:
-        # Surface a bad config file as a clear CLI error (English, since
-        # run_cli sets the language to "en"), never a raw traceback.
-        try:
-            s.update(load_config_file(args.config))
-        except ValueError as e:
-            # The translated message already says "in the config file" and which
-            # setting - so this prefix carries the PATH and nothing else. It used
-            # to say "invalid config file", which put the word "invalid" and the
-            # words "config file" on the line twice each.
-            fail(exitcodes.CONFIG, f"{args.config!r}: {e}")
-        except OSError as e:
-            fail(exitcodes.CONFIG, f"cannot read config file {args.config!r}: {e}")
+        s.update(_from_file(args.config))
     if args.preset:
-        canon = resolve_preset(args.preset)
-        if canon is None:
-            # Nearest match first, the full list second. The tool already does
-            # this for a mistyped config key and for a scenario key; a preset
-            # name was the one closed vocabulary left answering with seventeen
-            # ids and no hint, which is the longest list of the three.
-            close = closest_preset(args.preset)
-            hint = f" (did you mean {close!r}?)" if close else ""
-            fail(exitcodes.CONFIG, f"unknown preset: {args.preset!r}{hint} "
-                                    f"(canonical ids: {', '.join(PRESETS)})")
-        # Through the SHARED mapping, not a copy of it. This used to hand-write
-        # the seven classic keys, which meant the GUI (which has always gone
-        # through preset_to_settings) and the CLI applied different subsets of
-        # the same preset: a profile field the copy did not know about reached
-        # one front end and not the other, under the same preset name. Since a
-        # preset may now name only the fields it means something by, the copy
-        # would also KeyError on the first partial preset.
-        s.update(preset_to_settings(PRESETS[canon]))
-
-    # The flag -> settings-key mapping is DERIVED from the field registry, not
-    # hand-written. It used to be a literal dict here, which meant a new field had
-    # to be added in three places (fields.FIELD_DEFS, the parser, and this map) and
-    # only two of them were guarded by a test: a field could be declared, get its
-    # widget and its --flag, and still be silently dropped on the way to the engine.
-    # ``tests/test_field_registry.py`` now checks that this map covers the registry.
-    for field in FIELD_DEFS:
-        if not field.cli:
-            continue
-        value = getattr(args, field.cli.replace("-", "_"), None)
-        if field.kind == BOOL:
-            # store_true flags default to False, not None. Setting the key on a
-            # False would let an absent flag overwrite a --config file's True -
-            # the same precedence bug that once made --duration zero out a config.
-            if value:
-                s[field.key] = True
-        elif value is not None:
-            s[field.key] = value
+        s.update(_from_preset(args.preset))
+    s.update(_from_flags(args))
 
     wd_filter = CLI_FILTERS.get(s["filter"], s["filter"])
 

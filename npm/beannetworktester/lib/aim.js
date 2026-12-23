@@ -54,7 +54,7 @@ function serverAddress(server) {
   } catch {
     url = null;
   }
-  const host = url && url.hostname.replace(/^\[|\]$/g, '');
+  const host = url?.hostname.replace(/^\[|\]$/g, '');
   const port = url && (url.port ? Number(url.port) : DEFAULT_PORTS[url.protocol]);
   if (!host || !port || !Number.isInteger(port)) {
     throw new BadNetworkError(`server=${JSON.stringify(server)} names no host and port. Give a ` +
@@ -192,8 +192,7 @@ function checkedScenario(name, aimKeys, { folders = [], advice = 'both' } = {}) 
   return path.resolve(found);
 }
 
-async function sessionFlags({ server, process: proc, simulate = false, settings = {},
-  lookup, shippedScenarios = [] } = {}) {
+function checkNames(settings) {
   for (const key of Object.keys(settings)) {
     if (!KEY.test(key)) {
       throw new BadNetworkError(`${JSON.stringify(key)} is not a setting name. Settings are the ` +
@@ -204,19 +203,57 @@ async function sessionFlags({ server, process: proc, simulate = false, settings 
         'as a setting.');
     }
   }
+}
+
+// The program's own aims among the settings. One that names nothing is refused.
+function ownAims(settings) {
   for (const key of OWN_AIMS) {
     const value = settings[key];
     if (value === undefined || value === null || value === false || value === true) continue;
     // An empty aim reaches the program as an empty flag, which aims at nothing in
     // particular: every connection of the machine, or, after server, every address.
     const text = Array.isArray(value) ? value.join(',') : String(value);
-    if (!text.replace(/,/g, '').trim()) {
+    if (!text.replaceAll(',', '').trim()) {
       throw new BadNetworkError(`${key}: ${JSON.stringify(value)} names nothing, and an empty ` +
         'aim would reach every connection of this machine. Give an address, a port or a name, ' +
         `or leave ${key} out.`);
     }
   }
-  const aims = OWN_AIMS.filter((key) => given(settings[key]));
+  return OWN_AIMS.filter((key) => given(settings[key]));
+}
+
+// Several servers are every address of them with every port of them: the program's two
+// aim flags are matched apart, not as pairs.
+async function serverFlags(server, lookup) {
+  const ips = new Set();
+  const ports = new Set();
+  for (const [host, port] of servers(server)) {
+    for (const ip of await serverIps(host, lookup ? { lookup } : {})) ips.add(ip);
+    ports.add(String(port));
+  }
+  return ['--dst-ip', [...ips].join(','), '--dst-port', [...ports].join(',')];
+}
+
+function settingFlags(settings, checked) {
+  const flags = [];
+  for (const [key, raw] of Object.entries(settings)) {
+    if (raw === undefined || raw === null || raw === false) continue;
+    const value = key === 'scenario' ? checked(raw) : raw;
+    flags.push(flagOf(key));
+    if (value !== true) flags.push(Array.isArray(value) ? value.join(',') : String(value));
+  }
+  return flags;
+}
+
+function adviceFor(server, proc) {
+  if (server === undefined) return 'process';
+  return proc === undefined ? 'server' : 'both';
+}
+
+async function sessionFlags({ server, process: proc, simulate = false, settings = {},
+  lookup, shippedScenarios = [] } = {}) {
+  checkNames(settings);
+  const aims = ownAims(settings);
   if (server === undefined && proc === undefined && !aims.length && !simulate) {
     throw new BadNetworkError('badNetwork needs an aim: server (a URL, \'host:port\', or an ' +
       'array of them), process (\'self\', or a process your test started), or one of the ' +
@@ -229,17 +266,7 @@ async function sessionFlags({ server, process: proc, simulate = false, settings 
     if (aims.includes('dstIp') || aims.includes('dstPort')) {
       throw new BadNetworkError('server sets dstIp and dstPort: give one or the other.');
     }
-    // Several servers are every address of them with every port of them: the program's
-    // two aim flags are matched apart, not as pairs.
-    const ips = [];
-    const ports = [];
-    for (const [host, port] of servers(server)) {
-      for (const ip of await serverIps(host, lookup ? { lookup } : {})) {
-        if (!ips.includes(ip)) ips.push(ip);
-      }
-      if (!ports.includes(String(port))) ports.push(String(port));
-    }
-    flags.push('--dst-ip', ips.join(','), '--dst-port', ports.join(','));
+    flags.push(...await serverFlags(server, lookup));
     aimKeys.push(...SERVER_KEYS);
   }
   if (proc !== undefined) {
@@ -249,16 +276,9 @@ async function sessionFlags({ server, process: proc, simulate = false, settings 
     flags.push('--target', processAim(proc));
     aimKeys.push(...PROCESS_KEYS);
   }
-  const advice = server !== undefined && proc !== undefined ? 'both'
-    : (server !== undefined ? 'server' : 'process');
-  for (const [key, raw] of Object.entries(settings)) {
-    if (raw === undefined || raw === null || raw === false) continue;
-    const value = key === 'scenario'
-      ? checkedScenario(raw, aimKeys, { folders: shippedScenarios, advice }) : raw;
-    if (value === true) flags.push(flagOf(key));
-    else flags.push(flagOf(key), Array.isArray(value) ? value.join(',') : String(value));
-  }
-  return flags;
+  const advice = adviceFor(server, proc);
+  return flags.concat(settingFlags(settings,
+    (scenario) => checkedScenario(scenario, aimKeys, { folders: shippedScenarios, advice })));
 }
 
 module.exports = { OWN_AIMS, RESERVED, checkedScenario, flagOf, serverAddress, serverIps,

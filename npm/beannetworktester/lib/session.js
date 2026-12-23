@@ -92,7 +92,7 @@ class BadNetwork {
       };
       this.command = await command();          // a wrong option fails before any wait
       this._release = await acquire(this.wait, { signal });
-      if (signal && signal.aborted) throw calledOff();
+      if (signal?.aborted) throw calledOff();
       // Again once the lock is ours: the wait may have lasted minutes, in which a process
       // aim may have ended and its number gone to another process, or a server's address
       // may have changed.
@@ -155,11 +155,11 @@ class BadNetwork {
         } catch {
           return;
         }
-        if (record && record.event === 'start') {
+        if (record?.event === 'start') {
           this.startRecord = record;
           clearTimeout(timer);
           resolve();
-        } else if (record && record.event === 'summary') {
+        } else if (record?.event === 'summary') {
           this.summary = record;
         }
       });
@@ -217,9 +217,9 @@ class BadNetwork {
     const code = child.exitCode;
     const how = code === null && child.signalCode
       ? `stopped by signal ${child.signalCode}` : `exit code ${code}`;
-    const meaning = EXIT_MEANING[code];
+    const meaning = EXIT_MEANING[code] ? ` (${EXIT_MEANING[code]})` : '';
     return `the program ended ${starting ? 'before it started capturing' : 'without a summary'}, ` +
-      `${how}${meaning ? ` (${meaning})` : ''}.${this._tail()}`;
+      `${how}${meaning}.${this._tail()}`;
   }
 
   _warnAbout(summary) {

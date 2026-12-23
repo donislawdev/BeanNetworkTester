@@ -101,7 +101,7 @@ class SyntheticDivert:
         self.closed = False
 
     def open(self):
-        pass
+        """The capture's interface. Made-up traffic has nothing to open."""
 
     def _make_layer(self, rng, is_outbound):
         """Pick a protocol for the next packet: mostly TCP, some UDP, some ICMP.

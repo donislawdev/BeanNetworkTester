@@ -76,6 +76,9 @@ class ScenarioRunner:
         self.stop()
         self._wake.clear()
         self.finished = False
+        # A lock of the new timeline's own: a step that outlived stop()'s join still
+        # holds the old one, and taking that would wait here until the step ends.
+        self._lock = threading.Lock()
         # Set here, before the thread exists, so an Apply that arrives before the
         # thread's first step is not overwritten by the START settings.
         with self._lock:
