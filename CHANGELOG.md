@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-24
+
 ### Added
 
 - **Four new tools on the Tools tab, for home networks and games.** "Devices" lists what is
@@ -53,6 +55,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **On Linux, a session with a target process says what it can miss.** Which program a new
   connection belongs to is known a moment after it opens, so its first packets can get past the
   target. This was described only in the README.
+- **The Chocolatey and WinGet pages describe the whole program**, including the network tools, the
+  ways to break a connection, the command line and the server for AI assistants. Until now they named
+  little more than lag, packet loss and speed limits.
 
 ### Fixed
 
