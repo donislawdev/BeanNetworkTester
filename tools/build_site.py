@@ -216,12 +216,12 @@ def program_language(root, registry, code):
     * a site language may name its program file (``app_language`` in ``site.json``),
       because the two codes need not match: this site says ``zh-Hans`` for Simplified
       Chinese while the program's file is ``lang/zh.json``;
-    * a language the program has no file for yet is answered in the default language,
-      exactly as the program answers it at runtime ("English is the fallback"). Until
-      ``lang/de.json`` exists, a German reader really does see an English window, and a
-      German page that quoted German names would send them looking for words that are
-      not there. The day the file is added the pages follow with no edit - which is why
-      ``pages.yml`` watches ``lang/**``.
+    * a language the program has no file for is answered in the default language,
+      exactly as the program answers it at runtime ("English is the fallback"). A
+      reader of the Arabic pages really does see an English window, and a page that
+      quoted Arabic names would send them looking for words that are not there. The day
+      a file is added the pages follow with no edit - which is why ``pages.yml``
+      watches ``lang/**``.
 
     A DECLARED ``app_language`` whose file is missing is an error, not a fallback: that
     is a typo, and a typo that silently publishes English names is the quiet failure
@@ -343,7 +343,7 @@ def load_app_strings(root, code):
 
     Trailing colons are stripped for the same reason ``i18n.field_name`` strips them:
     a label is written to sit in front of an input, and a sentence quoting it is not a
-    form (convention 17a).
+    form (convention 17a). Every colon a window writes, the full-width one included.
 
     A missing key raises through ``render``, so a renamed string breaks the build
     instead of quietly publishing yesterday's name.
@@ -353,7 +353,7 @@ def load_app_strings(root, code):
     for key, value in data.items():
         if key == "_meta" or not isinstance(value, str):
             continue
-        out["app." + key] = value[:-1] if value.endswith(":") else value
+        out["app." + key] = _program_label(value) if value.endswith(tuple(_LABEL_COLONS)) else value
     if not out:
         raise SiteError("lang/%s.json holds no strings" % code)
     return out
@@ -956,9 +956,9 @@ def explained(texts, key, app):
     """A site sentence as HTML, with the program's own words put in.
 
     A sentence may name a button or a part of the window through ``{{app.<key>}}``,
-    the same placeholder the page bodies use, so a German page names the button the
-    German reader will find on screen, which is the English one while the program has
-    no German. A placeholder the program does not have is an error, not a blank.
+    the same placeholder the page bodies use, so a page names the button its reader
+    will find on screen, which is the English one in a language the program does not
+    speak. A placeholder the program does not have is an error, not a blank.
     """
     if key not in texts:
         raise SiteError("the site has no sentence %r: add it to every site/i18n/*.json" % key)
@@ -1308,6 +1308,15 @@ def exit_code_table(texts):
     return Raw("<table>%s</table>" % "".join(rows))
 
 
+def program_languages(root):
+    """The codes the window speaks, sorted: one file of ``lang/`` each."""
+    codes = sorted(name[:-5] for name in os.listdir(os.path.join(root, "lang"))
+                   if name.endswith(".json"))
+    if not codes:
+        raise SiteError("no language files in lang/ (a page would say the window speaks none)")
+    return codes
+
+
 def scenario_files(root):
     """The scenario files that ship, sorted: the one list the table and the count read."""
     folder = os.path.join(root, "scenarios")
@@ -1479,6 +1488,7 @@ def language_context(code, registry, texts, home, colours, root):
         "page.conn_csv_table": conn_csv_table(root, app, texts[code]),
         "page.tool_csv_columns": tool_csv_columns(root, app, texts[code]),
         "page.scenario_count": len(scenario_files(root)),
+        "page.language_count": len(program_languages(root)),
         "page.social_links": social_links(registry, texts[code]),
         "page.articles": article_links(registry, texts[code], code),
         "page.source_glyph": Raw(SOURCE_GLYPH),

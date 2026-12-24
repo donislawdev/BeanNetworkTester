@@ -1341,10 +1341,14 @@ def test_an_assistant_sends_only_through_the_tools_that_send():
 # above and SECURITY.md for NAT and STUN, and five places went on naming Ping alone -
 # the README's privacy section said "Two things go out" while there were three (found
 # 2026-11-10, before a release carried it). Each of them must name every tool that
-# sends, by the name its reader sees: the tab's name in the language the text is in
-# where the program speaks it (lang/<code>.json), and the English name in the README
-# translations the window has no language for, as their Tools entries do.
-README_NAME_LANGUAGE = {"README.zh-Hans.md": "zh"}
+# sends, by the name its reader sees: the tab's name in the language the text is in,
+# from the file of the same code in lang/. Simplified Chinese is "zh" there.
+README_NAME_LANGUAGE = {"README.md": "en", "README.zh-Hans.md": "zh"}
+
+
+def _readme_language(name):
+    """The lang/ code whose names the README called ``name`` uses."""
+    return README_NAME_LANGUAGE.get(name) or name[len("README."):-len(".md")]
 
 
 def _languages():
@@ -1394,7 +1398,7 @@ def what_goes_out():
         if name.startswith("README") and name.endswith(".md"):
             with open(os.path.join(ROOT, name), encoding="utf-8") as handle:
                 lines = handle.read().splitlines()
-            language = README_NAME_LANGUAGE.get(name, "en")
+            language = _readme_language(name)
             found += [(f"{name}, {part}", text, language)
                       for part, text in _readme_parts(lines,
                                                       languages[language]["app.tabs.tools"])]

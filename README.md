@@ -137,14 +137,15 @@ languages, from English and Polish to Arabic and Vietnamese.
 
 ## Language
 
-Translations live in **`lang/<code>.json`** files (bundled: `lang/en.json`, `lang/pl.json` and
-`lang/zh.json`, which is Simplified Chinese). On startup the app **scans the `lang/` directory**
-and detects the available languages automatically. The startup language follows your system
-locale when a matching translation is available, and otherwise falls back to English. A system
-set to Traditional Chinese also gets English: the bundled file is Simplified, and the two are
-different scripts rather than two spellings of one. The **Language** list in the Settings window
-(the gear in the top-right corner) switches it at any time - the UI rebuilds in the chosen
+The window speaks **19 languages**: English, Brazilian Portuguese, Chinese (Simplified and
+Traditional), Czech, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Polish, Romanian,
+Russian, Spanish, Turkish, Ukrainian and Vietnamese. The program starts in the language of your
+system when it has it, and in English when it does not. The **Language** list in the Settings
+window (the gear in the top-right corner) switches it at any time - the UI rebuilds in the chosen
 language while keeping your current settings.
+
+Each language is one file, **`lang/<code>.json`**. On startup the app **scans the `lang/`
+directory** and lists every language it finds there.
 
 **Everything** in the interface is translated: tabs, labels, buttons, tooltips, column headers,
 statistics, the session panel, the event log, log messages, dialogs, and error messages
@@ -153,8 +154,8 @@ text comes from the language file. When a key is missing in the chosen language 
 and as a last resort the key itself. (The command line - CLI - is **always in English**,
 regardless of system and UI language.)
 
-**Adding a new language** needs no code changes: copy `lang/en.json` to e.g. `lang/de.json`,
-translate the values and fill in the header `"_meta": {"code": "de", "name": "Deutsch"}` - the
+**Adding a new language** needs no code changes: copy `lang/en.json` to e.g. `lang/sv.json`,
+translate the values and fill in the header `"_meta": {"code": "sv", "name": "Svenska"}` - the
 language appears in the list after a restart. A corrupted language file is skipped (it does not
 crash the app).
 
@@ -446,8 +447,8 @@ you see: the visible columns, in their order.
 - **Statistics** - three sub-tabs, so nothing is clipped on small screens:
   - **Live** - counters (packets, lost, corrupted, torn down...) and a throughput chart. The
     counter grid picks its column count to fit the window width. An "Export CSV" button.
-  - **Session** - seed, duration, data used, peaks + "Mark bug", "Save repro report", "Copy CLI
-    command" buttons.
+  - **Session** - seed, duration, data used, peaks + "Mark bug moment", "Save repro report", "Copy
+    CLI command" buttons.
   - **Events** - the event log (START/STOP/CHANGE/SCENARIO/BUG/RESET/PATH).
 - **Connections** - a view of which IP:port the tested system talks to. Every column is documented
   in [Connections columns](#connections-columns) below, and each one also has a tooltip on its
@@ -476,8 +477,8 @@ you see: the visible columns, in their order.
   many to show is set with the **"Row limit"** field (*Tables* section, 0 = no limit, default
   50 000).
 - **Tools** - small helpers for questions you have before or during a test, in three groups of
-  sub-tabs: **Network** (Ping, NAT and STUN, Port scan), **This computer** (Sockets, TCP
-  health, Port check, Adapters) and **This program** (Filter tester, Diagnostics).
+  sub-tabs: **Network** (Ping, NAT and STUN, Port scan), **This computer** (Sockets,
+  TCP health, Port check, Adapters) and **This program** (Filter tester, Diagnostics).
   Only **Ping**, **NAT and STUN** and **Port scan** on this tab send anything over the
   network: Ping sends echo requests to the address you type, from Ping to Stop, NAT and STUN
   sends a few requests to the two servers you type and small test packets to this network's
@@ -753,8 +754,9 @@ directions together, and a target process is affected only in what it sends. Wit
 filter the program says so when such settings are applied.
 
 > **Note:** port presets ("DNS/HTTP/HTTPS only") do not exist - to narrow by port use the **Port**
-> field in "Target destination", which understands lists, ranges and exclusions (`80,443,8000-8100`,
-> `!53`). Two places deciding about ports, with different semantics, would only confuse.
+> field in "Destination targeting", which understands lists, ranges and exclusions
+> (`80,443,8000-8100`, `!53`). Two places deciding about ports, with different semantics, would only
+> confuse.
 
 **Traffic filter** is applied at start, so while running it is **locked** - to change it, stop
 (STOP), pick another and start again (START).
@@ -814,9 +816,9 @@ counter, not "Loss" nor "Queue overflow"), and after raising the limit throughpu
 the buffer comes on top of *Latency*, as on a real link: with 200 ms of latency and a full 150 ms
 buffer a packet arrives after about 350 ms.
 
-**Delay (ping)** - *Latency*: how many ms to add to every packet. *Jitter*: random
-variation of the delay (+/- ms), which makes ping jump and reorders packets. Three things worth
-knowing:
+**Latency (ping) and packet order** - *Latency*: how many ms to add to every packet. *Jitter*:
+random variation of the delay (+/- ms), which makes ping jump and reorders packets. Three things
+worth knowing:
 
 (0) **Ping rises by about twice the latency you set.** The delay is added to every packet, and with
 the default two-way traffic filter that is both the request and the reply - so `--latency 100`
@@ -871,10 +873,10 @@ session may not see one at all. Each direction gets its own runs, so a run of tw
 in a row in that direction, and with Asymmetry on the log states both limits for the upload too.
 At 100% loss every packet is lost, so the run length changes nothing.
 
-**Link flapping** - cyclic total loss of traffic: every *Period* seconds the link is dead for the
-given percentage of the time. Simulates a flickering connection. This is **not** the same as losses
-in a row: flapping is a fixed cycle you can predict, the runs above are random and short in the
-middle of otherwise normal traffic.
+**Link outages (flapping)** - cyclic total loss of traffic: every *Period* seconds the link is dead
+for the given percentage of the time. Simulates a flickering connection. This is **not** the same as
+losses in a row: flapping is a fixed cycle you can predict, the runs above are random and short in
+the middle of otherwise normal traffic.
 
 Tick **Hold packets during an outage and deliver them when it ends** and an outage stops
 dropping: packets that arrive during it wait, and leave when it ends, in the order they came. That
@@ -895,11 +897,11 @@ is lost, everything is late, and then it all arrives at once.
   "Queued" shows how many are waiting right now, and falls back when an outage ends.
 
 **Advanced (NAT / connections):**
-- *Target destination (IP/port)* - impair only traffic to/from chosen servers. Both fields accept
+- *Destination targeting* - impair only traffic to/from chosen servers. Both fields accept
   lists, ranges, CIDR, wildcards, comparisons, exclusions and regular expressions - see
   [Filter syntax](#filter-syntax-process--ip--port). E.g. IP `10.0.0.1-10.0.0.50,!10.0.0.7`, port
   `80,443,8000-8100`. Empty = any.
-- *TCP SYN drop (%)* - percentage of dropped connection-opening packets. Simulates a connection
+- *Dropped TCP SYN* - percentage of dropped connection-opening packets. Simulates a connection
   that will not establish (retry testing) - useful for tests from behind NAT.
 - *Max size (MTU)* - drop packets larger than N bytes. Reproduces an "MTU black hole" from
   tunnels/VPN/behind NAT (small ones pass, large ones vanish). 0 = disabled.
@@ -911,12 +913,12 @@ is lost, everything is late, and then it all arrives at once.
   Answers and connections already open pass, and so do loopback and DHCP. For testing whether a
   peer-to-peer call or a multiplayer game still connects when the other side cannot start the
   conversation. *Let in any port of an address this computer sent to* lets every port of that
-  address answer, as some routers do. Aim it at the computer you test with (*Target destination*):
-  without one it also stops every other computer that tries to reach this one first. Counted as
-  "NAT filtered".
-- *TCP tear-down (RST)* - percentage of connections abruptly torn with an RST packet. Forces
+  address answer, as some routers do. Aim it at the computer you test with (*Destination
+  targeting*): without one it also stops every other computer that tries to reach this one first.
+  Counted as "NAT filtered".
+- *TCP reset (RST)* - percentage of connections abruptly torn with an RST packet. Forces
   reconnects. **TCP only** (RST is a TCP concept, UDP cannot be "torn" - use loss or link flapping).
-  The **Tear down TCP now** button resets all active TCP connections for ~3 s.
+  The **Reset TCP now** button resets all active TCP connections for ~3 s.
 - *Schedule* - throughput that changes over time: `time:download:upload` in KB/s, comma-separated.
   E.g. `2:100:0, 2:500:0` = 2 s at 100 KB/s, then 2 s at 500, in a loop. When the schedule is
   non-empty it **overrides** the fixed "Download/Upload" fields - the GUI greys them out and says
@@ -987,13 +989,13 @@ The size is the one this computer's network stack hands over, and that differs b
   sizes. A UDP datagram larger than the MTU is seen as fragments, and fragments are left alone.
 
 **Session:**
-- *Duration (s)* - after this many seconds the program **stops itself** (exactly as if you clicked
+- *Run time* - after this many seconds the program **stops itself** (exactly as if you clicked
   STOP): impairment disappears, the driver is released. `0` = runs until STOP (the previous, default
   behaviour). The CLI equivalent is `--duration`. Like the traffic filter, it is taken into account
   **only at START** ("Apply changes" does not touch it). The value is saved in the config file and
   in the reproduction command.
 
-**Repeatability and scenario:**
+**Reproducibility & scenario:**
 - *Seed* - set any number so every run randomises the same way (a bug becomes reproducible). Empty =
   different every time. Taken **only at START**, so it is locked while a session runs.
 - *Scenario* - a JSON file that changes settings in real time (e.g. after 10 s add ping, after 20 s
@@ -1005,13 +1007,13 @@ The size is the one this computer's network stack hands over, and that differs b
   the network one at a time and then opens them again. See
   [A path ladder for calls](#a-path-ladder-for-calls).
 
-**Profiles** - ready presets **sorted from best (top) to worst (bottom)**: Perfect network, Good
-Wi-Fi, 5G network, Home DSL (VDSL), LTE/4G, Satellite (low orbit), Distant server (another
-continent), Weak Wi-Fi, Cafe (crowded Wi-Fi), Congested home link (bufferbloat), Train/metro
-(tunnels), 3G network, Foreign roaming, Satellite (geostationary), In-flight Wi-Fi, 56k modem,
-Terrible network - plus your own (saved under a name). The program **always starts on "Perfect
-network"** (nothing is impaired until you set something). Built-in presets cannot be deleted - the
-"Delete" button is disabled for them.
+**Profiles** - ready presets **sorted from best (top) to worst (bottom)**: Perfect network,
+Good WiFi, 5G network, Home DSL (VDSL), LTE / 4G, Satellite (low orbit),
+Distant server (another continent), Weak WiFi, Cafe (crowded WiFi), Congested home link
+(bufferbloat), Train / metro (tunnels), 3G network, Foreign roaming, Satellite (geostationary),
+In-flight Wi-Fi, 56k modem, Terrible network - plus your own (saved under a name). The program
+**always starts on "Perfect network"** (nothing is impaired until you set something). Built-in
+presets cannot be deleted - the "Delete" button is disabled for them.
 
 The wireless ones also lose **in runs** rather than one packet at a time, because that is what a
 radio link does: fading, interference and handovers take the channel away for a stretch. The
@@ -1036,7 +1038,7 @@ next to the value says so instead of inventing a source. A few of them are worth
   is part of the speed limiter: send a trickle of test traffic and you will see a plain
   8 Mbit/s down, 1 Mbit/s up link and nothing else. Saturate the 1 Mbit/s upload and watch ping
   climb towards two seconds - the "the video call dies when somebody starts a backup" case.
-- **Train/metro (tunnels)** - the only preset that takes the link fully down for seconds at a time
+- **Train / metro (tunnels)** - the only preset that takes the link fully down for seconds at a time
   (3 s out of every 30), so the application has to **reconnect**, not merely slow down.
 - **In-flight Wi-Fi** - the classic satellite kind: ~750 ms of ping and 7% loss, which is the
   measured median, not a worst case. Aircraft with newer low-orbit equipment behave like
@@ -1048,11 +1050,11 @@ spikes, link outages (flapping, and whether they hold packets), the speed limits
 destination, blocking, RST, MTU, NAT expiry, the schedule, the seed - stays out of it. Saving a
 profile warns you about the ones you currently have switched on. Use **"Save file..."** for the
 complete configuration. Picking a profile or a preset sets **all** of those fields at once,
-including the ones a given preset does not mention - those go back to their default, so "Perfect
-network" really means perfect. Once you change one of those fields, the list shows the profile's
-name with **(changed)** after it. Saving under the name of a profile you already have asks before
-it replaces it, and **Delete** asks before it removes one - neither can be undone, so Enter answers
-No. Profiles saved by an earlier version load unchanged.
+including the ones a given preset does not mention - those go back to their default, so
+"Perfect network" really means perfect. Once you change one of those fields, the list shows the
+profile's name with **(changed)** after it. Saving under the name of a profile you already have asks
+before it replaces it, and **Delete** asks before it removes one - neither can be undone, so Enter
+answers No. Profiles saved by an earlier version load unchanged.
 
 In the CLI (`--preset`) a preset can be given by its **canonical id** or a **name in any UI
 language** (case- and Polish-diacritic-insensitive - `"Perfect network"` works too). Ids:
@@ -1063,7 +1065,7 @@ language** (case- and Polish-diacritic-insensitive - `"Perfect network"` works t
 
 ## Filter syntax (process / IP / port)
 
-Three fields - **Target process**, **IP** and **port** (in "Target destination") - speak the same
+Three fields - **Target process**, **IP** and **port** (in "Destination targeting") - speak the same
 mini-language. The same syntax will be used in every future filtering field the tool grows. It
 works identically in the GUI and the CLI (`--target`, `--dst-ip`, `--dst-port`).
 
@@ -1252,8 +1254,8 @@ in - see "Losses in a row"), Corrupted, Duplicated, Queue overflow (dropped when
 tool is overloaded), Dropped at stop (were still queued when STOP was pressed), Send failed (the
 tool captured them but could not put them back on the wire - the connection went down, or the driver
 refused), Rate-limit drop (dropped by a full speed-limit buffer - counted separately from
-loss and from "Queue overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN: internet cut
-off, Local network cut, RST sent.
+loss and from "Queue overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST reset,
+LAN: internet cut, Local network cut, RST sent.
 
 **Copying the figures.** Right-click any value on "Live" or "Session" to copy that value, or the
 whole tab. Each panel also has a button - "Copy counters" under the grid, "Copy session details"
@@ -1263,10 +1265,10 @@ addresses, the seed and what the capture covered.
 
 The last three of those - "Queue overflow", "Dropped at stop" and "Send failed" - are the tool
 losing your packets rather than the link you asked it to simulate. They are counted, they keep the
-seen/delivered/dropped arithmetic honest, and they are deliberately **not** part of "Effective
-loss". Any of them being non-zero means part of the loss you are measuring is ours.
+seen/delivered/dropped arithmetic honest, and they are deliberately **not** part of
+"Effective loss". Any of them being non-zero means part of the loss you are measuring is ours.
 
-### Reproducing a bug (the "Session and reproduction" panel)
+### Reproducing a bug (the "Session" panel)
 
 Designed so that after a bug you can recreate exactly the same conditions:
 
@@ -1299,14 +1301,14 @@ Designed so that after a bug you can recreate exactly the same conditions:
   **59** packets on the connection row and **zero** drops, and both numbers are right: 30 requests
   went out, 29 replies came back, and the tool broke none of them. End-to-end loss is what your
   application's own figures (or `ping`'s "Lost") are for.
-- **Data used** - Downloaded / Uploaded / Total (MB) cumulatively from start plus the session's
-  average throughput. You know at once how much data the app used. (The report also has "attempted
-  MB" - how much the app wanted to send before loss/limits are subtracted.)
+- **Data used** - Downloaded (MB) / Uploaded (MB) / Total (MB) cumulatively from start plus the
+  session's average throughput. You know at once how much data the app used. (The report also has
+  "attempted MB" - how much the app wanted to send before loss/limits are subtracted.)
 - **Event log** with timestamps: start, setting changes, scenario steps, tear-downs, and your bug
   markers - with **sorting** on a column-header click.
-- **Mark the moment of a bug** - click exactly when you see the bug. It inserts a timestamped marker
+- **Mark bug moment** - click exactly when you see the bug. It inserts a timestamped marker
   into the log.
-- **Save reproduction report** - a single JSON file with the lot: seed, all settings, counters,
+- **Save repro report** - a single JSON file with the lot: seed, all settings, counters,
   metrics, event log, connections and a **ready CLI command** that recreates the conditions.
   It also records **the WinDivert queue the session ran behind** (`session.driver_queue`: length,
   time and size). That is the driver's own buffer, ahead of this tool's, and the three values are
@@ -1607,8 +1609,8 @@ run as administrator, and on Linux the system may ask for your password before e
 simulated test needs neither.
 
 **Without administrator rights (or root on Linux)** some checks see less. Programs of other
-accounts show without a name. On Windows, Port scan shows a closed UDP port as no answer, and TCP
-health does not work. Some Linux systems do not let a person send a ping. The assistant is told
+accounts show without a name. On Windows, Port scan shows a closed UDP port as no answer, and
+TCP health does not work. Some Linux systems do not let a person send a ping. The assistant is told
 which of these apply on your computer, so it can plan around them or tell you what to change.
 
 **Stopping.** Turning a switch off, or quitting the assistant app, stops the tests it started
@@ -2295,7 +2297,7 @@ beantester/              the implementation package
                          a test an AI assistant started
     applied.py           what "Apply changes" compares the form with (a pure helper)
     theme.py  chart.py  tooltip.py  profiles.py  icon.py  labels.py
-lang/                    translations (en, pl, zh)
+lang/                    translations, one file per language
 python/                  the pytest helper published to PyPI (beannetworktester)
 npm/                     the Playwright Test helper published to npm (beannetworktester)
 tests/                   pytest tests
@@ -2316,8 +2318,8 @@ seeded).
 
 ## Notes and limitations
 
-- It modifies traffic matching the filter. For narrower tests use "Target process" or "Target
-  destination".
+- It modifies traffic matching the filter. For narrower tests use "Target process" or
+  "Destination targeting".
 - Ping = ICMP: to affect it, pick a filter that includes ICMP.
 - A speed limit is hard to see on ping (small packets) - test with a file download.
 - Tearing down a real connection (RST) needs a capture driver: WinDivert on Windows, eBPFDivert on
@@ -2345,8 +2347,8 @@ seeded).
   [Filter syntax](#filter-syntax-process--ip--port).
 - **Ranges are inclusive on both ends** - `8000-8100` covers 8000 and 8100 (as in nmap/iptables),
   and `80-80` is exactly one port.
-- **IP and port in "Target destination" combine with AND** - setting both fields narrows to traffic
-  that satisfies **both** conditions at once.
+- **IP and port in "Destination targeting" combine with AND** - setting both fields narrows to
+  traffic that satisfies **both** conditions at once.
 - **A very low speed limit = real loss** - with the default buffer (1000 ms) the excess above the
   limit is dropped once the buffer fills and counted in the **"Rate-limit drop"** statistic (a
   separate counter, not "Loss") - that is how a congested link behaves, so the effective loss can
@@ -2422,12 +2424,13 @@ seeded).
   figures actually cover**, including the case where the capture is narrowed *and* a process target
   is set - the tool then captures your destination's traffic from every process and impairs one
   process's share, so the counters cover more than the impairment does.
-  **Three counters stay on the full traffic even with "Show only" on**: "Queue overflow", "Dropped
-  at stop" and "Send failed" count packets *this tool* lost, including traffic you never targeted,
-  and hiding those would hide the tool's own damage. The statistics CSV does not follow the "Show
-  only" switch either - it is an append log, so it carries both totals in separate columns - but it
-  does record "Capture only" per row in `capture_narrowed`, because that one changes what was
-  counted at all. The reproduction report and `--format json` always carry both numbers.
+  **Three counters stay on the full traffic even with "Show only" on**: "Queue overflow",
+  "Dropped at stop" and "Send failed" count packets *this tool* lost, including traffic you never
+  targeted, and hiding those would hide the tool's own damage. The statistics CSV does not follow
+  the "Show only" switch either - it is an append log, so it carries both totals in separate
+  columns - but it does record "Capture only" per row in `capture_narrowed`, because that one
+  changes what was counted at all. The reproduction report and `--format json` always carry both
+  numbers.
 - **The speed limit shapes the AVERAGE** - the token bucket lets short bursts through, so the
   "Download/Upload peak" (averaged over a 1 s window) can be a touch higher than the set limit.
   Duplicates count against the limit (the second copy travels the link too).

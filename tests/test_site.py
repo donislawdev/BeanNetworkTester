@@ -471,6 +471,17 @@ def test_every_internal_link_reaches_a_page_that_exists(built):
     check("the link scan actually followed links", checked >= 20, f"({checked})")
 
 
+def _named(name, text):
+    """Whether ``text`` uses ``name`` as a NAME: in quotes, in bold, or alone in a cell.
+
+    In a sentence of its own the same words are the thing and not the profile: a page
+    may say that Wi-Fi on a plane is slow, and in most languages the profile is called
+    exactly that.
+    """
+    marks = "\"'“”„‘’«»‹›「」『』"
+    return re.search(rf"[{marks}>]\s*{re.escape(name)}\s*[{marks}<]", text) is not None
+
+
 def test_the_pages_never_write_a_name_from_the_program_by_hand(tmp_path):
     """A preset name in the prose must come from ``lang/<code>.json``, not from memory.
 
@@ -480,12 +491,17 @@ def test_the_pages_never_write_a_name_from_the_program_by_hand(tmp_path):
     the same way a correct sentence is right. The pages now name them through
     ``{{app.<key>}}``, so a rename in the program either follows or fails the build.
 
-    Preset names are checked strictly - they are distinctive phrases and cannot appear
-    by accident. Field labels are not: "Buffer" and "Jitter" are ordinary words that
-    start sentences, so the placeholder mechanism carries them and the test below only
-    proves the wiring works. That half is deliberately not airtight, and saying so is
-    better than a guard with false alarms nobody trusts.
+    A preset name is looked for where a page NAMES something (see ``_named``). Field
+    labels are not looked for: "Buffer" and "Jitter" are ordinary words that start
+    sentences, so the placeholder mechanism carries them and the test below only proves
+    the wiring works. That half is deliberately not airtight, and saying so is better
+    than a guard with false alarms nobody trusts.
     """
+    for said in ('pick "Weak Wi-Fi" here', "„Weak Wi-Fi“", "« Weak Wi-Fi »",
+                 "<strong>Weak Wi-Fi</strong>", "<td>Weak Wi-Fi</td>"):
+        check(f"canary: a name is found in {said!r}", _named("Weak Wi-Fi", said))
+    check("canary: the same words in a sentence are not a name",
+          not _named("Weak Wi-Fi", "<td>Weak Wi-Fi. Pages load slowly.</td>"))
     import json as jsonlib
     from beantester import presets
     registry = build_site.load_registry(ROOT)
@@ -502,7 +518,7 @@ def test_the_pages_never_write_a_name_from_the_program_by_hand(tmp_path):
             for name in names:
                 check(f"{os.path.basename(os.path.dirname(path))} [{code}]: "
                       f"{name!r} is written by hand instead of {{{{app.presets.*}}}}",
-                      name not in text, "(use the placeholder)")
+                      not _named(name, text), "(use the placeholder)")
 
 
 def glob_pages(code):
@@ -963,7 +979,7 @@ def test_the_reference_tables_are_generated_from_the_registries(built):
         text = _read(os.path.join(out, rel.replace("/", os.sep)))
         for key in presets.PRESETS:
             name = app["app." + key]
-            check(f"{rel}: the profile {name!r} is in the table", f"<td>{name}</td>" in text,
+            check(f"{rel}: the profile {name!r} is in the table", f"<td>{html.escape(name)}</td>" in text,
                   "(missing row)")
         for field in fields.FIELD_DEFS:
             if getattr(field, "cli", None):
@@ -1435,8 +1451,8 @@ def test_the_width_of_a_text_counts_columns_not_characters():
 def test_the_pages_quote_the_program_in_the_language_the_program_would_show(tmp_path):
     """A page that names a profile has to name the one the reader will find on screen.
 
-    The program answers a language it has no file for in English, so until a German
-    ``lang/de.json`` exists a German reader sees an English window. Quoting German names
+    The program answers a language it has no file for in English, so without a German
+    ``lang/de.json`` a German reader sees an English window. Quoting German names
     on the page would send them looking for words that are not there. Written against
     a made-up registry and folder, so the day a real translation lands in ``lang/`` this
     test does not change its mind.
@@ -1511,6 +1527,41 @@ def test_the_scenario_count_is_the_number_of_files_that_ship(tmp_path, built):
     en = _read(os.path.join(out, "scenarios-over-time", "index.html"))
     check("a new scenario file changes the count on the page",
           f"{shipped + 1} ready-made scenarios ship with the program" in en)
+
+
+def test_a_label_quoted_in_a_sentence_has_no_colon_in_any_script(tmp_path):
+    """A label ends in a colon to sit before a box, and a sentence quoting it is no form.
+
+    Chinese and Japanese windows write the full-width colon and a French one puts a
+    no-break space before it. The Chinese guides showed that colon in the middle of a
+    sentence, because only the ASCII one was cut.
+    """
+    import json
+    os.makedirs(tmp_path / "lang")
+    labels = {"fields.plain": "Latency:", "fields.wide": "\u5ef6\u8fdf\uff1a",
+              "fields.french": "Latence\u00a0:", "summary.prefix": "Active: ", "buttons.start": "START"}
+    (tmp_path / "lang" / "xx.json").write_text(json.dumps(labels), encoding="utf-8")
+    app = build_site.load_app_strings(str(tmp_path), "xx")
+    check("the ASCII colon is cut", app["app.fields.plain"] == "Latency")
+    check("the full-width colon is cut", app["app.fields.wide"] == "\u5ef6\u8fdf")
+    check("the no-break space before a colon goes with it", app["app.fields.french"] == "Latence")
+    check("a text that only leads into another keeps its colon", app["app.summary.prefix"] == "Active: ")
+    check("a text without a colon stays as it is", app["app.buttons.start"] == "START")
+
+
+def test_the_language_count_is_the_number_of_files_in_the_folder(tmp_path, built):
+    """One page says how many languages the window speaks, so the folder does the counting."""
+    spoken = build_site.program_languages(ROOT)
+    out, _ = built
+    page = _read(os.path.join(out, "clumsy-alternative", "index.html"))
+    check("the page states the number of files", f"{len(spoken)} languages" in page)
+    os.makedirs(tmp_path / "lang")
+    try:
+        build_site.program_languages(str(tmp_path))
+    except build_site.SiteError:
+        pass
+    else:
+        check("an empty folder is an error, not a page that says zero", False)
 
 
 def test_a_language_says_which_way_it_is_written(tmp_path, built):
