@@ -71,11 +71,15 @@ def test_an_ipv6_reply_has_its_address_and_no_ttl():
 
 def test_a_router_answering_for_the_address_is_named():
     raw = bytearray(V4_REPLY_HEAD + PAYLOAD)
-    struct.pack_into("<II", raw, 0, struct.unpack("<I", ipaddress.IPv4Address(
-        "198.51.100.1").packed)[0], icmp.IP_TTL_EXPIRED_TRANSIT)
+    struct.pack_into("<III", raw, 0, struct.unpack("<I", ipaddress.IPv4Address(
+        "198.51.100.1").packed)[0], icmp.IP_TTL_EXPIRED_TRANSIT, 21)
     echo = icmp.parse_v4(bytes(raw), V4_REPLY_BASE, 1, 0)
-    check("TTL expired, from the router, no round trip", echo == icmp.Echo(
-        icmp.IP_TTL_EXPIRED_TRANSIT, None, None, "198.51.100.1", False), f"({echo})")
+    check("TTL expired, from the router: no round trip, but the way to the router", echo == icmp.Echo(
+        icmp.IP_TTL_EXPIRED_TRANSIT, None, None, "198.51.100.1", False, error_ms=21), f"({echo})")
+    raw = bytearray(V6_REPLY)
+    struct.pack_into("<II", raw, 28, icmp.IP_TTL_EXPIRED_TRANSIT, 21)
+    echo = icmp.parse_v6(bytes(raw), 1, 0)
+    check("over IPv6 too", (echo.rtt_ms, echo.error_ms) == (None, 21), f"({echo})")
 
 
 class FakeSystem:
@@ -259,12 +263,12 @@ def test_linux_answers_are_said_in_the_words_windows_answers_are():
              (6, (2, 0)): icmp.IP_PACKET_TOO_BIG, (6, (2, 9)): icmp.IP_PACKET_TOO_BIG,
              (6, (3, 0)): icmp.IP_TTL_EXPIRED_TRANSIT}
     for (version, message), status in words.items():
-        echo = icmp.from_answer(answer(icmp=message, source="192.0.2.1"), PAYLOAD, version)
-        check(f"IPv{version} ICMP {message}", echo == icmp.Echo(status, reply_from="192.0.2.1"),
-              f"({echo})")
+        echo = icmp.from_answer(answer(icmp=message, source="192.0.2.1", rtt_ns=5_999_999), PAYLOAD, version)
+        check(f"IPv{version} ICMP {message}, and how long it took to come",
+              echo == icmp.Echo(status, reply_from="192.0.2.1", error_ms=5), f"({echo})")
     other = icmp.from_answer(answer(icmp=(3, 13), source="192.0.2.1"), PAYLOAD, 4)
     check("one the numbers do not name: said, under a general failure",
-          other == icmp.Echo(icmp.IP_GENERAL_FAILURE, reply_from="192.0.2.1", said="ICMP 3/13"),
+          other == icmp.Echo(icmp.IP_GENERAL_FAILURE, reply_from="192.0.2.1", said="ICMP 3/13", error_ms=0),
           f"({other})")
     check("IPv6's says so", icmp.from_answer(answer(icmp=(1, 1)), PAYLOAD, 6).said == "ICMPv6 1/1")
     for number, status in ((101, icmp.IP_DEST_NET_UNREACHABLE),

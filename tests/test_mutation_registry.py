@@ -9702,8 +9702,8 @@ MUTATIONS = [
     {
         "label": "ping on Linux: the kernel's receive time is not believed",
         "file": "beantester/icmpsock.py",
-        "old": "        rtt = stamp - sent_wall if stamped and stamp is not None else None\n",
-        "new": "        rtt = None\n",
+        "old": "        rtt = -1 if stamp is None else stamp - sent_wall\n",
+        "new": "        rtt = -1\n",
         "test": "test_a_ping_socket_reply_is_taken_with_its_ttl_and_the_kernels_time",
     },
     {

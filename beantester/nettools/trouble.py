@@ -161,12 +161,17 @@ class System:
         return route_of(adapters.read())
 
     def hop(self, address, hops):
-        """``(who answered, ms)`` for the device ``hops`` away, "" when nobody did."""
-        started = self.clock()
+        """``(who answered, ms)`` for the device ``hops`` away, "" when nobody did.
+
+        The system's own time, as for every other place of the round. A clock round the
+        call also counts how long this thread waited for its turn: 1 to 49 ms on a virtual
+        machine whose provider answered in 0 (2026-12-25), enough to blame a steady one."""
         echo = icmp.echo(ipaddress.ip_address(address), int(WAIT_S * 1000), hops=hops)
-        if echo.status not in (icmp.IP_SUCCESS, icmp.IP_TTL_EXPIRED_TRANSIT):
-            return "", None
-        return echo.reply_from, round((self.clock() - started) * 1000)
+        if echo.status == icmp.IP_SUCCESS:
+            return echo.reply_from, echo.rtt_ms or 0
+        if echo.status == icmp.IP_TTL_EXPIRED_TRANSIT:
+            return echo.reply_from, echo.error_ms or 0
+        return "", None
 
     def name(self, server, name):
         return dnsquery.ask(server, name, WAIT_S)

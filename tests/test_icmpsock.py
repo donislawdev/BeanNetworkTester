@@ -254,9 +254,20 @@ def test_an_icmp_error_is_read_from_the_error_queue_at_once():
     sock = FakeSocket([("error", 113, [(ours, [(icmpsock.SOL_IP, icmpsock.IP_RECVERR,
                                                 TTL_EXPIRED)])])])
     answer = run(sock)
-    check("TTL expired, from the router", answer == icmpsock.Answer(
+    check("TTL expired, from the router", answer._replace(rtt_ns=None) == icmpsock.Answer(
         source="192.0.2.1", icmp=(11, 0)), f"({answer})")
     check("the queue was read without waiting", sock.timeouts[-1] == 0, f"({sock.timeouts})")
+
+
+def test_an_icmp_error_is_timed_by_the_kernel_not_by_when_it_was_read():
+    """The way to the provider and back is such an error's. Read by the program's clock it
+    also held the time its thread waited to run (2026-12-25: up to 49 ms for 0)."""
+    said = (icmpsock.SOL_IP, icmpsock.IP_RECVERR, TTL_EXPIRED)
+    for name, ancillary, want in (("the kernel's time", [stamp_at(2), said], 2_000_000),
+                                  ("none: the program's own", [said], 60_000_000)):
+        sock = FakeSocket([("error", 113, [(head(8, 21214) + PAYLOAD, ancillary)])])
+        answer = run(sock, clock=Clock(step_ns=30_000_000))
+        check(name, answer.icmp == (11, 0) and answer.rtt_ns == want, f"({answer})")
 
 
 def test_another_programs_error_is_passed_over_and_an_empty_queue_is_the_error():

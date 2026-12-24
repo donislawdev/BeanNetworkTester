@@ -106,7 +106,7 @@ class Answer(NamedTuple):
     ICMP error: nothing came back within the wait."""
     error: int = 0                  # errno: the request could not be made or sent
     replied: bool = False           # this request's echo reply came
-    rtt_ns: int | None = None
+    rtt_ns: int | None = None       # until the reply, or the ICMP error, was here
     ttl: int | None = None          # IPv4 replies
     source: str = ""                # who answered: the address, or who sent the error
     data: bytes = b""               # the reply's data
@@ -318,6 +318,13 @@ def _exchange(sock, kind, address, timeout_ms, sent, ident, clock, stamped):
         ident = random.getrandbits(16) if ident is None else ident
     wire_ident = ident if kind == RAW else 0        # the kernel numbers a ping socket's
     wait_ns = timeout_ms * 1_000_000
+
+    def round_trip(ancillary):
+        """The kernel's receive time while it fits the wait, else the time read here."""
+        stamp = received(ancillary)[1] if stamped else None
+        rtt = -1 if stamp is None else stamp - sent_wall
+        return rtt if 0 <= rtt <= wait_ns else max(0, clock.monotonic_ns() - sent_at)
+
     packet, target = request(version, kind, wire_ident, sent), _target(address)
     sent_wall, sent_at = clock.time_ns(), clock.monotonic_ns()     # the round trip from here
     try:
@@ -338,7 +345,7 @@ def _exchange(sock, kind, address, timeout_ms, sent, ident, clock, stamped):
         except OSError as exc:
             # An error was queued for this socket (IP_RECVERR) - this request's, or on
             # a raw socket another program's. Its words are in the error queue.
-            mine, seen = _read_errors(sock, ident)
+            mine, seen = _read_errors(sock, ident, round_trip)
             if mine is not None:
                 return mine
             if not seen:
@@ -349,17 +356,14 @@ def _exchange(sock, kind, address, timeout_ms, sent, ident, clock, stamped):
             continue                # another program's ICMP, or this request going out
         if not _from_target(source, address):
             continue                # the same identifier and number, from another host
-        ttl, stamp = received(ancillary)
-        rtt = stamp - sent_wall if stamped and stamp is not None else None
-        if rtt is None or not 0 <= rtt <= wait_ns:
-            rtt = max(0, clock.monotonic_ns() - sent_at)
-        return Answer(replied=True, rtt_ns=rtt, ttl=ttl if version == 4 else None,
+        ttl = received(ancillary)[0] if version == 4 else None
+        return Answer(replied=True, rtt_ns=round_trip(ancillary), ttl=ttl,
                       source=_host(source), data=got[3])
 
 
-def _read_errors(sock, ident):
+def _read_errors(sock, ident, round_trip):
     """Every entry waiting in the error queue: ``(this request's Answer or None,
-    whether there was any)``.
+    whether there was any)``. An ICMP error gets its ``round_trip(ancillary)``.
 
     Read with the socket's timeout at 0: on a socket with a timeout Python waits for
     it to be readable BEFORE the call, ``MSG_DONTWAIT`` or not, and an emptied queue
@@ -376,3 +380,5 @@ def _read_errors(sock, ident):
         seen = True
         if mine is None and _is_this_request(raw, ident):
             mine = queued_error(ancillary)
+            if mine is not None and mine.icmp is not None:
+                mine = mine._replace(rtt_ns=round_trip(ancillary))

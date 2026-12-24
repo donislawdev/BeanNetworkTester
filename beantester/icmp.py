@@ -34,6 +34,8 @@ each rule below:
   multiple of 500 ms, at least 500 (300 and 999 wait 500, 1200 waits 1000, 2750
   waits 2500), and the first call of a series may end earlier still. So the tool
   offers whole seconds only, which are kept exactly.
+* A router's "TTL expired" fills ``RoundTripTime`` as a reply does (2026-12-25: 19 to
+  45 ms for a router 20 ms away, 1 ms under the clock round the call each time).
 * No elevation is needed (v4 and v6 ran with a filtered token). A handle per call
   is cheap: 2500 create, send and close cycles took 1.2 s and left the process's
   handle count where it was.
@@ -99,6 +101,9 @@ class Echo(NamedTuple):
     reply_from: str = ""        # who answered - a router may answer for the address
     changed: bool = False       # the reply's data are not what was sent
     said: str = ""              # Linux: what it answered that the numbers do not name
+    # Whole milliseconds until an ICMP error came - from a router on the way, mostly.
+    # Not ``rtt_ms``: that is the way to the address and back, which such a request has not.
+    error_ms: int | None = None
 
 
 class _Options(ctypes.Structure):
@@ -136,7 +141,8 @@ def parse_v4(raw, base, count, error, sent=PAYLOAD):
     return Echo(status, rtt if status == IP_SUCCESS else None,
                 raw[_V4_TTL] if status == IP_SUCCESS else None,
                 str(ipaddress.IPv4Address(struct.pack("<I", address))),
-                status == IP_SUCCESS and data is not None and data != sent)
+                status == IP_SUCCESS and data is not None and data != sent,
+                error_ms=rtt if status != IP_SUCCESS else None)
 
 
 def parse_v6(raw, count, error, sent=PAYLOAD):
@@ -147,7 +153,8 @@ def parse_v6(raw, count, error, sent=PAYLOAD):
     data = raw[_V6_DATA:_V6_DATA + len(sent)]
     return Echo(status, rtt if status == IP_SUCCESS else None, None,
                 str(ipaddress.IPv6Address(bytes(raw[_V6_ADDRESS]))),
-                status == IP_SUCCESS and data != sent)
+                status == IP_SUCCESS and data != sent,
+                error_ms=rtt if status != IP_SUCCESS else None)
 
 
 # -- the binding --------------------------------------------------------------------- #
@@ -231,7 +238,8 @@ def from_answer(answer, sent, version):
         status = (IP_PACKET_TOO_BIG if version == 6 and kind == ICMPV6_PACKET_TOO_BIG
                   else LINUX_ICMP[version].get((kind, code)))
         said = "" if status else f"ICMP{'v6' if version == 6 else ''} {kind}/{code}"
-        return Echo(status or IP_GENERAL_FAILURE, reply_from=answer.source, said=said)
+        return Echo(status or IP_GENERAL_FAILURE, reply_from=answer.source, said=said,
+                    error_ms=(answer.rtt_ns or 0) // 1_000_000)
     if answer.error:
         status = LINUX_ERRORS.get(answer.error)
         return Echo(status or IP_GENERAL_FAILURE, reply_from=answer.source,
@@ -322,7 +330,7 @@ def echo(address, timeout_ms, system=None, size=SIZE, hops=None):
     error code, -1 when there is none. Linux's ``system`` is a ``Sockets``.
 
     ``hops`` (IPv4): how many routers it may pass. The one that ends it answers "TTL
-    expired" from its own address and says no round trip - the caller times it."""
+    expired" from its own address, and ``error_ms`` is the way there and back."""
     try:
         if system is None and sys.platform.startswith("linux"):
             system = Sockets()
