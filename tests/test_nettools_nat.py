@@ -25,6 +25,7 @@ from beantester import stun
 from beantester.i18n import translate
 from beantester.nettools import Refused
 from beantester.nettools import nat
+from fakes import LANGS
 
 LOCAL, PUBLIC = "192.0.2.20", "203.0.113.7"
 STUN_AT, TURN_AT = "192.0.2.1", "192.0.2.2"
@@ -526,7 +527,7 @@ def test_each_tls_failure_says_what_it_is(mode, result, detail):
     run = run_all(FakeNat(tls={5349: mode, 443: "401"}))
     row = tls_row(run, 5349)
     assert (row.state, row.result, row.detail) == (nat.FAIL, result, detail)
-    for lang in ("en", "pl", "zh"):
+    for lang in LANGS:
         text = translate(detail, lang, **dict(row.args))
         assert text != detail and "{" not in text, (lang, text)
     assert tls_row(run, 443).detail == "tools.nat.detail.turn_answers", "the other port is its own row"

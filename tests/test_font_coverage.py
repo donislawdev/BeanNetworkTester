@@ -47,6 +47,15 @@ def test_a_language_with_no_font_is_reported_as_such():
           font_coverage.system_can_draw("zh", run) is False)
 
 
+def test_each_chinese_script_is_asked_for_by_the_name_fontconfig_knows():
+    """Asked for "zh-hant", fontconfig finds nothing even with a Taiwanese font in place
+    (measured 2026-12-24), and a font for one script is no font for the other."""
+    run = _fake_fc({"en": ["DejaVu Sans"], "zh-tw": ["AR PL UMing TW"]})
+    check("Traditional Chinese is covered by a Taiwanese font",
+          font_coverage.system_can_draw("zh-hant", run) is True)
+    check("and Simplified is not", font_coverage.system_can_draw("zh", run) is False)
+
+
 def test_a_control_that_finds_nothing_means_no_opinion_not_no_fonts():
     """fc-list answering nothing for ENGLISH is fontconfig failing, not a bare
     machine. Believing it would mark every language unmeasured and turn the whole
@@ -59,7 +68,7 @@ def test_a_control_that_finds_nothing_means_no_opinion_not_no_fonts():
 def test_no_fontconfig_at_all_is_no_opinion():
     """Windows has no fc-list. The check must behave exactly as it did before
     this file existed there, rather than declaring the machine glyph-less."""
-    run = _fake_fc({"en": OSError("no fc-list"), "zh": OSError("no fc-list")})
+    run = _fake_fc({"en": OSError("no fc-list"), "zh-cn": OSError("no fc-list")})
     check("a missing fc-list claims nothing",
           font_coverage.system_can_draw("zh", run) is None)
     check("and families() says so too", font_coverage.families("zh", run) is None)

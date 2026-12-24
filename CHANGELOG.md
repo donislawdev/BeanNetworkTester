@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Added
 
+- **The window speaks 16 more languages**: Brazilian Portuguese, Czech, Dutch, French, German,
+  Indonesian, Italian, Japanese, Korean, Romanian, Russian, Spanish, Traditional Chinese, Turkish,
+  Ukrainian and Vietnamese. On the first start the program picks the language of your system, and
+  you can choose another in Settings. The command line stays in English.
 - **NAT filtering: let in only answers, the way a home router does.** A new switch under
   Advanced (NAT / connections) drops UDP coming from where this computer has not sent first and
   TCP connections it did not try to open itself, so you can see whether a peer-to-peer call or a

@@ -58,6 +58,30 @@ def test_every_preset_has_a_name_in_every_language():
         check(f"presets: every id has a {lang} name", not missing, f"({missing})")
 
 
+def _names_of_two_presets(names):
+    """Folded names that stand for more than one preset, over ``(preset id, name)`` pairs."""
+    from beantester.presets import fold_name
+    means = {}
+    for key, name in names:
+        means.setdefault(fold_name(name), set()).add(key)
+    return {name: sorted(keys) for name, keys in means.items() if len(keys) > 1}
+
+
+def test_a_preset_name_means_one_preset_in_every_language():
+    """``--preset`` and a profile file take a preset's name in ANY language, and the first
+    match wins. With nineteen languages, two of them can use one word for two networks,
+    and the command would then run the wrong one without a sign of it."""
+    from beantester import translate
+    from beantester.presets import PRESETS
+    check("canary: one word for two presets is found, accents and case aside",
+          _names_of_two_presets([("presets.3g", "Mobil"), ("presets.lte", "m\u00f3bil")])
+          == {"mobil": ["presets.3g", "presets.lte"]})
+    check("canary: one preset called the same in two languages is no clash",
+          _names_of_two_presets([("presets.3g", "3G"), ("presets.3g", "3G")]) == {})
+    clash = _names_of_two_presets([(key, translate(key, lang)) for key in PRESETS for lang in LANGS])
+    check("no name stands for two presets", not clash, f"({clash})")
+
+
 def test_presets_exist():
     import beantester as n
     for p in ("presets.lte", "presets.5g", "presets.dsl", "presets.modem56k",

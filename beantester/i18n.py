@@ -243,10 +243,10 @@ class _PlainFieldsOnly(string.Formatter):
     stray character in a translation file could take the program down in whatever
     window happened to render it.
 
-    The rule is as strict as it is because the files say it can be: every one of
-    the 222 placeholders across both shipped language files is a plain name. No
-    positional field, no attribute, no index, no format spec. Nothing legitimate
-    is refused here - that was checked before the rule was chosen, not after.
+    The rule is as strict as it is because the files say it can be: every
+    placeholder in the shipped language files is a plain name. No positional field,
+    no attribute, no index, no format spec. Nothing legitimate is refused here - that
+    was checked before the rule was chosen, not after.
     """
 
     def get_field(self, field_name, args, kwargs):
@@ -313,11 +313,11 @@ def section_name(key, lang=None):
     """A form section's title for use INSIDE a sentence: the title without its hint.
 
     Some titles carry a hint for the form ("Speed limit  (0 = unlimited)"), which in
-    a sentence is a second sentence wedged into the first. English and Polish set the
-    hint off with two spaces, Chinese with a full-width parenthesis (U+FF08) and no
+    a sentence is a second sentence wedged into the first. Most languages set the hint
+    off with two spaces, Chinese and Japanese with a full-width parenthesis (U+FF08) and no
     space, so the title ends at whichever comes first. A name that keeps its own
-    parenthesis with ONE space ("Blocking (firewall)") stays whole in English and
-    Polish, and the Chinese one loses it, which still names the section.
+    parenthesis with ONE space ("Blocking (firewall)") stays whole, and the Chinese one
+    loses it, which still names the section.
     """
     title = str(translate(key, lang))
     for mark in ("  ", chr(0xFF08)):          # U+FF08, the full-width "("

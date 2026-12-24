@@ -10,7 +10,7 @@ import random
 from beantester import BeanCore, ladder
 from beantester.core import compile_endpoint
 from beantester.scenario import parse_scenario
-from fakes import check
+from fakes import LANGS, check
 from gui_harness import run_gui
 
 PEER, PEER6, PUBLIC, RELAY = "192.168.1.20", "fd00::20", "203.0.113.5", "141.101.90.1"
@@ -56,7 +56,7 @@ def test_what_a_step_leaves_follows_the_addresses_not_the_fields():
         got = [r.left for r in ladder.rungs(PEER, public, turn) if r.left]
         check(f"public {public!r}, TURN {turn!r}", got == [f"ladder.{w}" for w in want],
               f"({got})")
-    for lang in ("en", "pl", "zh"):
+    for lang in LANGS:
         said = ladder.lines(ladder.rungs(PEER, PUBLIC, RELAY), lang)
         check(f"{lang}: every step reads as a whole sentence",
               len(said) == 6 and not any("{" in line or "ladder." in line for line in said),

@@ -281,6 +281,27 @@ def test_no_semicolons_in_ui_text():
               f"({offenders[:6]})")
 
 
+# A plain space that lets a line break push the mark after it to the next line: before
+# : ? ! and a closing guillemet, and after an opening one. A mark that opens a word is
+# syntax ("!53", ":port"), so the sign has to end one.
+LOOSE_MARK = re.compile(r"(?<=\S) [:?!](?=[\s.,)]|$)| \u00bb|\u00ab ")
+
+
+def test_a_french_mark_stays_on_the_line_of_its_word():
+    """French sets : ? ! and the inside of guillemets off with a space, and a plain one
+    lets the window start a line with the mark. The no-break space looks the same in
+    every editor, so only a check can tell that one is missing."""
+    solid = "\u00ab\u00a0D\u00e9marrer\u00a0\u00bb\u00a0: pr\u00eat\u00a0? !53, :port"
+    check("canary: a plain space before a colon is found", LOOSE_MARK.search("Latence : 5"))
+    check("canary: and one inside guillemets", LOOSE_MARK.search("\u00ab oui\u00a0\u00bb"))
+    check("canary: no-break spaces and filter syntax are left alone", not LOOSE_MARK.search(solid))
+    with open(os.path.join(LANG_DIR, "fr.json"), encoding="utf-8") as f:
+        texts = json.load(f)
+    loose = {k: LOOSE_MARK.search(v).group() for k, v in texts.items()
+             if isinstance(v, str) and LOOSE_MARK.search(v)}
+    check("i18n fr: every mark has a no-break space beside it", not loose, f"({loose})")
+
+
 def test_no_text_says_the_same_sentence_twice():
     """A tooltip that repeats a sentence reads as a mistake in every language at
     once. The canary first: the check must find a repeat with a space between the
@@ -734,12 +755,13 @@ def test_every_error_reads_like_a_sentence():
     truncation. Three were missing their full stop and one began lower case,
     which is what a namespace with no guardian looks like after a few years.
     """
-    for code in ("en", "pl"):
+    stops = (".", "?", "!", *i18n.WIDE_STOPS)
+    for code in LANGS:
         texts = _texts_of(code, "errors.")
         check(f"i18n {code}: the error namespace is not empty", len(texts) >= 20,
               f"({len(texts)} keys)")
         no_stop = sorted(k for k, v in texts.items()
-                         if not v.rstrip().endswith((".", "?", "!")))
+                         if not v.rstrip().endswith(stops))
         check(f"i18n {code}: every error ends a sentence", not no_stop,
               f"({no_stop})")
         lower = sorted(k for k, v in texts.items()

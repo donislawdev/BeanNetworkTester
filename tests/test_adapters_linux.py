@@ -13,7 +13,7 @@ import pytest
 
 from beantester import adapters, paths, rtnetlink
 from beantester.nettools import adapters as logic
-from fakes import check
+from fakes import LANGS, check
 from test_rtnetlink import BY_LABEL, kernel, route_answer
 
 
@@ -198,7 +198,7 @@ def test_the_linux_words_have_a_text_in_every_language():
             "tools.adapters.error_changing", "tools.adapters.help_linux",
             "tips.tools_adapters_col_name_linux"}
     check("the lease word is the one the logic gives", logic.ORIGINS[adapters.LEASE] == "lease")
-    for lang in ("en", "pl", "zh"):
+    for lang in LANGS:
         with open(os.path.join(os.path.dirname(__file__), "..", "lang", f"{lang}.json"),
                   encoding="utf-8") as f:
             texts = json.load(f)

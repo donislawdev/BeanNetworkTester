@@ -15,7 +15,7 @@ import pytest
 
 from beantester import crashlog, sockdiag, tcpestats
 from beantester.tcprow import Connection
-from fakes import check
+from fakes import LANGS, check
 from test_sockdiag import (CLIENT_REQUEST, CLOSE_WAIT_ANSWER, CLOSED_BY_ITS_PROGRAM_ANSWER,
                            GONE_ANSWER, HEALTH_DONE, HEALTH_LIST4, LIST4_REQUEST, LIST6_REQUEST,
                            LISTENER_ANSWER, LOOKUP_ACK, NOBODY_ANSWER, OPEN_ANSWER,
@@ -192,7 +192,7 @@ def test_the_linux_words_have_a_text_in_every_language():
     keys = {"tools.tcphealth.help_linux", "tools.tcphealth.item.lowest",
             "tools.tcphealth.item.resent_segments", "tips.tools_tcphealth_col_state_linux",
             "tips.tools_tcphealth_col_resent_linux", "tips.tools_tcphealth_stop_linux"}
-    for lang in ("en", "pl", "zh"):
+    for lang in LANGS:
         with open(os.path.join(os.path.dirname(__file__), "..", "lang", f"{lang}.json"),
                   encoding="utf-8") as f:
             texts = json.load(f)

@@ -8,7 +8,7 @@ import time
 
 from beantester import BeanEngine
 from beantester.synthetic import SyntheticDivert
-from fakes import FakeDivert, FakePacket, check
+from fakes import LANGS, FakeDivert, FakePacket, check
 
 
 
@@ -70,7 +70,7 @@ def test_a_block_on_an_address_and_a_port_reads_as_either_not_both():
     assert "blocking 10.0.0.1." in address, address
     dest = settings_summary({"dst_ip": "203.0.113.0/24", "dst_port": "443"}, "en")
     assert "dest only 203.0.113.0/24:443" in dest, dest   # here it DOES mean both
-    for lang in ("pl", "zh"):
+    for lang in LANGS:
         text = settings_summary({"block_ip": "1.2.3.4", "block_port": "53"}, lang)
         assert "1.2.3.4" in text and "53" in text and "1.2.3.4:53" not in text, (lang, text)
 

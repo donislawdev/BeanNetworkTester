@@ -58,7 +58,7 @@ def test_every_check_doctor_can_give_has_a_name_in_every_language(monkeypatch):
           {"python", "administrator", "program folder", "windivert driver",
            "kernel", "btf", "privileges"} <= names,
           f"({sorted(names)})")
-    for code in ("en", "pl", "zh"):
+    for code in LANGS:
         with open(os.path.join(ROOT, "lang", f"{code}.json"), encoding="utf-8") as f:
             texts = json.load(f)
         missing = sorted(n for n in names if diagnostics.check_key(n) not in texts)
