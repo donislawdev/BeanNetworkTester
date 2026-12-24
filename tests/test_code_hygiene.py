@@ -561,7 +561,6 @@ SILENT_BROAD_HANDLERS = {
     "gui/pages/stats.py": 2,
     "gui/scaling.py": 2,
     "gui/theme.py": 2,
-    "i18n.py": 2,
     "utils.py": 2,
     # filters.py held the first until 2026-10-20: the WinDivert filter compile check
     # moved to the capture backend - moved, not new. The second is eBPFDivert's

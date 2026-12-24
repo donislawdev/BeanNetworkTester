@@ -10,7 +10,7 @@ import pytest
 from beantester.nettools import proxy
 from beantester.nettools.adapters import Words
 from beantester.proxy import MachineProxy, Reading, UserProxy, Variable
-from fakes import ROOT, check
+from fakes import LANGS, ROOT, check
 
 NOTHING = Reading(UserProxy(False, "", "", ""), "", MachineProxy("", ""), "", (), "")
 EVERYTHING = Reading(
@@ -227,7 +227,7 @@ def test_every_word_the_row_can_say_is_in_every_language():
                 if isinstance(part, Words):
                     keys.add(part.key)
     keys |= {f"tools.adapters.proxy.state.{s}" for s in ("in_use", "not_set", "unreadable")}
-    for lang in ("en", "pl", "zh"):
+    for lang in LANGS:
         with open(os.path.join(ROOT, "lang", f"{lang}.json"), encoding="utf-8") as handle:
             texts = json.load(handle)
         missing = sorted(k for k in keys if not texts.get(k))

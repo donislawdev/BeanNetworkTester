@@ -936,8 +936,8 @@ MUTATIONS = [
         # the notice itself exists to cure, one level up.
         "label": "cron notice: a job drops out of what the weekly notice watches",
         "file": ".github/workflows/ci.yml",
-        "old": "    needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]",
-        "new": "    needs: [public-text, lint, types, semgrep, audit, mutations, tests, fuzz, linux-capture, build]",
+        "old": "    needs: [quick-checks, semgrep, audit, mutations, tests, fuzz, linux-capture, build, build-linux]",
+        "new": "    needs: [quick-checks, semgrep, audit, mutations, tests, fuzz, linux-capture, build]",
         "test": "test_the_cron_notice_watches_every_job_in_the_workflow",
     },
     {
@@ -945,7 +945,7 @@ MUTATIONS = [
         # asked about when it CHANGES, not only when the calendar turns.
         "label": "audit: the pinned set stops being checked when a pull request moves it",
         "file": ".github/workflows/ci.yml",
-        "old": "      || github.event_name == 'pull_request' && needs.public-text.outputs.pins != 'same')",
+        "old": "      || github.event_name == 'pull_request' && needs.quick-checks.outputs.pins != 'same')",
         "new": "      || false)",
         "test": "test_the_audit_job_answers_to_a_pull_request_that_moves_the_pins",
     },
@@ -1899,14 +1899,12 @@ MUTATIONS = [
         # readers both find the catalogue empty and both scan lang/.
         "label": "i18n: the lazy load goes back to being unguarded",
         "file": "beantester/i18n.py",
-        "old": "    if _translations:\n"
-               "        return\n"
-               "    with _load_lock:\n"
-               "        if not _translations:       "
-               "# somebody else may have loaded it while we\n"
-               "            load_languages()        "
-               "# waited - checked again inside the lock",
-        "new": "    if not _translations:\n        load_languages()",
+        "old": "        with _load_lock:\n"
+               "            if _catalogue is None:       "
+               "# somebody else may have read it while we\n"
+               "                load_languages()         "
+               "# waited - checked again inside the lock\n",
+        "new": "        load_languages()\n",
         "test": "test_a_cold_catalogue_is_loaded_once_however_many_threads_ask",
     },
     {
@@ -2130,9 +2128,11 @@ MUTATIONS = [
         # a downgrade with no error anywhere.
         "label": "supply chain: an analysis job stops asking pip to check hashes",
         "file": ".github/workflows/ci.yml",
-        "old": "      - name: Install the linter\n"
+        "old": "      - name: Install ruff and mypy\n"
+               "        if: ${{ !cancelled() }}\n"
                "        run: pip install --require-hashes -r requirements-lint.txt",
-        "new": "      - name: Install the linter\n"
+        "new": "      - name: Install ruff and mypy\n"
+               "        if: ${{ !cancelled() }}\n"
                "        run: pip install -r requirements-lint.txt",
         "test": "test_every_install_of_a_hashed_file_asks_pip_to_check_the_hashes",
     },
@@ -13277,14 +13277,9 @@ PROVEN_BY_HAND = {
 # No mutation at all. Naming them is the point: an unproven guard and a guard nobody
 # looked at must not read the same. This list is allowed to grow only when a guard
 # is added without its proof - and every entry is a debt.
-# 🔴 These three lists are keyed by TEST NAME, so a property with no test of its
-# own has no slot here and must not be given one by borrowing a neighbour's name -
-# that is what "filed under exactly one state" catches. One such property exists as
-# of 2026-09-03: `i18n.load_languages` publishes `_language_names` before
-# `_translations` because the second is what every "loaded yet?" check reads, and
-# the window is two adjacent stores, so a guard would need a reader racing a loader
-# in a loop - slow, flaky, and green most of the time for the wrong reason. It is
-# recorded where it can be read next to the code, in a comment at the assignment.
+# These three lists are keyed by TEST NAME, so a property with no test of its own has no
+# slot here and must not be given one by borrowing a neighbour's name - that is what
+# "filed under exactly one state" catches.
 NOT_PROVEN = {
     "test_a_resize_after_the_label_is_gone_is_not_a_crash": "never mutated",
     "test_the_ui_rebuild_does_not_pile_up_configure_handlers_on_the_root": "never mutated",

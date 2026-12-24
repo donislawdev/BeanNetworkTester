@@ -3,15 +3,16 @@
 ``build`` makes it on every build of the window (a language change rebuilds it), and ``fit``
 decides on every resize what a narrow window may lose: the author line, never a button.
 The widgets other modules read are App attributes: ``status`` (the running state),
-``btn_gear`` (its tooltip carries the shortcut), ``lang_var`` (the Settings window binds to it).
+``btn_gear`` (its tooltip carries the shortcut), ``lang_var`` (the Settings window binds to it,
+and ``chosen_language`` answers for what is picked there).
 """
 import tkinter as tk
 from tkinter import ttk
 
 from .. import crashlog
 from ..appinfo import APP_NAME, AUTHOR
-from ..i18n import T, available_languages
-from . import links
+from ..i18n import FALLBACK_LANGUAGE, T, available_languages, set_language
+from . import dialogs, links
 from .icon import gear_button
 from .theme import MUT, size, space
 from .tooltip import add_tooltip
@@ -33,15 +34,13 @@ def build(app):
                            style="Status.Bad.TLabel")
     app.status.pack(side="right")
     add_tooltip(app.status, "tips.status")
-    langs = available_languages()
-    app.lang_name2code = {name: code for code, name in langs}
-    current_name = next((name for code, name in langs if code == app._lang), app._lang)
+    app.lang_name2code = {name: code for code, name in available_languages()}
     # The language box lives in the Settings window, but the App owns
     # the variable and the name<->code map: the Settings combobox binds to
     # lang_var, and smoke / _switch_language rely on it existing even when the
     # window is closed. lang_cb is set by the Settings window while it is open
     # (and back to None on close).
-    app.lang_var = tk.StringVar(value=current_name)
+    app.lang_var = tk.StringVar(value=_language_name(app))
     app.lang_cb = None
     # Header entry point to the Settings window: a gear where the language box
     # used to sit. Icon-only keeps the header narrow (the donate button already
@@ -62,6 +61,31 @@ def build(app):
     # ...and once more when the geometry has actually settled: the first
     # <Configure> arrives before anything is laid out
     app.root.after_idle(lambda: fit(app, header, header.winfo_width()))
+
+
+def _language_name(app):
+    """The window's language by the name the Settings list shows it under."""
+    return next((name for name, code in app.lang_name2code.items() if code == app._lang), app._lang)
+
+
+def chosen_language(app):
+    """The language picked in Settings, or the one there was when its file is damaged.
+
+    A language file is read when its language is asked for, so this is the first moment
+    its damage can show. The list then goes back to what the window speaks, and a dialog
+    says why.
+    """
+    name = app.lang_var.get()
+    picked = app.lang_name2code.get(name, FALLBACK_LANGUAGE)
+    if set_language(picked) == picked:
+        return picked
+    set_language(app._lang)
+    app.lang_var.set(_language_name(app))
+    # Over the Settings window: with the main one as its parent the dialog brought that
+    # to the front, and the list the person was in went behind it.
+    parent = app.lang_cb.winfo_toplevel() if app.lang_cb else app.root
+    dialogs.show_error(parent, T("log.error"), T("dialogs.language_damaged", name=name))
+    return app._lang
 
 
 def fit(app, header, width):

@@ -13,7 +13,7 @@ and that accented labels are reachable without their accents.
 from beantester import fields as F
 from beantester.gui import form_search as S
 from beantester.i18n import set_language
-from fakes import check
+from fakes import LANGS, check
 
 
 class FakeField:
@@ -159,7 +159,10 @@ def test_an_accented_label_is_reachable_without_its_accents():
 # A dict rather than one string because the guard is about the SECTION TITLE doing
 # its job in the language somebody is actually reading, and Chinese does not
 # contain the English word.
-ORDER_WORD = {"en": "order", "pl": "kolejnosc", "zh": "顺序"}
+ORDER_WORD = {"en": "order", "cs": "poradi", "de": "Reihenfolge", "es": "orden", "fr": "ordre",
+              "id": "urutan", "it": "ordine", "ja": "順序", "ko": "순서", "nl": "volgorde",
+              "pl": "kolejnosc", "pt-BR": "ordem", "ro": "ordinea", "ru": "порядок",
+              "tr": "sıra", "uk": "порядок", "vi": "thu tu", "zh": "顺序", "zh-Hant": "順序"}
 
 
 def test_the_spike_pair_is_findable_by_the_effect_it_is_used_for():
@@ -177,6 +180,8 @@ def test_the_spike_pair_is_findable_by_the_effect_it_is_used_for():
     fields inside it. Reword the card freely - just keep a word for order in it,
     or this reddens and tells you what you took away.
     """
+    check("search: every language has its word for order", set(ORDER_WORD) == set(LANGS),
+          f"({set(ORDER_WORD) ^ set(LANGS)})")
     for code, word in ORDER_WORD.items():
         set_language(code)
         index = S.build_index()

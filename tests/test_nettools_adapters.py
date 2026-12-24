@@ -12,7 +12,7 @@ from beantester import adapters as system
 from beantester.adapters import AdapterRow, AddressRow, Reading
 from beantester.nettools import adapters
 from beantester.nettools.adapters import Words
-from fakes import ROOT, check
+from fakes import LANGS, ROOT, check
 
 
 def _row(key, index, ipv6_index=0, status=1, kind=6, name=None, addresses=(), **more):
@@ -150,7 +150,7 @@ def test_every_word_the_logic_can_give_has_a_text_in_every_language():
         keys |= {part.key for part in (detail.item, detail.value, *detail.note)
                  if isinstance(part, Words)}
     check("the walk found the words", len(keys) >= 40, f"({len(keys)})")
-    for lang in ("en", "pl", "zh"):
+    for lang in LANGS:
         with open(os.path.join(ROOT, "lang", f"{lang}.json"), encoding="utf-8") as handle:
             texts = json.load(handle)
         missing = sorted(k for k in keys if k not in texts)

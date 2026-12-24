@@ -3,11 +3,18 @@
 Ported 1:1 from the original monolithic suite; every ``check(...)`` from the
 270-assertion baseline is preserved as a pytest assertion.
 """
+import json
+import locale
 import os
+import re
 import string
+import sys
+import threading
 import time
 
-from beantester import BeanEngine
+import pytest
+
+from beantester import BeanEngine, i18n, winenv
 from fakes import LANG_DIR, LANGS, check, repeated_sentences
 
 _FORMATTER = string.Formatter()
@@ -57,62 +64,178 @@ def test_i18n():
     n.set_language(orig)
 
 
-def test_detect_language_maps_windows_locale_names(monkeypatch):
-    """detect_language() understands Windows-style locale names, not just POSIX.
+def _languages_in(folder, *codes):
+    """A lang folder with one file per code, each said to be its own name."""
+    for code in codes:
+        (folder / f"{code}.json").write_text(
+            json.dumps({"_meta": {"code": code, "name": code}, "k.hello": f"hello in {code}"}),
+            encoding="utf-8")
+    return i18n.load_languages(str(folder))
 
-    On Windows the LANG/LC_* env vars are unset and locale.getlocale() returns
-    names like 'Polish_Poland' (not POSIX 'pl_PL'); a naive split yields 'polish',
-    which is no language code, so detection silently fell back to English on every
-    non-English Windows box. Guard both the Windows-name path and the POSIX one.
-    """
-    import locale
-    import beantester as n
-    for var in ("LANG", "LC_ALL", "LC_MESSAGES", "LANGUAGE"):
-        monkeypatch.delenv(var, raising=False)
 
-    monkeypatch.setattr(locale, "getlocale", lambda *a: ("Polish_Poland", "1250"))
-    check("detect: Windows 'Polish_Poland' -> pl", n.detect_language() == "pl",
-          f"({n.detect_language()})")
-    monkeypatch.setattr(locale, "getlocale", lambda *a: ("English_United States", "1252"))
-    check("detect: Windows 'English_United States' -> en", n.detect_language() == "en",
-          f"({n.detect_language()})")
-    monkeypatch.setattr(locale, "getlocale",
-                        lambda *a: ("Chinese (Simplified)_China", "936"))
-    check("detect: Windows Simplified Chinese -> zh", n.detect_language() == "zh",
-          f"({n.detect_language()})")
-    # Traditional Chinese is a different SCRIPT, not a region of the shipped one,
-    # so it takes the same English fallback as any language we do not ship. Both
-    # roads are guarded because they are genuinely separate: the environment
-    # variables below never reach the Windows-name branch above, and narrowing
-    # only that branch left LANG=zh_TW.UTF-8 selecting Simplified.
-    monkeypatch.setattr(locale, "getlocale",
-                        lambda *a: ("Chinese (Traditional)_Taiwan", "950"))
-    check("detect: Windows Traditional Chinese -> en fallback",
-          n.detect_language() == "en", f"({n.detect_language()})")
-    monkeypatch.setattr(locale, "getlocale",
-                        lambda *a: ("Chinese (Traditional)_Hong Kong SAR", "950"))
-    check("detect: Windows Traditional Chinese (Hong Kong) -> en fallback",
-          n.detect_language() == "en", f"({n.detect_language()})")
-    monkeypatch.setattr(locale, "getlocale", lambda *a: ("German_Germany", "1252"))
-    check("detect: unshipped locale -> en fallback", n.detect_language() == "en")
+# What a system says about its language, and the file that answers it.
+LOCALES = {
+    "pl-PL": "pl", "pl_PL.UTF-8": "pl", "PL": "pl", "de_AT@euro": "de", "de:en": "de",
+    "en-US": "en", "C": "en", "C.UTF-8": "en", "POSIX": "en", "": "en", "sv-SE": "en", "Polish_Poland": "en",
+    # One file for the language: it answers for the countries that have none.
+    "pt-BR": "pt-br", "pt_BR.UTF-8": "pt-br", "pt-PT": "pt-br", "pt": "pt-br",
+    # Two scripts, never one for the other. Singapore writes Simplified.
+    "zh-CN": "zh", "zh_CN.UTF-8": "zh", "zh-SG": "zh", "zh-Hans-HK": "zh", "zh": "zh",
+    "zh-TW": "zh-hant", "zh_TW.UTF-8": "zh-hant", "zh-HK": "zh-hant", "zh-MO": "zh-hant",
+    "zh-Hant": "zh-hant", "zh-Hant-TW": "zh-hant",
+}
 
-    monkeypatch.setenv("LANG", "pl_PL.UTF-8")   # POSIX env var takes the fast path
-    check("detect: POSIX env 'pl_PL.UTF-8' -> pl", n.detect_language() == "pl")
 
-    monkeypatch.setenv("LANG", "zh_CN.UTF-8")
-    check("detect: POSIX env 'zh_CN.UTF-8' -> zh", n.detect_language() == "zh")
+@pytest.mark.parametrize("road", ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE", "Windows", "getlocale"])
+def test_the_system_language_picks_the_file_that_answers_it(road, tmp_path, monkeypatch):
+    """Every road the locale comes by: a variable, Windows' own name, Python's on Linux."""
+    _languages_in(tmp_path, "en", "pl", "de", "pt-BR", "zh", "zh-Hant")
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(winenv, "is_windows", lambda: road == "Windows")
+    for said, want in LOCALES.items():
+        if road == "Windows":
+            monkeypatch.setattr(winenv, "user_locale_name", lambda said=said: said)
+        elif road == "getlocale":
+            monkeypatch.setattr(locale, "getlocale", lambda *_a, said=said: (said or None, "UTF-8"))
+        else:
+            monkeypatch.setattr(locale, "getlocale", lambda *_a: (None, None))
+            monkeypatch.setenv(road, said)
+        got = i18n.detect_language()
+        check(f"{road}: {said!r} is answered by {want}", got == want, f"({got})")
 
-    monkeypatch.setenv("LANG", "zh_SG.UTF-8")   # Singapore writes Simplified too
-    check("detect: POSIX env 'zh_SG.UTF-8' -> zh", n.detect_language() == "zh",
-          f"({n.detect_language()})")
 
-    monkeypatch.setenv("LANG", "zh_TW.UTF-8")
-    check("detect: POSIX env 'zh_TW.UTF-8' -> en fallback",
-          n.detect_language() == "en", f"({n.detect_language()})")
+def test_chinese_in_the_other_script_is_not_an_answer(tmp_path, monkeypatch):
+    """Without a Traditional file a reader in Taiwan gets English, not Simplified."""
+    _languages_in(tmp_path, "en", "zh")
+    for said, want in (("zh_TW", "en"), ("zh-Hant", "en"), ("zh_CN", "zh")):
+        monkeypatch.setenv("LC_ALL", said)
+        check(f"{said} -> {want}", i18n.detect_language() == want, f"({i18n.detect_language()})")
 
-    monkeypatch.setenv("LANG", "zh-Hant")       # the script named outright
-    check("detect: POSIX env 'zh-Hant' -> en fallback",
-          n.detect_language() == "en", f"({n.detect_language()})")
+
+def test_a_locale_python_cannot_read_means_english(monkeypatch):
+    def refuses(*_a):
+        raise ValueError("unknown locale: UTF-8")
+
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(winenv, "is_windows", lambda: False)
+    monkeypatch.setattr(locale, "getlocale", refuses)
+    check("English", i18n.detect_language() == "en")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows names the locale")
+def test_windows_names_the_locale_with_its_iso_code():
+    name = winenv.user_locale_name()
+    check("two or three letters first, then what narrows them",
+          re.fullmatch(r"[a-z]{2,3}(-[A-Za-z0-9_]+)*", name) is not None, f"({name!r})")
+
+
+# -- a language is read when somebody asks for it ------------------------------- #
+@pytest.fixture
+def reads(monkeypatch):
+    """The names of the language files read whole, in order."""
+    done, real = [], i18n.load_json
+
+    def counted(path):
+        done.append(os.path.basename(path))
+        return real(path)
+    monkeypatch.setattr(i18n, "load_json", counted)
+    return done
+
+
+def test_the_list_of_languages_costs_no_reading_and_a_language_one(tmp_path, reads):
+    codes = _languages_in(tmp_path, "en", "de", "pl")
+    check("all three are there, with their names", codes == {"en", "de", "pl"}
+          and i18n.available_languages() == [("en", "en"), ("de", "de"), ("pl", "pl")])
+    check("and no file was read for it", reads == [], f"({reads})")
+    i18n.set_language("de")
+    for _ in range(3):
+        check("its text", i18n.T("k.hello") == "hello in de")
+    check("a key it lacks is asked of English", i18n.T("k.nowhere") == "k.nowhere")
+    check("two files read, once each, and not the third", reads == ["de.json", "en.json"], f"({reads})")
+
+
+@pytest.mark.parametrize("head", [
+    '{"_meta": {"code": "de", "name": "Deutsch"}, "k.hello": ',         # cut in the middle
+    '{"_meta": {"code": "de", "name": "Deutsch"}, "k.hello": NaN}',
+    '{"_meta": {"code": "de", "name": "Deutsch"}, }'])
+def test_a_file_that_turns_out_broken_when_chosen_leaves_the_list(head, tmp_path):
+    _languages_in(tmp_path, "en")
+    (tmp_path / "de.json").write_text(head, encoding="utf-8")
+    check("its head is fine, so it is offered", i18n.load_languages(str(tmp_path)) == {"en", "de"})
+    i18n.set_language("de")
+    check("choosing it gives English", i18n.current_language() == "en" and i18n.T("k.hello") == "hello in en")
+    check("and it is not offered again", i18n.available_languages() == [("en", "en")])
+    check("nor looked up", i18n.translate("k.hello", "de") == "hello in en")
+
+
+@pytest.mark.parametrize("name, later", [("en-copy.json", False), ("en_copy.json", True)])
+def test_a_second_file_of_a_language_counts_only_when_it_can_be_read(name, later, tmp_path):
+    """Two files say "en", read before and after the one that works. A broken one must not
+    take its place: English gone would leave every text of the window a bare key."""
+    _languages_in(tmp_path, "en")
+    copy = tmp_path / name
+    copy.write_text('{"_meta": {"code": "en", "name": "copy"}, "k.hello": ', encoding="utf-8")
+    i18n.load_languages(str(tmp_path))
+    check("the broken copy is nowhere", i18n.available_languages() == [("en", "en")])
+    check("and the texts are there", i18n.translate("k.hello", "en") == "hello in en")
+    copy.write_text('{"_meta": {"code": "en", "name": "copy"}, "k.hello": "from the copy"}', encoding="utf-8")
+    i18n.load_languages(str(tmp_path))
+    check("of two that can be read the later one is the language",
+          (i18n.available_languages(), i18n.translate("k.hello", "en"))
+          == (([("en", "copy")], "from the copy") if later else ([("en", "en")], "hello in en")))
+
+
+@pytest.mark.parametrize("code", LANGS)
+def test_a_language_answers_to_the_code_its_file_is_named_by(code):
+    """``pt-BR.json`` is "pt-br" inside. Asked for as "pt-BR" it answered in English, so
+    every loop of this suite over the files measured English for two of them."""
+    with open(os.path.join(LANG_DIR, f"{code}.json"), encoding="utf-8") as f:
+        texts = json.load(f)
+    check("by the name of its file", i18n.translate("app.tabs.connections", code) == texts["app.tabs.connections"])
+    check("and choosing it says which language is in use",
+          i18n.set_language(code) == code.lower() == i18n.current_language())
+    check("one there is no file for is English", i18n.set_language("xx") == "en")
+
+
+@pytest.mark.parametrize("written, name", [
+    ('{"_meta": {"code": "de", "name": "Deutsch"}, "k.hello": "Hallo"}', "Deutsch"),
+    ('\ufeff \n{\n "_meta" : {\n"name": "Deutsch", "code": "DE"} ,"k.hello": "Hallo"}', "Deutsch"),
+    ('{"k.hello": "Hallo", "_meta": {"code": "de", "name": "Deutsch"}}', "Deutsch"),
+    ('{"_meta": {"code": "de", "name": "{Deutsch}"}, "k.hello": "Hallo"}', "{Deutsch}"),
+    ('{"_meta": {"code": "de", "name": null}, "k.hello": "Hallo"}', "de"),
+    ('{"_meta": {"code": "de", "name": "' + "D" * 600 + '"}, "k.hello": "Hallo"}', "D" * 600),
+    ('{"_meta": {}, "k.hello": "Hallo"}', "de"),
+    ('{"k.hello": "Hallo"}', "de")])
+def test_a_file_written_another_way_is_the_same_language(written, name, tmp_path):
+    """The quick look at a file's head may miss, and never changes what the file means."""
+    (tmp_path / "de.json").write_text(written, encoding="utf-8")
+    check("its code", i18n.load_languages(str(tmp_path)) == {"de"})
+    check("its name", i18n.available_languages() == [("de", name)], f"({i18n.available_languages()})")
+    check("its texts", i18n.translate("k.hello", "de") == "Hallo")
+
+
+def test_one_language_asked_for_by_many_threads_is_read_once(tmp_path, reads, monkeypatch):
+    _languages_in(tmp_path, "en", "de")
+    counted = i18n.load_json
+
+    def slow(path):
+        time.sleep(0.05)                # widens the moment a second reader would use
+        return counted(path)
+    monkeypatch.setattr(i18n, "load_json", slow)
+    ready, seen = threading.Barrier(6), []
+
+    def reader():
+        ready.wait(timeout=120)
+        seen.append(i18n.translate("k.hello", "de"))
+    threads = [threading.Thread(target=reader) for _ in range(6)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=30)
+    check("one reading", reads == ["de.json"], f"({reads})")
+    check("and one answer for all", seen == ["hello in de"] * 6, f"({seen})")
 
 
 def test_field_name_strips_a_colon_of_either_width(monkeypatch):
@@ -124,9 +247,8 @@ def test_field_name_strips_a_colon_of_either_width(monkeypatch):
     in one place, so the guard can too - and a live language file would only prove
     today's data, not the rule.
     """
-    from beantester import i18n
     label = "延迟" + chr(0xFF1A)      # a label ending in a full-width colon
-    monkeypatch.setitem(i18n._translations, "xx", {"fields.probe": label})
+    monkeypatch.setitem(i18n._languages()._texts, "xx", {"fields.probe": label})
     check("field_name strips a full-width colon",
           i18n.field_name("fields.probe", "xx") == "延迟",
           f"({i18n.field_name('fields.probe', 'xx')!r})")
@@ -137,9 +259,8 @@ def test_section_name_drops_the_form_hint_in_either_script(monkeypatch):
     Polish, and after a full-width parenthesis in Chinese. Inside a sentence the
     hint goes and the name stays - including a name whose own parenthesis is set
     off with one space."""
-    from beantester import i18n
     wide = chr(0xFF08) + "0 = " + chr(0x4E0D) + chr(0xFF09)        # "（0 = 不）"
-    monkeypatch.setitem(i18n._translations, "xx", {
+    monkeypatch.setitem(i18n._languages()._texts, "xx", {
         "frames.a": "Speed limit  (0 = unlimited)",
         "frames.b": "Blocking (firewall)",
         "frames.c": chr(0x9650) + chr(0x901F) + wide,               # "限速（0 = 不）"
@@ -154,7 +275,6 @@ def test_sentences_join_with_a_space_except_after_a_full_width_stop():
     """The NAT and STUN conclusions are two sentences in one line: English needs a
     space between them, Chinese none after its full stop ("电脑。 这里" was on the
     render of 2026-11-10)."""
-    from beantester import i18n
     stop = chr(0x3002)
     check("English sentences get a space",
           i18n.sentences(["One.", "Two."]) == "One. Two.", f"({i18n.sentences(['One.', 'Two.'])!r})")
@@ -188,6 +308,55 @@ def test_no_semicolons_in_ui_text():
                            and any(mark in v for mark in SEMICOLONS))
         check(f"i18n {code}: no semicolons in user-facing text", not offenders,
               f"({offenders[:6]})")
+
+
+# What a person may copy out of a text and paste: an address, a network, a file, an option.
+VERBATIM = re.compile(r"[0-9a-f]*::[0-9a-f:%]*[0-9a-f]|\d+(?:\.\d+){3}(?:/\d+)?"
+                      r"|--[a-z][a-z-]+|\b[\w.-]+\.(?:exe|json|com|log)\b")
+
+
+def _reworded(english, said):
+    """The addresses, files and options of an English text that its translation spells otherwise."""
+    return sorted(token for token in set(VERBATIM.findall(english)) if token not in said)
+
+
+def test_an_address_or_an_option_reads_the_same_in_every_language():
+    """Four languages said "fe80::1 %12", the space their grammar puts before a percent
+    sign. The field refuses that, so the example led straight into an error."""
+    check("canary: a space in an address is found",
+          _reworded("e.g. fe80::1%12", "z. B. fe80::1\u00a0%12") == ["fe80::1%12"])
+    check("canary: a lost option and a renamed file are found",
+          _reworded("--dst-ip, chrome.exe", "chrom.exe") == ["--dst-ip", "chrome.exe"])
+    texts = {}
+    for code in LANGS:
+        with open(os.path.join(LANG_DIR, f"{code}.json"), encoding="utf-8") as f:
+            texts[code] = json.load(f)
+    english = {key: text for key, text in texts["en"].items() if key != "_meta" and VERBATIM.search(text)}
+    check("there are such texts", len(english) > 20, f"({len(english)})")
+    for code, said in texts.items():
+        wrong = {key: _reworded(text, said[key]) for key, text in english.items() if _reworded(text, said[key])}
+        check(f"{code}: written the way they are typed", not wrong, f"({wrong})")
+
+
+# A plain space that lets a line break push the mark after it to the next line: before
+# : ? ! and a closing guillemet, and after an opening one. A mark that opens a word is
+# syntax ("!53", ":port"), so the sign has to end one.
+LOOSE_MARK = re.compile(r"(?<=\S) [:?!](?=[\s.,)]|$)| \u00bb|\u00ab ")
+
+
+def test_a_french_mark_stays_on_the_line_of_its_word():
+    """French sets : ? ! and the inside of guillemets off with a space, and a plain one
+    lets the window start a line with the mark. The no-break space looks the same in
+    every editor, so only a check can tell that one is missing."""
+    solid = "\u00ab\u00a0D\u00e9marrer\u00a0\u00bb\u00a0: pr\u00eat\u00a0? !53, :port"
+    check("canary: a plain space before a colon is found", LOOSE_MARK.search("Latence : 5"))
+    check("canary: and one inside guillemets", LOOSE_MARK.search("\u00ab oui\u00a0\u00bb"))
+    check("canary: no-break spaces and filter syntax are left alone", not LOOSE_MARK.search(solid))
+    with open(os.path.join(LANG_DIR, "fr.json"), encoding="utf-8") as f:
+        texts = json.load(f)
+    loose = {k: LOOSE_MARK.search(v).group() for k, v in texts.items()
+             if isinstance(v, str) and LOOSE_MARK.search(v)}
+    check("i18n fr: every mark has a no-break space beside it", not loose, f"({loose})")
 
 
 def test_no_text_says_the_same_sentence_twice():
@@ -388,11 +557,9 @@ def test_a_cold_catalogue_is_loaded_once_however_many_threads_ask():
     any worker exists), which is a fact about the CALLERS and not a property of
     this module. This pins the property.
     """
-    import threading
 
-    from beantester import i18n
 
-    saved = (i18n._translations, i18n._language_names, i18n._LANG)
+    saved = (i18n._catalogue, i18n._LANG)
     loads, seen, ready = [], [], threading.Barrier(6)
     real_load = i18n.load_languages
 
@@ -403,7 +570,7 @@ def test_a_cold_catalogue_is_loaded_once_however_many_threads_ask():
 
     i18n.load_languages = slow_load
     try:
-        i18n._translations, i18n._language_names = {}, {}       # a cold module
+        i18n._catalogue = None                                  # a cold module
         errors = []
 
         def reader():
@@ -427,7 +594,7 @@ def test_a_cold_catalogue_is_loaded_once_however_many_threads_ask():
               len(set(seen)) == 1 and seen[0], f"({set(seen)})")
     finally:
         i18n.load_languages = real_load
-        i18n._translations, i18n._language_names, i18n._LANG = saved
+        i18n._catalogue, i18n._LANG = saved
 
 
 def test_fallback_chain():
@@ -480,7 +647,6 @@ def test_a_translation_file_cannot_reach_inside_the_values_it_formats():
     The three cases are the three outcomes that matter: nothing leaks, nothing
     raises, and the thing translations actually do still works.
     """
-    from beantester import i18n
 
     i18n.load_languages()
     poisoned = {
@@ -489,7 +655,8 @@ def test_a_translation_file_cannot_reach_inside_the_values_it_formats():
         "probe.index": "{name[0]}",
         "probe.plain": "hello {name}",
     }
-    i18n._translations.setdefault("en", {}).update(poisoned)
+    english = i18n._languages().texts("en")
+    english.update(poisoned)
     try:
         leak = i18n.translate("probe.leak", "en", name="x")
         # Compared against the raw template, not searched for words: the template
@@ -507,7 +674,7 @@ def test_a_translation_file_cannot_reach_inside_the_values_it_formats():
               i18n.translate("probe.plain", "en", name="world") == "hello world")
     finally:
         for key in poisoned:
-            i18n._translations["en"].pop(key, None)
+            english.pop(key, None)
 
 
 def test_settings_summary_uses_current_language():
@@ -645,12 +812,13 @@ def test_every_error_reads_like_a_sentence():
     truncation. Three were missing their full stop and one began lower case,
     which is what a namespace with no guardian looks like after a few years.
     """
-    for code in ("en", "pl"):
+    stops = (".", "?", "!", *i18n.WIDE_STOPS)
+    for code in LANGS:
         texts = _texts_of(code, "errors.")
         check(f"i18n {code}: the error namespace is not empty", len(texts) >= 20,
               f"({len(texts)} keys)")
         no_stop = sorted(k for k, v in texts.items()
-                         if not v.rstrip().endswith((".", "?", "!")))
+                         if not v.rstrip().endswith(stops))
         check(f"i18n {code}: every error ends a sentence", not no_stop,
               f"({no_stop})")
         lower = sorted(k for k, v in texts.items()

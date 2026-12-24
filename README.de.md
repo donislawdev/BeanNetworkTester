@@ -53,7 +53,7 @@ der es braucht, dass es existiert.
 - **Ports oder IPs sperren** - eine kleine eingebaute Firewall, dazu LAN-Modus (kein Internet) und
   nur Internet (kein lokales Netzwerk).
 - **Auf eine App zielen** - per Prozessname, PID, IP, Port oder eine Adressfamilie.
-- **Fertige und gespeicherte Profile** - 56k modem, Cafe WiFi, Satellite, In-flight Wi-Fi und mehr.
+- **Fertige und gespeicherte Profile** - 56k-Modem, Café, Satellit, WLAN im Flugzeug und mehr.
 - **Skriptgesteuerte Szenarien ausführen** - zeitgesteuerte Schritte, die das Netzwerk von selbst
   verändern.
 - **Das Tempolimit planen** - ein sich wiederholender Zeitplan von Raten, ohne ein Szenario zu
@@ -68,7 +68,7 @@ der es braucht, dass es existiert.
 - **In Tests** - eine pytest-Fixture und eine Playwright-Test-Fixture verlangsamen das echte
   Netzwerk für einen Test, gezielt auf einen Server.
 - **Mit Ihrem KI-Assistenten** - Claude, Codex, Copilot in VS Code und andere Assistenten-Apps
-  können mit Ihnen einen Test planen und ausführen, sobald Sie das in Settings einschalten.
+  können mit Ihnen einen Test planen und ausführen, sobald Sie das in Einstellungen einschalten.
 - **Netzwerkwerkzeuge im selben Fenster** - ein Dauer-Ping mit Diagramm, Jitter und
   Paketverlust, ein Portscanner für TCP und UDP, eine NAT- und TURN-Prüfung für Anrufe, jeder
   Socket dieses Computers mit dem Programm, das ihn hält, eine Prüfung, welche lokalen Ports frei
@@ -121,13 +121,13 @@ der es braucht, dass es existiert.
    (erfordert Administratorrechte). Oder bauen Sie es selbst: `pyinstaller --noconfirm BeanNetworkTester.spec`.
 2. Starten Sie `BeanNetworkTester.exe` - das Programm **fordert Administratorrechte selbstständig
    an** (WinDivert braucht sie). Aus dem Repository: `python bean_network_tester.py`.
-3. Wählen Sie in der Liste "Profiles" ein fertiges Profil (z. B. "3G network") und klicken Sie auf
+3. Wählen Sie in der Liste "Profile" ein fertiges Profil (z. B. "3G-Netz") und klicken Sie auf
    **START**.
 
 Dieselbe Datei führt auch den Textmodus aus: `BeanNetworkTester.exe --simulate --loss 10 --duration 5`.
 
-Oben im Fenster fasst eine Leiste "Active: ..." zusammen, was Sie gerade tun
-(z. B. *Active: +150 ms ping, 1% loss, download <= 384 KB/s*). Fahren Sie mit der Maus über ein
+Oben im Fenster fasst eine Leiste "Aktiv: ..." zusammen, was Sie gerade tun
+(z. B. *Aktiv: +150 ms Ping, 1 % Verlust, Download <= 384 KB/s*). Fahren Sie mit der Maus über ein
 beliebiges Feld, um einen Tooltip zu sehen, der erklärt, was es bewirkt.
 
 > Hinweis: Die Auswahl eines fertigen Profils füllt nur die Felder aus - die Störung beginnt erst
@@ -143,15 +143,17 @@ anstelle von `tc netem` oder Network Link Conditioner verwenden können. Die Anl
 
 ## Sprache
 
-Übersetzungen liegen in Dateien **`lang/<code>.json`** (mitgeliefert: `lang/en.json`, `lang/pl.json`
-und `lang/zh.json`, das ist Vereinfachtes Chinesisch). Beim Start **durchsucht die App das
-Verzeichnis `lang/`** und erkennt die verfügbaren Sprachen automatisch. Die Startsprache folgt
-Ihrer Systemsprache, sofern eine passende Übersetzung vorhanden ist, andernfalls wird auf Englisch
-zurückgegriffen. Auch ein auf Traditionelles Chinesisch eingestelltes System erhält Englisch: Die
-mitgelieferte Datei ist Vereinfachtes Chinesisch, und die beiden sind unterschiedliche Schriften
-und keine zwei Schreibweisen derselben. Die Liste **Language** im Fenster Settings (das Zahnrad in
-der oberen rechten Ecke) wechselt die Sprache jederzeit - die Oberfläche wird in der gewählten
-Sprache neu aufgebaut, Ihre aktuellen Einstellungen bleiben erhalten.
+Das Fenster spricht **19 Sprachen**: Englisch, brasilianisches Portugiesisch, Chinesisch
+(vereinfacht und traditionell), Deutsch, Französisch, Indonesisch, Italienisch, Japanisch,
+Koreanisch, Niederländisch, Polnisch, Rumänisch, Russisch, Spanisch, Tschechisch, Türkisch,
+Ukrainisch und Vietnamesisch. Solange Sie keine Sprache gewählt haben, startet das Programm in der
+Sprache Ihres Systems, wenn es sie kennt, und sonst auf Englisch. Die Liste **Sprache** im Fenster
+Einstellungen (das Zahnrad in der oberen rechten Ecke) wechselt die Sprache jederzeit, und das
+Programm merkt sich Ihre Wahl - die Oberfläche wird in der gewählten Sprache neu aufgebaut, Ihre
+aktuellen Einstellungen bleiben erhalten.
+
+Jede Sprache ist eine Datei, **`lang/<code>.json`**. Beim Start **durchsucht die App das Verzeichnis
+`lang/`** und bietet jede Sprache an, die sie dort findet.
 
 **Alles** in der Oberfläche ist übersetzt: Tabs, Beschriftungen, Schaltflächen, Tooltips,
 Spaltenüberschriften, Statistiken, das Sitzungsfeld, das Ereignisprotokoll, Protokollmeldungen,
@@ -162,9 +164,10 @@ selbst. (Die Befehlszeile - CLI - ist **immer auf Englisch**, unabhängig von Sy
 Oberflächensprache.)
 
 **Eine neue Sprache hinzuzufügen** erfordert keine Codeänderungen: Kopieren Sie `lang/en.json` z. B.
-nach `lang/de.json`, übersetzen Sie die Werte und tragen Sie den Kopf
-`"_meta": {"code": "de", "name": "Deutsch"}` ein - die Sprache erscheint nach einem Neustart in der
-Liste. Eine beschädigte Sprachdatei wird übersprungen (sie bringt die App nicht zum Absturz).
+nach `lang/sv.json`, übersetzen Sie die Werte und tragen Sie den Kopf
+`"_meta": {"code": "sv", "name": "Svenska"}` ein - die Sprache erscheint nach einem Neustart in der
+Liste. Eine beschädigte Sprachdatei wird nicht verwendet und bringt die App nicht zum Absturz: Wenn
+Sie diese Sprache wählen, meldet das Fenster es und behält die bisherige.
 
 ## Voraussetzungen
 
@@ -295,8 +298,8 @@ der Schrift. Das Programm meldet sich als **Per-Monitor-V2 DPI aware** an, sodas
 des Fensters auf einen zweiten Monitor mit anderer Skalierung die Oberfläche nicht unscharf macht.
 
 Fenstergröße und -position, der gewählte Tab, die Sprache, eingeklappte Bereiche, die Teilung
-zwischen Protokoll und Tabs, die Sortierung der Tabelle Connections und des Ereignisprotokolls sowie
-die Anordnung jeder Tabelle werden in
+zwischen Protokoll und Tabs, die Sortierung der Tabelle Verbindungen und des Ereignisprotokolls
+sowie die Anordnung jeder Tabelle werden in
 `bean_network_tester_ui.json` gespeichert (neben den Profilen). Die gespeicherte Geometrie wird vor
 der Verwendung geprüft - ein auf einem zweiten Monitor zurückgelassenes Fenster öffnet sich dort
 wieder, und ist dieser Monitor nicht mehr da, kehrt es in die Mitte des aktuellen Bildschirms
@@ -314,124 +317,128 @@ ausgeblendeten Spalten und die Breiten für den nächsten Start.
 den einzelnen Wert, auf den Sie geklickt haben, oder die Zeilen mit den Spaltennamen darüber. Sie
 bekommen, was Sie sehen: die sichtbaren Spalten in ihrer Reihenfolge.
 
-- **Control** - alle Störungseinstellungen, gruppiert in **einklappbare Bereiche** (der
+- **Steuerung** - alle Störungseinstellungen, gruppiert in **einklappbare Bereiche** (der
   eingeklappte Zustand wird gespeichert). Bei einem breiten Fenster ordnen sich die Bereiche **in
   zwei Spalten** an (statt einer schmalen Spalte und einer leeren rechten Hälfte), sodass viel
   weniger gescrollt werden muss. Der ganze Tab lässt sich scrollen - auch mit dem
   **Mausrad**.
-- **Statistics** - drei Untertabs, damit auf kleinen Bildschirmen nichts abgeschnitten wird:
+- **Statistik** - drei Untertabs, damit auf kleinen Bildschirmen nichts abgeschnitten wird:
   - **Live** - Zähler (Pakete, verloren, beschädigt, gekappt ...) und ein Durchsatzdiagramm. Das
-    Zählerraster wählt seine Spaltenzahl passend zur Fensterbreite. Eine Schaltfläche "Export CSV".
-  - **Session** - Seed, Dauer, verbrauchte Datenmenge, Spitzenwerte + die Schaltflächen "Mark bug",
-    "Save repro report" und "Copy CLI command".
-  - **Events** - das Ereignisprotokoll (START/STOP/CHANGE/SCENARIO/BUG/RESET/PATH).
-- **Connections** - eine Ansicht, mit welchen IP:Port-Adressen das getestete System spricht. Jede Spalte ist
-  unten unter [Spalten der Verbindungen](#spalten-der-verbindungen) dokumentiert, und jede hat
-  außerdem einen Tooltip an der Kopfzeile. Datenverkehr, der überhaupt keine Ports hat - Ping
-  (ICMP) - wird ebenfalls aufgeführt, eine Zeile pro Adresse, die Port-Zellen bleiben leer.
-  - **"down"/"up"/"total" ist das, was die Anwendung tatsächlich erhalten hat**, dieselbe Größe,
-    die das Sitzungsfeld "Downloaded (MB)" nennt. **"down seen"/"up seen" ist das, was das Werkzeug
-    erfasst hat**, bevor irgendetwas gestört wurde. Wenn nichts eingestellt ist, sind sie gleich.
-    Sobald Sie Verlust oder ein Geschwindigkeitslimit hinzufügen, gehen sie auseinander, und **die
-    Differenz zwischen ihnen ist der Schaden an dieser Verbindung**. Fahren Sie mit der Maus über
-    eine der Spalten, um den vollständigen Satz zu lesen. (Vor dieser Aufteilung gab es nur ein
-    Paar, das die erfassten Bytes unter Überschriften führte, die „zugestellt“ bedeuteten: Eine
-    Zeile konnte 5 MB empfangen anzeigen, während ihre Anwendung 0,4 MB bekam.) Dazu ein Suchfeld (mit Verzögerung, damit es die Tabelle nicht bei jedem Tastendruck neu aufbaut),
-  Spaltenüberschriften zum Sortieren per Klick, **"Freeze"** (Zeilen laufen nicht mehr unter dem
-  Cursor weg) und ein **Kontextmenü per Rechtsklick**: Kopieren, **"Show only"** und **"Hide"** für
-  den angeklickten Wert (sie tragen ihn für Sie in das Suchfeld ein), **"Target this
-  process"**, **"Limit to this IP:port"** - füllt mit einem Klick die Filterfelder aus. **"Reset
-  this connection"** bricht genau diese eine Verbindung sofort ab, mit oder ohne laufende Sitzung:
-  Das Programm, das sie nutzt, erhält einen Fehler, und die Gegenseite bekommt einen TCP-Reset.
-  Während einer Sitzung durchläuft dieser Reset die Störungen wie jedes andere Paket, sodass starker
-  Verlust ihn unterwegs verwerfen kann. Es funktioniert nur für TCP über IPv4 - Windows hat keine
-  Möglichkeit, eine IPv6-Verbindung zurückzusetzen -, daher ist der Eintrag bei anderen Zeilen
-  ausgegraut, und es braucht Administratorrechte.
-  Die Tabelle ist **virtualisiert**: Sie zeichnet nur die tatsächlich sichtbaren Zeilen, sodass das
-  Scrollen sofort geht, egal ob sie 400 Zeilen oder mehrere hunderttausend enthält. Die alte harte
-  Grenze von 400 Zeilen ist weg - wie viele angezeigt werden, legt das Feld **"Row limit"** fest
-  (Bereich *Tables*, 0 = keine Grenze, Standard 50 000).
-- **Tools** - kleine Helfer für Fragen, die Sie vor oder während eines Tests haben, in drei
-  Gruppen von Untertabs: **Network** (Ping, NAT and STUN, Port scan), **This computer**
-  (Sockets, TCP health, Port check, Adapters) und **This program** (Filter tester,
-  Diagnostics). Nur **Ping**, **NAT and STUN** und **Port scan** auf diesem Tab senden etwas
+    Zählerraster wählt seine Spaltenzahl passend zur Fensterbreite. Eine Schaltfläche "CSV
+    exportieren".
+  - **Sitzung** - Seed, Dauer, verbrauchte Datenmenge, Spitzenwerte + die Schaltflächen
+    "Fehlermoment markieren", "Reproduktionsbericht speichern" und "CLI-Befehl kopieren".
+  - **Ereignisse** - das Ereignisprotokoll (START/STOP/ÄNDERUNG/SZENARIO/BUG/RESET/PFAD).
+- **Verbindungen** - eine Ansicht, mit welchen IP:Port-Adressen das getestete System spricht. Jede
+  Spalte ist unten unter [Spalten der Verbindungen](#spalten-der-verbindungen) dokumentiert, und
+  jede hat außerdem einen Tooltip an der Kopfzeile. Datenverkehr, der überhaupt keine Ports hat -
+  Ping (ICMP) - wird ebenfalls aufgeführt, eine Zeile pro Adresse, die Port-Zellen bleiben leer.
+  - **"Down"/"Up"/"gesamt" ist das, was die Anwendung tatsächlich erhalten hat**, dieselbe Größe,
+    die das Sitzungsfeld "Heruntergeladen (MB)" nennt. **"Down erfasst"/"Up erfasst" ist das, was
+    das Werkzeug erfasst hat**, bevor irgendetwas gestört wurde. Wenn nichts eingestellt ist, sind
+    sie gleich. Sobald Sie Verlust oder ein Geschwindigkeitslimit hinzufügen, gehen sie auseinander,
+    und **die Differenz zwischen ihnen ist der Schaden an dieser Verbindung**. Fahren Sie mit der
+    Maus über eine der Spalten, um den vollständigen Satz zu lesen. (Vor dieser Aufteilung gab es
+    nur ein Paar, das die erfassten Bytes unter Überschriften führte, die „zugestellt“ bedeuteten:
+    Eine Zeile konnte 5 MB empfangen anzeigen, während ihre Anwendung 0,4 MB bekam.) Dazu ein
+    Suchfeld (mit Verzögerung, damit es die Tabelle nicht bei jedem Tastendruck neu aufbaut),
+    Spaltenüberschriften zum Sortieren per Klick, **"Einfrieren"** (Zeilen laufen nicht mehr unter
+    dem Cursor weg) und ein **Kontextmenü per Rechtsklick**: Kopieren, **"Nur ... zeigen"** und
+    **"... ausblenden"** für den angeklickten Wert (sie tragen ihn für Sie in das Suchfeld ein),
+    **"Diesen Prozess als Ziel setzen"**, **"Auf diese IP:Port-Kombination eingrenzen"** - füllt mit
+    einem Klick die Filterfelder aus. **"Diese Verbindung zurücksetzen"** bricht genau diese eine
+    Verbindung sofort ab, mit oder ohne laufende Sitzung: Das Programm, das sie nutzt, erhält einen
+    Fehler, und die Gegenseite bekommt einen TCP-Reset. Während einer Sitzung durchläuft dieser
+    Reset die Störungen wie jedes andere Paket, sodass starker Verlust ihn unterwegs verwerfen kann.
+    Es funktioniert nur für TCP über IPv4 - Windows hat keine Möglichkeit, eine IPv6-Verbindung
+    zurückzusetzen -, daher ist der Eintrag bei anderen Zeilen ausgegraut, und es braucht
+    Administratorrechte. Die Tabelle ist **virtualisiert**: Sie zeichnet nur die tatsächlich
+    sichtbaren Zeilen, sodass das Scrollen sofort geht, egal ob sie 400 Zeilen oder mehrere
+    hunderttausend enthält. Die alte harte Grenze von 400 Zeilen ist weg - wie viele angezeigt
+    werden, legt das Feld **"Zeilenlimit"** fest (Bereich *Tabellen*, 0 = keine Grenze, Standard 50
+    000).
+- **Werkzeuge** - kleine Helfer für Fragen, die Sie vor oder während eines Tests haben, in drei
+  Gruppen von Untertabs: **Netzwerk** (Ping, NAT und STUN, Portscan), **Dieser Computer**
+  (Sockets, TCP-Zustand, Portprüfung, Adapter) und **Dieses Programm** (Filtertester,
+  Diagnose). Nur **Ping**, **NAT und STUN** und **Portscan** auf diesem Tab senden etwas
   über das Netzwerk: Ping sendet Echo-Anfragen an die Adresse, die Sie eingeben, von Ping bis
-  Stop, NAT and STUN sendet einige Anfragen an die beiden Server, die Sie eingeben, und kleine
-  Testpakete an die eigene öffentliche Adresse dieses Netzwerks, wenn Sie Check drücken, und
-  Port scan verbindet sich mit den Ports, die Sie wählen, unter der Adresse, die Sie eingeben,
-  von Scan bis zum Ende oder Stop. Scannen Sie nur Computer, die Sie testen dürfen. Derzeit:
+  "Stopp", NAT und STUN sendet einige Anfragen an die beiden Server, die Sie eingeben, und kleine
+  Testpakete an die eigene öffentliche Adresse dieses Netzwerks, wenn Sie "Prüfen" drücken, und
+  Portscan verbindet sich mit den Ports, die Sie wählen, unter der Adresse, die Sie eingeben,
+  von "Scannen" bis zum Ende oder "Stopp". Scannen Sie nur Computer, die Sie testen dürfen. Derzeit:
   - **Sockets** - jeder TCP- und UDP-Socket auf diesem Computer, wie `netstat -ano`, und es ist
     keine Sitzung nötig: was lauscht, was verbunden ist, sein Zustand (LISTEN,
     ESTABLISHED, TIME_WAIT ...) und das Programm, dem er gehört. Damit sehen Sie, auf welchem Port
     Ihre Anwendung lauscht, bevor Sie sie stören, oder welches Programm einen Port belegt. Die
-    Tabelle wird beim Öffnen des Tabs und beim Drücken von **Refresh** gelesen. Durchsuchen Sie sie
-    so, wie Sie die Verbindungstabelle durchsuchen (`lport:8080`, `state:listen`, `proc:chrome`),
-    und klicken Sie mit rechts auf eine Zeile, um das Programm als Ziel zu wählen, es in Ruhe zu
-    lassen oder seine Gegenadresse zu begrenzen oder zu sperren. Programmnamen werden auch ohne
-    Administratorrechte angezeigt.
-  - **Port check** - kann Ihr Programm einen Port verwenden? Geben Sie einen Port, eine Liste oder
-    einen Bereich ein, so wie Sie Ports auf der Seite Control eingeben (`8080`, `80, 443`,
-    `9000-9100`), und drücken Sie **Check** (oder Enter) - oder **All ports**, um jeden Port von 1
-    bis 65535 zu prüfen (**Stop** beendet das vorzeitig). Jeder Port wird
-    für die angehakten Protokolle und IP-Versionen geprüft (TCP und UDP, IPv4 und IPv6) und als **Free**, **In use** (mit dem Programm,
-    das ihn belegt, und seiner PID) oder **Reserved by Windows** markiert - ein Bereich, den
-    Windows beiseitegelegt hat, der übliche Grund, warum ein Server auf einem Port nicht startet,
-    den scheinbar niemand nutzt. Die Bereiche gelten pro Protokoll, ein Port kann also für UDP
-    frei sein und für TCP nicht. Für jeden Port fragt das Werkzeug das System auf der eigenen
-    Loopback-Adresse dieses Computers und gibt den Port sofort wieder zurück. Wer einen Port
-    belegt, stammt aus derselben Tabelle wie bei **Sockets**. Klicken Sie mit rechts auf eine
-    Zeile, um das Programm, das den Port belegt, als Ziel zu wählen oder in Ruhe zu lassen.
-  - **Adapters** - jeder Netzwerkadapter auf diesem Computer und die Einstellungen, von denen ein
+    Tabelle wird beim Öffnen des Tabs und beim Drücken von **Aktualisieren** gelesen. Durchsuchen
+    Sie sie so, wie Sie die Verbindungstabelle durchsuchen (`lport:8080`, `state:listen`,
+    `proc:chrome`), und klicken Sie mit rechts auf eine Zeile, um das Programm als Ziel zu wählen,
+    es in Ruhe zu lassen oder seine Gegenadresse zu begrenzen oder zu sperren. Programmnamen werden
+    auch ohne Administratorrechte angezeigt.
+  - **Portprüfung** - kann Ihr Programm einen Port verwenden? Geben Sie einen Port, eine Liste oder
+    einen Bereich ein, so wie Sie Ports auf der Seite Steuerung eingeben (`8080`, `80, 443`,
+    `9000-9100`), und drücken Sie **Prüfen** (oder Enter) - oder **Alle Ports**, um jeden Port von 1
+    bis 65535 zu prüfen (**Stopp** beendet das vorzeitig). Jeder Port wird
+    für die angehakten Protokolle und IP-Versionen geprüft (TCP und UDP, IPv4 und IPv6) und als
+    **Frei**, **Belegt** (mit dem Programm, das ihn belegt, und seiner PID) oder **Von Windows
+    reserviert** markiert - ein Bereich, den Windows beiseitegelegt hat, der übliche Grund, warum
+    ein Server auf einem Port nicht startet, den scheinbar niemand nutzt. Die Bereiche gelten pro
+    Protokoll, ein Port kann also für UDP frei sein und für TCP nicht. Für jeden Port fragt das
+    Werkzeug das System auf der eigenen Loopback-Adresse dieses Computers und gibt den Port sofort
+    wieder zurück. Wer einen Port belegt, stammt aus derselben Tabelle wie bei **Sockets**. Klicken
+    Sie mit rechts auf eine Zeile, um das Programm, das den Port belegt, als Ziel zu wählen oder in
+    Ruhe zu lassen.
+  - **Adapter** - jeder Netzwerkadapter auf diesem Computer und die Einstellungen, von denen ein
     Test abhängt, von der Art, wie sie `ipconfig /all` ausgibt (nur Windows). Der Adapter, über den
     Ihr Internetverkehr den Rechner verlässt, steht ganz oben,
     danach die, die aktiv sind. Wählen Sie einen aus, um seine Adressen mit ihren Präfixen, das
     Gateway, die DNS-Server, DHCP, die MAC-Adresse, die MTU und die Verbindungsgeschwindigkeit zu
     sehen. Ein Hinweis warnt, wenn ein anderes Gerät dieselbe Adresse verwendet. Die Liste wird
-    beim Öffnen des Tabs und beim Drücken von **Refresh** gelesen. Klicken Sie mit rechts auf ein
-    Gateway oder einen DNS-Server, um seine Adresse in das Feld für die Ziel-IP auf der Seite
-    Control zu übernehmen (der Port dort bleibt). Die erste Zeile, **Proxy**, zeigt, ob Programme
+    beim Öffnen des Tabs und beim Drücken von **Aktualisieren** gelesen. Klicken Sie mit rechts auf
+    ein Gateway oder einen DNS-Server, um seine Adresse in das Feld für die Ziel-IP auf der Seite
+    Steuerung zu übernehmen (der Port dort bleibt). Die erste Zeile, **Proxy**, zeigt, ob Programme
     über einen Proxy gehen: die Einstellungen dieses Kontos (automatische Erkennung, ein
     Einrichtungsskript, ein Proxyserver und was daran vorbeigeht), den Proxy, den Windows-Dienste
     verwenden (WinHTTP), und die Variablen `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` und `NO_PROXY`.
     Ein Programm, das einen Proxy verwendet, verbindet sich mit dem Proxy und nicht mit Ihrem Ziel -
     klicken Sie mit rechts auf den Proxyserver, um die Störungen auf seine Adresse zu beschränken.
     Ein als Name angegebener Proxy wird nicht aufgelöst, und Passwörter in einer Adresse werden
-    ausgeblendet. **"Copy report"** kopiert alle Adapter und die Proxy-Einstellungen auf Englisch -
-    der Text enthält die Adressen und MAC-Adressen dieses Computers.
-  - **Filter tester** - wählen Sie ein Feld von der Seite Control (Zielprozess, Ziel-IP oder
+    ausgeblendet. **"Bericht kopieren"** kopiert alle Adapter und die Proxy-Einstellungen auf
+    Englisch - der Text enthält die Adressen und MAC-Adressen dieses Computers.
+  - **Filtertester** - wählen Sie ein Feld von der Seite Steuerung (Zielprozess, Ziel-IP oder
     -Port, gesperrte IP oder gesperrter Port), geben Sie einen Ausdruck und einen Wert ein und
     sehen Sie sofort, ob sie zusammenpassen. Es zeigt auch, welcher Teil des Ausdrucks den Wert
     ausgewählt hat, welcher `!`-Teil ihn ausgeschlossen hat und wie das Programm das liest, was
     Sie eingegeben haben. Ein Wert, der keine Adresse, kein Port und keine PID ist, wird als
-    solcher gemeldet und nicht als "does not match". **"Use in the Control field"** schreibt den
+    solcher gemeldet und nicht als "Passt nicht". **"Im Feld der Steuerung verwenden"** schreibt den
     Ausdruck in dieses Feld und ersetzt, was dort steht. Was Sie eingeben, bleibt bis zum Beenden
     des Programms erhalten, auch wenn Sie die Sprache wechseln.
-  - **Diagnostics** - warum START nicht funktioniert, ohne Konsole. Es führt dieselben Prüfungen
+  - **Diagnose** - warum START nicht funktioniert, ohne Konsole. Es führt dieselben Prüfungen
     aus wie `--doctor` (Administratorrechte, der WinDivert-Treiber, Überbleibsel im temporären
-    Ordner ...) und markiert jede mit OK, Warning oder Problem. **"Clean up the driver"** entlädt
+    Ordner ...) und markiert jede mit OK, Warnung oder Problem. **"Treiber bereinigen"** entlädt
     einen WinDivert-Treiber, der geladen zurückgeblieben ist (nur als Administrator, nie während
-    einer Sitzung). **"Copy environment report"** kopiert die Zeile von `--version` und die Ausgabe
-    von `--doctor`, bereit zum Einfügen in einen Fehlerbericht. Der Bericht enthält Ordnerpfade,
-    und ein Pfad kann Ihren Windows-Benutzernamen enthalten. Setzen Sie ein Häkchen bei **"Add
-    network adapters"** oder **"Add proxy settings"**, um auch die Adapter oder den Proxy in den
-    Bericht aufzunehmen - beides ist aus, bis Sie das Häkchen setzen, weil Adressen verraten, in
-    welchem Netzwerk dieser Computer steht.
-- Unten: **START/STOP**, **Apply changes** und **Load/Save file**, darunter das Protokoll.
-  Diese Leiste ist am unteren Rand verankert - kein Tab kann sie verdecken.
+    einer Sitzung). **"Umgebungsbericht kopieren"** kopiert die Zeile von `--version` und die
+    Ausgabe von `--doctor`, bereit zum Einfügen in einen Fehlerbericht. Der Bericht enthält
+    Ordnerpfade, und ein Pfad kann Ihren Windows-Benutzernamen enthalten. Setzen Sie ein Häkchen bei
+    **"Netzwerkadapter hinzufügen"** oder **"Proxy-Einstellungen hinzufügen"**, um auch die Adapter
+    oder den Proxy in den Bericht aufzunehmen - beides ist aus, bis Sie das Häkchen setzen, weil
+    Adressen verraten, in welchem Netzwerk dieser Computer steht.
+- Unten: **START/STOP**, **Änderungen übernehmen** und **Datei laden... / Datei speichern...**,
+  darunter das Protokoll. Diese Leiste ist am unteren Rand verankert - kein Tab kann sie verdecken.
 
 ### Wann Änderungen wirksam werden
 
 **Nichts wird von selbst angewendet.** Ein fertiges Profil, ein gespeichertes Profil, der LAN-Modus
 und eine geladene Konfigurationsdatei **füllen nur das Formular aus**. Eine laufende Sitzung
-erreichen sie erst über **"Apply changes"** - die Schaltfläche wird **hervorgehoben**, wenn sich
-das Formular von dem unterscheidet, was die Engine tatsächlich tut. Die Leiste unter dem Titel
+erreichen sie erst über **"Änderungen übernehmen"** - die Schaltfläche wird **hervorgehoben**, wenn
+sich das Formular von dem unterscheidet, was die Engine tatsächlich tut. Die Leiste unter dem Titel
 zeigt, was Sie gerade vor sich haben:
 
 | Präfix | Bedeutung |
 |---|---|
-| `Preview:` | die App ist gestoppt - das beschreibt, was nach START passieren wird. Ein Feld mit einem Fehler bleibt außen vor, und die Leiste sagt es |
-| `Active:` | genau das wird gerade auf den Datenverkehr angewendet |
-| `After "Apply changes":` | Sie haben das Formular während einer Sitzung geändert - steht nach "Active: ...", das weiter beschreibt, was läuft, und sagt, was nach einem Klick auf "Apply changes" laufen wird |
+| `Vorschau:` | die App ist gestoppt - das beschreibt, was nach START passieren wird. Ein Feld mit einem Fehler bleibt außen vor, und die Leiste sagt es |
+| `Aktiv:` | genau das wird gerade auf den Datenverkehr angewendet |
+| `Nach „Änderungen übernehmen“:` | Sie haben das Formular während einer Sitzung geändert - steht nach "Aktiv: ...", das weiter beschreibt, was läuft, und sagt, was nach einem Klick auf "Änderungen übernehmen" laufen wird |
 
 Die Leiste fasst drei Zeilen. Ein längerer Text endet dort mit "...", und der ganze Text erscheint,
 wenn Sie mit der Maus auf die Leiste zeigen.
@@ -443,7 +450,7 @@ sich nicht mit START verwechseln.
 
 Ein Feld, das eine andere Einstellung übernommen hat, wird **samt seiner Beschriftung ausgegraut**,
 mit einem Hinweis, welche Einstellung es übernommen hat - "Download"/"Upload" tun das, wenn ein
-Schedule gesetzt ist, weil der Durchsatz dann aus den Schritten des Zeitplans kommt. So sehen Sie
+Zeitplan gesetzt ist, weil der Durchsatz dann aus den Schritten des Zeitplans kommt. So sehen Sie
 auf einen Blick, was tatsächlich gilt.
 
 ### Tastenkürzel
@@ -451,24 +458,35 @@ auf einen Blick, was tatsächlich gilt.
 | Tastenkürzel | Aktion |
 |---|---|
 | `Ctrl+E` | START / STOP |
-| `Ctrl+Enter` | Apply changes |
+| `Ctrl+Enter` | Änderungen übernehmen |
 | `Ctrl+S` / `Ctrl+O` | Konfigurationsdatei speichern / laden |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab` | Nächster / vorheriger Reiter |
-| `Ctrl+,` | Settings öffnen |
+| `Ctrl+,` | Einstellungen öffnen |
 | `Ctrl+T` | Das Sitzungsfenster ein- oder ausschalten (es erscheint, solange eine Sitzung läuft) |
-| `Ctrl+F` | Suche: die Feldsuche auf Control, die Tabellensuche auf Connections, die Socket-Suche unter Tools > Sockets |
+| `Ctrl+F` | Suche: die Feldsuche auf Steuerung, die Tabellensuche auf Verbindungen, die Socket-Suche unter Werkzeuge > Sockets |
 | `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | In einer Tabelle: die Auswahl verschieben. Mit `Shift` einen Bereich markieren, der auch über eine Bildschirmseite hinausgehen kann. `Ctrl+C` kopiert die markierten Zeilen und `Shift+F10` öffnet das Rechtsklickmenü |
-| `Enter` / `Tab` / `Escape` | In einem Frage- oder Meldungsfenster: `Enter` drückt die hervorgehobene Schaltfläche (beim Öffnen des Fensters die Standardschaltfläche), `Tab` springt zur nächsten Schaltfläche, `Escape` schließt das Fenster und antwortet dort, wo gefragt wird, mit "No" oder "Cancel" |
+| `Enter` / `Tab` / `Escape` | In einem Frage- oder Meldungsfenster: `Enter` drückt die hervorgehobene Schaltfläche (beim Öffnen des Fensters die Standardschaltfläche), `Tab` springt zur nächsten Schaltfläche, `Escape` schließt das Fenster und antwortet dort, wo gefragt wird, mit "Nein" oder "Abbrechen" |
 
-**Ändern.** Unter Settings > Keyboard shortcuts in ein Feld klicken und die Tasten drücken, `Backspace` entfernt ein Kürzel. Das Leeren des Protokolls hat kein Kürzel, bis Sie ihm eines geben. **Aus einem Spiel oder einem anderen Programm:** Settings > Shortcuts from any program schaltet Kürzel ein, die auch wirken, wenn ein anderes Programm im Vordergrund ist - START / STOP, das Sitzungsfenster und drei Profile -, jeweils mit zwei von `Ctrl`, `Alt` und `Shift` (`Alt+Shift+S` startet und stoppt unter Windows, `Ctrl+Alt+S` unter Linux). Sie sind aus, bis Sie sie einschalten, denn jedes wird allen anderen Programmen weggenommen, solange Bean Network Tester läuft. Unter Linux mit Wayland entscheidet der Desktop: Beim Einschalten kann er ein eigenes Fenster zum Hinzufügen öffnen und eine andere Kombination als Ihre zuweisen - Settings zeigt die zugewiesene. Er weist sie nur Programmen in seinem Anwendungsmenü zu, deshalb fügt das Einschalten Bean Network Tester auch dort hinzu, und beim Ausschalten wird angeboten, den Eintrag wieder zu entfernen. Ubuntu 24.04 kann sie unter Wayland nicht zuweisen.
+**Ändern.** Unter Einstellungen > Tastenkombinationen in ein Feld klicken und die Tasten drücken,
+`Backspace` entfernt ein Kürzel. Das Leeren des Protokolls hat kein Kürzel, bis Sie ihm eines geben.
+**Aus einem Spiel oder einem anderen Programm:** Einstellungen > Tastenkombinationen aus jedem
+Programm schaltet Kürzel ein, die auch wirken, wenn ein anderes Programm im Vordergrund ist - START
+/ STOP, das Sitzungsfenster und drei Profile -, jeweils mit zwei von `Ctrl`, `Alt` und `Shift`
+(`Alt+Shift+S` startet und stoppt unter Windows, `Ctrl+Alt+S` unter Linux). Sie sind aus, bis Sie
+sie einschalten, denn jedes wird allen anderen Programmen weggenommen, solange Bean Network Tester
+läuft. Unter Linux mit Wayland entscheidet der Desktop: Beim Einschalten kann er ein eigenes Fenster
+zum Hinzufügen öffnen und eine andere Kombination als Ihre zuweisen - Einstellungen zeigt die
+zugewiesene. Er weist sie nur Programmen in seinem Anwendungsmenü zu, deshalb fügt das Einschalten
+Bean Network Tester auch dort hinzu, und beim Ausschalten wird angeboten, den Eintrag wieder zu
+entfernen. Ubuntu 24.04 kann sie unter Wayland nicht zuweisen.
 
-**Eine Einstellung finden.** Das Feld oben auf der Seite Control durchsucht die Einstellungen nach
+**Eine Einstellung finden.** Das Feld oben auf der Seite Steuerung durchsucht die Einstellungen nach
 Namen - tippen Sie einen Teil eines Feld- oder Bereichsnamens ein oder das Befehlszeilen-Flag, etwa
 `--loss`. Jeder Treffer wird hervorgehoben und der aktuelle ist ausgefüllt, sodass der Zähler
 `1 / 4` immer auf etwas zeigt, das Sie sehen können. Mit `Enter` gelangen Sie zum nächsten Treffer,
 mit `Shift+Enter` zurück, mit `Escape` leeren Sie das Feld. Ein eingeklappter Bereich öffnet sich,
 solange die Suche läuft, und klappt danach von selbst wieder zu. Akzente sind optional. Gehört das,
-was Sie suchen, zu den Einstellungen im Fenster Settings, sagt Ihnen die Suche das.
+was Sie suchen, zu den Einstellungen im Fenster Einstellungen, sagt Ihnen die Suche das.
 
 ### Feldvalidierung
 
@@ -479,36 +497,36 @@ Fehler und keine stille Begrenzung auf 100 %.
 
 ## Alle Optionen erklärt
 
-**Traffic to modify** - welcher Datenverkehr überhaupt erfasst wird. Optionen: beide Richtungen
-(TCP+UDP+ICMP), nur ausgehend, nur eingehend, nur TCP, nur UDP, nur ICMP (Ping), nur Loopback
-(127.0.0.1/::1 - zum Testen der Kommunikation zwischen lokalen Prozessen). Jeder Filter umfasst
-**IPv4 und IPv6**. (Wenn Ping „nicht reagiert“, liegt es fast immer daran, dass der gewählte
+**Zu verändernder Datenverkehr** - welcher Datenverkehr überhaupt erfasst wird. Optionen: beide
+Richtungen (TCP+UDP+ICMP), nur ausgehend, nur eingehend, nur TCP, nur UDP, nur ICMP (Ping), nur
+Loopback (127.0.0.1/::1 - zum Testen der Kommunikation zwischen lokalen Prozessen). Jeder Filter
+umfasst **IPv4 und IPv6**. (Wenn Ping „nicht reagiert“, liegt es fast immer daran, dass der gewählte
 Filter ICMP nicht einschließt.)
 
 **Loopback-Verkehr zählt als Upload.** Windows übergibt beide Richtungen einer Unterhaltung
 zwischen zwei Programmen auf diesem Computer als ausgehend, welcher Filter auch gewählt ist. Für
-diesen Verkehr haben **Download**, die Download-Spalte des Zeitplans und **NAT timeout** keine
+diesen Verkehr haben **Download**, die Download-Spalte des Zeitplans und **NAT-Timeout** keine
 Wirkung, ebenso wenig die Hauptwerte, wenn für den Upload eigene Werte gesetzt sind. Das
 **Upload**-Limit gilt für beide Richtungen zusammen, und ein Zielprozess wird nur in dem
 beeinflusst, was er sendet. Beim Loopback-Filter weist das Programm darauf hin, wenn solche
 Einstellungen angewendet werden.
 
 > **Hinweis:** Port-Voreinstellungen ("DNS/HTTP/HTTPS only") gibt es nicht - um nach Port
-> einzugrenzen, verwenden Sie das Feld **Port** unter "Target destination", das Listen, Bereiche
-> und Ausschlüsse versteht (`80,443,8000-8100`, `!53`). Zwei Stellen, die über Ports entscheiden
-> und dabei unterschiedliche Semantik haben, würden nur verwirren.
+> einzugrenzen, verwenden Sie das Feld **Port** unter "Auswahl nach Zieladresse", das Listen,
+> Bereiche und Ausschlüsse versteht (`80,443,8000-8100`, `!53`). Zwei Stellen, die über Ports
+> entscheiden und dabei unterschiedliche Semantik haben, würden nur verwirren.
 
-Der **Traffic filter** wird beim Start angewendet und ist daher während des Laufs **gesperrt** - um
+Der **Verkehrsfilter** wird beim Start angewendet und ist daher während des Laufs **gesperrt** - um
 ihn zu ändern, stoppen Sie (STOP), wählen einen anderen und starten erneut (START).
 
-**LAN mode** - ein Kontrollkästchen "LAN mode (local network only, no internet)". Es weist
+**LAN-Modus** - ein Kontrollkästchen "LAN-Modus (nur lokales Netzwerk, kein Internet)". Es weist
 Datenverkehr von und zu öffentlichen (Internet-)Adressen ab und lässt das lokale Netzwerk durch:
 10.0.0.0/8, 172.16-31.x, 192.168.x, Loopback, Link-Local und CGNAT. Es simuliert „das LAN
 funktioniert, das Internet ist ausgefallen“ - ein Test, wie sich die App ohne Internetzugang
 verhält (z. B. kein Gateway/WAN, ein Captive Portal).
 
-**Internet only** - das Gegenstück dazu, ein Kontrollkästchen "Internet only (no local network)" im
-selben Bereich. Es verwirft Datenverkehr von und zu genau diesen lokalen Adressen und lässt das
+**Nur Internet** - das Gegenstück dazu, ein Kontrollkästchen "Nur Internet (kein lokales Netzwerk)"
+im selben Bereich. Es verwirft Datenverkehr von und zu genau diesen lokalen Adressen und lässt das
 Internet funktionieren, sodass Sie eine App testen können, die mit einem Intranet-Server, einem NAS
 oder einem Drucker spricht, während das WAN in Ordnung ist. Zwei Dinge tut es nicht, und beide sind
 wichtig:
@@ -526,23 +544,23 @@ Beide Kontrollkästchen können gleichzeitig aktiv sein. Das ist erlaubt und kap
 Loopback - das Programm sagt es im Protokoll, wenn Sie es anwenden, und jeder der beiden Zähler
 meldet seine eigene Hälfte.
 
-**Target process** - die Wirkung auf ausgewählte Apps eingrenzen: Prozessname (z. B. `chrome.exe`),
+**Zielprozess** - die Wirkung auf ausgewählte Apps eingrenzen: Prozessname (z. B. `chrome.exe`),
 PID, eine durch Kommas getrennte Liste, PID-Bereich, Platzhalter oder regulärer Ausdruck - siehe
 [Filtersyntax](#filtersyntax-prozess--ip--port). Der übrige Datenverkehr des Rechners bleibt
 unberührt. Leeres Feld = gesamter Datenverkehr.
 
-**Speed limit** - maximaler Durchsatz getrennt für Download (eingehend) und Upload (ausgehend), in
-KB/s. 0 = kein Limit. Ping besteht aus kleinen Paketen, ein Geschwindigkeitslimit ändert ihn daher
-kaum - um das Limit zu testen, verwenden Sie einen Datei-Download. Ein positiver Wert begrenzt
-immer etwas: Ein extrem kleines Limit (unter 1 B/s) wird auf 1 B/s angehoben und verwandelt sich
-nicht stillschweigend in „kein Limit“.
+**Geschwindigkeitslimit** - maximaler Durchsatz getrennt für Download (eingehend) und Upload
+(ausgehend), in KB/s. 0 = kein Limit. Ping besteht aus kleinen Paketen, ein Geschwindigkeitslimit
+ändert ihn daher kaum - um das Limit zu testen, verwenden Sie einen Datei-Download. Ein positiver
+Wert begrenzt immer etwas: Ein extrem kleines Limit (unter 1 B/s) wird auf 1 B/s angehoben und
+verwandelt sich nicht stillschweigend in „kein Limit“.
 
-**Speed unit (Settings window)** - ob die Seite Statistics, das Diagramm und die Anzeige neben
-diesen beiden Feldern den Durchsatz in `KB/s`, `Mbit/s` oder `MB/s` zeigen. Sie ändert, was Sie
-LESEN, nie, was Sie eintippen: Die Limits selbst bleiben in KB/s, denn diese Zahl tragen eine
-gespeicherte Konfigurationsdatei, der Durchsatz-Zeitplan, die mitgelieferten Szenarien,
-`--down`/`--up` und die NDJSON-Ausgabe. Wählen Sie eine Einheit, erscheint neben dem Feld ein
-graues `(= 8.39 Mbit/s)`, sodass Sie die Zahl eintippen können, die das Werkzeug will, und dabei
+**Einheit der Geschwindigkeit (im Fenster Einstellungen)** - ob die Seite Statistik, das Diagramm
+und die Anzeige neben diesen beiden Feldern den Durchsatz in `KB/s`, `Mbit/s` oder `MB/s` zeigen.
+Sie ändert, was Sie LESEN, nie, was Sie eintippen: Die Limits selbst bleiben in KB/s, denn diese
+Zahl tragen eine gespeicherte Konfigurationsdatei, der Durchsatz-Zeitplan, die mitgelieferten
+Szenarien, `--down`/`--up` und die NDJSON-Ausgabe. Wählen Sie eine Einheit, erscheint neben dem Feld
+ein graues `(= 8.39 Mbit/s)`, sodass Sie die Zahl eintippen können, die das Werkzeug will, und dabei
 die Zahl lesen, in der Ihre Leitung verkauft wird.
 
 > **`K` ist hier 1024, und ein Megabit ist eine dezimale Million** - die beiden Konventionen
@@ -551,22 +569,22 @@ die Zahl lesen, in der Ihre Leitung verkauft wird.
 > Sekunde, und Megabit bedeutet überall dort, wo eine Leitung verkauft wird, 10^6 Bit. Teilen Sie
 > durch 8,39 und nicht durch 8, wenn ein Limit zu einer beworbenen Geschwindigkeit passen soll.
 
-**Buffer** - die Kapazität des Verbindungspuffers für ein Geschwindigkeitslimit, in Millisekunden
+**Puffer** - die Kapazität des Verbindungspuffers für ein Geschwindigkeitslimit, in Millisekunden
 (0 = unbegrenzter Puffer). Er legt fest, wie viel Warteschlangenverzögerung sich auf einer
 ratenbegrenzten Verbindung aufbauen darf, bevor der Überschuss verworfen wird (Bufferbloat). Ohne
 diesen Puffer könnte der Token Bucket um Dutzende Sekunden in die Zukunft „davonlaufen“: Pakete
 trugen extreme Verzögerung, und das Anheben des Limits mitten in der Sitzung (z. B. ein
 Zeitplanschritt „Verbindung erholt sich“) blieb ohne Wirkung, weil der Rückstau jeden schnelleren
 Schritt verschluckte. Mit einem Puffer von `N` ms ist die Verzögerung auf ~`N` ms begrenzt, der
-Überschuss geht als "Rate-limit drop" (ein eigener Zähler, weder "Loss" noch "Queue overflow"),
-und nach dem Anheben des Limits erholt sich der Durchsatz innerhalb von ~`N` ms. Standard 1000 ms.
-Nur aktiv, wenn ein Download-/Upload-Limit oder ein Zeitplan gesetzt ist. Die Zeit im Puffer kommt
-wie auf einer echten Leitung zur *Latency* hinzu: Bei 200 ms Latenz und einem vollen Puffer von
-150 ms trifft ein Paket nach etwa 350 ms ein.
+Überschuss geht als "Vom Limit verworfen" (ein eigener Zähler, weder "Verlust" noch
+"Warteschlangenüberlauf"), und nach dem Anheben des Limits erholt sich der Durchsatz innerhalb von
+~`N` ms. Standard 1000 ms. Nur aktiv, wenn ein Download-/Upload-Limit oder ein Zeitplan gesetzt ist.
+Die Zeit im Puffer kommt wie auf einer echten Leitung zur *Latenz* hinzu: Bei 200 ms Latenz und
+einem vollen Puffer von 150 ms trifft ein Paket nach etwa 350 ms ein.
 
-**Delay (ping)** - *Latency*: wie viele ms jedem Paket hinzugefügt werden. *Jitter*: zufällige
-Schwankung der Verzögerung (+/- ms), die den Ping springen lässt und Pakete umsortiert. Drei Dinge
-sind gut zu wissen:
+**Latenz (Ping) und Paketreihenfolge** - *Latenz*: wie viele ms jedem Paket hinzugefügt werden.
+*Jitter*: zufällige Schwankung der Verzögerung (+/- ms), die den Ping springen lässt und Pakete
+umsortiert. Drei Dinge sind gut zu wissen:
 
 (0) **Der Ping steigt um etwa das Doppelte der eingestellten Latenz.** Die Verzögerung wird jedem
 Paket hinzugefügt, und beim standardmäßigen Verkehrsfilter für beide Richtungen sind das sowohl die
@@ -586,120 +604,125 @@ ergibt Latenz 0 mit Jitter 50 ms bei etwa der Hälfte der Pakete keine Verzöger
 Mittelwert von ~12 ms, nicht 0). Ist die Latenz größer als der Jitter, ist der Effekt
 vernachlässigbar.
 
-*Latency spike* steht im selben Bereich, weil auch eine Spitze Latenz ist - eine gelegentliche,
+*Latenzspitze* steht im selben Bereich, weil auch eine Spitze Latenz ist - eine gelegentliche,
 große. Mit der angegebenen Wahrscheinlichkeit hängt sie einem **einzelnen Paket** zusätzliche
 Verzögerung (ms) an, so kommt der kurzzeitige „Lag“ tatsächlich zustande. Die Wahrscheinlichkeit
 gilt pro Paket und **in jeder Richtung**, ein Hin- und Rückweg trifft sie also etwa doppelt so
 oft, wie die Zahl vermuten lässt.
 
 **Testing out-of-order delivery** - dafür ist das Spitzenpaar da, und deshalb heißt der Bereich
-"Latency (ping) and packet order". Ein Paket mit Spitze kommt nach Paketen an, die später als es
-gesendet wurden, sodass *Spike chance* und *Spike size* den Verkehr umsortieren, **ohne** wie
-Jitter die Verzögerung jedes anderen Pakets zu verschmieren - was wichtig ist, wenn das Testobjekt
-ein UDP-Protokoll ist, das Umsortierung aus eigener Kraft überstehen muss: ein Spiel, QUIC,
-Telemetrie, Sprache. Wählen Sie eine Spitzengröße, die größer ist als der Abstand zwischen Ihren
-Paketen, sonst überholt nichts etwas.
+"Latenz (Ping) und Paketreihenfolge". Ein Paket mit Spitze kommt nach Paketen an, die später als es
+gesendet wurden, sodass *Wahrscheinlichkeit der Spitze* und *Höhe der Spitze* den Verkehr
+umsortieren, **ohne** wie Jitter die Verzögerung jedes anderen Pakets zu verschmieren - was wichtig
+ist, wenn das Testobjekt ein UDP-Protokoll ist, das Umsortierung aus eigener Kraft überstehen muss:
+ein Spiel, QUIC, Telemetrie, Sprache. Wählen Sie eine Spitzengröße, die größer ist als der Abstand
+zwischen Ihren Paketen, sonst überholt nichts etwas.
 
 Ob das tatsächlich geschehen ist, ist eine andere Frage als die, ob es eingestellt wurde, deshalb
-zählt das Werkzeug es: **Reordered** auf der Seite Statistics (und `packets_reordered` im
+zählt das Werkzeug es: **Umsortiert** auf der Seite Statistik (und `packets_reordered` im
 Statistik-CSV). 0 bei gesetzter Spitze heißt, dass Ihr Verkehr zu spärlich war, als dass ein Paket
 ein anderes hätte überholen können - nicht, dass die Einstellung ignoriert wurde. Die Zählung gilt
 pro Richtung, zwei stark ausgelastete Verbindungen können einander also überholen, ohne dass eine
 der beiden Seiten etwas außer der Reihe sieht.
 
-**Impairments** - *Loss*: Prozentsatz der Pakete, die spurlos verschwinden (5 % sind schon ein
-deutlich ausfallendes Netzwerk). *Corruption*: Prozentsatz der Pakete mit einem umgekippten
+**Beeinträchtigungen** - *Verlust*: Prozentsatz der Pakete, die spurlos verschwinden (5 % sind schon
+ein deutlich ausfallendes Netzwerk). *Beschädigung*: Prozentsatz der Pakete mit einem umgekippten
 Datenbit - betrifft **nur Pakete mit Nutzdaten**. Pakete ohne Daten (z. B. reines ACK, SYN) haben
 nichts, was sich umkippen ließe, sie passieren daher unberührt und werden **nicht als beschädigt
-gezählt**. *Duplication*: Prozentsatz der Pakete, die doppelt gesendet werden.
+gezählt**. *Duplizierung*: Prozentsatz der Pakete, die doppelt gesendet werden.
 
-**Losses in a row (burst)** - echte Verbindungen verlieren Pakete selten einzeln. Ein Mikrowellenherd,
-ein Aufzug oder der Wechsel zwischen Sendern nimmt die Verbindung für einen Moment weg, und alles,
-was in diesem Moment gesendet wird, ist weg. Dieses Feld gibt an, wie viele Pakete **im Durchschnitt**
-hintereinander verloren gehen, während *Loss* weiterhin bestimmt, wie viel insgesamt verloren geht.
-Es ist wichtiger, als es aussieht: 5 % gleichmäßig verteilt verkraften die meisten Verbindungen,
-dieselben 5 % in Serien von zwanzig lassen eine Übertragung stocken, brechen eine bestehende
-Verbindung ab und schicken eine Anwendung auf ihren Wiederverbindungspfad. Setzen Sie 0, um den
-Verlust gleichmäßig zu verteilen, so wie es das Werkzeug tat, bevor es diese Einstellung gab.
+**Verluste in Folge (Burst)** - echte Verbindungen verlieren Pakete selten einzeln. Ein
+Mikrowellenherd, ein Aufzug oder der Wechsel zwischen Sendern nimmt die Verbindung für einen Moment
+weg, und alles, was in diesem Moment gesendet wird, ist weg. Dieses Feld gibt an, wie viele Pakete
+**im Durchschnitt** hintereinander verloren gehen, während *Verlust* weiterhin bestimmt, wie viel
+insgesamt verloren geht. Es ist wichtiger, als es aussieht: 5 % gleichmäßig verteilt verkraften die
+meisten Verbindungen, dieselben 5 % in Serien von zwanzig lassen eine Übertragung stocken, brechen
+eine bestehende Verbindung ab und schicken eine Anwendung auf ihren Wiederverbindungspfad. Setzen
+Sie 0, um den Verlust gleichmäßig zu verteilen, so wie es das Werkzeug tat, bevor es diese
+Einstellung gab.
 
 Zwei Grenzen sind gut zu wissen, und das Protokoll nennt beide, wenn Sie die Einstellungen
 anwenden. Ein sehr hoher Verlust kann nicht in sehr kurzen Serien eintreffen, weil so kurze Serien
 zu wenig Platz zwischen sich lassen, deshalb sagt die Serie, was sie tatsächlich liefern wird. Und
 eine lange Serienlänge setzt die Serien weit auseinander, sodass eine kurze Sitzung vielleicht gar
 keine zu sehen bekommt. Jede Richtung bekommt ihre eigenen Serien, eine Serie von zwanzig bedeutet
-also zwanzig hintereinander in dieser Richtung, und bei eingeschalteter Asymmetry nennt das
+also zwanzig hintereinander in dieser Richtung, und bei eingeschalteter Asymmetrie nennt das
 Protokoll beide Grenzen auch für den Upload. Bei 100 % Verlust geht jedes Paket verloren, die
 Serienlänge ändert dann nichts.
 
-**Link flapping** - zyklischer Totalausfall des Datenverkehrs: Alle *Period* Sekunden ist die
-Verbindung für den angegebenen Prozentsatz der Zeit tot. Simuliert eine flackernde Verbindung. Das
-ist **nicht** dasselbe wie Verluste in Serie: Flapping ist ein fester Zyklus, den Sie vorhersagen
-können, die Serien oben sind zufällig und kurz, mitten in sonst normalem Verkehr.
+**Leitungsausfälle (Flapping)** - zyklischer Totalausfall des Datenverkehrs: Alle *Periode* Sekunden
+ist die Verbindung für den angegebenen Prozentsatz der Zeit tot. Simuliert eine flackernde
+Verbindung. Das ist **nicht** dasselbe wie Verluste in Serie: Flapping ist ein fester Zyklus, den
+Sie vorhersagen können, die Serien oben sind zufällig und kurz, mitten in sonst normalem Verkehr.
 
-**Advanced (NAT / connections):**
-- *Target destination (IP/port)* - nur Datenverkehr von und zu ausgewählten Servern stören. Beide
+**Erweitert (NAT / Verbindungen):**
+- *Auswahl nach Zieladresse* - nur Datenverkehr von und zu ausgewählten Servern stören. Beide
   Felder akzeptieren Listen, Bereiche, CIDR, Platzhalter, Vergleiche, Ausschlüsse und reguläre
   Ausdrücke - siehe [Filtersyntax](#filtersyntax-prozess--ip--port). Z. B. IP
   `10.0.0.1-10.0.0.50,!10.0.0.7`, Port `80,443,8000-8100`. Leer = beliebig.
-- *TCP SYN drop (%)* - Prozentsatz der verworfenen Pakete zum Verbindungsaufbau. Simuliert eine
+- *Verworfene TCP-SYN* - Prozentsatz der verworfenen Pakete zum Verbindungsaufbau. Simuliert eine
   Verbindung, die nicht zustande kommt (Test von Wiederholungsversuchen) - nützlich für Tests von
   hinter einem NAT.
-- *Max size (MTU)* - Pakete verwerfen, die größer als N Bytes sind. Bildet ein „MTU-Black-Hole“
-  bei Tunneln/VPN/hinter einem NAT nach (kleine passieren, große verschwinden). 0 = deaktiviert.
-- *NAT timeout* - wenn eine Verbindung länger als N Sekunden still ist, wird das nächste
+- *Maximale Größe (MTU)* - Pakete verwerfen, die größer als N Bytes sind. Bildet ein
+  „MTU-Black-Hole“ bei Tunneln/VPN/hinter einem NAT nach (kleine passieren, große verschwinden). 0 =
+  deaktiviert.
+- *NAT-Timeout* - wenn eine Verbindung länger als N Sekunden still ist, wird das nächste
   eingehende Paket verworfen (die Zuordnung „verschwindet“). Ein Keep-Alive-Test. 0 = deaktiviert.
-- *Let in only answers to what this computer sent (NAT filtering)* - verwirft, was ungebeten
+- *Nur Antworten auf Gesendetes hereinlassen (NAT-Filterung)* - verwirft, was ungebeten
   hereinkommt, so wie ein Heimrouter: UDP kommt nur von einer Adresse und einem Port herein, an die
   dieser Computer zuerst gesendet hat, und zwar vom selben Port aus, und eine TCP-Verbindung nur,
   wenn dieser Computer sie selbst aufbauen wollte. Antworten und bereits offene Verbindungen kommen
   durch, Loopback und DHCP ebenso. Zum Testen, ob ein Peer-to-Peer-Anruf oder ein Mehrspielerspiel
-  noch zustande kommt, wenn die Gegenseite das Gespräch nicht beginnen kann. *Let in any port of an
-  address this computer sent to* lässt jeden Port dieser Adresse antworten, wie es manche Router
-  tun. Richten Sie es auf den Computer, mit dem Sie testen (*Target destination*): Ohne Ziel hält es
-  auch jeden anderen Computer auf, der diesen zuerst erreichen will. Gezählt als "NAT filtered".
-- *TCP tear-down (RST)* - Prozentsatz der Verbindungen, die abrupt mit einem RST-Paket gekappt
+  noch zustande kommt, wenn die Gegenseite das Gespräch nicht beginnen kann. *Jeden Port einer
+  Adresse hereinlassen, an die dieser Computer gesendet hat* lässt jeden Port dieser Adresse
+  antworten, wie es manche Router tun. Richten Sie es auf den Computer, mit dem Sie testen (*Auswahl
+  nach Zieladresse*): Ohne Ziel hält es auch jeden anderen Computer auf, der diesen zuerst erreichen
+  will. Gezählt als "NAT-gefiltert".
+- *TCP-Reset (RST)* - Prozentsatz der Verbindungen, die abrupt mit einem RST-Paket gekappt
   werden. Erzwingt Wiederverbindungen. **Nur TCP** (RST ist ein TCP-Konzept, UDP lässt sich nicht
-  „kappen“ - verwenden Sie Verlust oder Link Flapping). Die Schaltfläche **Tear down TCP now**
+  „kappen“ - verwenden Sie Verlust oder Link Flapping). Die Schaltfläche **TCP jetzt zurücksetzen**
   setzt alle aktiven TCP-Verbindungen für ~3 s zurück.
-- *Schedule* - Durchsatz, der sich im Lauf der Zeit ändert: `time:download:upload` in KB/s, durch
+- *Zeitplan* - Durchsatz, der sich im Lauf der Zeit ändert: `time:download:upload` in KB/s, durch
   Kommas getrennt. Z. B. `2:100:0, 2:500:0` = 2 s mit 100 KB/s, dann 2 s mit 500, in einer
   Schleife. Ist der Zeitplan nicht leer, **überschreibt** er die festen Felder "Download/Upload" -
   die GUI graut sie aus und sagt das ausdrücklich. Die Zeit eines Schritts ist größer als 0 und
   höchstens 86400 s, und jede Geschwindigkeit liegt zwischen 0 (kein Limit) und 10000000 KB/s,
   wie bei den festen Feldern. Ein Schritt außerhalb davon wird abgelehnt und benannt.
 
-**Session:**
-- *Duration (s)* - nach so vielen Sekunden **beendet sich das Programm selbst** (genau, als hätten
+**Sitzung:**
+- *Laufzeit* - nach so vielen Sekunden **beendet sich das Programm selbst** (genau, als hätten
   Sie auf STOP geklickt): Die Störung verschwindet, der Treiber wird freigegeben. `0` = läuft bis
   STOP (das bisherige Standardverhalten). Das Äquivalent in der CLI ist `--duration`. Wie der
-  Verkehrsfilter wird es **nur bei START** berücksichtigt ("Apply changes" berührt es nicht). Der
-  Wert wird in der Konfigurationsdatei und im Reproduktionsbefehl gespeichert.
+  Verkehrsfilter wird es **nur bei START** berücksichtigt ("Änderungen übernehmen" berührt es
+  nicht). Der Wert wird in der Konfigurationsdatei und im Reproduktionsbefehl gespeichert.
 
-**Repeatability and scenario:**
+**Reproduzierbarkeit und Szenario:**
 - *Seed* - setzen Sie eine beliebige Zahl, damit jeder Durchlauf auf dieselbe Weise zufällig
   entscheidet (ein Fehler wird reproduzierbar). Leer = jedes Mal anders. Wird **nur bei START**
   übernommen und ist daher gesperrt, solange eine Sitzung läuft.
-- *Scenario* - eine JSON-Datei, die Einstellungen in Echtzeit ändert (z. B. nach 10 s Ping
-  hinzufügen, nach 20 s kappen). "Loop" spielt sie endlos ab. Beispiele in `scenarios/` (Café-WLAN,
-  Mobilfunk LTE->3G, überlastetes VPN, ausfallendes DNS, überlasteter Spielserver, mittendrin
-  abgebrochener Upload, gesperrtes Backend/API). "Load scenario...", "Clear" und "Loop" wirken bei
-  START und sind daher gesperrt, solange eine Sitzung läuft. "Apply changes" während eines
-  Szenarios funktioniert: siehe [Format der Szenario-Datei](#format-der-szenario-datei).
-- *Path ladder...* - schreibt ein Szenario zum Testen von Anrufen: Es sperrt die Wege eines Anrufs
+- *Szenario* - eine JSON-Datei, die Einstellungen in Echtzeit ändert (z. B. nach 10 s Ping
+  hinzufügen, nach 20 s kappen). "Schleife" spielt sie endlos ab. Beispiele in `scenarios/`
+  (Café-WLAN, Mobilfunk LTE->3G, überlastetes VPN, ausfallendes DNS, überlasteter Spielserver,
+  mittendrin abgebrochener Upload, gesperrtes Backend/API). "Szenario laden...", "Leeren" und
+  "Schleife" wirken bei START und sind daher gesperrt, solange eine Sitzung läuft. "Änderungen
+  übernehmen" während eines Szenarios funktioniert: siehe [Format der
+  Szenario-Datei](#format-der-szenario-datei).
+- *Pfadleiter...* - schreibt ein Szenario zum Testen von Anrufen: Es sperrt die Wege eines Anrufs
   durch das Netzwerk einzeln nacheinander und öffnet sie danach wieder. Siehe
   [Eine Pfadleiter für Anrufe](#eine-pfadleiter-für-anrufe).
 
-**Profiles** - fertige Profile, **von bestem (oben) bis schlechtestem (unten) sortiert**: Perfect
-network, Good Wi-Fi, 5G network, Home DSL (VDSL), LTE/4G, Satellite (low orbit), Distant server
-(another continent), Weak Wi-Fi, Cafe (crowded Wi-Fi), Congested home link (bufferbloat),
-Train/metro (tunnels), 3G network, Foreign roaming, Satellite (geostationary), In-flight Wi-Fi, 56k
-modem, Terrible network - dazu Ihre eigenen (unter einem Namen gespeichert). Das Programm **startet
-immer mit "Perfect network"** (nichts wird gestört, bis Sie etwas einstellen). Eingebaute Profile
-lassen sich nicht löschen - die Schaltfläche "Delete" ist für sie deaktiviert.
+**Profile** - fertige Profile, **von bestem (oben) bis schlechtestem (unten) sortiert**:
+Perfektes Netz, Gutes WLAN, 5G-Netz, DSL zu Hause (VDSL), LTE / 4G, Satellit (niedrige Umlaufbahn),
+Weit entfernter Server (anderer Kontinent), Schwaches WLAN, Café (volles WLAN), Überlasteter
+Heimanschluss (Bufferbloat), Zug / U-Bahn (Tunnel), 3G-Netz, Roaming im Ausland, Satellit
+(geostationär), WLAN im Flugzeug, 56k-Modem, Miserables Netz - dazu Ihre eigenen (unter einem Namen
+gespeichert). Das Programm **startet immer mit "Perfektes Netz"** (nichts wird gestört, bis Sie
+etwas einstellen). Eingebaute Profile lassen sich nicht löschen - die Schaltfläche "Löschen" ist für
+sie deaktiviert.
 
 Die drahtlosen davon verlieren ebenfalls **in Serien** statt einzelner Pakete, weil eine
 Funkverbindung genau das tut: Schwund, Interferenzen und Übergaben nehmen den Kanal für eine
-Weile weg. Die kabelgebundenen (DSL, 56k modem) behalten ihren gleichmäßig verteilten Verlust, weil
+Weile weg. Die kabelgebundenen (DSL, 56k-Modem) behalten ihren gleichmäßig verteilten Verlust, weil
 der Verlust dort eine volle Warteschlange ist und nicht ein Funksignal, das wegbricht.
 
 Ihre Zahlen stammen überall dort, wo es Messungen gibt, aus veröffentlichten Messungen (Medianwerte
@@ -711,34 +734,34 @@ sie prüfen können, statt ihr zu vertrauen. Wo es keine solche Zahl gibt - „s
 messbare Größe -, sagt der Kommentar neben dem Wert das, statt eine Quelle zu erfinden. Ein paar
 davon verdienen einen Satz:
 
-- **Satellite (low orbit)** - nach dem Vorbild von Starlink. Der eingeschwungene Zustand ist gut
-  (etwa 40 ms Ping, 100 Mbit/s). Auffällig ist die Neukonfiguration alle 15 Sekunden, die die
-  Übertragung kurz anhält und sich als gelegentliche Latenzspitze zeigt, nicht als Verlust.
-- **Distant server (another continent)** - eine schnelle Verbindung, an der nichts kaputt ist, nur
-  weit weg (~120 ms Ping). Dieses Profil deckt geschwätzige Protokolle und Code auf, der annimmt,
-  der Server stehe nebenan.
-- **Congested home link (bufferbloat)** - im Leerlauf sieht es gut aus (20 ms Ping). Die Störung
-  ist die Warteschlange. ⚠️ **Sie wirkt erst, wenn Ihre Anwendung die Verbindung tatsächlich
+- **Satellit (niedrige Umlaufbahn)** - nach dem Vorbild von Starlink. Der eingeschwungene Zustand
+  ist gut (etwa 40 ms Ping, 100 Mbit/s). Auffällig ist die Neukonfiguration alle 15 Sekunden, die
+  die Übertragung kurz anhält und sich als gelegentliche Latenzspitze zeigt, nicht als Verlust.
+- **Weit entfernter Server (anderer Kontinent)** - eine schnelle Verbindung, an der nichts kaputt
+  ist, nur weit weg (~120 ms Ping). Dieses Profil deckt geschwätzige Protokolle und Code auf, der
+  annimmt, der Server stehe nebenan.
+- **Überlasteter Heimanschluss (Bufferbloat)** - im Leerlauf sieht es gut aus (20 ms Ping). Die
+  Störung ist die Warteschlange. ⚠️ **Sie wirkt erst, wenn Ihre Anwendung die Verbindung tatsächlich
   auslastet**, denn der Puffer ist Teil des Geschwindigkeitsbegrenzers: Schicken Sie ein Rinnsal
   Testverkehr, sehen Sie eine schlichte Verbindung mit 8 Mbit/s down und 1 Mbit/s up und sonst
   nichts. Lasten Sie den Upload mit 1 Mbit/s aus und sehen Sie zu, wie der Ping in Richtung zwei
   Sekunden klettert - der Fall „Der Videoanruf bricht ab, sobald jemand ein Backup startet“.
-- **Train/metro (tunnels)** - das einzige Profil, das die Verbindung sekundenlang vollständig
+- **Zug / U-Bahn (Tunnel)** - das einzige Profil, das die Verbindung sekundenlang vollständig
   unterbricht (3 s von jeweils 30), sodass die Anwendung sich **wiederverbinden** muss, statt nur
   langsamer zu werden.
-- **In-flight Wi-Fi** - die klassische Satellitenart: ~750 ms Ping und 7 % Verlust, das ist der
+- **WLAN im Flugzeug** - die klassische Satellitenart: ~750 ms Ping und 7 % Verlust, das ist der
   gemessene Median, kein Worst Case. Flugzeuge mit neuerer Ausrüstung für niedrige Umlaufbahnen
-  verhalten sich stattdessen wie "Satellite (low orbit)".
+  verhalten sich stattdessen wie "Satellit (niedrige Umlaufbahn)".
 
 Ein Profil speichert, **wie die Verbindung beschaffen ist**: Verlust, wie viel davon in Serie
 eintrifft, Beschädigung, Duplizierung, Latenz, Jitter, Latenzspitzen, Ausfälle der Verbindung
 (Flapping), die Geschwindigkeitslimits und den Puffer. Alles andere - das Ziel, die Destination, das
 Sperren, RST, MTU, NAT-Ablauf, der Zeitplan, der Seed - bleibt außen vor. Beim Speichern eines
-Profils werden Sie vor denen gewarnt, die Sie gerade eingeschaltet haben. Verwenden Sie **"Save
-file..."** für die vollständige Konfiguration. Das Auswählen eines Profils oder eines fertigen
+Profils werden Sie vor denen gewarnt, die Sie gerade eingeschaltet haben. Verwenden Sie **"Datei
+speichern..."** für die vollständige Konfiguration. Das Auswählen eines Profils oder eines fertigen
 Profils setzt **alle** diese Felder auf einmal, auch die, die ein bestimmtes fertiges Profil nicht
-erwähnt - sie kehren zu ihrem Standard zurück, "Perfect network" bedeutet also wirklich perfekt.
-Von einer früheren Version gespeicherte Profile werden unverändert geladen.
+erwähnt - sie kehren zu ihrem Standard zurück, "Perfektes Netz" bedeutet also wirklich perfekt. Von
+einer früheren Version gespeicherte Profile werden unverändert geladen.
 
 In der CLI (`--preset`) kann ein fertiges Profil über seine **kanonische Id** oder einen **Namen in
 einer beliebigen Oberflächensprache** angegeben werden (Groß-/Kleinschreibung und polnische
@@ -750,7 +773,7 @@ diakritische Zeichen spielen keine Rolle - `"Perfect network"` funktioniert eben
 
 ## Filtersyntax (Prozess / IP / Port)
 
-Drei Felder - **Target process**, **IP** und **port** (unter "Target destination") - sprechen
+Drei Felder - **Zielprozess**, **IP** und **Port** (unter "Auswahl nach Zieladresse") - sprechen
 dieselbe Mini-Sprache. Dieselbe Syntax gilt für jedes künftige Filterfeld, das das Werkzeug
 bekommt. Sie funktioniert in der GUI und der CLI identisch (`--target`, `--dst-ip`, `--dst-port`).
 
@@ -788,7 +811,7 @@ Reihenfolge der Terme spielt keine Rolle - `80,!53` bedeutet genau dasselbe wie 
 | `>1024,!3389` | alles über 1024, aber nicht 3389 |
 | `80,443,8000-8100,>9000,!8080` | 80, 443, 8000-8100 und alles über 9000 - außer 8080 |
 
-### Das Feld "Target process"
+### Das Feld "Zielprozess"
 
 Ein Term kann ein **Name** oder eine **PID** sein - Sie können beides in einem Feld mischen.
 
@@ -857,7 +880,7 @@ re:^10\.                        anything starting with 10.
 Die Schreibweise der Adresse spielt keine Rolle: `2001:0db8:0000:0000:0000:0000:0000:0001` und
 `2001:db8::1` sind für das Werkzeug dieselbe Adresse.
 
-### Das Feld "port"
+### Das Feld "Port"
 
 ```
 443                            one port
@@ -918,7 +941,7 @@ etwas anderes.
   er ist schlicht nutzlos.
 * **`!53` deckt auch Datenverkehr ohne Port ab** (z. B. ICMP/Ping). „Alles außer 53“ bedeutet
   wörtlich „alles, was nicht Port 53 ist“, und ein ICMP-Paket ist nicht Port 53. Wenn Sie nur
-  TCP/UDP wollen, grenzen Sie den **Traffic filter** ein.
+  TCP/UDP wollen, grenzen Sie den **Verkehrsfilter** ein.
 * **`80,!` ist ein Fehler**: Ein `!` braucht etwas dahinter. Eine leere Stelle zwischen zwei
   Kommas wird übersprungen, `80,,443` wird also als `80,443` gelesen. Ein leeres **gesamtes Feld**
   bedeutet „alles“.
@@ -942,34 +965,35 @@ mit einem stillen „nichts funktioniert“.
 ## Statistik (was die Zähler bedeuten)
 
 Das Durchsatzdiagramm hat eine Y-Achse mit Werten (KB/s), ein Raster, eine „schön“ gerundete Skala
-und in der Ecke aktuelle Down-/Up-Anzeigen. Download/Upload (KB/s live), Packets (wie viele
-durchgekommen sind), Queued (wartend - wächst mit Verzögerung/Limit), Lost, Loss runs (in wie
-vielen SERIEN dieser Verlust auftrat - siehe "Losses in a row"), Corrupted, Duplicated, Buffer
-overflow (verworfen, wenn das Werkzeug überlastet ist), Dropped at stop (waren beim Drücken von
-STOP noch in der Warteschlange), Send failed (das Werkzeug hatte sie erfasst, konnte sie aber
-nicht zurück auf die Leitung legen - die Verbindung fiel aus, oder der Treiber lehnte ab),
-Rate-limit drop (von einem vollen Puffer des Geschwindigkeitslimits verworfen - getrennt vom
-Verlust und von "Queue overflow" gezählt), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST torn, LAN:
-internet cut off, Local network cut, RST sent.
+und in der Ecke aktuelle Down-/Up-Anzeigen. Download/Upload (KB/s live), Pakete (wie viele
+durchgekommen sind), In der Warteschlange (wartend - wächst mit Verzögerung/Limit), Verworfen,
+Verlustserien (in wie vielen SERIEN dieser Verlust auftrat - siehe "Verluste in Folge (Burst)"),
+Beschädigt, Dupliziert, Warteschlangenüberlauf (verworfen, wenn das Werkzeug überlastet ist), Beim
+Stopp verworfen (waren beim Drücken von STOP noch in der Warteschlange), Senden fehlgeschlagen (das
+Werkzeug hatte sie erfasst, konnte sie aber nicht zurück auf die Leitung legen - die Verbindung fiel
+aus, oder der Treiber lehnte ab), Vom Limit verworfen (von einem vollen Puffer des
+Geschwindigkeitslimits verworfen - getrennt vom Verlust und von "Warteschlangenüberlauf" gezählt),
+SYN verworfen, MTU verworfen, NAT abgelaufen, NAT-gefiltert, Zurückgesetzt (RST), LAN: Internet
+gekappt, Lokales Netz gekappt, RST gesendet.
 
 **Die Zahlen kopieren.** Klicken Sie mit rechts auf einen beliebigen Wert unter "Live" oder
-"Session", um diesen Wert oder den ganzen Tab zu kopieren. Jedes Feld hat außerdem eine
-Schaltfläche - "Copy counters" unter dem Raster, "Copy session details" neben den
+"Sitzung", um diesen Wert oder den ganzen Tab zu kopieren. Jedes Feld hat außerdem eine
+Schaltfläche - "Zähler kopieren" unter dem Raster, "Sitzungsdaten kopieren" neben den
 Reproduktions-Schaltflächen -, die jede Zeile genau so kopiert, wie sie auf dem Bildschirm steht,
 samt Beschriftungen und Einheiten. Praktisch für einen Fehlerbericht: Das Sitzungsfeld enthält den
 Computernamen, dessen Adressen, den Seed und was die Erfassung abgedeckt hat.
 
-Die letzten drei davon - "Queue overflow", "Dropped at stop" und "Send failed" - sind das
-Werkzeug, das Ihre Pakete verliert, und nicht die Verbindung, die Sie simulieren wollten. Sie
-werden gezählt, sie halten die Rechnung aus erfasst/zugestellt/verworfen ehrlich, und sie sind
-absichtlich **nicht** Teil von "Effective loss". Ist einer davon ungleich null, geht ein Teil des
-Verlusts, den Sie messen, auf unser Konto.
+Die letzten drei davon - "Warteschlangenüberlauf", "Beim Stopp verworfen" und "Senden
+fehlgeschlagen" - sind das Werkzeug, das Ihre Pakete verliert, und nicht die Verbindung, die Sie
+simulieren wollten. Sie werden gezählt, sie halten die Rechnung aus erfasst/zugestellt/verworfen
+ehrlich, und sie sind absichtlich **nicht** Teil von "Effektiver Verlust". Ist einer davon ungleich
+null, geht ein Teil des Verlusts, den Sie messen, auf unser Konto.
 
-### Einen Fehler reproduzieren (das Feld "Session and reproduction")
+### Einen Fehler reproduzieren (das Feld "Sitzung")
 
 So gestaltet, dass Sie nach einem Fehler genau dieselben Bedingungen wiederherstellen können:
 
-- **Seed (effective)** - selbst wenn Sie das Feld Seed leer lassen, zieht das Programm einen
+- **Seed (effektiv)** - selbst wenn Sie das Feld Seed leer lassen, zieht das Programm einen
   konkreten Seed und merkt ihn sich. Tragen Sie ihn später in das Feld Seed ein und starten Sie
   erneut, um dieselben Zufallsziehungen zu erhalten.
 - **Reproduzierbares Flapping** - das Muster der Verbindungsausfälle wird ab dem Sitzungsstart
@@ -981,20 +1005,21 @@ So gestaltet, dass Sie nach einem Fehler genau dieselben Bedingungen wiederherst
   und das System in diesem Moment tun, sodass zwei Läufe mit demselben Seed dieselben
   *Verhältnisse* ergeben (z. B. in beiden 15,8 % Verlust), aber nicht paketgenau identische Zähler.
   Für CI-Vergleiche verwenden Sie Raten (%) und nicht rohe Paketzahlen.
-- **Start / Duration / Effective loss / Queue peak / Down-up peak** - ein schnelles Bild des Laufs.
-- **Was "Effective loss" zählt** - der Anteil des Datenverkehrs, auf den Sie gezielt haben, den
-  **dieses Werkzeug** kaputtgemacht hat, über **jede** Störung hinweg: der eingestellte Loss plus
+- **Start / Dauer / Effektiver Verlust / Warteschlange (Spitze) / Spitze Down/Up** - ein schnelles
+  Bild des Laufs.
+- **Was "Effektiver Verlust" zählt** - der Anteil des Datenverkehrs, auf den Sie gezielt haben, den
+  **dieses Werkzeug** kaputtgemacht hat, über **jede** Störung hinweg: der eingestellte Verlust plus
   Verwerfungen durch das Ratenlimit, Sperren, Abschalten des LAN, Abschalten des lokalen Netzwerks,
   Ausfälle der Verbindung, Verbindungs-Resets, SYN-Verwerfungen, MTU-Verwerfungen, NAT-Ablauf und NAT-Filterung.
   Ist ein Ziel gesetzt, zählt nur der Datenverkehr des Ziels, sodass andere Anwendungen den Wert
   nicht verwässern können. Pakete, die das **Werkzeug** weggeworfen hat, sind absichtlich
-  ausgenommen - "Queue overflow", "Dropped at stop" und "Send failed" sind seine eigenen Fehler,
-  nicht die der Verbindung, und sie haben ihre eigenen Zähler. Das `effective_loss_pct` des
-  Berichts ist dieselbe Zahl, neben `packets_in_scope`.
-- **Driver queue wait (peak)** - die längste Zeit, die ein Paket **bereits** in WinDivert gewartet
-  hatte, als dieses Werkzeug es erhielt. Sie wird gemessen, nicht geschätzt: Der Treiber versieht
-  jedes Paket mit einem Erfassungszeitpunkt, und das Werkzeug fragt ihn 20-mal pro Sekunde ab. Auf
-  einem unbeschäftigten Rechner ist sie ein Bruchteil einer Millisekunde (hier gemessen:
+  ausgenommen - "Warteschlangenüberlauf", "Beim Stopp verworfen" und "Senden fehlgeschlagen" sind
+  seine eigenen Fehler, nicht die der Verbindung, und sie haben ihre eigenen Zähler. Das
+  `effective_loss_pct` des Berichts ist dieselbe Zahl, neben `packets_in_scope`.
+- **Wartezeit im Treiber (Spitze)** - die längste Zeit, die ein Paket **bereits** in WinDivert
+  gewartet hatte, als dieses Werkzeug es erhielt. Sie wird gemessen, nicht geschätzt: Der Treiber
+  versieht jedes Paket mit einem Erfassungszeitpunkt, und das Werkzeug fragt ihn 20-mal pro Sekunde
+  ab. Auf einem unbeschäftigten Rechner ist sie ein Bruchteil einer Millisekunde (hier gemessen:
   0,05-0,16 ms). Wächst sie, fügt das Werkzeug Verzögerung hinzu, die in keinem anderen Zähler
   auftaucht, weil sie in der Warteschlange des Treibers vor seiner eigenen entsteht - und sobald
   sie 50 ms erreicht, sagt es das im Protokoll und in der Ereignisliste. Bei `--simulate`, das
@@ -1006,10 +1031,10 @@ So gestaltet, dass Sie nach einem Fehler genau dieselben Bedingungen wiederherst
   **null** Verwerfungen, und beide Zahlen stimmen: 30 Anfragen gingen raus, 29 Antworten kamen
   zurück, und das Werkzeug hat keine davon kaputtgemacht. Der Verlust von Ende zu Ende ist das, wofür
   die eigenen Zahlen Ihrer Anwendung (oder das "Lost" von `ping`) da sind.
-- **Data used** - Downloaded / Uploaded / Total (MB) kumuliert seit dem Start plus der
-  durchschnittliche Durchsatz der Sitzung. Sie wissen sofort, wie viele Daten die App verbraucht
-  hat. (Der Bericht enthält auch "attempted MB" - wie viel die App senden wollte, bevor Verlust und
-  Limits abgezogen werden.)
+- **Datenmenge** - Heruntergeladen (MB) / Hochgeladen (MB) / Gesamt (MB) kumuliert seit dem Start
+  plus der durchschnittliche Durchsatz der Sitzung. Sie wissen sofort, wie viele Daten die App
+  verbraucht hat. (Der Bericht enthält auch "attempted MB" - wie viel die App senden wollte, bevor
+  Verlust und Limits abgezogen werden.)
 - **Ereignisprotokoll** mit Zeitstempeln: Start, Änderungen der Einstellungen, Szenarioschritte,
   Abbrüche und Ihre Fehlermarkierungen - mit **Sortierung** per Klick auf eine Spaltenüberschrift.
 - **Den Moment eines Fehlers markieren** - klicken Sie genau dann, wenn Sie den Fehler sehen. Es
@@ -1019,31 +1044,33 @@ So gestaltet, dass Sie nach einem Fehler genau dieselben Bedingungen wiederherst
   der die Bedingungen wiederherstellt. Sie hält auch **die WinDivert-Warteschlange fest, hinter der
   die Sitzung lief** (`session.driver_queue`: Länge, Zeit und Größe). Das ist der eigene Puffer des
   Treibers vor dem dieses Werkzeugs, und die drei Werte sind Obergrenzen und keine feste
-  Verzögerung: Solange das Werkzeug mithält, warten Pakete darin kaum (siehe **Driver queue wait
-  (peak)** oben). Sie füllt sich nur, wenn das Werkzeug zurückfällt. Dann warten Pakete länger,
+  Verzögerung: Solange das Werkzeug mithält, warten Pakete darin kaum (siehe **Wartezeit im Treiber
+  (Spitze)** oben). Sie füllt sich nur, wenn das Werkzeug zurückfällt. Dann warten Pakete länger,
   und ist sie voll, verwirft der Treiber sie, bevor dieses Werkzeug sie sieht. Eine kleinere
-  Warteschlange würde diese Wartezeit nicht beseitigen, sondern sie in verlorene Pakete
-  verwandeln, die kein Zähler zeigen kann, deshalb lässt das Werkzeug die eigenen Einstellungen des
-  Treibers in Ruhe. Ein Bericht von einem Rechner, der nicht vor Ihnen steht, sagt, welche
-  Warteschlange seine Zahlen erzeugt hat. Dieselben drei Werte kommen bei START ins Protokoll.
-- **Copy CLI command** - direkt in die Zwischenablage: `BeanNetworkTester.exe --seed ... --loss ...
+  Warteschlange würde diese Wartezeit nicht beseitigen, sondern sie in verlorene Pakete verwandeln,
+  die kein Zähler zeigen kann, deshalb lässt das Werkzeug die eigenen Einstellungen des Treibers in
+  Ruhe. Ein Bericht von einem Rechner, der nicht vor Ihnen steht, sagt, welche Warteschlange seine
+  Zahlen erzeugt hat. Dieselben drei Werte kommen bei START ins Protokoll.
+- **CLI-Befehl kopieren** - direkt in die Zwischenablage: `BeanNetworkTester.exe --seed ... --loss ...
   --duration ...` (der Befehl passt sich dem Build an: aus dem Repository erhalten Sie
   `python bean_network_tester.py ...`).
 - **Was der Bericht und der Befehl beschreiben** - die letzte Sitzung, nicht das Formular: die
-  Einstellungen, die START ihr gegeben hat, aktualisiert durch jedes "Apply changes", mit ihrem
-  Seed und ihrem Szenario (`--scenario`, plus `--loop`, wenn es sich wiederholt hat). Eine
+  Einstellungen, die START ihr gegeben hat, aktualisiert durch jedes "Änderungen übernehmen", mit
+  ihrem Seed und ihrem Szenario (`--scenario`, plus `--loop`, wenn es sich wiederholt hat). Eine
   Änderung, die Sie getippt, aber nicht angewendet haben, bleibt außen vor, ebenso ein nach STOP
-  geladenes Profil. Während eines Szenarios wird "Apply changes" zur Basis, auf der seine späteren
-  Schritte aufbauen, sodass der Befehl diese Einstellungen ebenfalls übernimmt. Ein Szenario, das
-  mit dem Programm ausgeliefert wird, wird vom Ordner des Programms aus benannt (`scenarios\...`
-  aus den Quellen, `_internal\scenarios\...` neben der `.exe`), und der Befehl findet es aus jedem
-  Ordner, in dem Sie ihn ausführen. Jede andere Datei wird mit dem Pfad benannt, den Sie gewählt
-  haben. Vor der ersten Sitzung kopiert **Copy CLI command** die Einstellungen im Formular.
+  geladenes Profil. Während eines Szenarios wird "Änderungen übernehmen" zur Basis, auf der seine
+  späteren Schritte aufbauen, sodass der Befehl diese Einstellungen ebenfalls übernimmt. Ein
+  Szenario, das mit dem Programm ausgeliefert wird, wird vom Ordner des Programms aus benannt
+  (`scenarios\...` aus den Quellen, `_internal\scenarios\...` neben der `.exe`), und der Befehl
+  findet es aus jedem Ordner, in dem Sie ihn ausführen. Jede andere Datei wird mit dem Pfad benannt,
+  den Sie gewählt haben. Vor der ersten Sitzung kopiert **CLI-Befehl kopieren** die Einstellungen im
+  Formular.
 
 ## Konfigurationsdatei
 
-Die Schaltflächen "Save/Load file" schreiben alle Einstellungen nach JSON. Dieselbe Datei
-funktioniert in der CLI über `--config`. Rangfolge: Standardwerte < Datei < fertiges Profil < Flags.
+Die Schaltflächen "Datei speichern... / Datei laden..." schreiben alle Einstellungen nach JSON.
+Dieselbe Datei funktioniert in der CLI über `--config`. Rangfolge: Standardwerte < Datei < fertiges
+Profil < Flags.
 
 Jeder Wert wird beim Lesen der Datei auf seine Art geprüft, und ein Szenarioschritt wird auf
 dieselbe Weise geprüft. Ein Schalter (`lan_mode`, `internet_only`, `narrow_filter` ...) ist `true`
@@ -1114,12 +1141,12 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--latency` | ms | feste Verzögerung, die jedem Paket hinzugefügt wird |
 | `--jitter` | ms | zufällige Schwankung der Verzögerung (+/-) |
 | `--down` `--up` | KB/s | Durchsatzlimit (0 = kein Limit) |
-| `--buffer` | ms | Verbindungspuffer für das Geschwindigkeitslimit (0 = kein Limit). Begrenzt die Warteschlangenverzögerung, der Überschuss geht als "Rate-limit drop" |
+| `--buffer` | ms | Verbindungspuffer für das Geschwindigkeitslimit (0 = kein Limit). Begrenzt die Warteschlangenverzögerung, der Überschuss geht als "Vom Limit verworfen" |
 | `--spike-prob` `--spike-ms` | % / ms | hängt mit der angegebenen Wahrscheinlichkeit zusätzliche Verzögerung an |
 | `--syn-drop` | % | Prozentsatz der verworfenen TCP-SYN-Pakete |
 | `--max-size` | B | "MTU black hole" - Pakete verwerfen, die größer als N Bytes sind (0 = aus) |
 | `--nat-timeout` | s | nach N s Stille „verschwindet“ die NAT-Zuordnung (0 = aus) |
-| `--nat-filter` `--nat-filter-any-port` | - | nur Antworten hereinlassen, wie ein Heimrouter: UDP von dort, wohin dieser Computer nicht zuerst gesendet hat, und TCP-Verbindungen, die er nicht selbst aufgebaut hat, werden verworfen (gezählt als "NAT filtered"). Zusammen mit `--nat-filter-any-port` (allein bewirkt es nichts) darf jeder Port einer Adresse antworten, an die dieser Computer gesendet hat. Mit `--dst-ip` ausrichten |
+| `--nat-filter` `--nat-filter-any-port` | - | nur Antworten hereinlassen, wie ein Heimrouter: UDP von dort, wohin dieser Computer nicht zuerst gesendet hat, und TCP-Verbindungen, die er nicht selbst aufgebaut hat, werden verworfen (gezählt als "NAT-gefiltert"). Zusammen mit `--nat-filter-any-port` (allein bewirkt es nichts) darf jeder Port einer Adresse antworten, an die dieser Computer gesendet hat. Mit `--dst-ip` ausrichten |
 | `--rst-prob` `--rst-cooldown` | % / s | Prozentsatz der mit RST gekappten Verbindungen und wie lange das Kappen gehalten wird |
 | `--flap-period` `--flap-down` | s / % | zyklischer Ausfall der Verbindung: wie oft und für welchen Anteil der Periode |
 | `--rate-schedule` | - | wechselnder Durchsatz: `"time:download:upload,..."` in KB/s, in einer Schleife. Zeit über 0 und höchstens 86400 s, Geschwindigkeiten 0 (kein Limit) bis 10000000 |
@@ -1173,14 +1200,14 @@ gesperrt.
 | `--config FILE` / `--save-config FILE` | Einstellungen laden / speichern (JSON, mit der GUI geteilt) |
 | `--scenario FILE` `--loop` | ein Szenario als Zeitleiste (JSON) und seine Wiederholung in einer Schleife |
 | `--seed N` | Seed für den Zufall - derselbe Lauf lässt sich wiederholen |
-| `--duration N` | **Laufzeit in Sekunden** (0 = bis Strg+C oder bis die Zeitleiste eines `--scenario` abgelaufen ist). Dasselbe Feld gibt es in der GUI ("Session") |
-| `--row-limit N` | eine Einstellung **nur für die GUI**: maximale Zeilenzahl in den Tabellen (0 = keine Grenze, Standard 50 000). In der CLI ohne Fenster bewirkt sie nichts - sie wird nur in der Konfigurationsdatei gespeichert und wirkt, wenn diese Konfiguration in der GUI geöffnet wird. Das Gegenstück zum Feld "Row limit" |
+| `--duration N` | **Laufzeit in Sekunden** (0 = bis Strg+C oder bis die Zeitleiste eines `--scenario` abgelaufen ist). Dasselbe Feld gibt es in der GUI ("Sitzung") |
+| `--row-limit N` | eine Einstellung **nur für die GUI**: maximale Zeilenzahl in den Tabellen (0 = keine Grenze, Standard 50 000). In der CLI ohne Fenster bewirkt sie nichts - sie wird nur in der Konfigurationsdatei gespeichert und wirkt, wenn diese Konfiguration in der GUI geöffnet wird. Das Gegenstück zum Feld "Zeilenlimit" |
 | `--interval N` | wie oft berichtet wird, in Sekunden (größer als 0, höchstens 86 400 - dieselbe Obergrenze wie bei `--duration`, sodass ein Intervall, das nie auslösen könnte, abgelehnt statt akzeptiert wird) |
 | `--log-conns` | die beobachteten Verbindungen am Ende ausgeben |
 | `--repro-out FILE` | einen Reproduktionsbericht (JSON) speichern |
 | `--simulate` | synthetischer Datenverkehr statt einer echten Erfassung (kein Erfassungstreiber, keine Administrator- oder root-Rechte) |
 | `--gui` | die GUI öffnen. Gilt **nur allein** - die GUI hat eigene Bedienelemente, deshalb ist die Kombination mit Einstellungs-Flags ein Aufruffehler (Exit 2) und kein stiller Lauf ohne Fenster |
-| `--mcp` | eine KI-Assistenten-App (Claude Desktop, Claude Code, VS Code und andere) das Programm starten und über Standardein- und -ausgabe mit ihm sprechen lassen. Gilt **nur allein** - so startet die App das Programm, deshalb ist die Kombination mit anderen Optionen ein Aufruffehler (Exit 2). Jede Anfrage wird abgelehnt, solange die Schalter unter **Settings > AI assistants** aus sind |
+| `--mcp` | eine KI-Assistenten-App (Claude Desktop, Claude Code, VS Code und andere) das Programm starten und über Standardein- und -ausgabe mit ihm sprechen lassen. Gilt **nur allein** - so startet die App das Programm, deshalb ist die Kombination mit anderen Optionen ein Aufruffehler (Exit 2). Jede Anfrage wird abgelehnt, solange die Schalter unter **Einstellungen > KI-Assistenten** aus sind |
 | `--version` | die Version ausgeben und beenden |
 
 **Ausgabe und Diagnose**
@@ -1284,34 +1311,34 @@ VS Code, Gemini CLI, Grok Build, Kimi Code, Qwen Code und anderen Apps, die MCP 
 ist **aus, bis Sie es einschalten**, und nichts lauscht im Netzwerk: Die Assistenten-App startet
 das Programm selbst (`--mcp`) und spricht mit ihm über Standardein- und -ausgabe.
 
-**Einrichten.** Öffnen Sie **Settings > AI assistants**, wählen Sie Ihre App unter
-**AI assistant app** und kopieren Sie den Einrichtungstext darunter. Der Text sagt, wohin er
+**Einrichten.** Öffnen Sie **Einstellungen > KI-Assistenten**, wählen Sie Ihre App unter
+**KI-Assistenten-App** und kopieren Sie den Einrichtungstext darunter. Der Text sagt, wohin er
 gehört - für Claude Code ist es ein Befehl, den Sie in einem Terminal ausführen, für die meisten
 anderen Apps sind es einige Zeilen für eine Einstellungsdatei. Schalten Sie dann die Schalter ein:
 
-- **Allow AI assistants to read and plan** - der Assistent sieht Status und Einstellungen des
+- **KI-Assistenten dürfen lesen und planen** - der Assistent sieht Status und Einstellungen des
   Programms, welche Programme das Netzwerk nutzen, mit ihren Adressen und Ports, wie es ihren
   Verbindungen geht, Ihre Netzwerkadapter und Proxy-Einstellungen (ohne Passwörter) und ob ein
   Port frei ist. Er kann mit Ihnen einen Test planen, aber keinen starten.
-- **Also allow them to run tests and network checks** - der Assistent kann außerdem Tests starten
-  und stoppen, die den Verkehr eines Programms, einer Adresse oder eines Ports verlangsamen oder
-  blockieren, den er nennt, und Ping, Port scan und NAT and STUN vom Tab Tools ausführen. Ein Test
-  braucht immer ein Ziel. Ein Test, der auch die Assistenten-App selbst verlangsamen würde, startet
-  nur, wenn Sie dem Assistenten sagen, dass er das darf. Dieser Schalter wirkt nur, solange der
-  erste an ist.
+- **Sie dürfen auch Tests und Netzwerkprüfungen ausführen** - der Assistent kann außerdem Tests
+  starten und stoppen, die den Verkehr eines Programms, einer Adresse oder eines Ports verlangsamen
+  oder blockieren, den er nennt, und Ping, Portscan und NAT und STUN vom Tab Werkzeuge ausführen.
+  Ein Test braucht immer ein Ziel. Ein Test, der auch die Assistenten-App selbst verlangsamen würde,
+  startet nur, wenn Sie dem Assistenten sagen, dass er das darf. Dieser Schalter wirkt nur, solange
+  der erste an ist.
 
 **Wo seine Tests laufen.** Solange das Fenster offen ist, laufen die Tests des Assistenten darin:
-Sie sehen jeden, und STOP beendet ihn. Ändern Sie einen solchen Test und drücken Apply changes,
-wird er Ihr Test, und der Assistent kann ihn nicht mehr ändern oder stoppen. Ein simulierter Test
-und einer, den der Assistent im Hintergrund laufen lassen will, läuft dagegen als eigenes
-Programm: Das Fenster zeigt ihn nicht, und sein STOP beendet ihn nicht. Bei geschlossenem Fenster
-braucht ein echter Test unter Windows die Assistenten-App mit Administratorrechten, und unter
-Linux fragt das System eventuell vor jedem Test nach Ihrem Passwort. Ein simulierter Test braucht
-beides nicht.
+Sie sehen jeden, und STOP beendet ihn. Ändern Sie einen solchen Test und drücken Änderungen
+übernehmen, wird er Ihr Test, und der Assistent kann ihn nicht mehr ändern oder stoppen. Ein
+simulierter Test und einer, den der Assistent im Hintergrund laufen lassen will, läuft dagegen als
+eigenes Programm: Das Fenster zeigt ihn nicht, und sein STOP beendet ihn nicht. Bei geschlossenem
+Fenster braucht ein echter Test unter Windows die Assistenten-App mit Administratorrechten, und
+unter Linux fragt das System eventuell vor jedem Test nach Ihrem Passwort. Ein simulierter Test
+braucht beides nicht.
 
 **Ohne Administratorrechte (oder root unter Linux)** sehen manche Prüfungen weniger. Programme
-anderer Konten erscheinen ohne Namen. Unter Windows zeigt Port scan einen geschlossenen UDP-Port
-als keine Antwort, und TCP health funktioniert nicht. Manche Linux-Systeme lassen eine Person
+anderer Konten erscheinen ohne Namen. Unter Windows zeigt Portscan einen geschlossenen UDP-Port
+als keine Antwort, und TCP-Zustand funktioniert nicht. Manche Linux-Systeme lassen eine Person
 keinen Ping senden. Der Assistent erfährt, was davon auf Ihrem Computer gilt, damit er darum herum
 planen oder Ihnen sagen kann, was Sie ändern müssen.
 
@@ -1322,7 +1349,7 @@ nach den ersten 20 Sekunden im Hintergrund weiter: Der Assistent fragt später n
 oder stoppt sie.
 
 **Was Ihren Computer verlässt.** Was das Programm dem Assistenten sagt - Testergebnisse,
-Programmnamen, Adressen -, geht an den KI-Dienst, den die Assistenten-App nutzt. NAT and STUN gibt
+Programmnamen, Adressen -, geht an den KI-Dienst, den die Assistenten-App nutzt. NAT und STUN gibt
 die öffentliche Adresse dieses Netzwerks nicht an den Assistenten weiter. Solange beide Schalter an
 sind, kann jedes Programm, das unter Ihrem Benutzerkonto läuft, das offene Fenster auf dieselbe
 Weise um einen Test bitten - schalten Sie sie also aus, wenn Sie keinen Assistenten nutzen.
@@ -1345,9 +1372,9 @@ rechts in der Tabelle einschalten: `network`, `avg speed`, `first packet` und `l
 | `l.port` | Port auf diesem Rechner - verbindet die Verbindung mit einem Prozess. Leer bei Ping/ICMP, weshalb diese Zeilen meist auch keinen Prozessnamen haben. |
 | `packets` | Pakete, die auf dieser Verbindung seit ihrem Auftauchen gesehen wurden. |
 | `impaired?` | Ob die Verbindung in dieser Sitzung **im Störungsbereich** lag - gestört, nicht bloß beobachtet. Sie bleibt nach dem Schließen der Verbindung als Aufzeichnung `yes`. Ist keine Zielauswahl gesetzt, liegt alles im Bereich. |
-| `dropped` | Pakete, die auf dieser Verbindung von den aktiven Störungen verworfen wurden (Verlust, Ausfall der Verbindung, LAN-Modus, "Internet only", Resets ...). |
+| `dropped` | Pakete, die auf dieser Verbindung von den aktiven Störungen verworfen wurden (Verlust, Ausfall der Verbindung, LAN-Modus, "Nur Internet", Resets ...). |
 | `loss[%]` | Der Anteil der Pakete dieser Verbindung, die verworfen wurden. Unter 0,1 Prozent steht dort `<0.1`, eine `0` heißt also immer, dass nichts verworfen wurde. |
-| `down` | Daten, die die Anwendung tatsächlich **erreicht** haben - was sie heruntergeladen hat. Dieselbe Größe, die das Sitzungsfeld "Downloaded (MB)" nennt. |
+| `down` | Daten, die die Anwendung tatsächlich **erreicht** haben - was sie heruntergeladen hat. Dieselbe Größe, die das Sitzungsfeld "Heruntergeladen (MB)" nennt. |
 | `up` | Daten, die diesen Rechner tatsächlich **verlassen** haben - was die Anwendung hochgeladen hat. |
 | `total` | Zugestellter Download + zugestellter Upload. |
 | `down seen` | Daten, die das Werkzeug beim Eingang **erfasst** hat, vor jeder Störung - was die Verbindung angeboten hat. |
@@ -1390,33 +1417,33 @@ Ein Pfad, den diese Sitzung sperrt, stellt nichts zu, daher wird er nie genannt.
 ## CSV-Exporte
 
 Zwei Schaltflächen schreiben zwei Dateien, und sie verhalten sich **absichtlich unterschiedlich**.
-"Export CSV" auf Statistics hängt eine Zeile an eine Datei in Ihrem eigenen Ordner an,
+"CSV exportieren" auf Statistik hängt eine Zeile an eine Datei in Ihrem eigenen Ordner an,
 `%LOCALAPPDATA%\BeanNetworkTester`, zusammen mit Ihren Profilen und dem Fensterzustand (oder im
-Projektstamm, wenn Sie aus den Quellen starten). "Export connections CSV" fragt, wohin gespeichert
-werden soll, und schlägt einen Namen mit Datum und Uhrzeit vor, im zuletzt verwendeten Ordner - beim
-ersten Mal in Ihrem eigenen. Das Programm schreibt den vollständigen Pfad jedes Mal ins Protokoll,
-wenn es eine Datei speichert. Ihr eigener Ordner liegt außerhalb des Programmordners, damit eine
-Aktualisierung des Programms - von Hand oder über einen Paketmanager, der diesen Ordner ersetzt -
-Ihre Dateien nicht mitnehmen kann. Setzen Sie
+Projektstamm, wenn Sie aus den Quellen starten). "Verbindungen als CSV exportieren" fragt, wohin
+gespeichert werden soll, und schlägt einen Namen mit Datum und Uhrzeit vor, im zuletzt verwendeten
+Ordner - beim ersten Mal in Ihrem eigenen. Das Programm schreibt den vollständigen Pfad jedes Mal
+ins Protokoll, wenn es eine Datei speichert. Ihr eigener Ordner liegt außerhalb des Programmordners,
+damit eine Aktualisierung des Programms - von Hand oder über einen Paketmanager, der diesen Ordner
+ersetzt - Ihre Dateien nicht mitnehmen kann. Setzen Sie
 `BEAN_DATA_DIR` auf einen Ordner Ihrer Wahl, um alles woanders zu halten, zum Beispiel auf demselben
 Stick wie eine portable Kopie.
 
 Der Ordner gehört zu dem Windows-Konto, unter dem das Programm läuft. Bei einem Konto ohne
 Administratorrechte führt die Zustimmung zur Rechteabfrage das Programm unter dem Administratorkonto
 aus, dessen Passwort eingegeben wurde, und es verwendet dann den Ordner DIESES Kontos - die Profile,
-die Sie ohne erhöhte Rechte gespeichert haben, sind also nicht die, die Sie mit ihnen sehen. "About"
+die Sie ohne erhöhte Rechte gespeichert haben, sind also nicht die, die Sie mit ihnen sehen. "Über"
 und `--doctor` geben beide den verwendeten Ordner aus, sodass Sie immer erkennen können, welchen Sie
 vor sich haben. Damit alle Konten des Rechners einen gemeinsamen Ordner nutzen, kann ein
 Administrator `BEAN_DATA_DIR` als systemweite Umgebungsvariable setzen.
 
-| | **Statistics** ("Export CSV", Statistics -> Live) | **Connections** ("Export connections CSV") |
+| | **Statistik** ("CSV exportieren", Statistik -> Live) | **Verbindungen** ("Verbindungen als CSV exportieren") |
 |---|---|---|
 | Datei | `bean_network_tester_stats.csv` | die Sie wählen - vorgeschlagen als `bean_network_tester_connections_<Datum>_<Uhrzeit>.csv` |
 | Modus | **Hängt** bei jedem Klick eine Zeile **an** - ein Protokoll, aus dem Sie über mehrere Läufe hinweg ein Diagramm bauen können | **Eine Datei pro Export** - ein Schnappschuss der Tabelle, wie sie jetzt ist (eine vorhandene Datei zu wählen, ersetzt sie) |
 | geschrieben | atomar (temporäre Datei + Umbenennen), sodass ein Absturz mitten im Schreiben sie nicht abschneiden kann | ebenso |
 | Ihre Suche / Sortierung | nicht zutreffend | **wird befolgt** - die Datei entspricht dem, was Sie gesehen haben |
-| "Show only the targeted traffic" | **absichtlich ignoriert** - siehe unten | **wird befolgt** |
-| das Feld "Row limit" | nicht zutreffend | **ignoriert** - jede gefilterte Zeile wird exportiert, nicht nur die gezeichneten |
+| "Nur den Zielverkehr anzeigen" | **absichtlich ignoriert** - siehe unten | **wird befolgt** |
+| das Feld "Zeilenlimit" | nicht zutreffend | **ignoriert** - jede gefilterte Zeile wird exportiert, nicht nur die gezeichneten |
 | Spalten ändern sich zwischen Versionen | die alte Datei wird mit einem Zeitstempel umbenannt und eine neue begonnen, sodass Zeilen nie unter einer veralteten Kopfzeile verrutschen | nicht zutreffend |
 | Kodierung | UTF-8 ohne Byte-Order-Mark. Per Doppelklick liest Excel eine solche Datei in der Windows-Codepage und verstümmelt Buchstaben außerhalb davon (Prozessnamen auf Polnisch oder Chinesisch). Öffnen Sie sie über **Daten > Daten abrufen > Aus Datei > Aus Text/CSV** und setzen Sie **Dateiursprung** auf **65001: Unicode (UTF-8)** | ebenso |
 
@@ -1424,7 +1451,7 @@ Das Statistik-CSV folgt dem Schalter „nur den anvisierten Datenverkehr zeigen�
 Anhänge-Protokoll ist: Eine Datei, deren Spalten in manchen Zeilen das eine und in den übrigen etwas
 anderes bedeuten, ist für die Tabellenkalkulation, für die sie existiert, schlimmer als nutzlos. Sie
 führt stattdessen **beide** Summen (`bytes_in`/`bytes_out` und `delivered_in_scope_bytes_*`), sodass
-Sie selbst eingrenzen können und trotzdem sehen, was was ist. **"Capture only the targeted traffic"
+Sie selbst eingrenzen können und trotzdem sehen, was was ist. **"Nur den Zielverkehr erfassen"
 lässt sich auf diese Weise nicht rückgängig machen** - es ändert, was `packets_seen` überhaupt
 gezählt hat -, deshalb hält jede Zeile es in `capture_narrowed` fest.
 
@@ -1435,11 +1462,11 @@ gezählt hat -, deshalb hält jede Zeile es in `capture_narrowed` fest.
 | Spalte | Bedeutung |
 |---|---|
 | `time` | Uhrzeit des Klicks |
-| `capture_narrowed` | `yes`, wenn "Capture only the targeted traffic" für diese Sitzung galt, sodass jede Zählung der Zeile **nur** den Datenverkehr Ihres Ziels abdeckt. `no` bedeutet, dass die Zeile alles abdeckt, was der Verkehrsfilter durchließ. Ohne diese Spalte könnten zwei Zeilen mit demselben `packets_seen` völlig unterschiedlichen Datenverkehr beschreiben |
+| `capture_narrowed` | `yes`, wenn "Nur den Zielverkehr erfassen" für diese Sitzung galt, sodass jede Zählung der Zeile **nur** den Datenverkehr Ihres Ziels abdeckt. `no` bedeutet, dass die Zeile alles abdeckt, was der Verkehrsfilter durchließ. Ohne diese Spalte könnten zwei Zeilen mit demselben `packets_seen` völlig unterschiedlichen Datenverkehr beschreiben |
 | `packets_seen` | erfasste Pakete |
 | `packets_in_scope` | davon die, auf die die Zielauswahl für eine Störung zielt |
-| `dropped_loss` | von der Einstellung Loss verworfen |
-| `loss_runs` | in wie vielen SERIEN dieser Verlust auftrat (siehe "Losses in a row"). 0 bei gesetzter Serienlänge bedeutet, dass die Sitzung zu kurz war, um eine zu sehen, oder der Verlust 100 % beträgt und es keine getrennten Serien gibt |
+| `dropped_loss` | von der Einstellung Verlust verworfen |
+| `loss_runs` | in wie vielen SERIEN dieser Verlust auftrat (siehe "Verluste in Folge (Burst)"). 0 bei gesetzter Serienlänge bedeutet, dass die Sitzung zu kurz war, um eine zu sehen, oder der Verlust 100 % beträgt und es keine getrennten Serien gibt |
 | `dropped_overflow` | verworfen, weil die eigene Warteschlange des Werkzeugs voll war (siehe den Hinweis dazu unten) |
 | `corrupted` | Pakete, deren Nutzdaten umgekippt wurden |
 | `duplicated` | zusätzliche Kopien in die Warteschlange gestellt |
@@ -1450,7 +1477,7 @@ gezählt hat -, deshalb hält jede Zeile es in `capture_narrowed` fest.
 | `dropped_nat_filter` | kam von dort, wohin dieser Computer nicht zuerst gesendet hatte, und wurde von der NAT-Filterung verworfen |
 | `dropped_rst` | Datenverkehr, der verschluckt wurde, während eine Verbindung nach einem Reset unten gehalten wurde |
 | `dropped_lan` | vom LAN-Modus verworfen (Internet gekappt, lokales Netzwerk intakt) |
-| `dropped_local_network` | von "Internet only" verworfen (lokales Netzwerk gekappt, Internet und Loopback intakt) |
+| `dropped_local_network` | von "Nur Internet" verworfen (lokales Netzwerk gekappt, Internet und Loopback intakt) |
 | `dropped_block` | von den Feldern zum Sperren (Firewall) verworfen |
 | `dropped_link_outage` | während eines Flapping-Ausfalls verworfen |
 | `dropped_rate_limit` | von einem vollen Puffer des Geschwindigkeitslimits verworfen |
@@ -1512,11 +1539,11 @@ von Schritten:
 | `steps` | erforderlich - die Liste der Schritte. Eine bloße `[ ... ]` auf oberster Ebene funktioniert ebenfalls und bedeutet `loop: false`. |
 | `loop` | optional, Standard `false`. Spielt die Zeitleiste endlos ab und beginnt nach dem `at` des LETZTEN Schritts neu. Die Einstellungen und die Aktion des letzten Schritts werden kurz vor jedem Neustart angewendet, sie dauern in einer Schleife also nur einen Moment - um eine Endphase zu halten, fügen Sie einen späteren Schritt hinzu. |
 
-**"Apply changes" während ein Szenario läuft** - es wird sofort angewendet, und jeder spätere Schritt
-baut darauf auf statt auf den Einstellungen, die START der Sitzung gegeben hat. Eine Einstellung, die
-kein Schritt anfasst (der Zielprozess, die Zielauswahl der Destination), behält ihren neuen Wert bis
-zum Ende. Eine Einstellung, die die Schritte setzen, behält den neuen Wert nur bis zum nächsten
-Schritt, der den Wert des Szenarios wiederherstellt.
+**"Änderungen übernehmen" während ein Szenario läuft** - es wird sofort angewendet, und jeder
+spätere Schritt baut darauf auf statt auf den Einstellungen, die START der Sitzung gegeben hat. Eine
+Einstellung, die kein Schritt anfasst (der Zielprozess, die Zielauswahl der Destination), behält
+ihren neuen Wert bis zum Ende. Eine Einstellung, die die Schritte setzen, behält den neuen Wert nur
+bis zum nächsten Schritt, der den Wert des Szenarios wiederherstellt.
 
 **Schrittebene** - ein Schritt braucht `settings`, `action` oder beides. Einer, der keines von
 beiden hat, ist ein Fehler und keine Pause.
@@ -1562,7 +1589,7 @@ starten und laufen lassen.
 | `cafe-wifi.json` | Ein Café, das sich über 85 s füllt: Eine ordentliche Verbindung verschlechtert sich auf ~240 ms Ping, 6 % Verlust und 2 Mbit/s, wobei die Verbindung am schlimmsten Punkt alle 12 s ganz ausfällt, und erholt sich dann. |
 | `mobile-lte-to-3g.json` | Ein Telefon, das aus der LTE-Abdeckung herausläuft: 33 Mbit/s down fallen auf die 0,8 von 3G, dann ein **vollständiger Ausfall mit TCP-Reset** bei 60 s, dann eine teilweise Erholung und zurück zu LTE. Das Szenario, um zu testen, was Ihre App tut, wenn das Netzwerk mitten in einer Anfrage stirbt. |
 | `congested-vpn.json` | Ein VPN, dessen **Upload** zusammenbricht, während der Download in Ordnung bleibt (512 auf 160 KB/s), mit Latenzspitzen, einer MTU von 1400 und gelegentlichen Resets. |
-| `failing-dns.json` | Zielt **nur auf Port 53** (DNS - um DNS über TCP in Ruhe zu lassen, stellen Sie den Filter vor START auf "UDP only"): Die Namensauflösung verschlechtert sich auf 60 % Verlust und 1,5 s Ping, wird **13 s lang zu 100 % tot** und kommt dann zurück. Alles andere auf dem Rechner funktioniert weiter, und das macht es zu einem DNS-Test und nicht zu einem Ausfalltest. |
+| `failing-dns.json` | Zielt **nur auf Port 53** (DNS - um DNS über TCP in Ruhe zu lassen, stellen Sie den Filter vor START auf "Nur UDP"): Die Namensauflösung verschlechtert sich auf 60 % Verlust und 1,5 s Ping, wird **13 s lang zu 100 % tot** und kommt dann zurück. Alles andere auf dem Rechner funktioniert weiter, und das macht es zu einem DNS-Test und nicht zu einem Ausfalltest. |
 | `overloaded-game-server.json` | Ein Server, der unter Last einknickt: Ping, Jitter, Verlust und Duplizierung steigen alle gemeinsam, mit Latenzspitzen bis 800 ms bei 45 % der Pakete. |
 | `same-loss-in-runs.json` | Derselbe Verlust von 5 % über den ganzen Lauf, auf vier verschiedene Arten eintreffend: gleichmäßig verteilt, dann in Serien von 5, 15 und 40 Paketen. Sonst ändert sich nichts, sodass das, was kaputtgeht, die FORM des Verlusts ist und nicht seine Menge. Das Szenario, um herauszufinden, ob Ihr Wiederverbindungspfad funktioniert. |
 | `upload-drop-midway.json` | **Wiederholt sich nicht** - ein Einmalablauf: Ein Upload, der gesund beginnt, sich verschlechtert, mitten in der Übertragung mit einem TCP-Reset **auf null gekappt** wird und sich dann teilweise erholt. Zum Testen von fortsetzbaren Uploads und Fortschrittsbalken, die lügen. |
@@ -1570,17 +1597,17 @@ starten und laufen lassen.
 
 ### Eine Pfadleiter für Anrufe
 
-*Path ladder...* auf der Steuerungsseite, neben "Load scenario...", schreibt ein Szenario zum Testen
+*Pfadleiter...* auf der Steuerungsseite, neben "Szenario laden...", schreibt ein Szenario zum Testen
 eines Anrufs zwischen diesem Computer und einem anderen. Ein Anruf hat mehrere Wege durch das
 Netzwerk: direkt über das lokale Netzwerk, über den Router (STUN) und über ein Relay (TURN). Das
 Szenario sperrt sie einzeln nacheinander - zuerst die Adressen des anderen Computers, dann die
 öffentliche Adresse dieses Netzwerks, dann den TURN-Server -, öffnet diese Adressen dann wieder und
 endet einen Schritt später, damit Sie sehen können, ob der Anruf zurückkommt. Nur die Adresse des anderen Computers ist Pflicht, und jeder Schritt dauert 60 Sekunden,
-sofern Sie keine andere Zeit wählen (5 bis 3600). Das Fenster füllt ein, was die Seite Connections
-und das Werkzeug NAT and STUN schon gesehen haben, und warnt, wenn eine Adresse der Router dieses
+sofern Sie keine andere Zeit wählen (5 bis 3600). Das Fenster füllt ein, was die Seite Verbindungen
+und das Werkzeug NAT und STUN schon gesehen haben, und warnt, wenn eine Adresse der Router dieses
 Computers ist: Ihn zu sperren sperrt auch, was dieser Computer ihn fragt, etwa Namen (DNS). Starten
 Sie den Anruf, starten Sie die Sitzung und beobachten Sie, ob der Anruf auf den nächsten Weg wechselt
-oder scheitert. Die Schritte ändern nur die IP-Adressen unter Blocking, dort gesperrte Ports bleiben
+oder scheitert. Die Schritte ändern nur die IP-Adressen unter Sperren, dort gesperrte Ports bleiben
 also gesperrt. Die gespeicherte Datei ist ein gewöhnliches Szenario: `--scenario path-ladder.json`
 führt es auf der Kommandozeile aus, und ein KI-Assistent erstellt dasselbe mit dem MCP-Werkzeug
 `path_ladder`.
@@ -1704,17 +1731,17 @@ für den normalen Betrieb nicht benötigt.
   nach dem Abmelden kann der Treiber bis zu `--cleanup-driver` oder einem Neustart geladen bleiben.
 - **Kein Datenverkehr = ein grüner Lauf.** Fängt der Filter nicht ein einziges Paket, arbeitet das
   Programm korrekt und beendet sich mit dem Code `0`. Soll das ein Fehler sein -> `--fail-on-no-traffic`.
-- **Der Verkehrsfilter und die Dauer wirken erst ab START** (wie in der GUI): "Apply changes"
-  berührt sie nicht.
+- **Der Verkehrsfilter und die Dauer wirken erst ab START** (wie in der GUI): "Änderungen
+  übernehmen" berührt sie nicht.
 - **Nach STOP werden die Pakete verworfen, die in der Verzögerungswarteschlange warten.** Bei
   `--latency 5000` können das auf einmal ziemlich viele Pakete sein - das ist kein Leck, das ist das
   Ende der Sitzung.
 - **Das Geschwindigkeitslimit hat einen Puffer (`--buffer`, Standard 1000 ms).** Bei einer
-  angebotenen Last über dem Limit geht der Überschuss, sobald der Puffer voll ist, als "Rate-limit
-  drop" (ein eigener Zähler) - das ist das Verhalten einer verstopften Leitung, kein Fehler. Das
-  Anheben des Limits mitten in der Sitzung wirkt erst, nachdem sich der Puffer geleert hat (bis zu
-  ~`--buffer` ms). Sie wollen den alten unbegrenzten Puffer (Pakete statt Verwerfungen, auf Kosten
-  wachsender Verzögerung)? Setzen Sie `--buffer 0`.
+  angebotenen Last über dem Limit geht der Überschuss, sobald der Puffer voll ist, als "Vom Limit
+  verworfen" (ein eigener Zähler) - das ist das Verhalten einer verstopften Leitung, kein Fehler.
+  Das Anheben des Limits mitten in der Sitzung wirkt erst, nachdem sich der Puffer geleert hat (bis
+  zu ~`--buffer` ms). Sie wollen den alten unbegrenzten Puffer (Pakete statt Verwerfungen, auf
+  Kosten wachsender Verzögerung)? Setzen Sie `--buffer 0`.
 - **`--dst-port "!53"` erfasst auch Datenverkehr ohne Port** (z. B. ICMP): Ein Paket ohne Port „ist
   nicht Port 53“.
 - **Ein bloßer Prozessname ist eine Teilzeichenfolge**: `--target chrome` erfasst auch
@@ -1769,9 +1796,7 @@ Jeder Job dieses Workflows und was ein roter bedeutet:
 
 | Job | Was er tut |
 |---|---|
-| `public-text` | Commit-Nachrichten und die Beschreibung des Pull Requests: Englisch, einfache Bindestriche, nichts, was für einen Rechner privat ist |
-| `lint` | **ruff**. Toter Code, Fehlermuster, die Obergrenze für die Komplexität und die Obergrenze für Argumente lassen den Lauf scheitern. Die Sicherheitsfamilie wird gemeldet und blockiert nie |
-| `types` | **mypy** über das Paket |
+| `quick-checks` | drei kurze Prüfungen auf einem Rechner, jede mit eigenem Ergebnis. **ruff**: Toter Code, Fehlermuster, die Obergrenze für die Komplexität und die Obergrenze für Argumente lassen den Lauf scheitern, die Sicherheitsfamilie wird gemeldet und blockiert nie. **mypy** über das Paket. Bei einem Pull Request auch seine Commit-Nachrichten und seine Beschreibung: Englisch, einfache Bindestriche, nichts, was für einen Rechner privat ist |
 | `semgrep` | der Standard-Regelsatz der Registry. ERROR, HIGH und CRITICAL lassen den Lauf scheitern, der Rest wird ausgegeben |
 | `mutations` | zerstört jedes abgesicherte Verhalten und beweist, dass sein Test rot wird. Ein Pull Request führt die Einträge aus, die er berührt hat, der wöchentliche Lauf alle |
 | `fuzz` | die Tests, die das Programm mit zufälligen Einstellungen, Paketen, Dateien und Klicks füttern, mit 15-mal so vielen Eingaben wie bei einem Pull Request und jedes Mal neuen. Wöchentlich und beim Start von Hand |
@@ -1808,10 +1833,11 @@ Pull Request scheitert er nur, wenn dieser Pull Request eine neue Sicherheitswar
 Ein Schritt ist erwähnenswert, weil kein Unit-Test seine Aufgabe erledigen kann: eine
 **GUI-Render-Prüfung auf echtem Tk** unter einem virtuellen Bildschirm, bei der minimal
 unterstützten Auflösung 1366x768, **in jeder Sprache**. Sie baut das tatsächliche Fenster auf, geht
-jede Seite durch, öffnet das Fenster About und lässt den Build scheitern, wenn irgendeine
-Schaltfläche schmaler ist, als sie sein will, das heißt, wenn ihr Text abgeschnitten wird.
-Polnische Beschriftungen sind länger als englische, dort brechen Layouts, und sie hat Defekte
-gefunden, die auf Englisch unsichtbar waren.
+jede Seite durch, öffnet das Fenster Über und lässt den Build scheitern, wenn irgendeine
+Schaltfläche schmaler ist, als sie sein will, das heißt, wenn ihr Text abgeschnitten wird. Eine
+Sprache, für die der Runner keine Schrift hat, wird geöffnet, aber nicht gemessen, und der Schritt
+sagt das. Polnische Beschriftungen sind länger als englische, dort brechen Layouts, und sie hat
+Defekte gefunden, die auf Englisch unsichtbar waren.
 
 Releases werden über einen zweiten Workflow (`.github/workflows/release.yml`) bei einem Tag `v*`
 veröffentlicht. Er prüft den Tag gegen `VERSION.txt`, weigert sich zu veröffentlichen, solange die
@@ -1906,7 +1932,7 @@ beantester/              das Implementierungspaket
     session_repro.py     womit die Sitzung lief: der Reproduktionsbericht und "Copy CLI command"
     applied.py           womit "Apply changes" das Formular vergleicht (ein reiner Helfer)
     theme.py  chart.py  tooltip.py  profiles.py  icon.py  labels.py
-lang/                    Übersetzungen (en, pl, zh)
+lang/                    Übersetzungen, eine Datei je Sprache
 python/                  der pytest-Helfer, veröffentlicht auf PyPI (beannetworktester)
 npm/                     der Playwright-Test-Helfer, veröffentlicht auf npm (beannetworktester)
 tests/                   pytest-Tests
@@ -1925,8 +1951,8 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
 
 ## Hinweise und Einschränkungen
 
-- Es verändert Datenverkehr, der zum Filter passt. Für engere Tests verwenden Sie "Target process"
-  oder "Target destination".
+- Es verändert Datenverkehr, der zum Filter passt. Für engere Tests verwenden Sie "Zielprozess"
+  oder "Auswahl nach Zieladresse".
 - Ping = ICMP: Um ihn zu beeinflussen, wählen Sie einen Filter, der ICMP einschließt.
 - Ein Geschwindigkeitslimit ist bei Ping (kleine Pakete) schwer zu sehen - testen Sie mit einem
   Datei-Download.
@@ -1941,7 +1967,7 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
   geänderter Zeitplan mitten in der Sitzung angewendet, beginnt der Zyklus beim ersten Schritt neu.
   Wird derselbe erneut angewendet oder irgendeine andere Einstellung geändert, bleibt der Zyklus,
   wo er ist.
-- **Der Zeitplan hat Vorrang vor einem festen Limit** - ist das Feld "Schedule" nicht leer, werden
+- **Der Zeitplan hat Vorrang vor einem festen Limit** - ist das Feld "Zeitplan" nicht leer, werden
   die Werte "Download/Upload" (KB/s) ignoriert, weil der Durchsatz aus den Schritten des Zeitplans
   kommt.
 - **Der Zeitplan ist optional, muss aber gültig sein** - ein leeres Feld = kein Zeitplan, ein
@@ -1957,15 +1983,15 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
   keine Rolle. Details und Grenzfälle: [Filtersyntax](#filtersyntax-prozess--ip--port).
 - **Bereiche schließen beide Enden ein** - `8000-8100` umfasst 8000 und 8100 (wie bei
   nmap/iptables), und `80-80` ist genau ein Port.
-- **IP und Port in "Target destination" werden mit AND verknüpft** - setzen Sie beide Felder, wird
-  auf Datenverkehr eingegrenzt, der **beide** Bedingungen zugleich erfüllt.
+- **IP und Port in "Auswahl nach Zieladresse" werden mit AND verknüpft** - setzen Sie beide Felder,
+  wird auf Datenverkehr eingegrenzt, der **beide** Bedingungen zugleich erfüllt.
 - **Ein sehr niedriges Geschwindigkeitslimit = echter Verlust** - beim Standardpuffer (1000 ms) wird
   der Überschuss über dem Limit verworfen, sobald der Puffer voll ist, und in der Statistik
-  **"Rate-limit drop"** gezählt (ein eigener Zähler, nicht "Loss") - so verhält sich eine
+  **"Vom Limit verworfen"** gezählt (ein eigener Zähler, nicht "Verlust") - so verhält sich eine
   verstopfte Leitung, der effektive Verlust kann dann also höher sein als der eingestellte
-  Prozentsatz "Loss". Nur mit `--buffer 0` (ein unbegrenzter Puffer) wächst die Warteschlange des
+  Prozentsatz "Verlust". Nur mit `--buffer 0` (ein unbegrenzter Puffer) wächst die Warteschlange des
   Werkzeugs bis zu ihrer harten Obergrenze von **20 000** Paketen oder **512 MB**, und dann wird der
-  Überschuss als **"Queue overflow"** gezählt. Verkehr außerhalb Ihres Ziels hat noch einmal
+  Überschuss als **"Warteschlangenüberlauf"** gezählt. Verkehr außerhalb Ihres Ziels hat noch einmal
   so viel Platz und kommt weiterhin durch.
 - **Ein leeres Feld Seed = ein zufälliger Seed** - das Programm zieht trotzdem einen konkreten Wert
   und zeigt ihn im Sitzungsfeld an. In Konfigurationsdateien bedeutet der Wert `-1` „zufällig
@@ -2018,37 +2044,39 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
 - **Ein Ziel, das jedes Programm benennt, grenzt nichts ein** - `*.exe`, `exe` oder `*` passen auf
   nahezu jeden Prozess mit einer Verbindung, sodass ein solcher Lauf dieselbe Warnung beim Start
   bekommt wie ein Lauf ganz ohne Ziel.
-- **Statistics und Connections zeigen standardmäßig den GESAMTEN erfassten Datenverkehr** - was
-  auch immer der Filter "Traffic to modify" durchlässt. Die Zielauswahl (Prozess / IP / Port)
-  entscheidet nur, **was kaputtgemacht wird**, nicht, was in den Tabellen und Zählern sichtbar ist.
-  Zwei Schalter in Settings, in der Karte **"Scope"**, ändern das, und sie sind nicht dasselbe:
-  - **"Show only the targeted traffic"** grenzt die Zähler, das Durchsatzdiagramm, die Tabelle
-    Connections und das Verbindungs-CSV auf das ein, was Ihre Zielauswahl ausgewählt hat. Es ändert,
-    was Sie SEHEN - nie, was erfasst wird, nie, was gestört wird, und Sie können es jederzeit
-    umschalten.
-  - **"Capture only the targeted traffic"** grenzt die *Erfassung selbst* ein: Der Treiber reicht
+- **Statistik und Verbindungen zeigen standardmäßig den GESAMTEN erfassten Datenverkehr** - was
+  auch immer der Filter "Zu verändernder Datenverkehr" durchlässt. Die Zielauswahl (Prozess / IP /
+  Port) entscheidet nur, **was kaputtgemacht wird**, nicht, was in den Tabellen und Zählern sichtbar
+  ist. Zwei Schalter in Einstellungen, in der Karte **"Geltungsbereich"**, ändern das, und sie sind
+  nicht dasselbe:
+  - **"Nur den Zielverkehr anzeigen"** grenzt die Zähler, das Durchsatzdiagramm, die Tabelle
+    Verbindungen und das Verbindungs-CSV auf das ein, was Ihre Zielauswahl ausgewählt hat. Es
+    ändert, was Sie SEHEN - nie, was erfasst wird, nie, was gestört wird, und Sie können es
+    jederzeit umschalten.
+  - **"Nur den Zielverkehr erfassen"** grenzt die *Erfassung selbst* ein: Der Treiber reicht
     nur noch den Datenverkehr Ihres Ziels weiter, sodass die Tabs diesen Datenverkehr abdecken, weil
     es nichts anderes abzudecken gibt. Es wird beim Start der Sitzung festgelegt und funktioniert
     nur für ein Ziel, das die Filtersprache des Treibers ausdrücken kann - eine einfache Adresse,
     eine Liste, ein Bereich oder ein CIDR. Ein Platzhalter, ein `re:`-Muster oder das Zielen nur auf
     einen Prozess lässt sich nicht nach unten weiterreichen, und dann bewirkt die Option nichts. Die
-    Karte Scope sagt, welches der beiden Sie bekommen, **bevor** Sie START drücken, das Protokoll
-    sagt es beim Start noch einmal, und die Zeile **"Capture"** im Sitzungsfeld hält es für den Lauf
-    fest.
+    Karte Geltungsbereich sagt, welches der beiden Sie bekommen, **bevor** Sie START drücken, das
+    Protokoll sagt es beim Start noch einmal, und die Zeile **"Erfassung"** im Sitzungsfeld hält es
+    für den Lauf fest.
 
-  Welcher auch immer aktiv ist, **der Hinweis über den Zählern und über der Tabelle Connections sagt,
-  was diese Zahlen tatsächlich abdecken**, einschließlich des Falls, dass die Erfassung eingegrenzt
-  *und* ein Prozessziel gesetzt ist - das Werkzeug erfasst dann den Datenverkehr Ihres Ziels von
-  jedem Prozess und stört den Anteil eines Prozesses, sodass die Zähler mehr abdecken als die
-  Störung. **Drei Zähler bleiben auf dem vollen Datenverkehr, auch bei aktivem "Show only"**:
-  "Queue overflow", "Dropped at stop" und "Send failed" zählen Pakete, die *dieses Werkzeug*
-  verloren hat, auch Datenverkehr, den Sie nie anvisiert haben, und sie zu verbergen, würde den
-  eigenen Schaden des Werkzeugs verbergen. Auch das Statistik-CSV folgt dem Schalter "Show only"
-  nicht - es ist ein Anhänge-Protokoll und führt daher beide Summen in getrennten Spalten -, aber es
-  hält "Capture only" pro Zeile in `capture_narrowed` fest, weil dieser Schalter ändert, was
+  Welcher auch immer aktiv ist, **der Hinweis über den Zählern und über der Tabelle Verbindungen
+  sagt, was diese Zahlen tatsächlich abdecken**, einschließlich des Falls, dass die Erfassung
+  eingegrenzt *und* ein Prozessziel gesetzt ist - das Werkzeug erfasst dann den Datenverkehr Ihres
+  Ziels von jedem Prozess und stört den Anteil eines Prozesses, sodass die Zähler mehr abdecken als
+  die Störung. **Drei Zähler bleiben auf dem vollen Datenverkehr, auch bei aktivem "Nur den
+  Zielverkehr anzeigen"**: "Warteschlangenüberlauf", "Beim Stopp verworfen" und "Senden
+  fehlgeschlagen" zählen Pakete, die *dieses Werkzeug* verloren hat, auch Datenverkehr, den Sie nie
+  anvisiert haben, und sie zu verbergen, würde den eigenen Schaden des Werkzeugs verbergen. Auch das
+  Statistik-CSV folgt dem Schalter "Nur den Zielverkehr anzeigen" nicht - es ist ein
+  Anhänge-Protokoll und führt daher beide Summen in getrennten Spalten -, aber es hält "Nur den
+  Zielverkehr erfassen" pro Zeile in `capture_narrowed` fest, weil dieser Schalter ändert, was
   überhaupt gezählt wurde. Der Reproduktionsbericht und `--format json` führen immer beide Zahlen.
 - **Das Geschwindigkeitslimit formt den DURCHSCHNITT** - der Token Bucket lässt kurze Bursts durch,
-  sodass der "Download/Upload peak" (gemittelt über ein Fenster von 1 s) eine Spur höher sein kann
+  sodass die "Spitze Down/Up" (gemittelt über ein Fenster von 1 s) eine Spur höher sein kann
   als das eingestellte Limit. Duplikate zählen gegen das Limit (die zweite Kopie wandert ebenfalls
   über die Leitung).
 - **Das Fenster hat eine Maximalgröße und lässt sich nicht maximieren** - das Layout (zwei Spalten
@@ -2077,9 +2105,9 @@ Zufall läuft über einen einzigen Generator (optional mit Seed).
   Beim Beenden berührt das Programm nur den Dienst `WinDivert`, den es lädt, und lässt ihn geladen,
   während eine andere Kopie dieses Programms ihn verwendet. `--cleanup-driver` stoppt außerdem
   `WinDivert1.4` und `WinDivert1.1`, die andere Programme installieren.
-- **"Duration" und "Traffic to modify" werden nur bei START berücksichtigt** - deshalb sind beide
-  während einer Sitzung **gesperrt** (ein bearbeitbares Feld, das nichts bewirkt, ist schlimmer als
-  ein ausgegrautes).
+- **"Laufzeit" und "Zu verändernder Datenverkehr" werden nur bei START berücksichtigt** - deshalb
+  sind beide während einer Sitzung **gesperrt** (ein bearbeitbares Feld, das nichts bewirkt, ist
+  schlimmer als ein ausgegrautes).
 
 ## Artikel über Bean Network Tester
 
@@ -2103,7 +2131,7 @@ unterstützen:
 **https://donislawdev.com/support/**
 
 Die Unterstützung ist völlig optional - der volle Funktionsumfang läuft auch ohne sie. Im Programm
-führt die Schaltfläche **Donate** dorthin (die Kopfzeile des Fensters und das Fenster About). Die
+führt die Schaltfläche **Spenden** dorthin (die Kopfzeile des Fensters und das Fenster Über). Die
 Schaltfläche **GitHub** daneben öffnet die Seite dieses Projekts.
 
 ## Autor
@@ -2161,11 +2189,11 @@ Das Programm verwendet Bibliotheken anderer Autoren unter deren eigenen Lizenzen
 **[PyDivert](https://github.com/ffalcinelli/pydivert)** unter **LGPLv3**,
 **[psutil](https://github.com/giampaolo/psutil)** (BSD), **[CPython](https://www.python.org/)** (PSF),
 **[Tcl/Tk](https://www.tcl-lang.org/)**, **[OpenSSL](https://www.openssl.org/)** (Apache 2.0, im
-Windows-Zip, für das TLS des Werkzeugs NAT and STUN - das Linux-Paket nutzt das des Systems) und
+Windows-Zip, für das TLS des Werkzeugs NAT und STUN - das Linux-Paket nutzt das des Systems) und
 der Bootloader von **[PyInstaller](https://pyinstaller.org/)**. Die vollständige Liste, die Versionen und die
 Quelladressen stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), und die vollständigen
 Lizenztexte liegen im Verzeichnis `licenses/`. Aus dem Programm heraus: `--license` (CLI) oder die
-Schaltfläche **About** in der Oberfläche.
+Schaltfläche **Über** in der Oberfläche.
 
 Die LGPL-Bibliotheken lassen sich durch Ihre eigenen schnittstellenkompatiblen Versionen ersetzen,
 und die beiden werden unterschiedlich ersetzt. **WinDivert** ist eine DLL und ein Treiber, die zur
@@ -2185,19 +2213,19 @@ und keine externen Dienste. Das Werkzeug erfasst Netzwerkverkehr auf Ihrem Compu
 Daten **verlassen ihn nie**. Fünf Dinge gehen nur hinaus, wenn Sie darum bitten. Das eine ist eine
 Seite, die in Ihrem Browser geöffnet wird - die Unterstützungsseite oder die Seite des Projekts auf
 GitHub -, wenn Sie selbst auf die entsprechende Schaltfläche klicken. Das zweite sind die
-Echo-Anfragen des Werkzeugs **Ping** auf dem Tab Tools, die nur an die Adresse gehen, die Sie
-eingeben, von Ping bis Stop. Das dritte ist, was das Werkzeug **NAT and STUN** auf demselben Tab
-sendet, wenn Sie Check drücken: einige Anfragen an die beiden Server, die Sie eingeben, und kleine
-Testpakete an die eigene öffentliche Adresse dieses Netzwerks. Das vierte ist das Werkzeug
-**Port scan** auf demselben Tab: eine TCP-Verbindung oder ein UDP-Datagramm an jeden Port, den Sie
+Echo-Anfragen des Werkzeugs **Ping** auf dem Tab Werkzeuge, die nur an die Adresse gehen, die Sie
+eingeben, von Ping bis "Stopp". Das dritte ist, was das Werkzeug **NAT und STUN** auf demselben Tab
+sendet, wenn Sie "Prüfen" drücken: einige Anfragen an die beiden Server, die Sie eingeben, und
+kleine Testpakete an die eigene öffentliche Adresse dieses Netzwerks. Das vierte ist das Werkzeug
+**Portscan** auf demselben Tab: eine TCP-Verbindung oder ein UDP-Datagramm an jeden Port, den Sie
 wählen, und noch einmal an einen Port, der keine Antwort gab und erneut gefragt wird, unter der
-Adresse, die Sie eingeben, von Scan bis zum Ende oder Stop. Wenn Sie statt einer Adresse einen
-Namen eingeben, schlägt Windows ihn zuerst nach, wie für jedes Programm. Das fünfte ist eine
-KI-Assistenten-App, wenn Sie eine hinzufügen und unter **Settings > AI assistants** den Schalter
-**Allow AI assistants to read and plan** einschalten: Was Bean Network Tester ihr sagt
+Adresse, die Sie eingeben, von "Scannen" bis zum Ende oder "Stopp". Wenn Sie statt einer Adresse
+einen Namen eingeben, schlägt Windows ihn zuerst nach, wie für jedes Programm. Das fünfte ist eine
+KI-Assistenten-App, wenn Sie eine hinzufügen und unter **Einstellungen > KI-Assistenten** den
+Schalter **KI-Assistenten dürfen lesen und planen** einschalten: Was Bean Network Tester ihr sagt
 (Testergebnisse, Programmnamen, Adressen), geht an den KI-Dienst, den diese App nutzt. Ist auch der
-zweite Schalter an, gehen die Netzwerkprüfungen, um die sie bittet, dorthin, wohin sie sagt. NAT
-and STUN gibt die öffentliche Adresse, die es findet, nicht weiter. Mehr unter
+zweite Schalter an, gehen die Netzwerkprüfungen, um die sie bittet, dorthin, wohin sie sagt.
+NAT und STUN gibt die öffentliche Adresse, die es findet, nicht weiter. Mehr unter
 [KI-Assistenten (MCP)](#ki-assistenten-mcp).
 
 ## Ein Hinweis zu SmartScreen und Antivirenprogrammen

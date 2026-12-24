@@ -5,32 +5,22 @@ texts live in the JSON files. The lookup chain is: selected language ->
 English fallback -> the key itself. Adding a language = adding a JSON file;
 no code changes are needed.
 """
+import json
 import os
+import re
 import string
 import threading
 
+from . import winenv
 from .jsonfile import load_json
 from .paths import lang_dir
 
 FALLBACK_LANGUAGE = "en"
 
-# Locales whose SCRIPT this project does not ship, and which must therefore not
-# be answered by the language file that merely shares their code.
-#
-# One entry today, and it is the case that shows why the rule is needed at all:
-# `lang/zh.json` is Simplified Chinese, and Simplified and Traditional are two
-# scripts rather than two spellings of one - a Taiwanese or Hong Kong system
-# asking for Chinese would be answered in characters it does not write, using
-# mainland terminology it does not use. Every other unshipped locale falls back
-# to English and this one now does the same, until a Traditional file exists to
-# answer it properly.
-#
-# 🔴 It is matched against the WHOLE locale tag, not the language code, because
-# by the time there is a code the region is gone: `code` is the part before the
-# first underscore, so `zh_TW` and `zh_CN` are the same two letters. MEASURED
-# before writing this: with only the Windows branch narrowed, `LANG=zh_TW.UTF-8`
-# still selected Simplified - the environment path never reaches that branch.
-UNSHIPPED_SCRIPT = ("zh_tw", "zh_hk", "zh_mo", "zh_hant", "(traditional)")
+# Chinese is two scripts, not one with regional spellings, and a reader of either may not
+# read the other: `zh.json` is Simplified, `zh-Hant.json` Traditional. These are the parts
+# of a locale name that ask for Traditional - the script itself, or a place that writes it.
+TRADITIONAL_CHINESE = {"hant", "tw", "hk", "mo"}
 
 # The colon a form label ends with, in either width - the second (U+FF1A) is what
 # a CJK label carries. Built from its code point, not typed, so the two cannot be
@@ -38,165 +28,185 @@ UNSHIPPED_SCRIPT = ("zh_tw", "zh_hk", "zh_mo", "zh_hant", "(traditional)")
 LABEL_COLONS = ":" + chr(0xFF1A)
 
 # The full-width sentence ends (U+3002 full stop, U+FF01 exclamation mark, U+FF1F
-# question mark): Chinese puts no space after them. Built from code points, like the
-# colon above. See sentences().
+# question mark): Chinese and Japanese put no space after them. Built from code points,
+# like the colon above. See sentences().
 WIDE_STOPS = (chr(0x3002), chr(0xFF01), chr(0xFF1F))
 
-_translations: dict[str, dict[str, str]] = {}   # language code -> {key: text}
-_language_names: dict[str, str] = {}            # code -> name (from "_meta")
-_LANG = None    # resolved lazily on first use (see _resolve_language)
+
+class _Catalogue:
+    """The languages of one folder: their names at once, their texts when first asked for.
+
+    A run uses two languages, its own and English. Reading all of them cost every start
+    2 ms and a third of a megabyte a file (measured 2026-12-23), and there are twenty.
+    """
+
+    # What `"_meta"` looks like at the head of a file. One that does not start this way is
+    # read whole at once, so a stray or broken file is still found before it is offered.
+    HEAD = re.compile(rb'(?:\xef\xbb\xbf)?\s*\{\s*"_meta"\s*:\s*(\{[^{}]*\})\s*,')
+
+    def __init__(self, directory):
+        self.names = {}                 # code -> the language's own name
+        self._waiting = {}              # code -> path of a file not read yet
+        self._texts = {}                # code -> {key: text}
+        self._lock = threading.Lock()   # one reading of a file, however many threads ask
+        try:
+            files = sorted(os.listdir(directory))
+        except OSError:
+            files = []
+        for fname in files:
+            if fname.lower().endswith(".json"):
+                self._add(os.path.join(directory, fname))
+
+    def _add(self, path):
+        meta, texts = self._head(path), None
+        if meta is None:
+            texts = _read_language(path)
+            if texts is None:
+                return
+            meta = texts.pop("_meta", None)
+        if not isinstance(meta, dict):      # "_meta": "en" - the texts are still good
+            meta = {}
+        code = str(meta.get("code") or os.path.splitext(os.path.basename(path))[0]).strip().lower()
+        if not code:
+            return
+        if code in self.names and texts is None:
+            # A second file for this language. Read now, so that a broken one cannot take
+            # the place of one that works.
+            texts = _read_language(path)
+            if texts is None:
+                return
+            texts.pop("_meta", None)
+        self.names[code] = str(meta.get("name") or code)
+        # Of two files with one code the later one is the language, whichever way it was read.
+        self._waiting.pop(code, None)
+        self._texts.pop(code, None)
+        if texts is None:
+            self._waiting[code] = path
+        else:
+            self._texts[code] = texts
+
+    def _head(self, path):
+        """The ``_meta`` object a language file starts with, or None to read it whole."""
+        try:
+            with open(path, "rb") as handle:
+                found = self.HEAD.match(handle.read(512))
+            return json.loads(found.group(1)) if found else None
+        except (OSError, ValueError):
+            return None
+
+    def texts(self, code):
+        """``{key: text}`` of a language, empty for one there is not.
+
+        A file that turns out broken only here leaves the list, and English answers.
+        """
+        texts = self._texts.get(code)
+        if texts is not None or code not in self.names:
+            return texts or {}
+        with self._lock:
+            path = self._waiting.pop(code, None)
+            if path is not None:
+                texts = _read_language(path)
+                if texts is None:
+                    self.names.pop(code, None)
+                else:
+                    texts.pop("_meta", None)
+                    self._texts[code] = texts
+        return self._texts.get(code) or {}
+
+
+def _read_language(path):
+    """The whole of one language file, or None for one that cannot be used."""
+    try:
+        data = load_json(path)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    return {str(k): v if k == "_meta" else str(v) for k, v in data.items()}
+
+
+_catalogue = None       # read lazily on first use (see _languages)
+_LANG = None            # resolved lazily on first use (see _resolve_language)
 
 # Guards the LAZY load only - never a lookup, and never load_languages() itself.
-# See _ensure_loaded for both halves of why.
+# See _languages for both halves of why.
 _load_lock = threading.Lock()
 
 
 def load_languages(directory=None):
-    """(Re)load every ``<code>.json`` translation file from the lang directory.
+    """(Re)read the translation files of the lang directory; the set of their codes.
 
     Each file maps translation keys to texts and may carry a ``"_meta"`` object
     with ``{"code": ..., "name": ...}``. A broken or unreadable file is skipped
-    so it can never break app startup. Returns the set of loaded language codes.
+    so it can never break app startup.
     """
-    global _translations, _language_names
-    directory = directory or lang_dir()
-    translations, names = {}, {}
-    try:
-        files = sorted(os.listdir(directory))
-    except OSError:
-        files = []
-    for fname in files:
-        if not fname.lower().endswith(".json"):
-            continue
-        try:
-            # Same reader as every other JSON file the program opens, so a
-            # translation file that is too big, too deeply nested or carries a
-            # non-JSON constant is SKIPPED like any other broken one. It used to
-            # be a bare json.load, and deep nesting there raised RecursionError
-            # past this handler and out of startup - a stray file in lang/ could
-            # stop the program, which is exactly what this except clause exists to
-            # prevent (see the _meta note below, the same lesson one line down).
-            data = load_json(os.path.join(directory, fname))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(data, dict):
-            continue
-        meta = data.pop("_meta", None)
-        if not isinstance(meta, dict):
-            # ``or {}`` only rescued a FALSY _meta (null, 0, ""). A non-empty one
-            # of the wrong type - "_meta": "en", a list, a number - sailed past it
-            # and then died on meta.get(), outside this loop's try. That
-            # AttributeError escaped load_languages(), which runs at startup, so a
-            # single stray file in lang/ stopped the whole program: measured, even
-            # ``--version`` exited 1 with a traceback. The docstring above promises
-            # the opposite - a broken file is SKIPPED.
-            meta = {}
-        code = str(meta.get("code") or os.path.splitext(fname)[0]).strip().lower()
-        if not code:
-            continue
-        names[code] = str(meta.get("name") or code)
-        translations[code] = {str(k): str(v) for k, v in data.items()}
-    # NAMES first, translations second, and the order is the point: `_translations`
-    # is what every "have we loaded yet" check reads, so it has to be the LAST
-    # thing published. Assigned the other way round, a reader that arrived between
-    # the two stores saw a loaded catalogue beside an empty name map, and
-    # available_languages() answered with codes where names belong.
-    #
-    # 🔴 NOT guarded by a test, and said out loud rather than left to look proven:
-    # the window is two adjacent stores, so observing it needs a reader racing a
-    # loader in a loop - a guard that would be slow, flaky, and green most of the
-    # time for the wrong reason. The line above is cheap and correct; the claim
-    # that it is TESTED would not be.
-    _language_names = names
-    _translations = translations
-    return set(translations)
+    global _catalogue
+    _catalogue = _Catalogue(directory or lang_dir())
+    return set(_catalogue.names)
 
 
-def _ensure_loaded():
-    """Load the catalogue once, however many threads ask at the same time.
-
-    The lazy branch used to be five copies of ``if not _translations:
-    load_languages()``, unguarded, with readers on the engine's worker threads and
-    the UI thread. Two of them would both scan ``lang/`` and both publish - the
-    same answer twice over, at the cost of a second pass over every file.
+def _languages():
+    """The catalogue, read once however many threads ask at the same time.
 
     Both entry points happen to load eagerly today (``run_cli`` and
     ``App._build_ui`` each call ``set_language`` as one of their first statements,
-    before any worker thread exists), so this is hardening rather than a bug being
-    fixed. That is exactly the argument this project refuses to accept on its own:
-    "nobody reaches it today" is a fact about the callers, not a property of the
-    module.
+    before any worker thread exists), so the lock is hardening rather than a bug
+    being fixed: "nobody reaches it today" is a fact about the callers, not a
+    property of the module.
 
-    The fast path is unchanged - one truthiness test on a global - so ``T()`` pays
-    nothing for this. The lock is taken only when there is nothing loaded yet, and
-    it deliberately does NOT wrap ``load_languages`` itself: that one is public,
+    It deliberately does NOT wrap ``load_languages`` itself: that one is public,
     tests call it directly to reload, and a lock around it would be a lock held
     across disk I/O for callers who are not racing anybody.
     """
-    if _translations:
-        return
-    with _load_lock:
-        if not _translations:       # somebody else may have loaded it while we
-            load_languages()        # waited - checked again inside the lock
+    if _catalogue is None:
+        with _load_lock:
+            if _catalogue is None:       # somebody else may have read it while we
+                load_languages()         # waited - checked again inside the lock
+    return _catalogue
 
 
-def loaded_language_codes():
-    """Codes of the currently loaded languages (loads them on first use)."""
-    _ensure_loaded()
-    return list(_translations)
+def language_codes():
+    """The codes of every language there is, whether its texts were read yet or not."""
+    return list(_languages().names)
 
 
 def available_languages():
     """``[(code, display name), ...]`` with the fallback (English) listed first."""
-    _ensure_loaded()
-    codes = sorted(_translations, key=lambda c: (c != FALLBACK_LANGUAGE, c))
-    return [(c, _language_names.get(c, c)) for c in codes]
+    return sorted(_languages().names.items(), key=lambda pair: (pair[0] != FALLBACK_LANGUAGE, pair[0]))
+
+
+def _system_locale():
+    """What the system says about its language: "pl_PL.UTF-8", "zh-Hant-TW", or "".
+
+    The variables come first, on Windows too: somebody who sets one means it. Windows
+    itself is asked for a name with an ISO code in it, because ``locale.getlocale()``
+    answers there in words ("Polish_Poland", "Chinese (Traditional)_Taiwan").
+    """
+    for name in ("LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"):
+        if os.environ.get(name):
+            return os.environ[name]
+    if winenv.is_windows():
+        return winenv.user_locale_name()
+    import locale
+    try:
+        return locale.getlocale()[0] or ""
+    except ValueError:                      # a locale name Python cannot read
+        return ""
 
 
 def detect_language():
     """Pick the startup language from the system locale (best match, else English)."""
-    loc = (os.environ.get("LANG") or os.environ.get("LC_ALL")
-           or os.environ.get("LC_MESSAGES") or os.environ.get("LANGUAGE") or "")
-    if not loc:
-        # locale.getdefaultlocale() is deprecated (scheduled for removal), so
-        # only the supported getlocale() is consulted besides the env vars
-        try:
-            import locale
-            loc = locale.getlocale()[0] or ""
-        except Exception:
-            loc = ""
-    _ensure_loaded()
-    text = str(loc).lower().replace("-", "_")
-    code = text.split(".")[0].split("_")[0]
-    tag = text
-    if code not in _translations:
-        # getlocale() returns Windows-style names ('Polish_Poland' -> 'polish'),
-        # not the POSIX 'pl_PL', so the plain split above misses them. Map those
-        # names back to an ISO code via locale.locale_alias ('polish' ->
-        # 'pl_PL.ISO8859-2' -> 'pl'). Env vars keep taking the fast path above.
-        try:
-            import locale
-            alias = locale.locale_alias.get(code) or locale.locale_alias.get(text)
-            if not alias and " (" in code and code.endswith(")"):
-                # Windows spells the script in brackets ('Chinese (Simplified)'),
-                # which no alias key matches. The first letter of the bracket is
-                # not a guess: locale_alias names exactly these two that way, and
-                # MEASURED over the whole table they are the ONLY keys shaped
-                # <language>-<one letter> - 'chinese-s' -> zh_CN and 'chinese-t'
-                # -> zh_TW. Every other bracketed Windows name ('Serbian (Latin)'
-                # -> 'serbian-l', 'Uzbek (Latin)' -> 'uzbek-l') builds a key that
-                # does not exist, so it stays unmatched and English answers, which
-                # is what happened before this line existed.
-                language, variant = code[:-1].split(" (", 1)
-                alias = locale.locale_alias.get(f"{language}-{variant[:1]}")
-        except Exception:
-            alias = None
-        if alias:
-            tag = f"{text} {alias.lower()}"
-            code = alias.lower().split(".")[0].split("_")[0]
-    if any(mark in tag for mark in UNSHIPPED_SCRIPT):
-        return FALLBACK_LANGUAGE
-    return code if code in _translations else FALLBACK_LANGUAGE
+    tag = _system_locale().split(":")[0].split(".")[0].split("@")[0].lower().replace("_", "-")
+    codes = language_codes()
+    language, *rest = tag.split("-")
+    if language == "zh":
+        traditional = "hans" not in rest and TRADITIONAL_CHINESE.intersection(rest)
+        wanted = ["zh-hant" if traditional else "zh"]
+    else:
+        # Itself, then its language, then the one variant of that language there is: a
+        # reader in Lisbon is served better by Brazilian Portuguese than by English.
+        wanted = [tag, language, *(code for code in codes if code.startswith(language + "-"))]
+    return next((code for code in wanted if code in codes), FALLBACK_LANGUAGE)
 
 
 def _resolve_language():
@@ -212,11 +222,16 @@ def _resolve_language():
 
 
 def set_language(lang):
-    """Switch the UI language; unknown codes fall back to English."""
+    """Switch the UI language and say which one is in use now.
+
+    An unknown or unreadable one falls back to English.
+    """
     global _LANG
-    _ensure_loaded()
     lang = str(lang or "").strip().lower()
-    _LANG = lang if lang in _translations else FALLBACK_LANGUAGE
+    languages = _languages()
+    languages.texts(lang)               # read now, so a broken file is known by the next line
+    _LANG = lang if lang in languages.names else FALLBACK_LANGUAGE
+    return _LANG
 
 
 def current_language():
@@ -239,10 +254,10 @@ class _PlainFieldsOnly(string.Formatter):
     stray character in a translation file could take the program down in whatever
     window happened to render it.
 
-    The rule is as strict as it is because the files say it can be: every one of
-    the 222 placeholders across both shipped language files is a plain name. No
-    positional field, no attribute, no index, no format spec. Nothing legitimate
-    is refused here - that was checked before the rule was chosen, not after.
+    The rule is as strict as it is because the files say it can be: every
+    placeholder in the shipped language files is a plain name. No positional field,
+    no attribute, no index, no format spec. Nothing legitimate is refused here - that
+    was checked before the rule was chosen, not after.
     """
 
     def get_field(self, field_name, args, kwargs):
@@ -259,13 +274,14 @@ def translate(key, lang=None, **fmt):
 
     Non-string input passes through unchanged. Optional keyword arguments are
     substituted into ``{name}`` placeholders; a malformed template never raises.
+    A code may be written the way its file is ("pt-BR").
     """
     if not isinstance(key, str):
         return key
-    _ensure_loaded()
-    text = _translations.get(lang or _resolve_language(), {}).get(key)
+    languages = _languages()
+    text = languages.texts(lang.lower() if lang else _resolve_language()).get(key)
     if text is None:
-        text = _translations.get(FALLBACK_LANGUAGE, {}).get(key, key)
+        text = languages.texts(FALLBACK_LANGUAGE).get(key, key)
     if fmt:
         # The untranslated text is a better answer than a crash OR than a leak:
         # anything this formatter refuses comes back with its braces showing,
@@ -309,11 +325,11 @@ def section_name(key, lang=None):
     """A form section's title for use INSIDE a sentence: the title without its hint.
 
     Some titles carry a hint for the form ("Speed limit  (0 = unlimited)"), which in
-    a sentence is a second sentence wedged into the first. English and Polish set the
-    hint off with two spaces, Chinese with a full-width parenthesis (U+FF08) and no
+    a sentence is a second sentence wedged into the first. Most languages set the hint
+    off with two spaces, Chinese and Japanese with a full-width parenthesis (U+FF08) and no
     space, so the title ends at whichever comes first. A name that keeps its own
-    parenthesis with ONE space ("Blocking (firewall)") stays whole in English and
-    Polish, and the Chinese one loses it, which still names the section.
+    parenthesis with ONE space ("Blocking (firewall)") stays whole, and the Chinese one
+    loses it, which still names the section.
     """
     title = str(translate(key, lang))
     for mark in ("  ", chr(0xFF08)):          # U+FF08, the full-width "("

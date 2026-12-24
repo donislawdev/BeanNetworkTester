@@ -29,7 +29,7 @@ from beantester import capture_backend, crashlog, driver, filters, socketwatch, 
 from beantester.capture_backend import EBPFDivertBackend, WinDivertBackend
 from beantester.driverwait import WARN_S, DriverWait
 from beantester.engine import BeanEngine
-from fakes import ROOT, FakeDivert, check
+from fakes import LANGS, ROOT, FakeDivert, check
 
 
 def _refusing_pydivert():
@@ -459,7 +459,7 @@ def test_the_session_texts_name_the_platforms_own_driver():
                                      "driver_wait": "log.driver_wait",
                                      "driver_wait_event": "events.driver_wait",
                                      "send_failed": "log.send_failed"}, f"({WinDivertBackend.TEXTS})")
-    for code in ("en", "pl", "zh"):
+    for code in LANGS:
         with open(os.path.join(ROOT, "lang", f"{code}.json"), encoding="utf-8") as f:
             texts = json.load(f)
         for backend in (WinDivertBackend, EBPFDivertBackend):

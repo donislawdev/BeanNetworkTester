@@ -21,6 +21,11 @@ import subprocess
 # that the font is missing.
 CONTROL_LANG = "en"
 
+# fontconfig names the two Chinese scripts by country, and answers "nothing" to a script
+# it does not know the name of - which would leave Traditional Chinese unmeasured on a
+# machine that draws it.
+FONTCONFIG_NAMES = {"zh": "zh-cn", "zh-hant": "zh-tw"}
+
 
 def families(code, run=subprocess.run):
     """Font families fontconfig says cover ``code``, or None if it cannot answer.
@@ -30,7 +35,7 @@ def families(code, run=subprocess.run):
     meaning "asked, and nothing covers it".
     """
     try:
-        out = run(["fc-list", f":lang={code}", "family"],
+        out = run(["fc-list", f":lang={FONTCONFIG_NAMES.get(code, code)}", "family"],
                   capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return None
