@@ -1,0 +1,1 @@
+Simulate a bad network (lag, packet loss, jitter, speed limits, outages) for one application or the whole computer. Comes with network tools, a command line and an MCP server for AI assistants.

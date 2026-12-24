@@ -16,15 +16,12 @@
     <projectSourceUrl>{{REPO_URL}}</projectSourceUrl>
     <docsUrl>{{REPO_URL}}#readme</docsUrl>
     <bugTrackerUrl>{{REPO_URL}}/issues</bugTrackerUrl>
-    <tags>network testing qa latency packet-loss bandwidth windivert admin</tags>
-    <summary>{{TAGLINE}}</summary>
+    <tags>network testing qa latency jitter packet-loss bandwidth throttle ping port-scanner nat mcp cli foss windivert admin</tags>
+    <summary>{{SUMMARY}}</summary>
     <description><![CDATA[
 {{DESCRIPTION}}
 
-Bean Network Tester adds latency, jitter, packet loss, corruption, duplication and
-bandwidth limits to the traffic of a chosen application, so you can see how it behaves
-on a bad connection. It has a window and a command line, and the command line reports
-every outcome as an exit code, which is what makes it usable from a pipeline.
+{{ABOUT}}
 
 Notes for this package:
 
