@@ -471,13 +471,19 @@ def test_every_internal_link_reaches_a_page_that_exists(built):
     check("the link scan actually followed links", checked >= 20, f"({checked})")
 
 
-def _named(name, text):
-    """Whether ``text`` uses ``name`` as a NAME: in quotes, in bold, or alone in a cell.
+# Pages that describe the thing a preset is called after: Wi-Fi on a plane is slow, whatever
+# the profile is named, and in some languages it is named exactly that. Only there may the
+# words stand in a sentence. In quotes, in bold or alone in a cell they are the name.
+DESCRIBED = {("packet-loss", "presets.weak_wifi"), ("bandwidth", "presets.inflight"),
+             ("clumsy-alternative", "presets.inflight"), ("latency", "presets.inflight"),
+             ("clumsy-alternative", "presets.modem56k"), ("ci", "presets.terrible"),
+             ("home", "presets.terrible"), ("target-one-app", "presets.terrible")}
 
-    In a sentence of its own the same words are the thing and not the profile: a page
-    may say that Wi-Fi on a plane is slow, and in most languages the profile is called
-    exactly that.
-    """
+
+def _by_hand(page, preset, name, text):
+    """Whether ``text`` of a page writes the name of a preset itself."""
+    if (page, preset) not in DESCRIBED:
+        return name in text
     marks = "\"'“”„‘’«»‹›「」『』"
     return re.search(rf"[{marks}>]\s*{re.escape(name)}\s*[{marks}<]", text) is not None
 
@@ -491,34 +497,37 @@ def test_the_pages_never_write_a_name_from_the_program_by_hand(tmp_path):
     the same way a correct sentence is right. The pages now name them through
     ``{{app.<key>}}``, so a rename in the program either follows or fails the build.
 
-    A preset name is looked for where a page NAMES something (see ``_named``). Field
-    labels are not looked for: "Buffer" and "Jitter" are ordinary words that start
+    Field labels are not looked for: "Buffer" and "Jitter" are ordinary words that start
     sentences, so the placeholder mechanism carries them and the test below only proves
     the wiring works. That half is deliberately not airtight, and saying so is better
     than a guard with false alarms nobody trusts.
     """
+    weak = ("presets.weak_wifi", "Weak Wi-Fi")
     for said in ('pick "Weak Wi-Fi" here', "„Weak Wi-Fi“", "« Weak Wi-Fi »",
                  "<strong>Weak Wi-Fi</strong>", "<td>Weak Wi-Fi</td>"):
-        check(f"canary: a name is found in {said!r}", _named("Weak Wi-Fi", said))
-    check("canary: the same words in a sentence are not a name",
-          not _named("Weak Wi-Fi", "<td>Weak Wi-Fi. Pages load slowly.</td>"))
+        check(f"canary: a name is found in {said!r}", _by_hand("packet-loss", *weak, said))
+    check("canary: a page that describes the thing may use the words",
+          not _by_hand("packet-loss", *weak, "<td>Weak Wi-Fi. Pages load slowly.</td>"))
+    check("canary: any other page may not", _by_hand("lag", *weak, "<p>Select the Weak Wi-Fi preset.</p>"))
     import json as jsonlib
     from beantester import presets
     registry = build_site.load_registry(ROOT)
+    described = set()
     for code in build_site.language_codes(registry):
         # The names a page quotes are the ones of the program language it reads, which
         # is the default language's while the program has no file for this one.
         program = build_site.program_language(ROOT, registry, code)
         strings = jsonlib.load(open(os.path.join(ROOT, "lang", "%s.json" % program),
                                     encoding="utf-8"))
-        names = [strings[key] for key in presets.PRESETS if key in strings]
+        names = {key: strings[key] for key in presets.PRESETS if key in strings}
         check(f"{code}: there are preset names to look for", len(names) > 10, f"({len(names)})")
         for path in sorted(glob_pages(code)):
-            text = _read(path)
-            for name in names:
-                check(f"{os.path.basename(os.path.dirname(path))} [{code}]: "
-                      f"{name!r} is written by hand instead of {{{{app.presets.*}}}}",
-                      not _named(name, text), "(use the placeholder)")
+            page, text = os.path.basename(os.path.dirname(path)), _read(path)
+            described |= {(page, key) for key, name in names.items() if name in text}
+            for key, name in names.items():
+                check(f"{page} [{code}]: {name!r} is written by hand instead of {{{{app.{key}}}}}",
+                      not _by_hand(page, key, name, text), "(use the placeholder)")
+    check("every page let off still describes its thing", described == DESCRIBED, f"({DESCRIBED - described})")
 
 
 def glob_pages(code):

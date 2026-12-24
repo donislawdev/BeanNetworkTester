@@ -146,10 +146,11 @@ anstelle von `tc netem` oder Network Link Conditioner verwenden können. Die Anl
 Das Fenster spricht **19 Sprachen**: Englisch, brasilianisches Portugiesisch, Chinesisch
 (vereinfacht und traditionell), Deutsch, Französisch, Indonesisch, Italienisch, Japanisch,
 Koreanisch, Niederländisch, Polnisch, Rumänisch, Russisch, Spanisch, Tschechisch, Türkisch,
-Ukrainisch und Vietnamesisch. Das Programm startet in der Sprache Ihres Systems, wenn es sie kennt,
-und sonst auf Englisch. Die Liste **Sprache** im Fenster Einstellungen (das Zahnrad in der oberen
-rechten Ecke) wechselt die Sprache jederzeit - die Oberfläche wird in der gewählten Sprache neu
-aufgebaut, Ihre aktuellen Einstellungen bleiben erhalten.
+Ukrainisch und Vietnamesisch. Solange Sie keine Sprache gewählt haben, startet das Programm in der
+Sprache Ihres Systems, wenn es sie kennt, und sonst auf Englisch. Die Liste **Sprache** im Fenster
+Einstellungen (das Zahnrad in der oberen rechten Ecke) wechselt die Sprache jederzeit, und das
+Programm merkt sich Ihre Wahl - die Oberfläche wird in der gewählten Sprache neu aufgebaut, Ihre
+aktuellen Einstellungen bleiben erhalten.
 
 Jede Sprache ist eine Datei, **`lang/<code>.json`**. Beim Start **durchsucht die App das Verzeichnis
 `lang/`** und bietet jede Sprache an, die sie dort findet.
@@ -165,7 +166,8 @@ Oberflächensprache.)
 **Eine neue Sprache hinzuzufügen** erfordert keine Codeänderungen: Kopieren Sie `lang/en.json` z. B.
 nach `lang/sv.json`, übersetzen Sie die Werte und tragen Sie den Kopf
 `"_meta": {"code": "sv", "name": "Svenska"}` ein - die Sprache erscheint nach einem Neustart in der
-Liste. Eine beschädigte Sprachdatei wird übersprungen (sie bringt die App nicht zum Absturz).
+Liste. Eine beschädigte Sprachdatei wird nicht verwendet und bringt die App nicht zum Absturz: Wenn
+Sie diese Sprache wählen, meldet das Fenster es und behält die bisherige.
 
 ## Voraussetzungen
 
@@ -1832,9 +1834,10 @@ Ein Schritt ist erwähnenswert, weil kein Unit-Test seine Aufgabe erledigen kann
 **GUI-Render-Prüfung auf echtem Tk** unter einem virtuellen Bildschirm, bei der minimal
 unterstützten Auflösung 1366x768, **in jeder Sprache**. Sie baut das tatsächliche Fenster auf, geht
 jede Seite durch, öffnet das Fenster Über und lässt den Build scheitern, wenn irgendeine
-Schaltfläche schmaler ist, als sie sein will, das heißt, wenn ihr Text abgeschnitten wird.
-Polnische Beschriftungen sind länger als englische, dort brechen Layouts, und sie hat Defekte
-gefunden, die auf Englisch unsichtbar waren.
+Schaltfläche schmaler ist, als sie sein will, das heißt, wenn ihr Text abgeschnitten wird. Eine
+Sprache, für die der Runner keine Schrift hat, wird geöffnet, aber nicht gemessen, und der Schritt
+sagt das. Polnische Beschriftungen sind länger als englische, dort brechen Layouts, und sie hat
+Defekte gefunden, die auf Englisch unsichtbar waren.
 
 Releases werden über einen zweiten Workflow (`.github/workflows/release.yml`) bei einem Tag `v*`
 veröffentlicht. Er prüft den Tag gegen `VERSION.txt`, weigert sich zu veröffentlichen, solange die

@@ -146,10 +146,11 @@ langues, de l'anglais et du polonais à l'arabe et au vietnamien.
 
 La fenêtre parle **19 langues** : anglais, allemand, chinois (simplifié et traditionnel), coréen,
 espagnol, français, indonésien, italien, japonais, néerlandais, polonais, portugais du Brésil,
-roumain, russe, tchèque, turc, ukrainien et vietnamien. Le programme démarre dans la langue de votre
-système s'il la connaît, et sinon en anglais. La liste **Langue** de la fenêtre Paramètres
-(l'engrenage en haut à droite) permet de changer de langue à tout moment - l'interface se
-reconstruit dans la langue choisie en conservant vos réglages actuels.
+roumain, russe, tchèque, turc, ukrainien et vietnamien. Tant que vous n'avez pas choisi de langue,
+le programme démarre dans la langue de votre système s'il la connaît, et sinon en anglais. La liste
+**Langue** de la fenêtre Paramètres (l'engrenage en haut à droite) permet de changer de langue à
+tout moment, et votre choix est mémorisé - l'interface se reconstruit dans la langue choisie en
+conservant vos réglages actuels.
 
 Chaque langue est un fichier, **`lang/<code>.json`**. Au démarrage, l'application **analyse le
 dossier `lang/`** et propose toutes les langues qu'elle y trouve.
@@ -165,7 +166,8 @@ l'interface.)
 **Ajouter une nouvelle langue** ne demande aucune modification du code : copiez `lang/en.json` vers
 par exemple `lang/sv.json`, traduisez les valeurs et renseignez l'en-tête
 `"_meta": {"code": "sv", "name": "Svenska"}` - la langue apparaît dans la liste après un
-redémarrage. Un fichier de langue corrompu est ignoré (il ne fait pas planter l'application).
+redémarrage. Un fichier de langue endommagé n'est pas utilisé et ne fait pas planter l'application :
+quand vous choisissez cette langue, la fenêtre le signale et garde la langue actuelle.
 
 ## Prérequis
 
@@ -1835,9 +1837,10 @@ Une étape mérite d'être connue parce qu'aucun test unitaire ne peut faire son
 **vérification du rendu de l'interface sur le vrai Tk** sous un écran virtuel, au minimum pris en
 charge de 1366x768, **dans chaque langue**. Elle construit la vraie fenêtre, parcourt chaque page,
 ouvre la fenêtre À propos et fait échouer le build lorsqu'un bouton est plus étroit que ce qu'il
-demande, c'est-à-dire lorsque son texte est rogné. Les libellés polonais sont plus longs que les
-anglais, c'est donc là que les mises en page cassent, et elle a détecté des défauts invisibles en
-anglais.
+demande, c'est-à-dire lorsque son texte est rogné. Une langue pour laquelle le runner n'a pas de
+police est ouverte mais pas mesurée, et l'étape le signale. Les libellés polonais sont plus longs
+que les anglais, c'est donc là que les mises en page cassent, et elle a détecté des défauts
+invisibles en anglais.
 
 Les versions sont publiées par un second workflow (`.github/workflows/release.yml`) sur un tag `v*`.
 Il compare le tag à `VERSION.txt`, refuse de publier tant que les journaux des modifications sont

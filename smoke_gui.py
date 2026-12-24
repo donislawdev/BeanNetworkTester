@@ -33,6 +33,7 @@ import user_files                                 # noqa: E402
 user_files.redirect_to_temp()
 
 import bean_network_tester as n                   # noqa: E402  (after the fakes)
+from fakes import LANGS                           # noqa: E402
 
 fails = []
 
@@ -75,8 +76,9 @@ root = tk.Tk()
 app = n.App(root)
 check("GUI: App builds with the fake tkinter (PL)", True)
 language_codes = set(app.lang_name2code.values())
-check("GUI: language selector lists discovered languages",
-      language_codes == {"en", "pl", "zh"}, f"({app.lang_name2code})")
+check("GUI: language selector lists every language there is a file for",
+      language_codes == {code.lower() for code in LANGS} and "pt-br" in language_codes,
+      f"({app.lang_name2code})")
 
 # -- no raw translation keys in widget texts (regression: missing T()) -------
 check("GUI: widget texts are translated (no raw i18n keys)", not leaked_keys(root),

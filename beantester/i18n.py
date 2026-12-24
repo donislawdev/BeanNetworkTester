@@ -69,6 +69,13 @@ class _Catalogue:
         code = str(meta.get("code") or os.path.splitext(os.path.basename(path))[0]).strip().lower()
         if not code:
             return
+        if code in self.names and texts is None:
+            # A second file for this language. Read now, so that a broken one cannot take
+            # the place of one that works.
+            texts = _read_language(path)
+            if texts is None:
+                return
+            texts.pop("_meta", None)
         self.names[code] = str(meta.get("name") or code)
         # Of two files with one code the later one is the language, whichever way it was read.
         self._waiting.pop(code, None)
@@ -215,12 +222,16 @@ def _resolve_language():
 
 
 def set_language(lang):
-    """Switch the UI language; an unknown or unreadable one falls back to English."""
+    """Switch the UI language and say which one is in use now.
+
+    An unknown or unreadable one falls back to English.
+    """
     global _LANG
     lang = str(lang or "").strip().lower()
     languages = _languages()
     languages.texts(lang)               # read now, so a broken file is known by the next line
     _LANG = lang if lang in languages.names else FALLBACK_LANGUAGE
+    return _LANG
 
 
 def current_language():
@@ -263,11 +274,12 @@ def translate(key, lang=None, **fmt):
 
     Non-string input passes through unchanged. Optional keyword arguments are
     substituted into ``{name}`` placeholders; a malformed template never raises.
+    A code may be written the way its file is ("pt-BR").
     """
     if not isinstance(key, str):
         return key
     languages = _languages()
-    text = languages.texts(lang or _resolve_language()).get(key)
+    text = languages.texts(lang.lower() if lang else _resolve_language()).get(key)
     if text is None:
         text = languages.texts(FALLBACK_LANGUAGE).get(key, key)
     if fmt:

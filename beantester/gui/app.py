@@ -31,7 +31,7 @@ from ..fields import FIELD_DEFS, SECTION_BY_ID, SECTIONS, off_value, widget_valu
 from ..filters import cli_key_for, i18n_key_for, i18n_keys
 from .. import capture_backend, crashlog, driver, winenv
 from . import csv_export
-from ..i18n import FALLBACK_LANGUAGE, T, current_language, set_language
+from ..i18n import T, current_language, set_language
 from ..paths import prepare_user_data, scenarios_dir
 from ..presets import PRESETS, preset_to_settings
 from ..settings import (DEFAULT_SETTINGS, load_config_file, save_config_file,
@@ -301,7 +301,7 @@ class App:
     def _build_ui(self):
         """Build (or rebuild on a language change) the whole UI."""
         root = self.root
-        set_language(self._lang)
+        self._lang = set_language(self._lang)       # English, when there is no such file
         # A rebuild owns the MAIN window's widgets - not the registry's windows.
         # A Toplevel is a child of the root too, so destroying every child used to
         # take the open panel windows with it, leaving WindowManager to close
@@ -397,7 +397,7 @@ class App:
 
     # -- language --------------------------------------------------------------- #
     def _switch_language(self):
-        new = self.lang_name2code.get(self.lang_var.get(), FALLBACK_LANGUAGE)
+        new = header.chosen_language(self)
         if new == self._lang:
             return
         self._filter_key = self._filter_cli_key()      # display names are localised

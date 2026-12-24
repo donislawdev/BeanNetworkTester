@@ -143,10 +143,10 @@ Las guías están escritas en 22 idiomas, desde inglés y polaco hasta árabe y 
 
 La ventana habla **19 idiomas**: inglés, alemán, checo, chino (simplificado y tradicional), coreano,
 español, francés, indonesio, italiano, japonés, neerlandés, polaco, portugués de Brasil, rumano,
-ruso, turco, ucraniano y vietnamita. El programa arranca en el idioma del sistema si lo tiene, y en
-inglés si no. La lista **Idioma** de la ventana Ajustes (el engranaje de la esquina superior
-derecha) lo cambia en cualquier momento: la interfaz se reconstruye en el idioma elegido y conserva
-los ajustes actuales.
+ruso, turco, ucraniano y vietnamita. Mientras no elija uno, el programa arranca en el idioma del
+sistema si lo tiene, y en inglés si no. La lista **Idioma** de la ventana Ajustes (el engranaje de
+la esquina superior derecha) lo cambia en cualquier momento, y el programa recuerda su elección: la
+interfaz se reconstruye en el idioma elegido y conserva los ajustes actuales.
 
 Cada idioma es un archivo, **`lang/<code>.json`**. Al arrancar, la aplicación **examina el
 directorio `lang/`** y ofrece todos los idiomas que encuentra en él.
@@ -161,8 +161,8 @@ la interfaz.)
 
 **Añadir un idioma nuevo** no requiere cambios en el código: copie `lang/en.json` a, por ejemplo,
 `lang/sv.json`, traduzca los valores y complete el encabezado `"_meta": {"code": "sv", "name": "Svenska"}`.
-El idioma aparece en la lista tras reiniciar. Un archivo de idioma dañado se omite (no hace que la
-aplicación se cierre con un error).
+El idioma aparece en la lista tras reiniciar. Un archivo de idioma dañado no se usa ni hace que la
+aplicación se cierre con un error: al elegir ese idioma, la ventana lo indica y conserva el que tiene.
 
 ## Requisitos
 
@@ -1798,9 +1798,10 @@ Hay un paso que merece conocerse porque ninguna prueba unitaria puede hacer su t
 **comprobación de renderizado de la GUI sobre Tk real** bajo una pantalla virtual, con el mínimo
 admitido de 1366x768, **en todos los idiomas**. Construye la ventana real, recorre todas las páginas,
 abre la ventana Acerca de y hace fallar la compilación cuando algún botón es más estrecho de lo que
-pide, es decir, cuando su texto queda recortado. Las etiquetas en polaco son más largas que las
-inglesas, así que ahí es donde se rompen las maquetaciones, y ha detectado roturas que eran
-invisibles en inglés.
+pide, es decir, cuando su texto queda recortado. Un idioma para el que el runner no tiene fuente se
+abre, pero no se mide, y el paso lo indica. Las etiquetas en polaco son más largas que las inglesas,
+así que ahí es donde se rompen las maquetaciones, y ha detectado roturas que eran invisibles en
+inglés.
 
 Las versiones se publican mediante un segundo workflow (`.github/workflows/release.yml`) con una
 etiqueta `v*`. Comprueba la etiqueta contra `VERSION.txt`, se niega a publicar mientras los registros

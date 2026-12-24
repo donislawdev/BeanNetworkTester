@@ -139,10 +139,10 @@ languages, from English and Polish to Arabic and Vietnamese.
 
 The window speaks **19 languages**: English, Brazilian Portuguese, Chinese (Simplified and
 Traditional), Czech, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Polish, Romanian,
-Russian, Spanish, Turkish, Ukrainian and Vietnamese. The program starts in the language of your
-system when it has it, and in English when it does not. The **Language** list in the Settings
-window (the gear in the top-right corner) switches it at any time - the UI rebuilds in the chosen
-language while keeping your current settings.
+Russian, Spanish, Turkish, Ukrainian and Vietnamese. Until you choose one, the program starts in the
+language of your system when it has it, and in English when it does not. The **Language** list in
+the Settings window (the gear in the top-right corner) switches it at any time and your choice is
+remembered - the UI rebuilds in the chosen language while keeping your current settings.
 
 Each language is one file, **`lang/<code>.json`**. On startup the app **scans the `lang/`
 directory** and lists every language it finds there.
@@ -156,8 +156,8 @@ regardless of system and UI language.)
 
 **Adding a new language** needs no code changes: copy `lang/en.json` to e.g. `lang/sv.json`,
 translate the values and fill in the header `"_meta": {"code": "sv", "name": "Svenska"}` - the
-language appears in the list after a restart. A corrupted language file is skipped (it does not
-crash the app).
+language appears in the list after a restart. A damaged language file is not used and does not
+crash the app: when you choose that language, the window says so and keeps the one it has.
 
 ## Requirements
 
@@ -2138,9 +2138,10 @@ it fails only when that pull request brings in a new advisory.
 One step is worth knowing about because no unit test can do its job: a **GUI render check on real
 Tk** under a virtual screen, at the minimum supported 1366x768, **in every language**. It builds
 the actual window, walks every page, opens the About window and fails the build when any button is
-narrower than it asks to be, which is to say when its text is clipped. Polish labels are longer
-than English ones, so that is where layouts break, and it has caught breakage that was invisible
-in English.
+narrower than it asks to be, which is to say when its text is clipped. A language the runner has
+no font for is opened but not measured, and the step says so. Polish labels are longer than
+English ones, so that is where layouts break, and it has caught breakage that was invisible in
+English.
 
 Releases go out through a second workflow (`.github/workflows/release.yml`) on a `v*` tag. It
 refuses a commit CI never passed, checks the tag against `VERSION.txt` and refuses to publish

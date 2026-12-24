@@ -1333,11 +1333,11 @@ def _silent_checks(job):
             wrong.append(f"{command.strip()}: in {len(mine)} steps")
             continue
         condition = re.search(r"^        if: (.*)$", mine[0], re.M)
-        said = condition.group(1) if condition else ""
-        if "!cancelled()" not in said:
-            wrong.append(f"{command.strip()}: skipped once an earlier check is red")
-        if ("pull_request" in said) != only_pull_requests:
-            wrong.append(f"{command.strip()}: asked on the wrong events")
+        said = " ".join(re.sub(r"[${}]", " ", condition.group(1)).split()) if condition else "none"
+        # The whole of it: a second demand beside the right one can skip the step as well.
+        right = "github.event_name == 'pull_request' && !cancelled()" if only_pull_requests else "!cancelled()"
+        if said != right:
+            wrong.append(f"{command.strip()}: runs on the condition {said!r}, not {right!r}")
         if "continue-on-error" in mine[0]:
             wrong.append(f"{command.strip()}: red without failing the job")
     return wrong
@@ -1363,6 +1363,9 @@ def test_one_red_quick_check_does_not_hide_the_others():
         "mypy asked of pull requests only": body.replace(
             "if: ${{ !cancelled() }}\n        run: mypy",
             "if: github.event_name == 'pull_request' && !cancelled()\n        run: mypy"),
+        "ruff also waits for the others to pass": body.replace(
+            "if: ${{ !cancelled() }}\n        run: ruff check --select F",
+            "if: ${{ success() && !cancelled() }}\n        run: ruff check --select F"),
         "a check is gone": body.replace("run: ruff check --select F", "run: ruff check --select E"),
         "a red check that passes": body.replace("        run: mypy", "        continue-on-error: true\n        run: mypy"),
     }

@@ -141,10 +141,11 @@ vietnamita.
 
 A janela fala **19 idiomas**: inglês, alemão, chinês (simplificado e tradicional), coreano,
 espanhol, francês, holandês, indonésio, italiano, japonês, polonês, português do Brasil, romeno,
-russo, tcheco, turco, ucraniano e vietnamita. O programa abre no idioma do seu sistema, quando o
-tem, e em inglês quando não. A lista **Idioma** na janela Configurações (a engrenagem no canto
-superior direito) troca o idioma a qualquer momento - a interface é reconstruída no idioma
-escolhido, mantendo as suas configurações atuais.
+russo, tcheco, turco, ucraniano e vietnamita. Enquanto você não escolher um, o programa abre no
+idioma do seu sistema, quando o tem, e em inglês quando não. A lista **Idioma** na janela
+Configurações (a engrenagem no canto superior direito) troca o idioma a qualquer momento, e a
+sua escolha é lembrada - a interface é reconstruída no idioma escolhido, mantendo as suas
+configurações atuais.
 
 Cada idioma é um arquivo, **`lang/<code>.json`**. Na inicialização, o app **varre o diretório
 `lang/`** e oferece todos os idiomas que encontra nele.
@@ -159,7 +160,8 @@ escolhido, usa-se o inglês e, como último recurso, a própria chave. (A linha 
 **Adicionar um novo idioma** não exige nenhuma mudança no código: copie `lang/en.json` para, por
 exemplo, `lang/sv.json`, traduza os valores e preencha o cabeçalho
 `"_meta": {"code": "sv", "name": "Svenska"}` - o idioma aparece na lista após reiniciar. Um arquivo
-de idioma corrompido é ignorado (não derruba o app).
+de idioma danificado não é usado nem derruba o app: quando você escolhe esse idioma, a janela avisa
+e mantém o atual.
 
 ## Requisitos
 
@@ -618,10 +620,10 @@ sentido tem as suas próprias rajadas, então uma rajada de vinte significa vint
 sentido, e com Assimetria ligada o log informa os dois limites também para o upload. Com 100% de
 perda, todo pacote se perde, então o comprimento da rajada não muda nada.
 
-**Oscilação do link (link flapping)** - perda total cíclica de tráfego: a cada *Período* segundos, o
-link fica morto pela porcentagem do tempo informada. Simula uma conexão que pisca. Isto **não** é a
-mesma coisa que perdas em sequência: a oscilação é um ciclo fixo que dá para prever, e as rajadas
-acima são aleatórias e curtas, no meio de um tráfego que de resto é normal.
+**Quedas do link (flapping)** - perda total cíclica de tráfego: a cada *Período* segundos, o link
+fica morto pela porcentagem do tempo informada. Simula uma conexão que pisca. Isto **não** é a mesma
+coisa que perdas em sequência: a oscilação é um ciclo fixo que dá para prever, e as rajadas acima
+são aleatórias e curtas, no meio de um tráfego que de resto é normal.
 
 **Avançado (NAT / conexões):**
 - *Alvo por destino* - degrada apenas o tráfego de/para servidores escolhidos. Os dois
@@ -662,7 +664,7 @@ acima são aleatórias e curtas, no meio de um tráfego que de resto é normal.
   filtro de tráfego, ele é considerado **somente no INICIAR** ("Aplicar alterações" não mexe nele).
   O valor é salvo no arquivo de configuração e no comando de reprodução.
 
-**Repetibilidade e cenário:**
+**Reprodutibilidade e cenário:**
 - *Semente* - defina qualquer número para que toda execução sorteie do mesmo jeito (um bug passa a
   ser reproduzível). Vazio = diferente a cada vez. Considerado **somente no INICIAR**, então fica
   travado enquanto uma sessão roda.
@@ -952,7 +954,7 @@ Projetado para que, depois de um bug, você possa recriar exatamente as mesmas c
 - **Semente (efetiva)** - mesmo que você deixe o campo Semente vazio, o programa sorteia e lembra
   uma semente concreta. Digite-a depois no campo Semente e execute de novo para obter os mesmos
   sorteios.
-- **Oscilação repetível** - o padrão de queda do link é medido a partir do início da sessão, então
+- **Quedas do link repetíveis** - o padrão das quedas é medido a partir do início da sessão, então
   com as mesmas configurações ele se repete de forma idêntica entre execuções (não depende do relógio
   do sistema).
 - **O que a semente reproduz** - a semente reproduz as **decisões** do motor (quais pacotes são
@@ -1766,8 +1768,9 @@ Há uma etapa que vale conhecer porque nenhum teste unitário consegue fazer o t
 **verificação de renderização da interface gráfica no Tk real**, sob uma tela virtual, no mínimo
 suportado de 1366x768, **em todos os idiomas**. Ela constrói a janela de verdade, percorre cada
 página, abre a janela Sobre e faz o build falhar quando algum botão está mais estreito do que pede,
-ou seja, quando o texto dele está cortado. Os rótulos em polonês são mais longos que os em inglês,
-então é aí que os layouts quebram, e ela já pegou defeitos que eram invisíveis em inglês.
+ou seja, quando o texto dele está cortado. Um idioma para o qual o runner não tem fonte é aberto,
+mas não medido, e a etapa avisa. Os rótulos em polonês são mais longos que os em inglês, então é aí
+que os layouts quebram, e ela já pegou defeitos que eram invisíveis em inglês.
 
 As versões são publicadas por um segundo workflow (`.github/workflows/release.yml`) em uma tag `v*`.
 Ele confere a tag com o `VERSION.txt`, se recusa a publicar enquanto os changelogs ainda estão

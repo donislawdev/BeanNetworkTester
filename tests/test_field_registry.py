@@ -65,7 +65,7 @@ def test_labels_and_tips_exist_in_every_language():
 
 
 def test_a_label_ends_with_a_colon_exactly_when_it_precedes_a_box():
-    """The form's punctuation rule, in both languages.
+    """The form's punctuation rule, in every language.
 
     `form.py::_place_one` draws a BOOL as a Checkbutton whose caption IS the label,
     and a CHOICE as a bare Combobox with no label widget at all. Everything else
@@ -76,13 +76,16 @@ def test_a_label_ends_with_a_colon_exactly_when_it_precedes_a_box():
     (`Loss`, `Corruption`, `Duplication` sat beside `Latency:` and `Jitter:`), and
     the flapping section contradicted itself in adjacent cells - `Period:` next to
     `Downtime percent`. Nothing enforced either half, in either direction.
+
+    A Chinese or Japanese label ends with the wide colon.
     """
+    from beantester.i18n import LABEL_COLONS
     for lang in LANGS:
         for field in F.FIELD_DEFS:
             takes_a_box = field.kind not in (F.BOOL, F.CHOICE)
             text = translate(field.label, lang)
             check(f"label {lang}/{field.key}: colon iff it precedes a box",
-                  text.rstrip().endswith(":") == takes_a_box,
+                  text.rstrip().endswith(tuple(LABEL_COLONS)) == takes_a_box,
                   f"({text!r}, kind={field.kind})")
     set_language("pl")
 

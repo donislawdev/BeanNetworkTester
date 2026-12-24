@@ -170,6 +170,35 @@ def test_a_file_that_turns_out_broken_when_chosen_leaves_the_list(head, tmp_path
     check("nor looked up", i18n.translate("k.hello", "de") == "hello in en")
 
 
+@pytest.mark.parametrize("name, later", [("en-copy.json", False), ("en_copy.json", True)])
+def test_a_second_file_of_a_language_counts_only_when_it_can_be_read(name, later, tmp_path):
+    """Two files say "en", read before and after the one that works. A broken one must not
+    take its place: English gone would leave every text of the window a bare key."""
+    _languages_in(tmp_path, "en")
+    copy = tmp_path / name
+    copy.write_text('{"_meta": {"code": "en", "name": "copy"}, "k.hello": ', encoding="utf-8")
+    i18n.load_languages(str(tmp_path))
+    check("the broken copy is nowhere", i18n.available_languages() == [("en", "en")])
+    check("and the texts are there", i18n.translate("k.hello", "en") == "hello in en")
+    copy.write_text('{"_meta": {"code": "en", "name": "copy"}, "k.hello": "from the copy"}', encoding="utf-8")
+    i18n.load_languages(str(tmp_path))
+    check("of two that can be read the later one is the language",
+          (i18n.available_languages(), i18n.translate("k.hello", "en"))
+          == (([("en", "copy")], "from the copy") if later else ([("en", "en")], "hello in en")))
+
+
+@pytest.mark.parametrize("code", LANGS)
+def test_a_language_answers_to_the_code_its_file_is_named_by(code):
+    """``pt-BR.json`` is "pt-br" inside. Asked for as "pt-BR" it answered in English, so
+    every loop of this suite over the files measured English for two of them."""
+    with open(os.path.join(LANG_DIR, f"{code}.json"), encoding="utf-8") as f:
+        texts = json.load(f)
+    check("by the name of its file", i18n.translate("app.tabs.connections", code) == texts["app.tabs.connections"])
+    check("and choosing it says which language is in use",
+          i18n.set_language(code) == code.lower() == i18n.current_language())
+    check("one there is no file for is English", i18n.set_language("xx") == "en")
+
+
 @pytest.mark.parametrize("written, name", [
     ('{"_meta": {"code": "de", "name": "Deutsch"}, "k.hello": "Hallo"}', "Deutsch"),
     ('\ufeff \n{\n "_meta" : {\n"name": "Deutsch", "code": "DE"} ,"k.hello": "Hallo"}', "Deutsch"),
@@ -279,6 +308,34 @@ def test_no_semicolons_in_ui_text():
                            and any(mark in v for mark in SEMICOLONS))
         check(f"i18n {code}: no semicolons in user-facing text", not offenders,
               f"({offenders[:6]})")
+
+
+# What a person may copy out of a text and paste: an address, a network, a file, an option.
+VERBATIM = re.compile(r"[0-9a-f]*::[0-9a-f:%]*[0-9a-f]|\d+(?:\.\d+){3}(?:/\d+)?"
+                      r"|--[a-z][a-z-]+|\b[\w.-]+\.(?:exe|json|com|log)\b")
+
+
+def _reworded(english, said):
+    """The addresses, files and options of an English text that its translation spells otherwise."""
+    return sorted(token for token in set(VERBATIM.findall(english)) if token not in said)
+
+
+def test_an_address_or_an_option_reads_the_same_in_every_language():
+    """Four languages said "fe80::1 %12", the space their grammar puts before a percent
+    sign. The field refuses that, so the example led straight into an error."""
+    check("canary: a space in an address is found",
+          _reworded("e.g. fe80::1%12", "z. B. fe80::1\u00a0%12") == ["fe80::1%12"])
+    check("canary: a lost option and a renamed file are found",
+          _reworded("--dst-ip, chrome.exe", "chrom.exe") == ["--dst-ip", "chrome.exe"])
+    texts = {}
+    for code in LANGS:
+        with open(os.path.join(LANG_DIR, f"{code}.json"), encoding="utf-8") as f:
+            texts[code] = json.load(f)
+    english = {key: text for key, text in texts["en"].items() if key != "_meta" and VERBATIM.search(text)}
+    check("there are such texts", len(english) > 20, f"({len(english)})")
+    for code, said in texts.items():
+        wrong = {key: _reworded(text, said[key]) for key, text in english.items() if _reworded(text, said[key])}
+        check(f"{code}: written the way they are typed", not wrong, f"({wrong})")
 
 
 # A plain space that lets a line break push the mark after it to the next line: before

@@ -10,6 +10,50 @@ import pytest
 from gui_harness import run_gui
 
 
+def test_a_damaged_language_file_is_said_and_the_window_keeps_its_language():
+    """The file is read when its language is picked, so that is when its damage shows.
+    The window, the list and the remembered choice stay with the language there was."""
+    run_gui("""
+        import os, shutil, tempfile
+        import beantester.gui.dialogs as dialogs
+        from beantester import i18n
+        from fakes import LANG_DIR
+
+        shown = []
+        dialogs.show_error = lambda parent, title, message: shown.append((parent, message))
+        folder = tempfile.mkdtemp()
+        for name in ("en.json", "pl.json"):
+            shutil.copy(os.path.join(LANG_DIR, name), folder)
+        with open(os.path.join(LANG_DIR, "de.json"), "rb") as whole:
+            with open(os.path.join(folder, "de.json"), "wb") as cut:
+                cut.write(whole.read()[:5000])
+        i18n.load_languages(folder)
+        app._build_ui()
+        assert "Deutsch" in app.lang_name2code, "its head is whole, so it is offered"
+
+        app.ui.set("language", "pl")
+        app.vars["loss"].set("7")
+        app.open_window("settings")
+        app.lang_var.set("Deutsch")
+        app._switch_language()
+        # over the window the list is in, or that one goes behind the main one
+        assert shown == [(app.lang_cb.winfo_toplevel(),
+                          bnt.translate("dialogs.language_damaged", "pl", name="Deutsch"))], shown
+        assert shown[0][0] is not app.root
+        assert (app._lang, app.lang_var.get(), app.ui.get("language")) == ("pl", "Polski", "pl")
+        assert bnt.current_language() == "pl" and app.vars["loss"].get() == "7"
+
+        app.lang_var.set("English")          # and the next choice is an ordinary one
+        app._switch_language()
+        assert len(shown) == 1 and app._lang == "en" == app.ui.get("language"), (shown, app._lang)
+
+        app._lang = "de"                     # the language of the last run, damaged since
+        app._build_ui()
+        assert (app._lang, app.lang_var.get()) == ("en", "English"), (app._lang, app.lang_var.get())
+        shutil.rmtree(folder)
+    """)
+
+
 def test_language_switch_keeps_running_state():
     run_gui("""
         app.running = True                      # pretend a session is live
