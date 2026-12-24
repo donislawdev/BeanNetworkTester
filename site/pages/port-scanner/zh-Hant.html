@@ -8,7 +8,7 @@
   <ol>
     <li>打開 {{app.app.tabs.tools}} 分頁，再打開 {{app.tools.group.network}} 與 {{app.tools.portscan.tab}}。</li>
     <li>輸入那台電腦的位址或名稱，以及連接埠，寫法和控制頁上一樣：<code>22</code>、<code>80, 443</code> 或 <code>8000-8100</code>。也可以用 <strong>{{app.tools.portscan.common}}</strong>（常見服務與開發伺服器）、<strong>{{app.tools.portscan.well_known}}</strong> 或 <strong>{{app.tools.portscan.all}}</strong> 來填入。</li>
-    <li>勾選 <strong>{{app.tools.portscan.tcp}}</strong>、<strong>{{app.tools.portscan.udp}}</strong> 或兩者，然後按下 <strong>{{app.tools.portscan.scan}}</strong>。<strong>{{app.tools.portscan.stop}}</strong> 會提早結束掃描，只保留已經詢問過的連接埠。</li>
+    <li>勾選 <strong>{{app.tools.portscan.tcp}}</strong>、<strong>{{app.tools.portscan.udp}}</strong> 或兩者，然後按下 <strong>{{app.tools.portscan.scan}}</strong>。<strong>{{app.tools.common.stop}}</strong> 會提早結束掃描，只保留已經詢問過的連接埠。</li>
   </ol>
   <p>相鄰且結果相同的連接埠合為一列，旁邊是該連接埠通常承載的服務，表格上方的一行會說明結果的意思。</p>
 </section>
@@ -34,7 +34,7 @@
     <li>當 64 個連接埠顯示 {{app.tools.portscan.state.unreachable}} 且沒有其他連接埠回應時，表示那台電腦不在，掃描會停止詢問它。</li>
     <li>當只有少數連接埠沒有回應而其餘都有回應時，這幾個連接埠會以較慢的速度再問一次。</li>
   </ul>
-  <p><strong>{{app.tools.portscan.copy}}</strong> 會以英文複製表格，<strong>{{app.tools.portscan.export}}</strong> 會把各列寫入 CSV 檔案。</p>
+  <p><strong>{{app.tools.common.copy}}</strong> 會以英文複製表格，<strong>{{app.tools.common.export}}</strong> 會把各列寫入 CSV 檔案。</p>
 </section>
 
 <section>

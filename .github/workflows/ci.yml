@@ -399,7 +399,7 @@ jobs:
                    THIRD-PARTY-NOTICES.md pyproject.toml CHANGELOG.md; do
             if [ ! -f "$f" ]; then echo "MISSING from the repo: $f"; missing=1; fi
           done
-          for d in beantester tests lang licenses scenarios; do
+          for d in beantester tests lang licenses scenarios data; do
             if [ ! -d "$d" ]; then echo "MISSING from the repo: $d/"; missing=1; fi
           done
           if [ "$missing" != "0" ]; then

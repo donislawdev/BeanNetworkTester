@@ -70,7 +70,7 @@ def test_the_tools_page_is_the_renderer_of_its_registry():
     run_gui("""
         from beantester import capabilities
         from beantester.gui.pages.toolbox import ToolboxPage
-        from beantester.gui.toolbox import GROUPS, NETWORK, TOOLS, tools_in
+        from beantester.gui.toolbox import GROUPS, HOME, NETWORK, TOOLS, tools_in
         from beantester.i18n import T
         for cap in capabilities.CAPABILITIES.values():
             cap.module.supported = lambda: True
@@ -88,8 +88,9 @@ def test_the_tools_page_is_the_renderer_of_its_registry():
             assert tool.group in group_ids, (tool.id, tool.group, "a tool on no tab")
         for group in GROUPS:
             assert tools_in(group.id), (group.id, "a group nothing is in")
-        # the network group is exactly the tools that send (README, "Tools")
-        assert {t.id for t in tools_in(NETWORK)} == {t.id for t in TOOLS if t.sends}
+        # these two groups are exactly the tools that send (README, "Tools")
+        assert {t.id for t in (*tools_in(NETWORK), *tools_in(HOME))} == \\
+            {t.id for t in TOOLS if t.sends}
 
         # (the fake notebook keeps no tab text: the order is checked through the frames)
         assert len(page.nb.tabs()) == len(GROUPS), page.nb.tabs()
@@ -3315,7 +3316,7 @@ def test_a_port_scan_stopped_while_its_name_is_looked_up_never_starts():
             time.sleep(0.01)
         panel.refresh()
         assert "disabled" not in panel.scan_btn.states, "Stop can be pressed"
-        assert panel.scan_btn.cget("text") == T("tools.portscan.stop")
+        assert panel.scan_btn.cget("text") == T("tools.common.stop")
         panel._scan_or_stop()            # Stop
         settle(panel)
         assert scans == [] and not held.is_set(), "no scan, and the lookup is still out"
@@ -3368,7 +3369,7 @@ def test_the_port_scan_plans_then_scans_and_says_what_it_found():
         assert T("tools.portscan.note_near", at_once=256, rate=0, s="1") in note, note
         assert panel.session.cget("text") == T("tools.portscan.session.none")
         assert panel.status.label.cget("text").startswith(
-            T("tools.portscan.status_done", time="", s="")[:4]), panel.status.label.cget("text")
+            T("tools.common.status_done", time="", s="")[:4]), panel.status.label.cget("text")
         assert "disabled" not in panel.copy_btn.state() and "disabled" not in panel.export_btn.state()
 
         for callback in panel.address_entry.bindings["<Return>"]:
@@ -3413,7 +3414,7 @@ def test_a_long_scan_asks_first_and_no_sends_nothing():
         panel.scan()
         settle(panel)
         assert len(asked) == 1 and scans == [], "asked, and No sent nothing"
-        assert T("tools.portscan.time.s", s=1) in asked[0], asked[0]
+        assert T("tools.common.time.s", s=1) in asked[0], asked[0]
         assert panel.status.label.cget("text") == T("tools.portscan.not_started")
         answer[0] = True
         panel.scan()
@@ -3433,15 +3434,15 @@ def test_stop_ends_the_scan_and_a_rebuild_mid_scan_keeps_it():
         text = panel.status.label.cget("text")
         assert text.startswith(T("tools.portscan.progress", proto="TCP", port=HOLD_AT,
                                  percent=HOLD_AT - 1, opened=1)), text
-        assert panel.scan_btn.cget("text") == T("tools.portscan.stop")
+        assert panel.scan_btn.cget("text") == T("tools.common.stop")
         assert "disabled" not in panel.scan_btn.state(), "Stop can be pressed"
         assert "disabled" in panel.address_entry.state(), "nothing to change mid-scan"
 
         app._build_ui()                            # a language change, say
         rebuilt = open_scan()
-        assert rebuilt.scan_btn.cget("text") == T("tools.portscan.stop"), "still scanning"
+        assert rebuilt.scan_btn.cget("text") == T("tools.common.stop"), "still scanning"
         rebuilt._scan_or_stop()                    # the button, now Stop
-        assert rebuilt.status.label.cget("text") == T("tools.portscan.stopping")
+        assert rebuilt.status.label.cget("text") == T("tools.common.stopping")
         hold.set()
         settle(rebuilt)
         answer = rebuilt.job.value["scan"]

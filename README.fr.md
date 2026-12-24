@@ -2,7 +2,7 @@
   <a href="README.md">English</a> | <a href="README.zh-Hans.md">简体中文</a> | <a href="README.ja.md">日本語</a> | <a href="README.de.md">Deutsch</a> | <a href="README.ko.md">한국어</a> | <b>Français</b> | <a href="README.pt-BR.md">Português (Brasil)</a> | <a href="README.es.md">Español</a>
 </p>
 
-# Bean Network Tester 🫘 - simulateur de mauvaises conditions réseau
+# Bean Network Tester 🫘 - simulateur de mauvaises conditions réseau avec outils réseau + MCP
 <p align="center">
   <b>Suivez-moi :</b>
   &nbsp
@@ -73,6 +73,10 @@ en a besoin apprendra qu'il existe.
   paquets, un scanner de ports TCP et UDP, une vérification du NAT et du TURN pour les appels,
   chaque socket de cet ordinateur avec le programme qui le tient, une vérification des ports
   locaux libres, l'état de chaque connexion TCP et les cartes réseau.
+- **Pour le réseau de la maison et les jeux** - les appareils de votre réseau, l'endroit où une
+  connexion en panne se coupe (cet ordinateur, le routeur, le fournisseur ou le serveur), de combien
+  tout ralentit pendant que quelqu'un télécharge, et lequel de plusieurs serveurs de jeu répond le
+  mieux d'ici.
 - **Aucune télémétrie, n'envoie rien de lui-même**
 
 <p align="center">
@@ -358,15 +362,48 @@ colonnes au-dessus. Vous obtenez ce que vous voyez : les colonnes visibles, dans
     afficher se règle avec le champ **"Limite de lignes"** (section *Tableaux*, 0 = aucune limite,
     50 000 par défaut).
 - **Outils** - de petits utilitaires pour les questions qu'on se pose avant ou pendant un test, en
-  trois groupes de sous-onglets : **Réseau** (Ping, NAT et STUN, Scan de ports), **Cet ordinateur**
-  (Sockets, Santé TCP, Vérification de ports, Adaptateurs) et **Ce programme** (Testeur de filtres,
-  Diagnostic). Seuls **Ping**, **NAT et STUN** et **Scan de ports** envoient quelque chose sur le
-  réseau dans cet onglet : Ping envoie des requêtes d'écho à l'adresse que vous saisissez, de Ping à
-  "Arrêter", NAT et STUN envoie quelques requêtes aux deux serveurs que vous saisissez et de petits
-  paquets de test à la propre adresse publique de ce réseau, quand vous appuyez sur "Vérifier", et
-  Scan de ports se connecte aux ports que vous choisissez à l'adresse que vous saisissez, de
-  "Scanner" jusqu'à la fin ou à "Arrêter". Ne scannez que des ordinateurs que vous avez le droit de
-  tester. Aujourd'hui :
+  quatre groupes de sous-onglets : **Réseau** (Ping, NAT et STUN, Scan de ports, Appareils),
+  **Maison et jeux** (Où est le problème ?, Lag en charge, Comparer des serveurs), **Cet
+  ordinateur** (Sockets, Santé TCP, Vérification de ports, Adaptateurs) et **Ce programme** (Testeur
+  de filtres, Diagnostic). Seuls **Ping**, **NAT et STUN**, **Scan de ports**, **Appareils**, **Où
+  est le problème ?**, **Lag en charge** et **Comparer des serveurs** envoient quelque chose sur le
+  réseau dans cet onglet, chacun seulement après un clic sur son bouton et au plus jusqu'à
+  "Arrêter". **Ping** envoie des requêtes d'écho à l'adresse que vous saisissez. **NAT et STUN**
+  envoie quelques requêtes aux deux serveurs que vous saisissez et de petits paquets de test à la
+  propre adresse publique de ce réseau. **Scan de ports** se connecte aux ports que vous choisissez
+  à l'adresse que vous saisissez. **Appareils** demande à chaque adresse du réseau choisi si un
+  appareil s'y trouve, puis envoie un ping à ceux qu'il trouve et cherche leurs noms. **Où est le
+  problème ?** interroge votre routeur, le réseau de votre fournisseur, 1.1.1.1 (Cloudflare),
+  8.8.8.8 (Google), votre serveur DNS et le serveur que vous saisissez. **Lag en charge** envoie des
+  pings à 1.1.1.1 ou à 8.8.8.8. **Comparer des serveurs** interroge les serveurs que vous saisissez.
+  Ne scannez que des ordinateurs et des réseaux que vous avez le droit de tester. Aujourd'hui :
+  - **Appareils** - qu'y a-t-il d'autre dans votre réseau ? Choisissez le réseau et appuyez sur
+    **Scanner**. En une dizaine de secondes, chaque appareil allumé et connecté est une ligne, même
+    s'il ne répond pas aux pings : son nom, son adresse, son fabricant, son temps de réponse et son
+    adresse MAC. Le programme se souvient des appareils trouvés sur cet ordinateur seulement, dans
+    `bean_network_tester_devices.json`, à côté de ses réglages. Un appareil vu pour la première fois
+    dans ce réseau au cours des dernières 24 heures est marqué **nouveau**. Faites un clic droit sur
+    une ligne pour donner à l'appareil un nom à vous, lui envoyer un ping ou scanner ses ports.
+    **Oublier les appareils...** efface tout d'un coup. Un réseau de plus de 1022 adresses n'est
+    scanné qu'autour de cet ordinateur (254 adresses). **Enregistrer en CSV** écrit les lignes dans
+    un fichier : il contient les adresses MAC et les noms que vous avez donnés, alors relisez-le
+    avant de le transmettre.
+  - **Où est le problème ?** - est-ce cet ordinateur, le routeur, le fournisseur ou la page
+    elle-même ? Appuyez sur **Vérifier** et lisez la phrase en gras : elle dit où la connexion se
+    coupe et ce qu'il faut faire. Un endroit qui se tait alors que ceux qui le suivent répondent
+    n'est pas considéré comme une panne. La vérification continue jusqu'à **Arrêter**, même derrière
+    d'autres onglets, et note chaque coupure d'au moins deux tours de suite (environ quatre secondes
+    en général) avec son début, sa fin et sa durée. **Copier les résultats** vous donne la liste
+    pour le fournisseur.
+  - **Lag en charge** - le jeu saccade dès que quelqu'un à la maison regarde un film ? Appuyez sur
+    **Mesurer** : la ligne calme est mesurée d'abord, puis l'outil vous demande de lancer un gros
+    téléchargement et mesure la ligne occupée. Le résultat dit combien de temps de plus prennent
+    alors les réponses. L'outil lui-même ne télécharge rien.
+  - **Comparer des serveurs** - Francfort, Varsovie ou Stockholm ? Saisissez jusqu'à 20 serveurs et
+    appuyez sur **Comparer**. Tous sont interrogés au même instant, deux fois par seconde, et le
+    meilleur est en haut. Le score est le temps moyen en ms, plus la gigue, plus 10 pour chaque pour
+    cent de réponses perdues. Un serveur qui ne répond pas aux pings est interrogé par une connexion
+    TCP.
   - **Sockets** - tous les sockets TCP et UDP de cet ordinateur, comme `netstat -ano`, sans qu'aucune
     session soit nécessaire : ce qui écoute, ce qui est connecté, son état (LISTEN,
     ESTABLISHED, TIME_WAIT...) et le programme qui le possède. Servez-vous-en pour voir sur quel
@@ -1327,10 +1364,11 @@ interrupteurs :
   port est libre. Il peut planifier un test avec vous, mais pas en lancer un.
 - **Les autoriser aussi à lancer des tests et des vérifications réseau** - l'assistant peut aussi
   lancer et arrêter des tests qui ralentissent ou bloquent le trafic d'un programme, d'une adresse
-  ou d'un port qu'il nomme, et lancer Ping, Scan de ports et NAT et STUN de l'onglet Outils. Un test
-  a toujours besoin d'une cible. Un test qui ralentirait aussi l'application d'assistant elle-même
-  ne démarre que si vous dites à l'assistant qu'il le peut. Cet interrupteur ne fonctionne que tant
-  que le premier est activé.
+  ou d'un port qu'il nomme, et lancer les vérifications réseau de l'onglet Outils : Ping, Scan de
+  ports, NAT et STUN, Appareils, Où est le problème ?, Lag en charge et Comparer des serveurs. Un
+  test a toujours besoin d'une cible. Un test qui ralentirait aussi l'application d'assistant
+  elle-même ne démarre que si vous dites à l'assistant qu'il le peut. Cet interrupteur ne fonctionne
+  que tant que le premier est activé.
 
 **Où ses tests s'exécutent.** Tant que la fenêtre est ouverte, les tests de l'assistant s'y
 exécutent : vous voyez chacun d'eux, et ARRÊTER l'arrête. Si vous modifiez un tel test et appuyez
@@ -1354,10 +1392,13 @@ continue en arrière-plan après les 20 premières secondes : l'assistant en dem
 tard, ou l'arrête.
 
 **Ce qui quitte votre ordinateur.** Ce que le programme dit à l'assistant - résultats de tests, noms
-de programmes, adresses - va au service d'IA qu'utilise l'application d'assistant. NAT et STUN ne
-transmet pas à l'assistant l'adresse publique de ce réseau. Tant que les deux interrupteurs sont
-activés, n'importe quel programme qui tourne sous votre compte utilisateur peut demander un test à
-la fenêtre ouverte de la même façon, alors désactivez-les quand vous n'utilisez pas d'assistant.
+de programmes, adresses - va au service d'IA qu'utilise l'application d'assistant. **NAT et STUN**
+et **Où est le problème ?** ne transmettent pas à l'assistant les adresses publiques de ce réseau.
+**Appareils** lui donne les adresses, les fabricants et les noms réseau des appareils, mais pas
+leurs adresses matérielles (MAC), ni d'adresses publiques, ni les noms que vous leur avez donnés.
+Tant que les deux interrupteurs sont activés, n'importe quel programme qui tourne sous votre compte
+utilisateur peut demander un test à la fenêtre ouverte de la même façon, alors désactivez-les quand
+vous n'utilisez pas d'assistant.
 
 ## Colonnes de la page Connexions
 
@@ -2211,22 +2252,49 @@ restreint les droits qui en découlent.
 
 Bean Network Tester **n'envoie rien de lui-même**. Il n'a ni télémétrie, ni vérification de mise à
 jour, ni service externe. L'outil capture le trafic réseau sur votre ordinateur - et ces données
-**ne le quittent jamais**. Cinq choses sortent, et seulement quand vous les demandez. La première
-est une page ouverte dans votre navigateur - la page de soutien ou la page du projet sur GitHub -
-quand vous cliquez vous-même sur le bouton correspondant. La deuxième, ce sont les requêtes d'écho
-de l'outil **Ping** de l'onglet Outils, qui ne vont qu'à l'adresse que vous saisissez, de Ping à
-"Arrêter". La troisième est ce que l'outil **NAT et STUN** du même onglet envoie quand vous appuyez
-sur "Vérifier" : quelques requêtes aux deux serveurs que vous saisissez et de petits paquets de test
-à la propre adresse publique de ce réseau. La quatrième est l'outil **Scan de ports** du même onglet
-: une connexion TCP ou un datagramme UDP vers chaque port que vous choisissez, et une de plus vers
-un port resté sans réponse et interrogé à nouveau, à l'adresse que vous saisissez, de "Scanner"
-jusqu'à la fin ou à "Arrêter". Si vous saisissez un nom au lieu d'une adresse, Windows le résout
-d'abord, comme pour n'importe quel programme. La cinquième est une application d'assistant IA, si
-vous en ajoutez une et activez **Autoriser les assistants IA à lire et à planifier** dans
-**Paramètres > Assistants IA** : ce que Bean Network Tester lui dit (résultats de tests, noms de
-programmes, adresses) va au service d'IA qu'utilise cette application. Si le second interrupteur est
-activé lui aussi, les vérifications réseau qu'elle demande vont là où elle le demande. NAT et STUN
-ne transmet pas l'adresse publique qu'il trouve. Plus de détails dans [Assistants IA
+**ne le quittent jamais**. Quelque chose ne sort que quand vous le demandez, de trois façons.
+
+**Une page dans votre navigateur** - la page de soutien ou la page du projet sur GitHub, quand vous
+cliquez sur le bouton correspondant.
+
+**Les outils de l'onglet Outils qui envoient quelque chose**, chacun seulement après un clic sur son
+bouton :
+
+- **Ping** envoie des requêtes d'écho à l'adresse que vous saisissez, de Ping à "Arrêter".
+- **NAT et STUN** envoie, quand vous appuyez sur "Vérifier", quelques requêtes aux deux serveurs que
+  vous saisissez et de petits paquets de test à la propre adresse publique de ce réseau.
+- **Scan de ports** envoie une connexion TCP ou un datagramme UDP vers chaque port que vous
+  choisissez à l'adresse que vous saisissez, et une fois de plus vers un port resté sans réponse et
+  interrogé à nouveau, de "Scanner" jusqu'à la fin ou à "Arrêter".
+- **Appareils** envoie un datagramme UDP vide à chaque adresse du réseau choisi, deux pings à chaque
+  appareil trouvé et une question sur son nom, de "Scanner" jusqu'à la fin ou à "Arrêter". Les noms
+  sont cherchés comme dans n'importe quel programme : votre routeur répond le plus souvent, et un
+  serveur DNS hors de votre réseau peut recevoir la question si cet ordinateur en utilise un. Les
+  appareils trouvés et les noms que vous leur donnez restent dans un fichier sur cet ordinateur.
+- **Où est le problème ?** interroge toutes les deux secondes (deux fois par seconde pendant les dix
+  premiers tours), de "Vérifier" à "Arrêter", votre routeur, le premier appareil du réseau de votre
+  fournisseur, 1.1.1.1 (Cloudflare) et 8.8.8.8 (Google), votre serveur DNS (sur le nom de l'un de
+  ces deux) et le serveur que vous saisissez.
+- **Lag en charge** envoie des pings à 1.1.1.1 (Cloudflare), ou à 8.8.8.8 (Google) si le premier ne
+  répond pas, quatre fois par seconde, de "Mesurer" jusqu'à la fin ou à "Arrêter". Il ne télécharge
+  rien.
+- **Comparer des serveurs** interroge les serveurs que vous saisissez, deux fois par seconde, de
+  "Comparer" jusqu'à la fin ou à "Arrêter".
+
+Quand un endroit ne répond pas aux pings, les trois derniers outils ouvrent à la place une connexion
+TCP à son port 443 ou 80, ou au port que vous saisissez, et la ferment aussitôt. Sur un réseau sans
+IPv4, ce sont les adresses IPv6 de Cloudflare et de Google qui sont interrogées.
+
+Si vous saisissez un nom au lieu d'une adresse, le système le résout d'abord, comme pour n'importe
+quel programme.
+
+**Une application d'assistant IA**, si vous en ajoutez une et activez **Autoriser les assistants IA
+à lire et à planifier** dans **Paramètres > Assistants IA** : ce que Bean Network Tester lui dit
+(résultats de tests, noms de programmes, adresses) va au service d'IA qu'utilise cette application.
+Si le second interrupteur est activé lui aussi, les vérifications réseau qu'elle demande vont là où
+elle le demande. **NAT et STUN** et **Où est le problème ?** ne transmettent pas les adresses
+publiques de ce réseau, et **Appareils** ne transmet ni les adresses matérielles (MAC), ni les
+adresses publiques, ni les noms que vous avez donnés. Plus de détails dans [Assistants IA
 (MCP)](#assistants-ia-mcp).
 
 ## À propos de SmartScreen et des antivirus

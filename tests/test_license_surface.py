@@ -19,6 +19,7 @@ import sys
 
 from beantester import appinfo, exitcodes, legal
 from beantester.cli import run_cli
+from beantester.engine import BeanEngine
 from fakes import check
 
 
@@ -173,11 +174,20 @@ def test_license_flag_prints_the_report_to_stdout_and_exits_ok():
     check("nothing of it leaks into stderr", "GENERAL PUBLIC" not in err)
 
 
-def test_license_flag_never_touches_the_driver():
+def test_license_flag_never_touches_the_driver(monkeypatch):
     """A licence audit must work on a machine with no WinDivert and no admin."""
+    opened, start = [], BeanEngine.start
+
+    def noted(self, *args, **kwargs):
+        opened.append(self)
+        return start(self, *args, **kwargs)
+    monkeypatch.setattr(BeanEngine, "start", noted)
     code, out, _ = cli(["--license"])
     check("--license succeeds without a driver", code == exitcodes.OK)
-    check("and without opening a session", "packets" not in out.lower())
+    check("and without opening a session", not opened)
+    check("the report is all it prints", out.strip() == legal.cli_report().strip(), f"({out[-300:]!r})")
+    cli(["--simulate", "--duration", "0.1"])
+    check("canary: a run does open one", opened)
 
 
 def test_license_as_json_is_one_parsable_record_with_every_component():

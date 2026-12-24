@@ -404,7 +404,8 @@ def test_every_table_in_the_window_remembers_how_it_was_arranged():
         # the names are written into people's files: a new one is added here, none changes
         assert sorted(names) == sorted([
             "connections", "events", "event_log", "adapters", "adapter_details", "nat", "ping",
-            "tcp_health", "tcp_health_details", "port_scan", "port_check", "sockets"]), names
+            "tcp_health", "tcp_health_details", "port_scan", "port_check", "sockets",
+            "devices", "trouble_steps", "trouble_outages", "loadlag", "compare"]), names
 
         layouts = [table.header.layout() for table in tables]
         again = [table.header.layout() for table in every_table()]

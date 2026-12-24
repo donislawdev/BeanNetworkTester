@@ -28,7 +28,7 @@ from ..table_menu import CopyMenu
 from ..theme import CHARS, PAGE_WRAP_PAD, ROWS, SCAN_COLORS, space
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
-from .base import Poller, StatusLine, job, remembered
+from .base import Poller, StatusLine, duration_text, job, remembered
 
 AREA = "gui.toolbox.portscan"
 ID = "portscan"
@@ -78,22 +78,11 @@ def detail_text(row):
     return ""
 
 
-def duration_text(seconds):
-    """"about 40 s", "about 55 min", "about 1 h 42 min" - in the window's words."""
-    seconds = max(1, round(seconds))
-    if seconds < 90:
-        return T("tools.portscan.time.s", s=seconds)
-    minutes = round(seconds / 60)
-    if minutes < 90:
-        return T("tools.portscan.time.min", min=minutes)
-    return T("tools.portscan.time.h", h=minutes // 60, min=minutes % 60)
-
-
 def progress_text(progress, now):
     """The status line while a scan runs: where it is, how much is done, the time left
     at the pace so far, and the open ports found."""
     if progress.stopped:
-        return T("tools.portscan.stopping")
+        return T("tools.common.stopping")
     if progress.at is None:
         return T("tools.common.working")
     proto, port = progress.at
@@ -112,6 +101,17 @@ def stop_window(app):
     for progress in job(app, ID).progress.values():
         if progress is not None:
             progress.stop()
+
+
+def scan_from(app, address):
+    """A row menu's "Scan its ports": this tool on screen with the address filled in. Scan is
+    left to the person: which ports to ask is theirs to choose."""
+    app.select_page("tools")
+    page = app.pages["tools"]
+    page.select(PortScanPanel.ID)
+    panel = page.panels.get(PortScanPanel.ID)
+    if isinstance(panel, PortScanPanel):
+        panel.fill_address(str(address))
 
 
 class PortScanPanel:
@@ -205,11 +205,11 @@ class PortScanPanel:
                                         space("inline")))
             add_tooltip(box, f"tips.tools_portscan_{proto.lower()}")
             self.inputs.append(box)
-        self.export_btn = ttk.Button(boxes, text=T("tools.portscan.export"),
+        self.export_btn = ttk.Button(boxes, text=T("tools.common.export"),
                                      command=self._export)
         self.export_btn.pack(side="right")
         add_tooltip(self.export_btn, "tips.tools_portscan_export")
-        self.copy_btn = ttk.Button(boxes, text=T("tools.portscan.copy"),
+        self.copy_btn = ttk.Button(boxes, text=T("tools.common.copy"),
                                    command=self.copy_report)
         self.copy_btn.pack(side="right", padx=(0, space("inline")))
         add_tooltip(self.copy_btn, "tips.tools_portscan_copy")
@@ -316,6 +316,12 @@ class PortScanPanel:
         self.ports.set(ports)
         self._typed()
 
+    def fill_address(self, address):
+        if self.job.busy():
+            return              # the box stays with the scan that is running
+        self.address.set(address)
+        self._typed()
+
     def _typed(self, _event=None):
         # Remembered at every key: a language change rebuilds the panel.
         self.memory["address"] = self.address.get()
@@ -391,8 +397,8 @@ class PortScanPanel:
             return
         answer = outcome.value
         at = time.strftime("%H:%M:%S", time.localtime(outcome.finished))
-        text = (T("tools.portscan.status_stopped", time=at) if answer.stopped else
-                T("tools.portscan.status_done", time=at, s=f"{answer.elapsed_s:.1f}"))
+        text = (T("tools.common.status_stopped", time=at) if answer.stopped else
+                T("tools.common.status_done", time=at, s=f"{answer.elapsed_s:.1f}"))
         self.status.label.config(text=text, style="Muted.TLabel")
 
     def _show(self, answer):
@@ -450,7 +456,7 @@ class PortScanPanel:
     def _sync_controls(self):
         busy = self.job.busy()
         progress = self._running()
-        self.scan_btn.config(text=T("tools.portscan.stop") if busy else T("tools.portscan.scan"))
+        self.scan_btn.config(text=T("tools.common.stop") if busy else T("tools.portscan.scan"))
         if busy:
             # Stop, until it has been pressed.
             stoppable = progress is not None and not progress.stopped

@@ -85,6 +85,14 @@ from beantester.gui import scaling, theme            # noqa: E402
 from beantester.gui.pages import PAGES               # noqa: E402
 from beantester.gui.widgets.sortable_tree import SortableTree  # noqa: E402
 from beantester.gui.windows import WINDOWS           # noqa: E402
+from beantester.nettools import devices              # noqa: E402
+
+# The box of networks on Tools > Devices is as wide as this computer's longest one, so the
+# verdict moved with the machine: two buttons cut on the runner fitted elsewhere (2026-12-24).
+# Every machine gets the long name Windows itself gives the card of its Linux subsystem.
+_LONG_NETWORK = devices.Network("vEthernet (WSL (Hyper-V firewall))", 7, "192.168.48.1", "",
+                                "192.168.48.0/20", "", True)
+devices.networks = lambda snapshot=None: (_LONG_NETWORK,)
 
 GEOMETRY = "1366x768"
 # 🔴 Checkbuttons are in here as of 2026-08-20, and they were the obvious gap:
@@ -564,6 +572,9 @@ def check_language(code):
     # guard whose gaps nobody finds (the sub-tabs above went unmeasured for as
     # long as nothing printed what had been looked at).
     print(f"  [{code}] walked: {', '.join(walked)}")
+    if not any(w.winfo_class() == "TCombobox" and _LONG_NETWORK.adapter in str(w.tk.call(str(w), "get"))
+               for w in _walk(root)):
+        selftest.append("no box showed the long network name, so Tools > Devices was not measured with it")
     # EVERY registered window, not just About: a window nobody renders here is a
     # window whose clipping nobody finds until a user sends a screenshot.
     for window_id in sorted(WINDOWS):

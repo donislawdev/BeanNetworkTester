@@ -39,7 +39,7 @@ from ..i18n import T
 from ..settings import unbounded_impairment
 from . import session_repro
 from .scaling import scaled
-from .theme import space
+from .theme import size, space
 
 AREA = "gui.banners"
 # The wrap before the first resize tells the App the real width (design pixels).
@@ -82,8 +82,12 @@ def show(app, label, text):
             label.pack_forget()
 
 
-def wrap(app, width):
-    """Every banner wraps at ``width`` (the root's own <Configure> handler calls it)."""
+def wrap(app):
+    """Every banner wraps at the window's width, less its margins (the root's own
+    <Configure> handler calls it)."""
+    width = app.root.winfo_width() - 2 * space("window")
+    if width <= size("unlaid"):
+        return
     for banner in (app.admin_warning, app.engine_warning, app.reach_warning,
                    getattr(app, "assistant_warning", None)):
         if banner is not None:

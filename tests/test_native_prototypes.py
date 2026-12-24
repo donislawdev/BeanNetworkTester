@@ -34,7 +34,7 @@ import ast
 import os
 import re
 
-from beantester import adapters, driver, icmp, proxy, tcpestats, tcpreset, winenv
+from beantester import adapters, driver, icmp, neighbours, proxy, tcpestats, tcpreset, winenv
 from beantester.globalkeys import windows as hotkeys_windows
 from beantester.nettools import portscan
 from fakes import ROOT, check
@@ -56,7 +56,8 @@ FACTORIES = dict(winenv.NATIVE_FACTORIES, advapi32=driver._advapi,
                  iphlpapi=adapters._iphlpapi, winhttp=proxy._winhttp,
                  proxy_kernel32=proxy._kernel32, reset_iphlpapi=tcpreset._iphlpapi,
                  estats_iphlpapi=tcpestats._iphlpapi, icmp_iphlpapi=icmp._iphlpapi,
-                 scan_ws2_32=portscan._ws2_32, hotkeys_user32=hotkeys_windows._user32)
+                 scan_ws2_32=portscan._ws2_32, hotkeys_user32=hotkeys_windows._user32,
+                 neighbours_iphlpapi=neighbours._iphlpapi)
 
 # The three do NOT fail the same way off Windows, and assuming they did is what
 # made the first version of this file red on the Linux runner and green here:
@@ -68,7 +69,8 @@ FACTORIES = dict(winenv.NATIVE_FACTORIES, advapi32=driver._advapi,
 # one property for all three.
 SELF_GUARDING = tuple(winenv.NATIVE_FACTORIES) + ("iphlpapi", "winhttp", "proxy_kernel32",
                                                   "reset_iphlpapi", "estats_iphlpapi",
-                                                  "icmp_iphlpapi", "scan_ws2_32")
+                                                  "icmp_iphlpapi", "scan_ws2_32",
+                                                  "neighbours_iphlpapi")
 
 # Direct `ctypes.windll.<lib>.<Func>` uses that predate this guard, with the
 # reason each is harmless. Adding a line here is a decision, not a formality:

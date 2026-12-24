@@ -151,6 +151,27 @@ SCAN_COLORS = {
     "problem": {"foreground": CAUTION},
 }
 
+# Device rows: one never seen in this network before is what the list is looked at for,
+# one that does not answer now is muted. The state column says both in words (WCAG 1.4.1).
+DEVICE_COLORS = {
+    "new": {"foreground": CAUTION},
+    "away": {"foreground": MUT},
+}
+
+# "Where is the problem?" steps: a fault's red where nothing answers, amber where answers
+# get lost or jump, muted where silence proves nothing. In words in the state column.
+TROUBLE_COLORS = {
+    "off": {"foreground": WARN},
+    "silent": {"foreground": WARN},
+    "poor": {"foreground": CAUTION},
+    "unknown": {"foreground": MUT},
+}
+
+# "Compare servers": one that never answered is muted at the bottom of the list.
+COMPARE_COLORS = {
+    "silent": {"foreground": MUT},
+}
+
 GRID_C = "#333845"        # chart grid lines
 TIP_BG, TIP_FG = "#0f1116", "#e4e6eb"
 LINE_C = "#2f3542"        # separators
@@ -315,6 +336,24 @@ CHARS = {
     # step lasts take four digits.
     "addresses": 34,
     "seconds": 6,
+    # Devices: a name people give ("TV in the living room"), a maker's ("Advanced Digital
+    # Broadcast"), a hardware address, and the state - its date is measured (``make_room``).
+    "device": 20,
+    "maker": 20,
+    "mac": 17,
+    "device_state": 14,
+    # Compare servers: a few addresses in one box, and an address with its port in a cell.
+    "places": 44,
+    "place": 26,
+    "asked_by": 18,
+    # An IPv4 address, for a column that holds nothing longer.
+    "ipv4": 15,
+    # "everything past the provider's network" is 38: the words of the window's language
+    # are measured (``make_room``), this is the least.
+    "outage": 24,
+    # A date with a time, "2026-12-24 18:05:09".
+    "moment": 19,
+    "ms": 9,
     # The value a row's menu names ("Copy ..."): longer ones are cut with "...".
     "menu_value": 40,
 }
@@ -331,6 +370,9 @@ ROWS = {
     "adapters": 4,
     "details": 8,
     "watched": 3,
+    # "Where is the problem?" has six steps at most, "Lag under load" two parts.
+    "steps": 6,
+    "parts": 2,
     # The "Columns" window: the connection table's eighteen would not fit a 768 px
     # screen at 150 %, so from here on the list scrolls.
     "columns": 12,
@@ -349,6 +391,9 @@ SIZE = {
     "chart": 110,
     "gear": 20,
     "unlaid": 80,
+    # A window lower than this is a low one, and its log gives lines to the page
+    # (gui/bottom_bar.py): a 768 px high screen leaves 678, a 1080 px one at 150 % 660.
+    "low_window": 760,
     # A table's header (gui/widgets/table_header.py, header_drag.py). `drag_start`: how
     # far a pressed heading has to travel before it is a drag and not a shaky click.
     # `drop_line`: the marker where a dragged column would land. Within `scroll_edge`

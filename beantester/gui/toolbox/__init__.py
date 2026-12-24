@@ -20,8 +20,8 @@ tool (2026-11-09). One row of tool tabs held seven, on the narrower sub-tabs
 with Noto Sans and about 704 with DejaVu Sans (2026-10-26, a 760 px window, which is
 also the narrowest it gets), and ``tools/ci_gui_render.py`` fails on a row of tabs
 that does not fit. The groups say what a tool works on - the network, this computer,
-this program - and the network group holds exactly the tools that send. It has no
-default: a tool without a group would land on no tab at all.
+this program - and the tools that send are exactly those of the network group and of
+"Home and games". It has no default: a tool without a group would land on no tab at all.
 
 ``sends`` came with Ping, the first tool that sends anything (2026-10-19), and has
 three readers. The page puts the tool's own sentence of what it sends
@@ -40,14 +40,18 @@ capabilities and each tool against the system modules its logic imports.
 from typing import NamedTuple
 
 from .adapters import AdaptersPanel
+from .compare import ComparePanel
+from .devices import DevicesPanel
 from .diagnostics import DiagnosticsPanel
 from .exprtest import ExprTestPanel
+from .loadlag import LoadLagPanel
 from .nat import NatPanel
 from .ping import PingPanel
 from .portcheck import PortCheckPanel
 from .portscan import PortScanPanel
 from .sockets import SocketsPanel
 from .tcphealth import TcpHealthPanel
+from .trouble import TroublePanel
 
 
 class Group(NamedTuple):
@@ -55,11 +59,14 @@ class Group(NamedTuple):
     label: str          # i18n key of the group's tab
 
 
-NETWORK, COMPUTER, PROGRAM = "network", "computer", "program"
+NETWORK, HOME, COMPUTER, PROGRAM = "network", "home", "computer", "program"
 
 # What a tool works on, in the order the tabs show (the owner chose these, 2026-11-09).
+# "Home and games" (2026-12-24) is the network again, asked the way somebody asks who does
+# not test networks for a living: one button, and a sentence for an answer.
 GROUPS = (
     Group(NETWORK, "tools.group.network"),
+    Group(HOME, "tools.group.home"),
     Group(COMPUTER, "tools.group.computer"),
     Group(PROGRAM, "tools.group.program"),
 )
@@ -88,6 +95,11 @@ TOOLS = (
     # rights on Windows its UDP half also reads a sniff-only WinDivert handle, and does
     # without it otherwise - so that is not a need either.
     Tool(PortScanPanel.ID, PortScanPanel.LABEL, PortScanPanel, NETWORK, sends=True),
+    Tool(DevicesPanel.ID, DevicesPanel.LABEL, DevicesPanel, NETWORK, sends=True,
+         needs="devices"),
+    Tool(TroublePanel.ID, TroublePanel.LABEL, TroublePanel, HOME, sends=True, needs="ping"),
+    Tool(LoadLagPanel.ID, LoadLagPanel.LABEL, LoadLagPanel, HOME, sends=True, needs="ping"),
+    Tool(ComparePanel.ID, ComparePanel.LABEL, ComparePanel, HOME, sends=True, needs="ping"),
     Tool(SocketsPanel.ID, SocketsPanel.LABEL, SocketsPanel, COMPUTER),
     Tool(TcpHealthPanel.ID, TcpHealthPanel.LABEL, TcpHealthPanel, COMPUTER,
          needs="tcp_health"),
@@ -115,5 +127,5 @@ def stop_sending(app, tools=None):
             tool.factory.stop_window(app)
 
 
-__all__ = ["COMPUTER", "GROUPS", "Group", "NETWORK", "PROGRAM", "TOOLS", "TOOL_BY_ID",
+__all__ = ["COMPUTER", "GROUPS", "Group", "HOME", "NETWORK", "PROGRAM", "TOOLS", "TOOL_BY_ID",
            "Tool", "stop_sending", "tools_in"]

@@ -82,7 +82,7 @@ def _cleanup() -> str:
 
 LIMITS: Tuple[Limit, ...] = (
     Limit("real tests in the background", ("start_session",), _background_tests),
-    Limit("ping", ("ping",), _ping),
+    Limit("ping", ("ping", "find_problem", "compare_servers", "lag_under_load"), _ping),
     Limit("closed UDP ports", ("port_scan",), _udp_closed),
     Limit("TCP health", ("tcp_health",), _tcp_health),
     Limit("names of other accounts' programs",

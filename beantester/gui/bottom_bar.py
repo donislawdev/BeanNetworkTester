@@ -11,10 +11,31 @@ from tkinter import ttk
 
 from ..i18n import T
 from . import session_feedback
-from .theme import space, style_text_box
+from .theme import size, space, style_text_box
 from .tooltip import add_tooltip
 
 LOG_LINES = 6                      # height of the log strip, in text lines
+# ...and in a low window (``theme.SIZE``, "low_window"). The page above gets the difference:
+# at 1000x678 with Linux fonts a table of the Tools tab had one row or none (measured
+# 2026-12-24).
+SHORT_LOG_LINES = 3
+
+
+def log_lines(app):
+    """How many lines the log shows at the window's height."""
+    height = app.root.winfo_height()
+    return SHORT_LOG_LINES if size("unlaid") < height < size("low_window") else LOG_LINES
+
+
+def fit(app):
+    """Follow the window's height (the root's own <Configure> handler calls it). A log
+    that showed its last line goes on showing it."""
+    box, lines = app.log_box, log_lines(app)
+    if box is not None and str(box.cget("height")) != str(lines):
+        at_the_end = box.yview()[1] >= 1.0
+        box.config(height=lines)
+        if at_the_end:
+            box.see("end")
 
 
 def build(app):
@@ -57,7 +78,7 @@ def build(app):
     app.log_wrap.pack(side="top", fill="x")
     log_sb = ttk.Scrollbar(app.log_wrap, orient="vertical")
     log_sb.pack(side="right", fill="y")
-    log_box = tk.Text(app.log_wrap, height=LOG_LINES, state="disabled", wrap="word",
+    log_box = tk.Text(app.log_wrap, height=log_lines(app), state="disabled", wrap="word",
                       yscrollcommand=log_sb.set)
     style_text_box(log_box)
     log_box.pack(side="left", fill="both", expand=True)

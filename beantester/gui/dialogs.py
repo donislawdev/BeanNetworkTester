@@ -274,12 +274,14 @@ def help_button(parent, root, title_key, body_key, tip_key):
     return button
 
 
-def ask_string(parent, title, prompt):
-    """Returns the typed text, or None when cancelled."""
+def ask_string(parent, title, prompt, value=""):
+    """Returns the typed text, or None when cancelled. ``value`` is there to begin with,
+    selected: typing replaces it."""
     win, body = _shell(parent, title)
     ttk.Label(body, text=prompt, wraplength=scaled(WRAP), justify="left").pack(anchor="w")
-    var = tk.StringVar(value="")
+    var = tk.StringVar(value=value)
     entry = ttk.Entry(body, textvariable=var, width=32)
+    entry.selection_range(0, "end")
     entry.pack(fill="x", pady=(scaled(10), 0))
 
     def accept():

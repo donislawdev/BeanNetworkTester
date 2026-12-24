@@ -360,7 +360,11 @@ class Stats:
 
     def p95(self):
         """Whole ms (nearest rank), or None before a reply."""
-        rank, seen = math.ceil(0.95 * self.replies), 0
+        return self.percentile(0.95)
+
+    def percentile(self, share):
+        """The round trip ``share`` of the replies (0.5: half) did not exceed, or None."""
+        rank, seen = math.ceil(share * self.replies), 0
         for rtt in sorted(self._trips):
             seen += self._trips[rtt]
             if seen >= rank:

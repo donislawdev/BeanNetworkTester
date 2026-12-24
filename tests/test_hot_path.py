@@ -97,7 +97,7 @@ import re
 import threading
 import time
 
-from beantester import adapters, icmp, portmap, tcpestats, tcpreset
+from beantester import adapters, icmp, neighbours, portmap, tcpestats, tcpreset
 from beantester.engine import BeanEngine
 from beantester.settings import DEFAULT_SETTINGS, apply_settings
 from beantester.synthetic import SyntheticDivert
@@ -143,7 +143,8 @@ WATCHED_IPHLPAPI = {"beantester/portmap.py": portmap._Native,
                     "beantester/adapters.py": adapters._Native,
                     "beantester/tcpreset.py": tcpreset._System,
                     "beantester/tcpestats.py": tcpestats._System,
-                    "beantester/icmp.py": icmp._System}
+                    "beantester/icmp.py": icmp._System,
+                    "beantester/neighbours.py": neighbours._Windows}
 # `ctypes.WinDLL("iphlpapi.dll")`, `windll.iphlpapi` and `WinDLL('iphlpapi')`.
 _LOADS_IPHLPAPI = re.compile(r"""(?:WinDLL|LoadLibrary\w*)\(\s*['"]iphlpapi|windll\.iphlpapi""",
                              re.IGNORECASE)

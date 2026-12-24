@@ -117,7 +117,7 @@ def _text(raw):
     return raw.split(b"\0", 1)[0].decode("ascii", errors="replace")
 
 
-def _dump(kind, body, talk, what):
+def dump(kind, body, talk, what):
     """One list, its messages of the answer's own type, and whether it changed meanwhile."""
     replies = talk(netlink.message(kind, NLM_F_REQUEST | NLM_F_DUMP, body))
     code = netlink.error_of(replies)
@@ -202,8 +202,8 @@ def _routes(payload):
 
 def _route_list(family, talk):
     try:
-        payloads, interrupted = _dump(RTM_GETROUTE, _ROUTE.pack(family, 0, 0, 0, 0, 0, 0, 0, 0),
-                                      talk, "routes")
+        payloads, interrupted = dump(RTM_GETROUTE, _ROUTE.pack(family, 0, 0, 0, 0, 0, 0, 0, 0),
+                                     talk, "routes")
     except OSError as exc:
         if family == LINUX_AF_INET6 and exc.errno == EAFNOSUPPORT:
             return [], False            # no IPv6 in this kernel: no IPv6 route
@@ -212,9 +212,9 @@ def _route_list(family, talk):
 
 
 def _read_once(talk):
-    links, a = _dump(RTM_GETLINK, _LINK.pack(LINUX_AF_UNSPEC, 0, 0, 0, 0), talk, "adapters")
-    addresses, b = _dump(RTM_GETADDR, _ADDRESS.pack(LINUX_AF_UNSPEC, 0, 0, 0, 0), talk,
-                         "addresses")
+    links, a = dump(RTM_GETLINK, _LINK.pack(LINUX_AF_UNSPEC, 0, 0, 0, 0), talk, "adapters")
+    addresses, b = dump(RTM_GETADDR, _ADDRESS.pack(LINUX_AF_UNSPEC, 0, 0, 0, 0), talk,
+                        "addresses")
     v4, c = _route_list(LINUX_AF_INET, talk)
     v6, d = _route_list(LINUX_AF_INET6, talk)
     tables = Tables(tuple(_link(p) for p in links), tuple(_address(p) for p in addresses),

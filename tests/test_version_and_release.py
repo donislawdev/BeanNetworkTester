@@ -109,6 +109,21 @@ def test_no_stale_license_references_in_metadata():
         check("the exe metadata no longer says MIT", "MIT License" not in spec)
 
 
+def test_every_folder_the_program_reads_is_in_the_package_and_in_the_checkout():
+    """A folder left out of the bundle breaks nothing loudly: the Devices tool would name
+    no maker in the packaged program only, and a window without ``lang/`` shows key names.
+    So the folders the code asks ``resource_path`` for are the ones the spec packs, and
+    the ones CI wants to see in a fresh clone."""
+    from beantester import legal, makers
+    spec = _read_text(os.path.join(ROOT, "BeanNetworkTester.spec"))
+    wanted = {"lang", "scenarios", legal.LICENSES_DIR, makers.FOLDER}
+    checked = re.search(r"for d in ([^;]+); do", _workflow("ci.yml")).group(1).split()
+    for folder in sorted(wanted):
+        check(f"{folder}/ is packed", f'("{folder}", "{folder}")' in spec)
+        check(f"{folder}/ is looked for in the checkout", folder in checked, f"({checked})")
+    check("and the list of makers is in the folder", os.path.isfile(makers.path()), f"({makers.path()})")
+
+
 def test_breaking_sections_come_first():
     """Convention 39: `### BREAKING` must be the FIRST section of its version.
 

@@ -129,15 +129,15 @@ def test_windows_offers_every_capability_and_linux_ping_when_it_may_send(
     in, because the real one asks this runner's kernel (on Windows it asks Winsock) -
     Reset when its kernel destroys sockets (``tcpreset._Linux.can_destroy``, stood in
     for the same reason) and TCP health when it lists TCP sockets with their tcp_info
-    (``tcpestats._Linux.can_list``, likewise). Adapters and Proxy always (rtnetlink and
-    files, nothing to be refused)."""
+    (``tcpestats._Linux.can_list``, likewise). Adapters, Devices and Proxy always
+    (rtnetlink and files, nothing to be refused)."""
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.setattr(icmpsock, "kind", lambda: sockets)
     monkeypatch.setattr(tcpreset._Linux, "can_destroy", lambda _self: destroys)
     monkeypatch.setattr(tcpestats._Linux, "can_list", lambda _self: lists)
     got = {name: capabilities.available(name) for name in capabilities.CAPABILITIES}
     windows = platform == "win32"
-    want = {name: windows or name in ("adapters", "proxy") or (name == "ping" and ping)
+    want = {name: windows or name in ("adapters", "devices", "proxy") or (name == "ping" and ping)
             or (name == "tcp_reset" and destroys) or (name == "tcp_health" and lists)
             for name in capabilities.CAPABILITIES}
     check(f"{platform}, {sockets}, {destroys}, {lists}: {want}", got == want, f"({got})")
@@ -225,18 +225,48 @@ def test_the_scan_for_windows_dlls_can_fail(tmp_path):
     check("a docstring or a comment is not a load", not _loads_a_windows_dll(str(quiet)))
 
 
+# A system API a tool's logic reaches besides the one it ``needs``, with what the tool does
+# where the system lacks it. An entry is a decision: without it the tool would be shown and fail.
+ALSO_USES = {
+    ("diagnostics", "proxy"): "the report's proxy line is there only where it is offered",
+    ("devices", "ping"): "the ping column stays empty, and a note says why (Scan.pinged)",
+    ("trouble", "devices"): "whether the router's hardware answered: asked quietly, no is the answer",
+    ("trouble", "proxy"): "the hint about a proxy: asked quietly, no is the answer",
+}
+
+
+def _reached(tool_id, tool_ids, files):
+    """The capabilities a tool's logic imports, itself or through a module the tools share
+    (``nettools/reach.py``) - not through another tool, which has an entry of its own."""
+    found, seen, waiting = set(), set(), [f"beantester/nettools/{tool_id}.py"]
+    while waiting:
+        rel = waiting.pop()
+        seen.add(rel)
+        for name in _direct_imports(rel):
+            if name in files:
+                found.add(files[name])
+            elif (name.startswith("beantester/nettools/") and name not in seen
+                  and os.path.basename(name)[:-3] not in tool_ids and os.path.isfile(os.path.join(ROOT, name))):
+                waiting.append(name)
+    return found
+
+
 def test_every_tool_needs_a_real_capability_and_the_one_its_logic_imports():
     from beantester.gui.toolbox import TOOLS
-    files = _capability_files()
+    files, tool_ids = _capability_files(), {tool.id for tool in TOOLS}
+    used = set()
     for tool in TOOLS:
         check(f"{tool.id}: needs names a capability",
               tool.needs == "" or tool.needs in capabilities.CAPABILITIES, f"({tool.needs!r})")
         logic = f"beantester/nettools/{tool.id}.py"
         check(f"{tool.id}: its logic module exists", os.path.isfile(os.path.join(ROOT, logic)))
-        reached = sorted(files[rel] for rel in _direct_imports(logic) if rel in files)
+        reached = _reached(tool.id, tool_ids, files)
+        extra = {name for name in reached if (tool.id, name) in ALSO_USES}
+        used |= {(tool.id, name) for name in extra}
         check(f"{tool.id}: the system API its logic imports is the one it needs",
-              reached == ([tool.needs] if tool.needs else []),
-              f"(imports {reached}, needs {tool.needs!r})")
+              reached - extra == ({tool.needs} if tool.needs else set()),
+              f"(imports {sorted(reached)}, needs {tool.needs!r})")
+    check("no stale entry in ALSO_USES", used == set(ALSO_USES), f"({set(ALSO_USES) - used})")
 
 
 def test_the_import_reader_sees_each_form():

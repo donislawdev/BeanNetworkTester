@@ -131,6 +131,23 @@ class Job:
         return out
 
 
+def stops_with(job: Job, progress_class: Any) -> Any:
+    """A check's own progress (``portcheck.Progress`` or one made from it) whose Stop is the
+    job's: the check reads ``stopped`` before each thing it sends."""
+
+    class Followed(progress_class):
+        @property
+        def stopped(self) -> bool:
+            return job.stopped
+
+        @stopped.setter
+        def stopped(self, value: bool) -> None:
+            if value:
+                job.stop("stopped")
+
+    return Followed()
+
+
 class Jobs:
     """The jobs of one assistant connection. One running job per tool: a second
     ping while one runs would only halve both."""
@@ -256,8 +273,9 @@ TOOLS = (
     Tool(
         name="job_status", title="A check that runs in the background",
         description=(
-            "Reads a check that runs in the background: ping, port_scan, nat_check and "
-            "tcp_health answer within 20 seconds, and one that takes longer goes on as "
+            "Reads a check that runs in the background: ping, port_scan, nat_check, "
+            "tcp_health, network_devices, find_problem, compare_servers and "
+            "lag_under_load answer within 20 seconds, and one that takes longer goes on as "
             "a job. Gives its state (running, done, stopped, failed) and what it has "
             "found so far, in the same form as the tool's own answer. For a ping, "
             "'since' (the last row number you read) gives only newer rows. Without "

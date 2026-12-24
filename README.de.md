@@ -2,7 +2,7 @@
   <a href="README.md">English</a> | <a href="README.zh-Hans.md">简体中文</a> | <a href="README.ja.md">日本語</a> | <b>Deutsch</b> | <a href="README.ko.md">한국어</a> | <a href="README.fr.md">Français</a> | <a href="README.pt-BR.md">Português (Brasil)</a> | <a href="README.es.md">Español</a>
 </p>
 
-# Bean Network Tester 🫘 - Simulator für schlechte Netzwerkbedingungen
+# Bean Network Tester 🫘 - Simulator für schlechte Netzwerkbedingungen mit Netzwerkwerkzeugen + MCP
 <p align="center">
   <b>Folgen Sie mir:</b>
   &nbsp
@@ -73,6 +73,10 @@ der es braucht, dass es existiert.
   Paketverlust, ein Portscanner für TCP und UDP, eine NAT- und TURN-Prüfung für Anrufe, jeder
   Socket dieses Computers mit dem Programm, das ihn hält, eine Prüfung, welche lokalen Ports frei
   sind, der Zustand jeder TCP-Verbindung und die Netzwerkadapter.
+- **Für das Heimnetz und Spiele** - die Geräte in Ihrem Netzwerk, wo eine gestörte Verbindung
+  abreißt (dieser Computer, der Router, der Anbieter oder der Server), wie viel langsamer alles
+  antwortet, während jemand etwas herunterlädt, und welcher von mehreren Spielservern von hier am
+  besten antwortet.
 - **Keine Telemetrie, sendet nichts von sich aus**
 
 <p align="center">
@@ -357,15 +361,47 @@ bekommen, was Sie sehen: die sichtbaren Spalten in ihrer Reihenfolge.
     hunderttausend enthält. Die alte harte Grenze von 400 Zeilen ist weg - wie viele angezeigt
     werden, legt das Feld **"Zeilenlimit"** fest (Bereich *Tabellen*, 0 = keine Grenze, Standard 50
     000).
-- **Werkzeuge** - kleine Helfer für Fragen, die Sie vor oder während eines Tests haben, in drei
-  Gruppen von Untertabs: **Netzwerk** (Ping, NAT und STUN, Portscan), **Dieser Computer**
-  (Sockets, TCP-Zustand, Portprüfung, Adapter) und **Dieses Programm** (Filtertester,
-  Diagnose). Nur **Ping**, **NAT und STUN** und **Portscan** auf diesem Tab senden etwas
-  über das Netzwerk: Ping sendet Echo-Anfragen an die Adresse, die Sie eingeben, von Ping bis
-  "Stopp", NAT und STUN sendet einige Anfragen an die beiden Server, die Sie eingeben, und kleine
-  Testpakete an die eigene öffentliche Adresse dieses Netzwerks, wenn Sie "Prüfen" drücken, und
-  Portscan verbindet sich mit den Ports, die Sie wählen, unter der Adresse, die Sie eingeben,
-  von "Scannen" bis zum Ende oder "Stopp". Scannen Sie nur Computer, die Sie testen dürfen. Derzeit:
+- **Werkzeuge** - kleine Helfer für Fragen, die Sie vor oder während eines Tests haben, in vier
+  Gruppen von Untertabs: **Netzwerk** (Ping, NAT und STUN, Portscan, Geräte), **Zuhause und Spiele**
+  (Wo liegt das Problem?, Lag unter Last, Server vergleichen), **Dieser Computer** (Sockets,
+  TCP-Zustand, Portprüfung, Adapter) und **Dieses Programm** (Filtertester, Diagnose). Nur **Ping**,
+  **NAT und STUN**, **Portscan**, **Geräte**, **Wo liegt das Problem?**, **Lag unter Last** und
+  **Server vergleichen** auf diesem Tab senden etwas über das Netzwerk, jedes erst, wenn Sie seine
+  Schaltfläche drücken, und höchstens bis "Stopp". **Ping** sendet Echo-Anfragen an die Adresse, die
+  Sie eingeben. **NAT und STUN** sendet einige Anfragen an die beiden Server, die Sie eingeben, und
+  kleine Testpakete an die eigene öffentliche Adresse dieses Netzwerks. **Portscan** verbindet sich
+  mit den Ports, die Sie wählen, unter der Adresse, die Sie eingeben. **Geräte** fragt jede Adresse
+  des gewählten Netzwerks, ob dort ein Gerät ist, pingt dann die gefundenen an und ermittelt ihre
+  Namen. **Wo liegt das Problem?** fragt Ihren Router, das Netz Ihres Anbieters, 1.1.1.1
+  (Cloudflare), 8.8.8.8 (Google), Ihren DNS-Server und den Server, den Sie eingeben. **Lag unter
+  Last** pingt 1.1.1.1 oder 8.8.8.8 an. **Server vergleichen** fragt die Server, die Sie eingeben.
+  Scannen Sie nur Computer und Netzwerke, die Sie testen dürfen. Derzeit:
+  - **Geräte** - was ist noch in Ihrem Netzwerk? Wählen Sie das Netzwerk und drücken Sie
+    **Scannen**. Nach etwa zehn Sekunden ist jedes eingeschaltete und verbundene Gerät eine Zeile,
+    auch eines, das nicht auf Pings antwortet: Name, Adresse, Hersteller, Antwortzeit und
+    MAC-Adresse. Das Programm merkt sich die gefundenen Geräte nur auf diesem Computer, in
+    `bean_network_tester_devices.json` neben seinen Einstellungen. Ein Gerät, das in den letzten 24
+    Stunden zum ersten Mal in diesem Netzwerk gesehen wurde, ist als **neu** markiert. Klicken Sie
+    mit rechts auf eine Zeile, um dem Gerät einen eigenen Namen zu geben, es anzupingen oder seine
+    Ports zu scannen. **Geräte vergessen...** löscht alles auf einmal. Ein Netzwerk mit mehr als
+    1022 Adressen wird nur rund um diesen Computer gescannt (254 Adressen). **CSV speichern**
+    schreibt die Zeilen in eine Datei: Sie enthält die MAC-Adressen und die Namen, die Sie vergeben
+    haben, also sehen Sie sie durch, bevor Sie sie weitergeben.
+  - **Wo liegt das Problem?** - liegt es an diesem Computer, am Router, am Anbieter oder an der
+    Seite selbst? Drücken Sie **Prüfen** und lesen Sie den fett gedruckten Satz: Er sagt, wo die
+    Verbindung abbricht und was zu tun ist. Eine Stelle, die schweigt, während die Stellen dahinter
+    antworten, gilt nicht als Fehler. Die Prüfung läuft bis **Stopp**, auch hinter anderen Tabs, und
+    schreibt jeden Ausfall ab zwei Runden in Folge (meist etwa vier Sekunden) mit Beginn, Ende und
+    Dauer auf. **Ergebnisse kopieren** gibt Ihnen die Liste für den Anbieter.
+  - **Lag unter Last** - ruckelt ein Spiel, sobald jemand im Haus einen Film ansieht? Drücken Sie
+    **Messen**: Zuerst wird die ruhige Leitung gemessen, dann bittet das Werkzeug Sie, einen großen
+    Download zu starten, und misst die ausgelastete. Das Ergebnis sagt, um wie viel länger Antworten
+    dann dauern. Das Werkzeug selbst lädt nichts herunter.
+  - **Server vergleichen** - Frankfurt, Warschau oder Stockholm? Geben Sie bis zu 20 Server ein und
+    drücken Sie **Vergleichen**. Alle werden im selben Moment gefragt, zweimal pro Sekunde, und der
+    beste steht oben. Die Punktzahl ist die mittlere Zeit in ms plus Jitter plus 10 für jedes
+    Prozent verlorener Antworten. Ein Server, der nicht auf Pings antwortet, wird über eine
+    TCP-Verbindung gefragt.
   - **Sockets** - jeder TCP- und UDP-Socket auf diesem Computer, wie `netstat -ano`, und es ist
     keine Sitzung nötig: was lauscht, was verbunden ist, sein Zustand (LISTEN,
     ESTABLISHED, TIME_WAIT ...) und das Programm, dem er gehört. Damit sehen Sie, auf welchem Port
@@ -1322,8 +1358,9 @@ anderen Apps sind es einige Zeilen für eine Einstellungsdatei. Schalten Sie dan
   Port frei ist. Er kann mit Ihnen einen Test planen, aber keinen starten.
 - **Sie dürfen auch Tests und Netzwerkprüfungen ausführen** - der Assistent kann außerdem Tests
   starten und stoppen, die den Verkehr eines Programms, einer Adresse oder eines Ports verlangsamen
-  oder blockieren, den er nennt, und Ping, Portscan und NAT und STUN vom Tab Werkzeuge ausführen.
-  Ein Test braucht immer ein Ziel. Ein Test, der auch die Assistenten-App selbst verlangsamen würde,
+  oder blockieren, den er nennt, und die Netzwerkprüfungen vom Tab Werkzeuge ausführen: Ping,
+  Portscan, NAT und STUN, Geräte, Wo liegt das Problem?, Lag unter Last und Server vergleichen. Ein
+  Test braucht immer ein Ziel. Ein Test, der auch die Assistenten-App selbst verlangsamen würde,
   startet nur, wenn Sie dem Assistenten sagen, dass er das darf. Dieser Schalter wirkt nur, solange
   der erste an ist.
 
@@ -1349,10 +1386,13 @@ nach den ersten 20 Sekunden im Hintergrund weiter: Der Assistent fragt später n
 oder stoppt sie.
 
 **Was Ihren Computer verlässt.** Was das Programm dem Assistenten sagt - Testergebnisse,
-Programmnamen, Adressen -, geht an den KI-Dienst, den die Assistenten-App nutzt. NAT und STUN gibt
-die öffentliche Adresse dieses Netzwerks nicht an den Assistenten weiter. Solange beide Schalter an
-sind, kann jedes Programm, das unter Ihrem Benutzerkonto läuft, das offene Fenster auf dieselbe
-Weise um einen Test bitten - schalten Sie sie also aus, wenn Sie keinen Assistenten nutzen.
+Programmnamen, Adressen -, geht an den KI-Dienst, den die Assistenten-App nutzt. **NAT und STUN**
+und **Wo liegt das Problem?** geben die öffentlichen Adressen dieses Netzwerks nicht an den
+Assistenten weiter. **Geräte** gibt ihm Adressen, Hersteller und Netzwerknamen der Geräte, aber
+weder Hardware-Adressen (MAC) noch öffentliche Adressen noch die Namen, die Sie vergeben haben.
+Solange beide Schalter an sind, kann jedes Programm, das unter Ihrem Benutzerkonto läuft, das offene
+Fenster auf dieselbe Weise um einen Test bitten - schalten Sie sie also aus, wenn Sie keinen
+Assistenten nutzen.
 
 ## Spalten der Verbindungen
 
@@ -2210,23 +2250,49 @@ Projekts schränkt die Rechte ein, die sich aus ihnen ergeben.
 
 Bean Network Tester **sendet nichts von sich aus**. Es hat keine Telemetrie, keine Update-Prüfungen
 und keine externen Dienste. Das Werkzeug erfasst Netzwerkverkehr auf Ihrem Computer - und diese
-Daten **verlassen ihn nie**. Fünf Dinge gehen nur hinaus, wenn Sie darum bitten. Das eine ist eine
-Seite, die in Ihrem Browser geöffnet wird - die Unterstützungsseite oder die Seite des Projekts auf
-GitHub -, wenn Sie selbst auf die entsprechende Schaltfläche klicken. Das zweite sind die
-Echo-Anfragen des Werkzeugs **Ping** auf dem Tab Werkzeuge, die nur an die Adresse gehen, die Sie
-eingeben, von Ping bis "Stopp". Das dritte ist, was das Werkzeug **NAT und STUN** auf demselben Tab
-sendet, wenn Sie "Prüfen" drücken: einige Anfragen an die beiden Server, die Sie eingeben, und
-kleine Testpakete an die eigene öffentliche Adresse dieses Netzwerks. Das vierte ist das Werkzeug
-**Portscan** auf demselben Tab: eine TCP-Verbindung oder ein UDP-Datagramm an jeden Port, den Sie
-wählen, und noch einmal an einen Port, der keine Antwort gab und erneut gefragt wird, unter der
-Adresse, die Sie eingeben, von "Scannen" bis zum Ende oder "Stopp". Wenn Sie statt einer Adresse
-einen Namen eingeben, schlägt Windows ihn zuerst nach, wie für jedes Programm. Das fünfte ist eine
-KI-Assistenten-App, wenn Sie eine hinzufügen und unter **Einstellungen > KI-Assistenten** den
-Schalter **KI-Assistenten dürfen lesen und planen** einschalten: Was Bean Network Tester ihr sagt
-(Testergebnisse, Programmnamen, Adressen), geht an den KI-Dienst, den diese App nutzt. Ist auch der
-zweite Schalter an, gehen die Netzwerkprüfungen, um die sie bittet, dorthin, wohin sie sagt.
-NAT und STUN gibt die öffentliche Adresse, die es findet, nicht weiter. Mehr unter
-[KI-Assistenten (MCP)](#ki-assistenten-mcp).
+Daten **verlassen ihn nie**. Etwas geht nur hinaus, wenn Sie darum bitten, auf drei Wegen.
+
+**Eine Seite in Ihrem Browser** - die Unterstützungsseite oder die Seite des Projekts auf GitHub,
+wenn Sie auf die entsprechende Schaltfläche klicken.
+
+**Die Werkzeuge auf dem Tab Werkzeuge, die etwas senden**, jedes erst, wenn Sie seine Schaltfläche
+drücken:
+
+- **Ping** sendet Echo-Anfragen an die Adresse, die Sie eingeben, von Ping bis "Stopp".
+- **NAT und STUN** sendet, wenn Sie "Prüfen" drücken, einige Anfragen an die beiden Server, die Sie
+  eingeben, und kleine Testpakete an die eigene öffentliche Adresse dieses Netzwerks.
+- **Portscan** sendet eine TCP-Verbindung oder ein UDP-Datagramm an jeden Port, den Sie wählen,
+  unter der Adresse, die Sie eingeben, und noch einmal an einen Port, der keine Antwort gab und
+  erneut gefragt wird, von "Scannen" bis zum Ende oder "Stopp".
+- **Geräte** sendet ein leeres UDP-Datagramm an jede Adresse des gewählten Netzwerks, zwei Pings an
+  jedes gefundene Gerät und eine Frage nach seinem Namen, von "Scannen" bis zum Ende oder "Stopp".
+  Die Namen werden so nachgeschlagen wie in jedem Programm: Meist antwortet Ihr Router, und ein
+  DNS-Server außerhalb Ihres Netzwerks kann die Frage bekommen, wenn dieser Computer einen solchen
+  verwendet. Die gefundenen Geräte und die Namen, die Sie ihnen geben, bleiben in einer Datei auf
+  diesem Computer.
+- **Wo liegt das Problem?** fragt alle zwei Sekunden (in den ersten zehn Runden zweimal pro
+  Sekunde), von "Prüfen" bis "Stopp", Ihren Router, das erste Gerät im Netz Ihres Anbieters, 1.1.1.1
+  (Cloudflare) und 8.8.8.8 (Google), Ihren DNS-Server (nach dem Namen von einem der beiden) und den
+  Server, den Sie eingeben.
+- **Lag unter Last** pingt 1.1.1.1 (Cloudflare) an, oder 8.8.8.8 (Google), wenn der erste nicht
+  antwortet, viermal pro Sekunde, von "Messen" bis zum Ende oder "Stopp". Es lädt nichts herunter.
+- **Server vergleichen** fragt die Server, die Sie eingeben, zweimal pro Sekunde, von "Vergleichen"
+  bis zum Ende oder "Stopp".
+
+Antwortet eine Stelle nicht auf Pings, öffnen die letzten drei stattdessen eine TCP-Verbindung zu
+ihrem Port 443 oder 80, oder zu dem Port, den Sie eingeben, und schließen sie sofort. In einem
+Netzwerk ohne IPv4 werden die IPv6-Adressen von Cloudflare und Google gefragt.
+
+Wenn Sie statt einer Adresse einen Namen eingeben, schlägt das System ihn zuerst nach, wie für jedes
+Programm.
+
+**Eine KI-Assistenten-App**, wenn Sie eine hinzufügen und unter **Einstellungen > KI-Assistenten**
+den Schalter **KI-Assistenten dürfen lesen und planen** einschalten: Was Bean Network Tester ihr
+sagt (Testergebnisse, Programmnamen, Adressen), geht an den KI-Dienst, den diese App nutzt. Ist auch
+der zweite Schalter an, gehen die Netzwerkprüfungen, um die sie bittet, dorthin, wohin sie sagt.
+**NAT und STUN** und **Wo liegt das Problem?** geben die öffentlichen Adressen dieses Netzwerks
+nicht weiter, und **Geräte** gibt weder Hardware-Adressen (MAC) noch öffentliche Adressen noch die
+Namen weiter, die Sie vergeben haben. Mehr unter [KI-Assistenten (MCP)](#ki-assistenten-mcp).
 
 ## Ein Hinweis zu SmartScreen und Antivirenprogrammen
 

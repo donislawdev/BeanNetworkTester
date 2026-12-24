@@ -40,7 +40,7 @@ measured does); without it the module says so (``tcpestats.why_not``).
 from types import ModuleType
 from typing import NamedTuple, Optional
 
-from . import adapters, icmp, proxy, tcpestats, tcpreset
+from . import adapters, icmp, neighbours, proxy, tcpestats, tcpreset
 
 NOT_HERE = "tools.not_here"
 
@@ -54,6 +54,7 @@ class Capability(NamedTuple):
 CAPABILITIES = {c.name: c for c in (
     Capability("ping", icmp),
     Capability("adapters", adapters),
+    Capability("devices", neighbours),
     Capability("proxy", proxy),
     Capability("tcp_health", tcpestats),
     Capability("tcp_reset", tcpreset),

@@ -26,7 +26,7 @@ from ..i18n import T
 from ..mcp import connect, gate
 from . import assistant_link
 from .clipboard import copy_confirmed
-from .labels import wrapping_label
+from .labels import first_gives_way, wrapping_label
 from .prefs import PREFS_BY_KEY, ui_key
 from .theme import CARD_WRAP_PAD, CHARS, popdown_height, space, unhighlight_combobox
 from .tooltip import add_tooltip
@@ -58,16 +58,17 @@ class AssistantRows:
 
         row = ttk.Frame(card, style="Card.TFrame")
         row.pack(fill="x", pady=(0, space("tight")))
-        ttk.Label(row, text=T("prefs.mcp_client"), style="Card.TLabel").pack(
+        fields, buttons = first_gives_way(row, "Card.TFrame")
+        ttk.Label(fields, text=T("prefs.mcp_client"), style="Card.TLabel").pack(
             side="left", padx=(0, space("tight")))
         names = [client_name(client) for client in connect.CLIENTS]
         self.client = tk.StringVar(value=names[0])
-        box = ttk.Combobox(row, textvariable=self.client, values=names, state="readonly",
+        box = ttk.Combobox(fields, textvariable=self.client, values=names, state="readonly",
                            width=CHARS["assistant_app"], height=popdown_height(names))
         box.pack(side="left")
         box.bind("<<ComboboxSelected>>", self._pick, add="+")
         add_tooltip(box, "tips.mcp_client")
-        copy = ttk.Button(row, text=T("prefs.mcp_copy"), command=self.copy)
+        copy = ttk.Button(buttons, text=T("prefs.mcp_copy"), command=self.copy)
         copy.pack(side="left", padx=(space("inline"), 0))
         add_tooltip(copy, "tips.mcp_copy")
 

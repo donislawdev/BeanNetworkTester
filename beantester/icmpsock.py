@@ -271,10 +271,11 @@ def _target(address):
 
 
 def echo(address, timeout_ms, sent, opener=_open, kinds=KINDS, ident=None, clock=time,
-         stamped=None):
+         stamped=None, hops=None):
     """Send ONE echo request carrying ``sent`` to ``address`` (an ``ipaddress`` object)
     and wait up to ``timeout_ms`` for its answer. On a worker. What the kernel says -
-    a refused socket, a failed send - comes back as ``Answer.error``, never raised."""
+    a refused socket, a failed send - comes back as ``Answer.error``, never raised.
+    ``hops`` (IPv4): how many routers it may pass before one of them answers instead."""
     family = socket.AF_INET6 if address.version == 6 else socket.AF_INET
     sock, used, refused = None, None, 0
     for each in kinds:
@@ -286,6 +287,8 @@ def echo(address, timeout_ms, sent, opener=_open, kinds=KINDS, ident=None, clock
     if sock is None:
         return Answer(refused or -1)
     try:
+        if hops:
+            sock.setsockopt(SOL_IP, IP_TTL, hops)
         stamped = (platform.machine().lower() in STAMPED) if stamped is None else stamped
         return _exchange(sock, used, address, timeout_ms, sent, ident, clock, stamped)
     finally:

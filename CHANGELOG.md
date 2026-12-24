@@ -7,6 +7,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Added
 
+- **Four new tools on the Tools tab, for home networks and games.** "Devices" lists what is
+  connected to your network and marks what is new. "Where is the problem?" says in one sentence
+  whether it is your computer, router, provider or the page, and records outages with their times.
+  "Lag under load" measures how much slower answers get while somebody downloads. "Compare servers"
+  shows which of the servers you type answers best from here. AI assistants can run all four, but do
+  not see your public address, the hardware addresses of devices or the names you gave them.
 - **The window speaks 16 more languages**: Brazilian Portuguese, Czech, Dutch, French, German,
   Indonesian, Italian, Japanese, Korean, Romanian, Russian, Spanish, Traditional Chinese, Turkish,
   Ukrainian and Vietnamese. On the first start the program picks the language of your system, and
@@ -39,6 +45,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   sideways scrollbar when every column fits.
 - **Copying rows copies what you see**: the columns on screen, in their order. Saving to CSV has
   not changed.
+- **More room for tables in a low window**, such as on a laptop with a 768-pixel-high screen: the
+  log at the bottom then shows three lines instead of six. You can still scroll through all of it.
 - **Linux is no longer marked as experimental.** The program no longer prints a note about it
   when it starts, and Diagnostics no longer shows it as a warning. What works on Linux has not
   changed.

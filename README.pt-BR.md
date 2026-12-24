@@ -2,7 +2,7 @@
   <a href="README.md">English</a> | <a href="README.zh-Hans.md">简体中文</a> | <a href="README.ja.md">日本語</a> | <a href="README.de.md">Deutsch</a> | <a href="README.ko.md">한국어</a> | <a href="README.fr.md">Français</a> | <b>Português (Brasil)</b> | <a href="README.es.md">Español</a>
 </p>
 
-# Bean Network Tester 🫘 - simulador de condições ruins de rede
+# Bean Network Tester 🫘 - simulador de condições ruins de rede com ferramentas de rede + MCP
 <p align="center">
   <b>Siga-me:</b>
   &nbsp
@@ -70,6 +70,9 @@ dele fica sabendo que existe.
   pacotes, um scanner de portas TCP e UDP, uma verificação de NAT e TURN para chamadas, cada
   socket deste computador com o programa que o usa, uma verificação de quais portas locais estão
   livres, o estado de cada conexão TCP e os adaptadores de rede.
+- **Para a rede de casa e jogos** - os dispositivos da sua rede, onde uma conexão com defeito se
+  rompe (este computador, o roteador, o provedor ou o servidor), quanto tudo demora mais para
+  responder enquanto alguém baixa algo, e qual de vários servidores de jogo responde melhor daqui.
 - **Sem telemetria, não envia nada por conta própria**
 
 <p align="center">
@@ -346,15 +349,46 @@ que vê: as colunas visíveis, na ordem em que estão.
   seja com 400 linhas ou com algumas centenas de milhares. O antigo limite fixo de 400 linhas
   acabou - quantas mostrar é definido no campo **"Limite de linhas"** (seção *Tabelas*, 0 = sem
   limite, padrão 50 000).
-- **Ferramentas** - pequenos auxiliares para dúvidas que surgem antes ou durante um teste, em três
-  grupos de subabas: **Rede** (Ping, NAT e STUN, Varredura de portas), **Este computador** (Sockets,
+- **Ferramentas** - pequenos auxiliares para dúvidas que surgem antes ou durante um teste, em quatro
+  grupos de subabas: **Rede** (Ping, NAT e STUN, Varredura de portas, Dispositivos), **Casa e
+  jogos** (Onde está o problema?, Lag sob carga, Comparar servidores), **Este computador** (Sockets,
   Saúde TCP, Verificação de portas, Adaptadores) e **Este programa** (Testador de filtros,
-  Diagnóstico). Só o **Ping**, o **NAT e STUN** e a **Varredura de portas** enviam algo pela rede
-  nesta aba: o Ping envia solicitações de eco para o endereço que você digita, de Ping a "Parar", o
-  NAT e STUN envia algumas solicitações aos dois servidores que você digita e pequenos pacotes de
-  teste para o próprio endereço público desta rede, ao apertar "Verificar", e a Varredura de portas
-  se conecta às portas que você escolhe no endereço que você digita, de "Varrer" até o fim ou
-  "Parar". Escaneie só computadores que você tem permissão para testar. Hoje:
+  Diagnóstico). Só **Ping**, **NAT e STUN**, **Varredura de portas**, **Dispositivos**, **Onde está
+  o problema?**, **Lag sob carga** e **Comparar servidores** enviam algo pela rede nesta aba, cada
+  um só depois que você aperta o botão dele e no máximo até "Parar". O **Ping** envia solicitações
+  de eco para o endereço que você digita. O **NAT e STUN** envia algumas solicitações aos dois
+  servidores que você digita e pequenos pacotes de teste para o próprio endereço público desta rede.
+  A **Varredura de portas** se conecta às portas que você escolhe no endereço que você digita.
+  **Dispositivos** pergunta a cada endereço da rede escolhida se há um dispositivo ali, depois envia
+  ping aos encontrados e procura os nomes deles. **Onde está o problema?** consulta o seu roteador,
+  a rede do seu provedor, 1.1.1.1 (Cloudflare), 8.8.8.8 (Google), o seu servidor DNS e o servidor
+  que você digita. **Lag sob carga** envia ping para 1.1.1.1 ou 8.8.8.8. **Comparar servidores**
+  consulta os servidores que você digita. Escaneie só computadores e redes que você tem permissão
+  para testar. Hoje:
+  - **Dispositivos** - o que mais há na sua rede? Escolha a rede e aperte **Varrer**. Em cerca de
+    dez segundos, cada dispositivo ligado e conectado é uma linha, mesmo o que não responde a pings:
+    nome, endereço, fabricante, tempo de resposta e endereço MAC. O programa lembra os dispositivos
+    encontrados só neste computador, em `bean_network_tester_devices.json`, ao lado das
+    configurações dele. Um dispositivo visto pela primeira vez nesta rede nas últimas 24 horas
+    aparece marcado como **novo**. Clique com o botão direito em uma linha para dar um nome seu ao
+    dispositivo, enviar ping a ele ou varrer as portas dele. **Esquecer dispositivos...** apaga tudo
+    de uma vez. Uma rede com mais de 1022 endereços é varrida só ao redor deste computador (254
+    endereços). **Salvar CSV** grava as linhas em um arquivo: ele contém os endereços MAC e os nomes
+    que você deu, então confira o arquivo antes de passá-lo adiante.
+  - **Onde está o problema?** - é este computador, o roteador, o provedor ou a própria página?
+    Aperte **Verificar** e leia a frase em negrito: ela diz onde a conexão se interrompe e o que
+    fazer. Um ponto que não responde enquanto os que vêm depois respondem não é tratado como falha.
+    A verificação continua até **Parar**, mesmo atrás de outras abas, e anota cada queda de duas
+    rodadas seguidas ou mais (em geral cerca de quatro segundos) com início, fim e duração. **Copiar
+    resultados** dá a você a lista para o provedor.
+  - **Lag sob carga** - o jogo trava assim que alguém em casa assiste a um filme? Aperte **Medir**:
+    primeiro é medida a linha tranquila, depois a ferramenta pede que você inicie um download grande
+    e mede a linha ocupada. O resultado diz quanto tempo a mais as respostas levam nessa hora. A
+    ferramenta em si não baixa nada.
+  - **Comparar servidores** - Frankfurt, Varsóvia ou Estocolmo? Digite até 20 servidores e aperte
+    **Comparar**. Todos são consultados no mesmo instante, duas vezes por segundo, e o melhor fica
+    no topo. A pontuação é o tempo médio em ms, mais o jitter, mais 10 para cada um por cento de
+    respostas perdidas. Um servidor que não responde a pings é consultado por uma conexão TCP.
   - **Sockets** - todos os sockets TCP e UDP deste computador, como o `netstat -ano`, e sem
     precisar de sessão: o que está escutando, o que está conectado, o estado (LISTEN,
     ESTABLISHED, TIME_WAIT...) e o programa dono. Use para ver em qual porta o seu aplicativo
@@ -1272,7 +1306,8 @@ para adicionar a um arquivo de configurações. Depois ligue os interruptores:
   Ele pode planejar um teste com você, mas não iniciar um.
 - **Permitir também que executem testes e verificações de rede** - o assistente também pode iniciar
   e parar testes que deixam lento ou bloqueiam o tráfego de um programa, um endereço ou uma porta
-  que ele nomear, e rodar Ping, Varredura de portas e NAT e STUN da aba Ferramentas. Um teste sempre
+  que ele nomear, e rodar as verificações de rede da aba Ferramentas: Ping, Varredura de portas, NAT
+  e STUN, Dispositivos, Onde está o problema?, Lag sob carga e Comparar servidores. Um teste sempre
   precisa de um alvo. Um teste que também deixaria lento o próprio app do assistente não começa, a
   menos que você diga ao assistente que ele pode. Este interruptor só funciona enquanto o primeiro
   está ligado.
@@ -1297,10 +1332,12 @@ espera a resposta. Uma verificação longa, como a varredura de muitas portas, c
 plano depois dos primeiros 20 segundos: o assistente pede o resultado mais tarde, ou a para.
 
 **O que sai do seu computador.** O que o programa diz ao assistente - resultados de testes, nomes de
-programas, endereços - vai para o serviço de IA que o app do assistente usa. O NAT e STUN não
-repassa ao assistente o endereço público desta rede. Enquanto os dois interruptores estão ligados,
-qualquer programa rodando na sua conta de usuário pode pedir um teste à janela aberta do mesmo
-jeito, então desligue-os quando não estiver usando um assistente.
+programas, endereços - vai para o serviço de IA que o app do assistente usa. **NAT e STUN** e **Onde
+está o problema?** não repassam ao assistente os endereços públicos desta rede. **Dispositivos** dá
+a ele os endereços, os fabricantes e os nomes de rede dos dispositivos, mas não os endereços de
+hardware (MAC), nem endereços públicos, nem os nomes que você deu a eles. Enquanto os dois
+interruptores estão ligados, qualquer programa rodando na sua conta de usuário pode pedir um teste à
+janela aberta do mesmo jeito, então desligue-os quando não estiver usando um assistente.
 
 ## Colunas de Conexões
 
@@ -2124,23 +2161,50 @@ direitos que decorrem delas.
 
 ## Privacidade: sem telemetria
 
-O Bean Network Tester **não envia nada por conta própria**. Não tem telemetria, nem verificação de atualizações, nem serviços externos. A
-ferramenta captura o tráfego de rede no seu computador - e esses dados **nunca saem dele**. Só cinco coisas saem, e só quando você pede.
-Uma é uma página aberta no seu navegador - a página de apoio ou a página do projeto no GitHub - quando você mesmo clica no botão
-correspondente. Outra são as solicitações de eco da ferramenta **Ping** da aba Ferramentas, que vão
-só para o endereço que você digita, de Ping a "Parar". A terceira é o que a ferramenta **NAT e
-STUN** da mesma aba envia ao apertar "Verificar": algumas solicitações aos dois servidores que você
-digita e pequenos pacotes de teste para o próprio endereço público desta rede. A quarta é a
-ferramenta **Varredura de portas** da mesma aba: uma conexão TCP ou um datagrama UDP para cada porta
-que você escolhe, e uma segunda vez para uma porta sem resposta que é consultada de novo, no
-endereço que você digita, de "Varrer" até o fim ou "Parar". Se você digitar um nome em vez de um
-endereço, o Windows o consulta primeiro, como para qualquer programa. A quinta é um app de
-assistente de IA, se você adicionar um e ligar **Permitir que assistentes de IA leiam e planejem**
-em **Configurações > Assistentes de IA**: o que o Bean Network Tester diz a ele (resultados de
-testes, nomes de programas, endereços) vai para o serviço de IA que esse app usa. Com o segundo
-interruptor também ligado, as verificações de rede que ele pedir vão para onde ele pedir. O NAT e
-STUN não repassa o endereço público que encontra. Mais em [Assistentes de IA
-(MCP)](#assistentes-de-ia-mcp).
+O Bean Network Tester **não envia nada por conta própria**. Não tem telemetria, nem verificação de
+atualizações, nem serviços externos. A ferramenta captura o tráfego de rede no seu computador - e
+esses dados **nunca saem dele**. Algo só sai quando você pede, de três maneiras.
+
+**Uma página no seu navegador** - a página de apoio ou a página do projeto no GitHub, quando você
+clica no botão correspondente.
+
+**As ferramentas da aba Ferramentas que enviam algo**, cada uma só depois que você aperta o botão
+dela:
+
+- **Ping** envia solicitações de eco para o endereço que você digita, de Ping a "Parar".
+- **NAT e STUN** envia, ao apertar "Verificar", algumas solicitações aos dois servidores que você
+  digita e pequenos pacotes de teste para o próprio endereço público desta rede.
+- **Varredura de portas** envia uma conexão TCP ou um datagrama UDP para cada porta que você escolhe
+  no endereço que você digita, e uma segunda vez para uma porta sem resposta que é consultada de
+  novo, de "Varrer" até o fim ou "Parar".
+- **Dispositivos** envia um datagrama UDP vazio para cada endereço da rede escolhida, dois pings
+  para cada dispositivo encontrado e uma pergunta pelo nome dele, de "Varrer" até o fim ou "Parar".
+  Os nomes são procurados como em qualquer programa: em geral o seu roteador responde, e um servidor
+  DNS fora da sua rede pode receber a pergunta se este computador usar um. Os dispositivos
+  encontrados e os nomes que você dá a eles ficam em um arquivo neste computador.
+- **Onde está o problema?** consulta a cada dois segundos (duas vezes por segundo nas dez primeiras
+  rodadas), de "Verificar" a "Parar", o seu roteador, o primeiro dispositivo da rede do seu
+  provedor, 1.1.1.1 (Cloudflare) e 8.8.8.8 (Google), o seu servidor DNS (pelo nome de um desses
+  dois) e o servidor que você digita.
+- **Lag sob carga** envia ping para 1.1.1.1 (Cloudflare), ou para 8.8.8.8 (Google) quando o primeiro
+  não responde, quatro vezes por segundo, de "Medir" até o fim ou "Parar". Não baixa nada.
+- **Comparar servidores** consulta os servidores que você digita, duas vezes por segundo, de
+  "Comparar" até o fim ou "Parar".
+
+Quando um lugar não responde a pings, as três últimas abrem, em vez disso, uma conexão TCP à porta
+443 ou 80 dele, ou à porta que você digita, e a fecham na hora. Em uma rede sem IPv4, são
+consultados os endereços IPv6 da Cloudflare e do Google.
+
+Se você digitar um nome em vez de um endereço, o sistema o consulta primeiro, como para qualquer
+programa.
+
+**Um app de assistente de IA**, se você adicionar um e ligar **Permitir que assistentes de IA leiam
+e planejem** em **Configurações > Assistentes de IA**: o que o Bean Network Tester diz a ele
+(resultados de testes, nomes de programas, endereços) vai para o serviço de IA que esse app usa. Com
+o segundo interruptor também ligado, as verificações de rede que ele pedir vão para onde ele pedir.
+**NAT e STUN** e **Onde está o problema?** não repassam os endereços públicos desta rede, e
+**Dispositivos** não repassa endereços de hardware (MAC), nem endereços públicos, nem os nomes que
+você deu. Mais em [Assistentes de IA (MCP)](#assistentes-de-ia-mcp).
 
 ## Uma observação sobre o SmartScreen e o antivírus
 
