@@ -1,5 +1,7 @@
 """The "Where is the problem?" tool (``beantester/nettools/trouble.py``): the verdict read
 from the far end, the outage log, and the rounds over a fake network with its own clock."""
+import threading
+
 import pytest
 
 from beantester import adapters as system_adapters
@@ -98,7 +100,10 @@ def test_the_log_keeps_the_latest_and_counts_the_rest(monkeypatch):
     log = Log()
     for n in range(12):
         log.add(1000 + 2 * n, FINE if n % 3 == 2 else "line")
-    check("two kept, two counted", len(log.outages) == 2 and log.forgotten == 2, f"({log.outages})")
+    check("two kept, two counted", len(log.outages) == 2 and log.forgotten == (2, 8.0, 4.0), f"({log.outages})")
+    look = trouble.Look(HOME, (), FINE, tuple(log.outages), log.forgotten, 12, 1000.0, 1022.0, False)
+    check("a day without internet stays in the totals", trouble.total(look) == (4, 16.0, 4.0), f"({trouble.total(look)})")
+    check("and the report says how many it does not list", "(2 older ones not listed)" in trouble.report(look))
 
 
 def test_the_outages_sort_by_every_column_and_the_latest_come_first_without_one():
@@ -135,7 +140,7 @@ class Net(trouble.System):
     def route(self):
         return self.route_now
 
-    def measure(self, place, _wait_s, how="", port=0):
+    def measure(self, place, _wait_s, how="", port=0, _wanted=None):
         self.asked.append((place.address, how, port))
         name = {"192.0.2.1": "router", "198.51.100.7": "site"}.get(place.address, "internet")
         return reach.Answer(None if name in self.down or place.address in self.down else 10)
@@ -183,11 +188,48 @@ def test_an_answer_that_came_after_its_round_is_not_this_rounds():
     """A round walks away after its time, and what a thread learns later goes nowhere: the
     place kept its last answer itself, and an outage began a round late."""
     place = trouble._Asked(lambda _how, _port: reach.Answer(7), "192.0.2.1")
-    place.count(place.ask(True))
-    check("in time", place.last_ms == 7 and place.answered_once)
-    place.ask(True)
-    place.count(reach.Answer())
-    check("late", place.last_ms is None, f"({place.last_ms})")
+    answer = place.ask(True)
+    check("asking counts nothing", not place.latest and not place.answered_once)
+    place.count(answer)
+    check("the round does", place.answers_now and place.last_ms == 7 and place.answered_once)
+
+
+def test_a_round_that_walked_away_is_not_changed_by_what_comes_after_it(monkeypatch):
+    monkeypatch.setattr(trouble, "ROUND_WITHIN_S", 0.3)
+    net = Net(names=1)                  # a DNS server that answers no plain question
+    run = trouble.Check(None, None, net)
+    check("the system's lookup is believed", run.step().verdict == FINE)
+    go_on, measure = threading.Event(), net.measure
+
+    def late(place, *how):
+        if place.address == HOME.router:
+            go_on.wait(120)
+        return measure(place, *how)
+
+    def late_name(_server, _name):
+        go_on.wait(120)
+        return dnsquery.Reply(0, (), 4)
+    net.measure, net.name = late, late_name
+    look = run.step()
+    check("silent when its time was up", words(look)[ROUTER] == words(look)[NAMES] == SILENT, f"({look.steps})")
+    go_on.set()
+    for thread in threading.enumerate():
+        if thread.name == "ask":
+            thread.join(30)
+    check("and still, once the answers are there", not run._asked[ROUTER][0].answers_now and not run._direct_names)
+
+
+def test_the_time_shown_is_that_of_the_address_shown():
+    """8.8.8.8's 50 ms stood next to 1.1.1.1 in a round only the first of them answered."""
+    net = Net()
+    answers = {"1.1.1.1": iter([10, 10, 10, None]), "8.8.8.8": iter([None, None, 50, 50])}
+    measure = net.measure
+    net.measure = lambda place, *how: (reach.Answer(next(answers[place.address])) if place.address in answers
+                                       else measure(place, *how))
+    look = trouble.Check(None, None, net).run(4)
+    outside = next(s for s in look.steps if s.name == INTERNET)
+    check("the better one, its own time, and the internet answers", (outside.address, outside.ms, outside.state)
+          == ("1.1.1.1", 10, OK), f"({outside})")
 
 
 def test_an_outage_is_seen_logged_and_over():
@@ -256,6 +298,17 @@ def test_names_are_believed_from_the_system_only_until_the_server_answered():
     run.run(3)
     net.down.add("names")
     check("a server that did answer has failed", run.run(6).verdict == "names")
+
+
+def test_another_way_out_has_another_dns_server_to_learn_about():
+    """Home's DNS server answered plain questions. The hotel's does not and its names work,
+    and that was an outage from the first round on."""
+    net = Net()
+    run = trouble.Check(None, None, net)
+    run.run(3)
+    net.route_now = HOME._replace(own="198.51.100.10", router="198.51.100.1", dns=("198.51.100.53",))
+    net.down.add("names")
+    check("believed from the system again", run.run(6).verdict == FINE)
 
 
 def test_a_name_that_cannot_be_found_and_then_can():
@@ -330,6 +383,11 @@ VM = _adapter("VM", addresses=("198.51.100.1",), gateways=())
     ([VM, _adapter("LAN", up=False)], dict(adapter="VM", trouble="no_router")),
     ([_adapter("LAN", addresses=("fe80::1", "2001:db8::5"), gateways=("fe80::9",), internet=(6,))],
      dict(version=6, own="2001:db8::5", router="fe80::9", trouble="")),
+    # two cards, each with one version of IP: the one asked is the one that has it
+    ([_adapter("Phone", addresses=("2001:db8::7",), gateways=("fe80::9",), internet=(6,)), _adapter("LAN", internet=(4,))],
+     dict(adapter="LAN", own="192.0.2.10", router="192.0.2.1", version=4, vpn=False)),
+    ([_adapter("LAN", internet=(6,)), _adapter("Tunnel", mac="", gateways=(), internet=(4,))],
+     dict(adapter="LAN", router="192.0.2.1", version=4, vpn=True, trouble="")),
     ([_adapter("LAN", internet=(4,), dns=("127.0.0.53", "192.0.2.53"), stub=("127.0.0.53",))], dict(dns=("192.0.2.53",))),
     ([_adapter("LAN", internet=(4,), dns=("127.0.0.53",), stub=("127.0.0.53",))], dict(dns=("127.0.0.53",)))])
 def test_the_way_out_is_read_from_the_adapters(listed, wanted):

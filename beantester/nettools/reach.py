@@ -17,7 +17,7 @@ from . import Refused, names, ping, portscan
 
 PING, TCP = "ping", "tcp"
 WEB_PORTS = (443, 80)           # asked when a place does not answer ping and has no port
-_PORT = re.compile(r"[0-9]{1,5}\Z")
+_PORT = re.compile(r"\d{1,5}\Z", re.ASCII)
 REFUSALS = "tools.reach."
 
 
@@ -90,15 +90,17 @@ def by_tcp(address, port, wait_s=1.0):
     return Answer(round(took * 1000) if answered else None, TCP, port)
 
 
-def measure(place, wait_s=1.0, how="", port=0):
+def measure(place, wait_s=1.0, how="", port=0, wanted=None):
     """Ask a Place once, the way that worked before (``how``, ``port``) or, the first time,
-    with a ping and then with TCP."""
+    with a ping and then with TCP - which is not begun once ``wanted()`` says no."""
     if place.port or how == TCP:
         return by_tcp(place.address, place.port or port, wait_s)
     answer = by_ping(place.address, wait_s)
     if answer.ms is not None or how == PING:
         return answer
     for web in WEB_PORTS:
+        if wanted is not None and not wanted():
+            break
         tried = by_tcp(place.address, web, wait_s)
         if tried.ms is not None:
             return tried

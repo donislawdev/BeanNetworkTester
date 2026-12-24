@@ -228,7 +228,23 @@ def test_the_device_list_is_sorted_copied_and_saved_as_it_is_on_screen():
         panel.copy_report()
         copied = root.clipboard_get()
         assert "192.0.2.14" in copied and "192.0.2.0/24" in copied, copied
-    """))
+        here[:] = [ROUTER, ME]
+        panel.run_or_stop()
+        settle(panel)
+        panel.copy_report()
+        copied = root.clipboard_get()
+        assert len(copied.splitlines()) == 1 + len(panel.list.items) == 5, copied
+        assert "192.0.2.14" in copied and "not found now" in copied, copied
+        # A row that cannot be made is said, and the next export is not kept out.
+        lines = []
+        app.log = lines.append
+        whole, csv_export._device_cells = csv_export._device_cells, lambda *a: 1 / 0
+        panel.export().join(30)
+        csv_export._device_cells = whole
+        assert any(T("log.csv_error") in line for line in lines), lines
+        panel.export().join(30)
+        assert any(path in line for line in lines), lines
+    """), allow_faults=("division by zero",))
 
 
 def test_a_scan_that_fails_says_why_and_keeps_the_rows():
@@ -259,7 +275,7 @@ def look(word, rounds, outages=(), route=trouble.Route("Ethernet", 7, "192.0.2.2
     steps = (trouble.Step("computer", trouble.SILENT if route.trouble else trouble.OK, route.own),
              trouble.Step("router", trouble.OK, "192.0.2.1", 1, ping.Stats()),
              trouble.Step("internet", down, "1.1.1.1", None if down == trouble.SILENT else 9, ping.Stats()))
-    return trouble.Look(route, steps, word, tuple(outages), 0, rounds, 1000.0, 2000.0, False)
+    return trouble.Look(route, steps, word, tuple(outages), trouble.Forgotten(), rounds, 1000.0, 2000.0, False)
 
 class FakeCheck:
     def __init__(self, site=None, progress=None, system=None):
@@ -298,10 +314,19 @@ def test_the_problem_finder_shows_each_round_and_goes_on_until_stop():
         assert T("tools.trouble.hint.login") in text(panel.note), text(panel.note)
         row = cells(panel.outages)[0]
         assert row[1] == T("tools.trouble.going_on") and row[3] == T("tools.trouble.short.line"), row
+        # Another order is drawn at once, not with the next round.
+        script.append(look(trouble.LINE_DOWN, 3, [trouble.Outage(1100.0, 1400.0, trouble.ROUTER_DOWN), outage]))
+        until(lambda: runs[0].progress.look.rounds == 3)
+        panel.refresh()
+        starts = lambda: [item[0].started for item in panel.outages.items]
+        assert starts() == [1500.0, 1100.0], starts()
+        panel.outages.sort = {"col": "started", "reverse": False}
+        panel._sorted("trouble_outages_", panel.outages.sort)
+        assert starts() == [1100.0, 1500.0], starts()
         panel.run_or_stop()
         settle(panel)
         assert not panel.job.busy() and text(panel.run_btn) == T("tools.trouble.check")
-        assert len(panel.outages.items) == 1, "the list stays after Stop"
+        assert len(panel.outages.items) == 2, "the list stays after Stop"
         assert text(panel.status.label)[:4] == T("tools.common.status_stopped", time="")[:4]
     """))
 
@@ -548,7 +573,9 @@ def test_every_end_of_the_lag_measurement_has_its_words():
                 "no_load": answer(stats(10, 11), stats()),
                 "good": answer(stats(10, 11), stats(12, 14)),
                 "noticed": answer(stats(10, 11), stats(60, 61)),
-                "bad": answer(stats(10, 11), stats(210, None))}
+                "bad": answer(stats(10, 11), stats(210, None)),
+                "cut": answer(stats(10, 11), stats(None, None))}
+        assert set(ends) == set(loadlag.VERDICTS)
         for word, given in ends.items():
             assert loadlag.verdict(given) == word, word
             panel.show(given)
@@ -557,6 +584,8 @@ def test_every_end_of_the_lag_measurement_has_its_words():
             assert text(panel.summary) == said and "{" not in said and "None" not in said, (word, said)
             assert len(cells(panel.parts)) == 2, word
         panel.show(answer(stats(10, 11), stats(60, 61), quiet_speed=8e6))
+        assert T("tools.loadlag.busy_before", speed="8.0") in text(panel.note), text(panel.note)
+        panel.show(answer(stats(10, 11), stats(), quiet_speed=8e6))     # it is why no load was seen
         assert T("tools.loadlag.busy_before", speed="8.0") in text(panel.note), text(panel.note)
         panel.run_or_stop()
         until(lambda: progresses)

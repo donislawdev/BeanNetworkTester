@@ -96,12 +96,14 @@ and only while the user runs them:
   this computer is attached to, at most 1022 addresses), then pings the devices it finds and asks
   the system's resolver for their names.
 - **Where is the problem?** asks the router, the first device of the provider's network, 1.1.1.1
-  and 8.8.8.8, this computer's DNS server and the server the user types, every two seconds.
+  and 8.8.8.8, this computer's DNS server and the server the user types, every two seconds (twice
+  a second for the first ten rounds).
 - **Lag under load** pings 1.1.1.1, or 8.8.8.8 when that one does not answer.
 - **Compare servers** asks the servers the user types.
 
 Where a ping is not answered, the last three open a TCP connection to port 443 or 80, or to the
-port the user typed, and close it at once with nothing sent on it.
+port the user typed, and close it at once with nothing sent on it. On a network without IPv4 the
+IPv6 addresses of the same two public services (Cloudflare and Google) are asked instead.
 
 One more way out is an AI assistant app, if the user adds one and turns on **Allow AI assistants to
 read and plan** in Settings > AI assistants: what the program tells it goes to the AI service that
@@ -117,12 +119,12 @@ administrators (root on Linux), who can reach any account anyway. While it is of
 program running under that account can ask for a test the same way. That is by design: such a
 program could start the tool itself. The NAT and STUN check and Where is the problem? do not pass
 on this network's public addresses, and Devices does not pass on hardware (MAC) addresses or the
-names the user gave to devices.
+names the user gave to devices, nor public addresses when the network scanned has such.
 
 **Devices the program remembers.** Devices keeps what it found (addresses, MAC addresses, names,
 when each was seen) in `bean_network_tester_devices.json` in the user's own folder, a file of its
 own so that it does not travel with a settings file pasted into a bug report. **Forget devices...**
-deletes it.
+deletes everything in it, and the copies a damaged file was set aside as.
 
 NAT and STUN is also the program's only use of TLS: its TURN rows over TLS connect to the TURN
 server in its box, with Python's default context (the server's certificate checked against the

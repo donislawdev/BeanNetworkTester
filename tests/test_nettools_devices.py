@@ -7,6 +7,7 @@ import time
 import pytest
 
 from beantester import adapters as system_adapters
+from beantester import icmp
 from beantester.neighbours import ABSENT, KNOWN, MET, Neighbour
 from beantester.nettools import adapters, devices, together
 from fakes import check
@@ -46,11 +47,11 @@ class Home(devices.System):
             rows[address] = Neighbour(KNOWN if self.t < 7.8 else ABSENT, mac(99))
         return rows
 
-    def poke(self, _network, wanted_addresses):
-        self.poked += wanted_addresses
-        self.most = max(self.most, len(wanted_addresses))
+    def poke(self, _network, asked, _wanted):
+        self.poked += asked
+        self.most = max(self.most, len(asked))
 
-    def ping(self, address):
+    def ping(self, address, _wanted):
         with self.lock:
             self.pinged.append(address)
         return 3 if address in self.present and address not in self.shy else None
@@ -122,12 +123,16 @@ def test_stop_keeps_what_was_found():
     progress = devices.Progress()
 
     class Stopping(Home):
-        def poke(self, network, wanted_addresses):
-            super().poke(network, wanted_addresses)
+        def sleep(self, seconds):       # after the first look at who answered
+            super().sleep(seconds)
             progress.stop()
 
-    scan = devices.scan(NET, progress, Stopping({"192.0.2.1": mac(1)}))
+    home = Stopping({"192.0.2.1": mac(1)})
+    scan = devices.scan(NET, progress, home)
     check("it ends at once and says so", scan.stopped and scan.elapsed_s < 1, f"({scan})")
+    check("with the router it had found", [(d.address, d.role) for d in scan.rows]
+          == [("192.0.2.1", "router"), ("192.0.2.10", "this")], f"({scan.rows})")
+    check("which is asked nothing more", home.pinged == [], f"({home.pinged})")
     keys = [key for key, _args in devices.conclusions(scan)]
     check("and does not call a half-seen network empty", "tools.devices.alone" not in keys, f"({keys})")
 
@@ -147,14 +152,17 @@ def test_the_sentences_a_scan_ends_with(rows, narrowed, keys):
           "no_ping" in without and [k for k in without if k != "no_ping"] == keys, f"({without})")
 
 
-def test_the_report_is_plain_english_with_every_row():
-    rows = (devices.Device("192.0.2.1", mac(1), "router.home", "Apple", 0, "router", 3),
-            devices.Device("192.0.2.5", "DA-00-00-00-00-05", "", "", None),
-            devices.Device("192.0.2.10", mac(10), "this-pc", "Apple", None, "this"))
-    text = devices.report(devices.Scan(NET, 13, "", rows, 0.0, 3.52, True), {"DA-00-00-00-00-05": "TV"})
-    for part in ("Devices of 192.0.2.0/28 (Ethernet)", "13 addresses asked in 3.5 s, STOPPED", "ping < 1 ms  router",
-                 "answers for 3 more addresses", "TV  random address  no answer to ping", "this-pc  Apple  this computer"):
-        check(f"it says {part!r}", part in text, f"({text})")
+def test_nothing_more_is_sent_once_stop_was_pressed(monkeypatch):
+    """A thousand addresses take the socket's own waits, and two pings two seconds: Stop has
+    to be heard between them, not after."""
+    system, sent, pinged = devices.System(), [], []
+    monkeypatch.setattr(system, "_send", lambda _senders, address: sent.append(address))
+    system.poke(NET._replace(own="127.0.0.1"), ["192.0.2.1", "192.0.2.2", "192.0.2.3"], lambda: len(sent) < 2)
+    check("the third address is not asked", sent == ["192.0.2.1", "192.0.2.2"], f"({sent})")
+    monkeypatch.setattr(devices.icmp, "echo",
+                        lambda address, _ms: pinged.append(address) or icmp.Echo(icmp.IP_REQ_TIMED_OUT))
+    check("nor is the second ping sent", system.ping("192.0.2.1", lambda: not pinged) is None
+          and len(pinged) == 1, f"({pinged})")
 
 
 @pytest.mark.parametrize("given, shown", [
@@ -181,6 +189,14 @@ def test_this_computers_networks_the_one_with_the_internet_first():
         _adapter("Wi-Fi", gateways=("fe80::9", "192.0.2.1"), internet=(4, 6))), 0.0, 1.0, True))
     check("two of them", [(n.adapter, n.network, n.router, n.internet) for n in found] == [
         ("Wi-Fi", "192.0.2.0/24", "192.0.2.1", True), ("VM", "198.51.100.0/24", "", False)], f"({found})")
+
+
+def test_this_computers_card_is_written_like_every_other_devices():
+    """Linux lists a card as 00:03:93:... and the neighbours come as 00-03-93-...: with the
+    first one, a name given to this computer was not there after the next scan."""
+    for listed, wanted in (("00:03:93:0a:00:10", "00-03-93-0A-00-10"), ("00-03-93-0A-00-10",) * 2, ("odd", "")):
+        found = devices.networks(adapters.Snapshot((_adapter(mac_=listed),), 0.0, 1.0, True))
+        check(f"{listed!r}", [n.mac for n in found] == [wanted], f"({found})")
 
 
 # -- many calls at once ---------------------------------------------------------------------- #
@@ -211,3 +227,16 @@ def test_the_one_who_asked_walks_away_from_a_call_that_hangs(how):
     check("at once", time.monotonic() - begun < 5)
     time.sleep(0.1)
     check("and nobody else is asked afterwards", len(started) <= 3, f"({started})")
+
+
+def test_no_call_starts_after_stop():
+    """The one who asked had walked away, and the threads went on through the whole list."""
+    made = []
+
+    def work(n):
+        made.append(n)
+        return n
+    check("not even the first", together.together(work, range(50), wanted=lambda: False) == [None] * 50 and not made,
+          f"({made})")
+    answers = together.together(work, range(50), at_once=1, wanted=lambda: len(made) < 3)
+    check("nor the ones after it", made == [0, 1, 2] and answers[:4] == [0, 1, 2, None], f"({made}, {answers[:4]})")

@@ -6,8 +6,9 @@ The same code as in the window (``nettools.devices``, ``trouble``, ``compare``, 
 sends the same packets to the same places, so all of it needs "run tests" (``gate.ACT``).
 
 What an assistant does NOT get, because its answers go to an AI service: hardware (MAC)
-addresses, which a map service can turn into a place, this network's public addresses and
-those of the provider's equipment, and the names the person gave to their devices. A scan
+addresses, which a map service can turn into a place, this network's public addresses
+(those of its devices too, where it has such) and those of the provider's equipment, and the
+names the person gave to their devices. A scan
 made here changes nothing the window remembers either: a device an assistant saw first is
 still new to the person.
 """
@@ -21,8 +22,9 @@ from .network import ADDRESS_LIMIT, HIDDEN, act_tool, is_global
 from .tools import Call, english, failed, problem_text
 
 DEFAULT_ROUNDS = 10             # of the problem finder: five seconds
-SESSION_NOTE = ("A test of yours is running: it changes these numbers for whatever its target "
-                "catches.")
+# Read again later, when that test may be over: so it says when, not "now".
+SESSION_NOTE = ("A test of yours was running when this check started: it changes these numbers "
+                "for whatever its target catches.")
 
 
 def _notes(call: Call) -> list:
@@ -45,7 +47,7 @@ class _Work:
     def words(self, answer) -> Dict[str, Any]:
         raise NotImplementedError
 
-    def so_far(self, going) -> Dict[str, Any]:
+    def so_far(self, _going) -> Dict[str, Any]:
         return {}
 
     def run(self, job: jobs.Job) -> bool:
@@ -58,16 +60,25 @@ class _Work:
             self.problem = f"{type(exc).__name__}: {exc}"
         return bool(self.problem) or not job.stopped
 
-    def result(self, since: int, limit: int) -> Dict[str, Any]:
+    def result(self, _since: int, _limit: int) -> Dict[str, Any]:
+        """The whole answer each time: it is not a list that grows, read from where one was."""
         if self.problem:
             return {"problem": self.problem}
-        answer, going = self.answer, self.going
-        out = (self.words(answer) if answer is not None else
-               self.so_far(going) if going is not None else {})
+        out: Dict[str, Any] = {}
+        if self.answer is not None:
+            out = self.words(self.answer)
+        elif self.going is not None:
+            out = self.so_far(self.going)
         return {**out, **({"notes": self._notes} if self._notes else {})}
 
 
 # -- the devices of a network ------------------------------------------------------------ #
+
+def shown_network(network: str) -> str:
+    """A network as an assistant is given it: a public one (a server, a company with
+    addresses of its own) says whose it is, like a public address does."""
+    return HIDDEN if is_global(network.split("/", 1)[0]) else network
+
 
 class _Devices(_Work):
     def __init__(self, wanted: str, notes=(), networks=devices.networks, scan=devices.scan):
@@ -79,7 +90,7 @@ class _Devices(_Work):
         self.listed = self._networks()
         chosen = next((n for n in self.listed if self.wanted in ("", n.network)), None)
         if chosen is None:
-            names = ", ".join(n.network for n in self.listed)
+            names = ", ".join(shown_network(n.network) for n in self.listed)
             self.problem = (f"This computer is not in {self.wanted}. Its networks: {names}."
                             if names else english("tools.devices.no_network"))
             return None
@@ -96,11 +107,13 @@ class _Devices(_Work):
 
     def words(self, answer):
         out: Dict[str, Any] = {
-            "network": answer.network.network, "adapter": answer.network.adapter,
+            "network": shown_network(answer.network.network), "adapter": answer.network.adapter,
             "devices": [self._row(d, answer.pinged) for d in answer.rows],
-            "what_it_means": [english(key, **args) for key, args in devices.conclusions(answer)],
+            "what_it_means": [english(key, **{name: shown_network(value) if isinstance(value, str)
+                                              else value for name, value in args.items()})
+                              for key, args in devices.conclusions(answer)],
             "addresses_asked": answer.asked, "took_s": round(answer.elapsed_s, 1)}
-        others = [n.network for n in self.listed if n.network != answer.network.network]
+        others = [shown_network(n.network) for n in self.listed if n.network != answer.network.network]
         if others:
             out["other_networks_of_this_computer"] = others
         return out
@@ -108,11 +121,13 @@ class _Devices(_Work):
     @staticmethod
     def _row(device, pinged) -> Dict[str, Any]:
         row: Dict[str, Any] = {"address": device.address}
+        if is_global(device.address):
+            row["address"] = HIDDEN
         if device.role:
             row["is"] = devices.ROLES[device.role]
         if device.role == devices.THIS:
             return row
-        if device.host:
+        if device.host and row["address"] != HIDDEN:    # its name in the DNS spells it out
             row["name"] = device.host
         if device.maker:
             row["network_card_made_by"] = device.maker
@@ -290,10 +305,11 @@ class _LoadLag(_Work):
             "under_load": self._part(answer.loaded, answer.loaded_speed)}
         if answer.extra_ms is not None:
             out["extra_ms_under_load"] = answer.extra_ms
-        if loadlag.verdict(answer) in (loadlag.NOTICED, loadlag.BAD):
+        if loadlag.verdict(answer) in loadlag.LAGS:
             out["what_helps"] = english("tools.loadlag.advice")
         if loadlag.was_busy_before(answer):
-            out["busy_before"] = "the line was busy in the quiet part already: measure again"
+            out["busy_before"] = ("the line was busy in the quiet part already, so the result can "
+                                  "look better than it is: measure again")
         return out
 
     @staticmethod
@@ -327,8 +343,8 @@ TOOLS = (
         "one's address, name if the network knows it, the maker of its network card and its "
         "ping. Without 'network': the one the internet goes through; the answer names the "
         "others. About 10 seconds for a home network; at most 1022 addresses, a bigger "
-        "network is scanned around this computer. Hardware (MAC) addresses and the names "
-        "the person gave to devices are not given to you. Scan only networks the person may "
+        "network is scanned around this computer. Hardware (MAC) addresses, public "
+        "addresses and the names the person gave to devices are not given to you. Scan only networks the person may "
         "test: security software at a company sees it.",
         {"type": "object",
          "properties": {"network": {"type": "string", "maxLength": 50}},

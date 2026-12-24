@@ -20,6 +20,7 @@ silently:
 """
 import json
 import os
+import re
 import time
 from typing import Any, Optional, TextIO, Tuple, Union
 
@@ -136,6 +137,27 @@ def quarantine(path: str) -> Optional[str]:
         return backup
     except OSError:
         return None
+
+
+def delete_set_aside(path: str) -> str:
+    """Delete the copies ``quarantine`` made of the file at ``path``: for a file the person
+    asks to forget, which its copies would go on remembering. A problem in words, or ""."""
+    folder, own_name = os.path.split(os.path.abspath(path))
+    root, ext = os.path.splitext(own_name)
+    copy = re.compile(re.escape(root) + r"\.corrupt-\d{8}-\d{6}" + re.escape(ext) + r"\Z")
+    problem = ""
+    try:
+        copies = [name for name in os.listdir(folder) if copy.match(name)]
+    except FileNotFoundError:
+        return ""
+    except OSError as exc:
+        return str(exc)
+    for name in copies:
+        try:
+            os.remove(os.path.join(folder, name))
+        except OSError as exc:
+            problem = str(exc)
+    return problem
 
 
 def read_json(path: str,

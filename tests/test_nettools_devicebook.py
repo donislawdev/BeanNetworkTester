@@ -78,6 +78,22 @@ def test_two_homes_with_the_same_addresses_are_two_networks(book):
     check("the other home starts afresh", view.first_scan and len(view.entries) == 3, f"({view})")
 
 
+def test_a_router_the_scan_did_not_find_leaves_the_network_unknown(book):
+    """Which home this is, only the router says. Taken for a new network it was remembered
+    twice, and taken for the known one its devices could be another home's."""
+    devicebook.remember(scan(TV, PHONE), book, NOW)
+    devicebook.rename(TV.mac, "TV", book)
+    before = open(book, encoding="utf-8").read()
+    view = devicebook.remember(scan(TV._replace(mac="00-03-93-00-00-55"), TV, router=None), book, NOW + 60)
+    check("the person's names are there", by_address(view)["192.0.2.5"].own_name == "TV", f"({view})")
+    check("nobody is called new or missing", not view.first_scan and all(e.state == "here" for e in view.entries),
+          f"({view})")
+    check("and nothing is remembered", open(book, encoding="utf-8").read() == before)
+    alone = scan(TV, router=None, network=NET._replace(router=""))
+    check("a network that has no router is known by its addresses", devicebook.remember(alone, book, NOW + 90).first_scan
+          and not devicebook.remember(alone, book, NOW + 99).first_scan)
+
+
 def test_an_unnamed_device_is_forgotten_after_a_month_and_a_named_one_never(book):
     devicebook.remember(scan(TV, PHONE), book, NOW)
     devicebook.rename(TV.mac, "TV", book)
@@ -136,6 +152,44 @@ def test_forget_empties_the_file(book):
     check("no address and no name is left", not kept["networks"] and not kept["names"] and TV.mac not in text and "TV" not in text)
 
 
+def test_forget_takes_the_copies_of_a_broken_file_with_it(book, tmp_path, monkeypatch):
+    """A file that could not be read is set aside whole, and with it went every name and
+    hardware address "Forget everything" promised to delete."""
+    with open(book, "wb") as handle:
+        handle.write(GOOD[:-1])
+    check("canary: the broken one is set aside", devicebook.remember(scan(TV), book, NOW).problem != "")
+    aside = [p for p in tmp_path.iterdir() if ".corrupt-" in p.name]
+    check("with what it knew", len(aside) == 1 and TV.mac in aside[0].read_text(encoding="utf-8"), f"({aside})")
+    others = [tmp_path / name for name in ("devices.corrupt-notes.json", "other.corrupt-20261224-120000.json",
+                                           "devices.corrupt-20261224-120000.json.bak")]
+    for other in others:
+        other.write_text("somebody's own", encoding="utf-8")
+    check("no problem", devicebook.forget(book) == "")
+    check("the copy is gone, and nobody else's file", sorted(p.name for p in tmp_path.iterdir())
+          == sorted(["devices.json", *(p.name for p in others)]), f"({list(tmp_path.iterdir())})")
+
+    held = tmp_path / "devices.corrupt-20261224-120000.json"
+    held.write_text(TV.mac, encoding="utf-8")
+
+    def refusing(path):
+        raise PermissionError(f"held: {path}")
+    monkeypatch.setattr(jsonfile.os, "remove", refusing)
+    check("one that cannot be deleted is said", "held" in devicebook.forget(book))
+
+
+def test_the_report_has_every_row_of_the_window(book):
+    crowd = ROUTER._replace(rtt_ms=0, more=3)
+    devicebook.remember(scan(TV, router=crowd), book, NOW - 60)
+    devicebook.rename(PHONE.mac, "phone of a guest", book)
+    answer = scan(PHONE, router=crowd, stopped=False)
+    text = devicebook.report(answer, devicebook.remember(answer, book, NOW).entries)
+    for part in ("Devices of 192.0.2.0/24 (Ethernet)", "253 addresses asked in 5.0 s\n", "ping < 1 ms  router",
+                 "answers for 3 more addresses", "phone of a guest  random address  no answer to ping  new",
+                 "this-pc  Apple  this computer", "tv  Apple  not found now, last seen 20"):
+        check(f"it says {part!r}", part in text, f"({text})")
+    check("a stopped one says so", "STOPPED" in devicebook.report(answer._replace(stopped=True), ()))
+
+
 def test_a_file_that_cannot_be_written_is_said_and_the_scan_is_still_shown(tmp_path):
     folder = tmp_path / "devices.json"
     folder.mkdir()
@@ -159,6 +213,19 @@ PLACES = [lambda v: v, lambda v: {"names": v}, lambda v: {"names": {TV.mac: v}},
           lambda v: {"networks": {ROUTER.mac: {"first": 1, "devices": {TV.mac: {"last": v}}}}}]
 FILES = (st.builds(lambda place, value: json.dumps(place(value)).encode(), st.sampled_from(PLACES), json_values)
          | st.binary(max_size=60) | damaged([GOOD]))
+
+
+def test_a_time_no_calendar_shows_is_no_time(book):
+    """Windows shows no moment after the year 3000 and raises: one such row in the file, and
+    the list could be neither drawn nor saved."""
+    for last in (32_503_680_000, 9e10, 1e300, float("inf"), -5, True, "now"):
+        network = {"first": NOW, "devices": {PHONE.mac: {"address": "192.0.2.6", "first": NOW, "last": last}}}
+        with open(book, "w", encoding="utf-8") as handle:
+            json.dump({"format": 1, "networks": {ROUTER.mac: network}}, handle)
+        answer = scan(TV)
+        view = devicebook.remember(answer, book, NOW)
+        check(f"{last!r} is dropped", all(e.here for e in view.entries) or view.problem, f"({view})")
+        check("and the rest can be written down", "192.0.2.5" in devicebook.report(answer, view.entries))
 
 
 def the_memory_works_whatever_the_file_holds(raw, folder):

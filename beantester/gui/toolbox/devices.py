@@ -77,7 +77,7 @@ def render(entry):
 
 
 def tag_of(entry):
-    return "away" if not entry.here else "new" if entry.new else ""
+    return entry.state if entry.state in DEVICE_COLORS else ""
 
 
 class DevicesPanel(RunPanel):
@@ -190,7 +190,7 @@ class DevicesPanel(RunPanel):
         self.say(lines, notes=notes)
 
     def report(self, answer):
-        return devices.report(answer.scan, {e.device.mac: e.own_name for e in answer.view.entries if e.own_name})
+        return devicebook.report(answer.scan, answer.view.entries)
 
     def export(self):
         """"Save CSV": the rows on screen, in their order."""

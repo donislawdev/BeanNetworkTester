@@ -5,17 +5,24 @@ from typing import NamedTuple
 import pytest
 
 from beantester.nettools import loadlag, ping, reach, trouble
-from beantester.nettools.loadlag import BAD, GOOD, NO_ANSWER, NO_LOAD, NOTICED, Speed
+from beantester.nettools.loadlag import BAD, CUT, GOOD, NO_ANSWER, NO_LOAD, NOTICED, Speed
 from fakes import check
+
+
+class Counters(NamedTuple):
+    bytes_recv: int
+    bytes_sent: int
 
 
 class Line(loadlag.System):
     """A line with a clock of its own: answers take ``slow`` ms while ``busy(t)`` says there
-    is a download, and the card's counter shows it unless it is ``elsewhere``."""
+    is a download, and the card's counters show it unless it is ``elsewhere`` - at once, or
+    ``each_s`` seconds, as some cards do."""
 
-    def __init__(self, busy, slow=200, elsewhere=False, answers=True):
+    def __init__(self, busy, slow=200, elsewhere=False, answers=True, each_s=0):
         self.t, self.busy, self.slow, self.elsewhere, self.answers = 0.0, busy, slow, elsewhere, answers
-        self.asked = []
+        self.each_s, self.asked = each_s, []
+        self.passed, self.shown, self.shown_at = [0.0, 0.0], Counters(0, 0), 0.0
 
     def now(self):
         return 1000.0 + self.t
@@ -24,23 +31,29 @@ class Line(loadlag.System):
         return self.t
 
     def sleep(self, seconds):
-        self.t += max(seconds, 0.001)
+        seconds = max(seconds, 0.001)
+        down, up = (80e6, 1e6) if self.busy(self.t) and not self.elsewhere else (0.1e6, 0.05e6)
+        self.t += seconds
+        self.passed = [self.passed[0] + down * seconds / 8, self.passed[1] + up * seconds / 8]
+
+    def counters(self):
+        if self.t - self.shown_at >= self.each_s:
+            self.shown, self.shown_at = Counters(*map(round, self.passed)), self.t
+        return {"Ethernet": self.shown}
 
     def route(self):
         return trouble.Route("Ethernet", own="192.0.2.10")
 
-    def measure(self, place, _wait_s, _how="", _port=0):
+    def measure(self, place, _wait_s, _how="", _port=0, _wanted=None):
         self.asked.append(place.address)
         return reach.Answer((self.slow if self.busy(self.t) else 20) if self.answers else None)
 
-    def meter(self, _card):
-        line = self
+    def meter(self, card):
+        return loadlag.Meter(card, self.counters, self.clock)
 
-        class Card:
-            def read(self):
-                loaded = line.busy(line.t) and not line.elsewhere
-                return Speed(80e6 if loaded else 0.1e6, 1e6 if loaded else 0.05e6)
-        return Card()
+
+def megabits(speed):
+    return round(speed.down / 1e6, 1), round(speed.up / 1e6, 1)
 
 
 def test_a_download_is_waited_for_and_the_lag_measured():
@@ -49,7 +62,8 @@ def test_a_download_is_waited_for_and_the_lag_measured():
     check("ten seconds quiet, fifteen busy", 38 <= result.quiet.sent <= 42 and 56 <= result.loaded.sent <= 62,
           f"({result.quiet.sent}, {result.loaded.sent})")
     check("180 ms more", result.extra_ms == 180 and loadlag.verdict(result) == BAD, f"({result.extra_ms})")
-    check("with the speed of each part", result.loaded_speed.down == 80e6 and result.quiet_speed.down == 0.1e6)
+    check("with the speed of each part", megabits(result.loaded_speed) == (80, 1)
+          and megabits(result.quiet_speed) == (0.1, 0.1), f"({result.loaded_speed}, {result.quiet_speed})")
     check("nobody had to say it", not result.said_busy and progress.phase == loadlag.LOADED and progress.share == 1.0)
     check("only the one public address is asked", set(line.asked) == {trouble.OUTSIDE[4][0]}, f"({set(line.asked)})")
 
@@ -87,12 +101,31 @@ def test_nobody_starts_a_download():
           and result.loaded.sent == 0 and result.quiet.sent, f"({result})")
 
 
-def test_a_download_that_ends_early_does_not_dilute_what_it_did():
-    progress, line = loadlag.Progress(), Line(lambda t: 12 < t < 20)
+@pytest.mark.parametrize("each_s, least", [(0, 24), (1.0, 20)])
+def test_a_download_that_ends_early_does_not_dilute_what_it_did(each_s, least):
+    """The last second's speed is still the download's for a second after its end: four fast
+    answers of a quiet line counted as loaded ones, twice if the download came in two parts."""
+    progress, line = loadlag.Progress(), Line(lambda t: 12 < t < 20, each_s=each_s)
     result = loadlag.measure(progress, line)
-    check("the quiet answers after it do not count as loaded ones", result.loaded.sent and result.extra_ms == 180
+    check("not one quiet answer counts as a loaded one", result.loaded.sent >= least and result.extra_ms == 180
           and result.loaded.round_trips()[0] == 200, f"({result.loaded.sent}, {result.loaded.round_trips()})")
     check("and it ends without them", line.t < 110 and progress.idle, f"({line.t})")
+
+
+def test_a_card_that_counts_once_a_second_is_measured_whole():
+    """Three rounds of four see no new byte on such a card, and the download goes on."""
+    progress, line = loadlag.Progress(), Line(lambda t: t > 12, each_s=1.0)
+    result = loadlag.measure(progress, line)
+    check("every round counts", 56 <= result.loaded.sent <= 64 and result.extra_ms == 180 and progress.share == 1.0,
+          f"({result.loaded.sent}, {progress.share})")
+    check("in fifteen seconds and a little", line.t < 32, f"({line.t})")
+
+
+def test_a_download_in_two_parts_is_measured_in_both():
+    progress, line = loadlag.Progress(), Line(lambda t: 12 < t < 20 or t > 30)
+    result = loadlag.measure(progress, line)
+    check("the pause between them does not count", 56 <= result.loaded.sent <= 64 and not progress.idle
+          and result.loaded.round_trips()[0] == 200, f"({result.loaded.sent}, {result.loaded.round_trips()})")
 
 
 def test_a_line_busy_from_the_start_is_said():
@@ -131,7 +164,9 @@ def _stats(ms, lost=0, sent=100):
 
 @pytest.mark.parametrize("quiet, loaded, word", [
     ((20,), (45,), GOOD), ((20,), (50,), NOTICED), ((20,), (119,), NOTICED), ((20,), (120,), BAD), ((20,), (15,), GOOD),
-    ((20,), (20, 3), BAD), ((20, 5), (20, 5), GOOD), ((20,), (20, 100), NO_LOAD)])
+    ((20,), (20, 3), BAD), ((20, 5), (20, 5), GOOD), ((20,), (20, 0, 0), NO_LOAD),
+    ((20,), (20, 100), CUT), ((20,), (20, 1, 1), CUT),       # nothing gets through: the worst lag there is
+    ((20, 100), (20, 100), NO_ANSWER), ((20, 100), (20, 0, 0), NO_ANSWER)])
 def test_what_the_difference_means(quiet, loaded, word):
     result = loadlag.Result("192.0.2.1", _stats(*quiet), _stats(*loaded), Speed(), Speed(80e6), False, 0.0, False)
     check("the word", loadlag.verdict(result) == word, f"({loadlag.verdict(result)})")
@@ -139,11 +174,6 @@ def test_what_the_difference_means(quiet, loaded, word):
 
 
 # -- the card's counters ----------------------------------------------------------------------- #
-class Counters(NamedTuple):
-    bytes_recv: int
-    bytes_sent: int
-
-
 def test_the_speed_is_the_last_seconds():
     times, values = iter([0.0, 0.5, 1.0, 1.5, 2.0]), iter([0, 0, 1_000_000, 2_000_000, 2_000_000])
     meter = loadlag.Meter("Ethernet", lambda: {"Ethernet": Counters(next(values), 0)}, lambda: next(times))

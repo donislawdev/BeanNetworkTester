@@ -13199,8 +13199,8 @@ MUTATIONS = [
         # Rule 16 (b), deleting: "Forget devices" says everything goes, the names too.
         "label": "devices: forgetting keeps the names the person gave",
         "file": "beantester/nettools/devicebook.py",
-        "old": "    return _save(_clean({}), path)\n",
-        "new": "    return _save(_clean({\"names\": load(path)[0][\"names\"]}), path)\n",
+        "old": "    return _save(_clean({}), path) or problem\n",
+        "new": "    return _save(_clean({\"names\": load(path)[0][\"names\"]}), path) or problem\n",
         "test": "test_forget_empties_the_file",
     },
     # -- the window channel for AI assistants (K4): who may reach the window ----------

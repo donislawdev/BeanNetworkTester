@@ -10,7 +10,7 @@ from typing import NamedTuple
 from ...i18n import T
 from ...nettools import loadlag, ping
 from ..theme import CHARS, ROWS
-from .run import BAD, GOOD, PLAIN, WARN, RunPanel
+from .run import BAD, GOOD, PLAIN, WARN, RunPanel, enable
 
 COLUMNS = {"part": "tools.loadlag.col.part", "usual": "tools.loadlag.col.usual",
            "worst": "tools.loadlag.col.worst", "lost": "tools.loadlag.col.lost",
@@ -18,7 +18,8 @@ COLUMNS = {"part": "tools.loadlag.col.part", "usual": "tools.loadlag.col.usual",
 TIPS = {column: f"tips.tools_loadlag_col_{column}" for column in COLUMNS}
 MIN_CHARS = {"part": CHARS["item"], "usual": CHARS["ms"], "worst": CHARS["ms"], "lost": CHARS["ms"],
              "down": CHARS["ms"], "up": CHARS["ms"]}
-STYLES = {loadlag.GOOD: GOOD, loadlag.NOTICED: WARN, loadlag.BAD: BAD, loadlag.NO_ANSWER: BAD}
+STYLES = {loadlag.GOOD: GOOD, loadlag.NOTICED: WARN, loadlag.BAD: BAD, loadlag.CUT: BAD,
+          loadlag.NO_ANSWER: BAD}
 
 
 class Part(NamedTuple):
@@ -82,11 +83,10 @@ class LoadLagPanel(RunPanel):
     def show(self, answer):
         word = loadlag.verdict(answer)
         notes = []
-        if answer.extra_ms is not None:
-            if loadlag.was_busy_before(answer):
-                notes.append(("tools.loadlag.busy_before", {"speed": loadlag.mbps(answer.quiet_speed.most)}))
-            if word in (loadlag.NOTICED, loadlag.BAD):
-                notes.append(("tools.loadlag.advice", {}))
+        if loadlag.was_busy_before(answer):
+            notes.append(("tools.loadlag.busy_before", {"speed": loadlag.mbps(answer.quiet_speed.most)}))
+        if word in loadlag.LAGS:
+            notes.append(("tools.loadlag.advice", {}))
         lost = f"{answer.loaded.lost_pct():.0f}%"
         self.say([(f"tools.loadlag.verdict.{word}", {"ms": answer.extra_ms, "lost": lost})], STYLES.get(word, PLAIN), notes)
         self._draw(Part(loadlag.QUIET, answer.quiet, answer.quiet_speed),
@@ -99,7 +99,7 @@ class LoadLagPanel(RunPanel):
         super().sync()
         progress = self.running()
         waiting = progress is not None and progress.phase == loadlag.WAITING and not progress.stopped
-        self.busy_btn.state(["!disabled"] if waiting else ["disabled"])
+        enable(self.busy_btn, waiting)
 
     def report(self, answer):
         return loadlag.report(answer)

@@ -28,6 +28,11 @@ RUN = "run"
 GOOD, WARN, BAD, PLAIN = "Good.TLabel", "Status.Warn.TLabel", "Status.Bad.TLabel", "TLabel"
 
 
+def enable(widget, yes):
+    """Let a ttk widget be used, or not."""
+    widget.state(["!disabled"] if yes else ["disabled"])
+
+
 class RunPanel:
     ID = LABEL = ""
     START = ""                  # i18n key of the button while nothing runs
@@ -285,13 +290,13 @@ class RunPanel:
             ready = progress is not None and not progress.stopped
         else:
             ready = self.may_run()
-        self.run_btn.state(["!disabled"] if ready else ["disabled"])
+        enable(self.run_btn, ready)
         for widget in self.inputs:
-            widget.state(["disabled"] if busy else ["!disabled"])
+            enable(widget, not busy)
         for box in self.choices:    # such a list opens again with "readonly", not "normal"
             box.config(state="disabled" if progress is not None else "readonly")
         for button in self.with_answer:
-            button.state(["!disabled"] if self.answer() is not None and not busy else ["disabled"])
+            enable(button, self.answer() is not None and not busy)
 
     def copy_report(self):
         answer = self.answer()

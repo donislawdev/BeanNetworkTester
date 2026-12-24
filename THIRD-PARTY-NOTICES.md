@@ -357,15 +357,18 @@ button and at most until Stop:
   address you type, and once more to a port that gave no answer and is asked again.
 - **Devices**: an empty UDP datagram to every address of the network you choose, two
   pings to each device it finds and a question for its name.
-- **Where is the problem?**: every two seconds, a ping to your router, to the first
-  device of your provider's network, to 1.1.1.1 (Cloudflare), to 8.8.8.8 (Google) and
-  to the server you type, and a question to your DNS server.
+- **Where is the problem?**: every two seconds (twice a second for the first ten
+  rounds), a ping to your router, to the first device of your provider's network, to
+  1.1.1.1 (Cloudflare), to 8.8.8.8 (Google) and to the server you type, and a question to
+  your DNS server.
 - **Lag under load**: pings to 1.1.1.1 (Cloudflare), or to 8.8.8.8 (Google) when that
   one does not answer.
 - **Compare servers**: pings to the servers you type.
 
-Where a ping is not answered, the last three open a TCP connection instead and close it
-at once. A name you type is looked up first, as for any program.
+Where a ping is not answered, the last three open a TCP connection instead (to port 443
+or 80, or to the port you typed) and close it at once. On a network without IPv4 the IPv6
+addresses of Cloudflare and Google are asked. A name you type is looked up first, as for
+any program.
 
 The last way is an AI assistant app, if you add one and turn on **Allow AI assistants to
 read and plan** in **Settings > AI assistants**: what Bean Network Tester tells it (test

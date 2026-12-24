@@ -71,6 +71,8 @@ def read(data, number):
         at, found = _HEAD.size, []
         for _ in range(questions):
             at = _after_name(data, at) + 4
+        if at > len(data):
+            return None                 # cut inside the question: it answers nothing
         for _ in range(answers):
             at = _after_name(data, at)
             kind, family, _ttl, length = _RECORD.unpack_from(data, at)

@@ -9,8 +9,12 @@ import ipaddress
 def by(rows, key, reverse=False):
     """``rows`` by ``key(row)``, the ones without it (None) after the rest. Stable: rows that
     tie, and the ones without a value, keep the order they came in."""
-    present = sorted((row for row in rows if key(row) is not None), key=key, reverse=reverse)
-    return present + [row for row in rows if key(row) is None]
+    # Read once a row: the rows of a run go on changing while they are sorted, and one that
+    # got its first answer between two readings was in neither half.
+    keyed = [(key(row), row) for row in rows]
+    present = sorted((one for one in keyed if one[0] is not None), key=lambda one: one[0],
+                     reverse=reverse)
+    return [row for _value, row in present] + [row for value, row in keyed if value is None]
 
 
 def address(text):

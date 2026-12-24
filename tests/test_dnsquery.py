@@ -52,6 +52,9 @@ def test_what_is_not_the_answer_is_not_believed():
     check("another question's", dnsquery.read(answer("192.0.2.1", number=1), NUMBER) is None)
     check("the question itself, sent back", dnsquery.read(QUESTION, NUMBER) is None)
     check("nothing", dnsquery.read(b"", NUMBER) is None)
+    for end in range(13, len(QUESTION)):
+        check(f"cut inside the question, at {end}", dnsquery.read(answer()[:end], NUMBER) is None)
+    check("whole, and empty", dnsquery.read(answer(), NUMBER) == (0, ()))
 
 
 def any_bytes_are_an_answer_or_not(raw):
@@ -75,7 +78,8 @@ def test_a_reader_that_trusts_a_length_is_noticed(monkeypatch):
 
 # -- over a real socket ------------------------------------------------------------------ #
 class Server:
-    """A DNS server on 127.0.0.1 that sends each question the datagrams it was given."""
+    """A DNS server on 127.0.0.1 that sends each question the datagrams it was given: with
+    the question's own number, or with another one for a reply not numbered ``NUMBER``."""
 
     def __init__(self, *replies):
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -97,7 +101,8 @@ class Server:
             return
         self.asked.append(data)
         for reply in self.replies:
-            self.socket.sendto(data[:2] + reply[2:] if reply[:2] == b"\x12\x34" else reply, who)
+            asked = data[:2] if reply[:2] == b"\x12\x34" else bytes(b ^ 0xFF for b in data[:2])
+            self.socket.sendto(asked + reply[2:], who)
 
 
 def _ask(monkeypatch, server, timeout_s=2.0):

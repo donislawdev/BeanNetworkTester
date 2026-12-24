@@ -13,6 +13,7 @@ not the postal addresses, which are most of the lists. ``beantester/makers.py`` 
 """
 import argparse
 import csv
+import html
 import io
 import os
 import re
@@ -22,11 +23,12 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE = os.path.join(ROOT, "data", "makers.txt")
-LISTS = ("https://standards-oui.ieee.org/oui/oui.csv",
-         "https://standards-oui.ieee.org/oui28/mam.csv",
-         "https://standards-oui.ieee.org/oui36/oui36.csv")
+# Each list, the length of its prefixes, and the fewest it is believed with: about four fifths
+# of what it had on 2026-12-24 (40226, 6680 and 7336). Fewer: it came back cut.
+LISTS = {"https://standards-oui.ieee.org/oui/oui.csv": (6, 32000),
+         "https://standards-oui.ieee.org/oui28/mam.csv": (7, 5000),
+         "https://standards-oui.ieee.org/oui36/oui36.csv": (9, 5500)}
 MAX_BYTES = 32 << 20            # a list is 1 to 4 MB
-LEAST_PREFIXES = 45000          # 2026-12-24: over 55 000. Fewer: a list came back cut
 LONGEST_NAME = 40
 # A block the IEEE cut up and handed out in parts, and an owner who asked not to be named.
 NOBODY = frozenset({"ieee registration authority", "private"})
@@ -38,11 +40,19 @@ LEGAL = re.compile(
 PREFIX = re.compile(r"[0-9A-F]{6}|[0-9A-F]{7}|[0-9A-F]{9}")
 
 
+def _plain(char):
+    """Any space or invisible character as a space, any dash as a hyphen."""
+    kind = unicodedata.category(char)
+    if kind[0] in "CZ":
+        return " "
+    return "-" if kind == "Pd" else char
+
+
 def short_name(name):
-    """A maker's name for a table cell: one line, no legal form, at most ``LONGEST_NAME``."""
-    name = unicodedata.normalize("NFKC", name)
-    name = "".join(" " if unicodedata.category(c)[0] in "CZ" else "-" if unicodedata.category(c) == "Pd" else c
-                   for c in name)
+    """A maker's name for a table cell: one line, no legal form, at most ``LONGEST_NAME``.
+    The lists write some names the way a web page does ("R&amp;M", "Caf&#233;")."""
+    name = unicodedata.normalize("NFKC", html.unescape(name))
+    name = "".join(_plain(c) for c in name)
     name = " ".join(name.replace("|", " ").replace('"', "").split())
     while (shorter := LEGAL.sub("", name).rstrip(" ,.&-")) and shorter != name:
         name = shorter
@@ -80,8 +90,10 @@ def problems(text):
             if prefix in seen:
                 wrong.append(f"line {number}: {prefix} belongs to two makers")
             seen.add(prefix)
-    if len(seen) < LEAST_PREFIXES:
-        wrong.append(f"{len(seen)} prefixes, at least {LEAST_PREFIXES} expected")
+    for digits, least in LISTS.values():
+        found = sum(len(prefix) == digits for prefix in seen)
+        if found < least:
+            wrong.append(f"{found} prefixes of {digits} digits, at least {least} expected")
     return wrong
 
 

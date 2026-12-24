@@ -383,12 +383,16 @@ bekommen, was Sie sehen: die sichtbaren Spalten in ihrer Reihenfolge.
     `bean_network_tester_devices.json` neben seinen Einstellungen. Ein Gerät, das in den letzten 24
     Stunden zum ersten Mal in diesem Netzwerk gesehen wurde, ist als **neu** markiert. Klicken Sie
     mit rechts auf eine Zeile, um dem Gerät einen eigenen Namen zu geben, es anzupingen oder seine
-    Ports zu scannen. **Geräte vergessen...** löscht alles auf einmal.
+    Ports zu scannen. **Geräte vergessen...** löscht alles auf einmal. Ein Netzwerk mit mehr als
+    1022 Adressen wird nur rund um diesen Computer gescannt (254 Adressen). **CSV speichern**
+    schreibt die Zeilen in eine Datei: Sie enthält die MAC-Adressen und die Namen, die Sie vergeben
+    haben, also sehen Sie sie durch, bevor Sie sie weitergeben.
   - **Wo liegt das Problem?** - liegt es an diesem Computer, am Router, am Anbieter oder an der
-    Seite selbst? Drücken Sie **Prüfen** und lesen Sie den fett gedruckten Satz: Er nennt die erste
-    Stelle auf dem Weg, die nicht antwortet, und sagt, was zu tun ist. Die Prüfung läuft bis
-    **Stopp**, auch hinter anderen Tabs, und schreibt jeden Ausfall ab etwa vier Sekunden mit
-    Beginn, Ende und Dauer auf. **Ergebnisse kopieren** gibt Ihnen die Liste für den Anbieter.
+    Seite selbst? Drücken Sie **Prüfen** und lesen Sie den fett gedruckten Satz: Er sagt, wo die
+    Verbindung abbricht und was zu tun ist. Eine Stelle, die schweigt, während die Stellen dahinter
+    antworten, gilt nicht als Fehler. Die Prüfung läuft bis **Stopp**, auch hinter anderen Tabs, und
+    schreibt jeden Ausfall ab zwei Runden in Folge (meist etwa vier Sekunden) mit Beginn, Ende und
+    Dauer auf. **Ergebnisse kopieren** gibt Ihnen die Liste für den Anbieter.
   - **Lag unter Last** - ruckelt ein Spiel, sobald jemand im Haus einen Film ansieht? Drücken Sie
     **Messen**: Zuerst wird die ruhige Leitung gemessen, dann bittet das Werkzeug Sie, einen großen
     Download zu starten, und misst die ausgelastete. Das Ergebnis sagt, um wie viel länger Antworten
@@ -1385,9 +1389,10 @@ oder stoppt sie.
 Programmnamen, Adressen -, geht an den KI-Dienst, den die Assistenten-App nutzt. **NAT und STUN**
 und **Wo liegt das Problem?** geben die öffentlichen Adressen dieses Netzwerks nicht an den
 Assistenten weiter. **Geräte** gibt ihm Adressen, Hersteller und Netzwerknamen der Geräte, aber
-nicht ihre Hardware-Adressen (MAC) und nicht die Namen, die Sie vergeben haben. Solange beide
-Schalter an sind, kann jedes Programm, das unter Ihrem Benutzerkonto läuft, das offene Fenster auf
-dieselbe Weise um einen Test bitten - schalten Sie sie also aus, wenn Sie keinen Assistenten nutzen.
+weder Hardware-Adressen (MAC) noch öffentliche Adressen noch die Namen, die Sie vergeben haben.
+Solange beide Schalter an sind, kann jedes Programm, das unter Ihrem Benutzerkonto läuft, das offene
+Fenster auf dieselbe Weise um einen Test bitten - schalten Sie sie also aus, wenn Sie keinen
+Assistenten nutzen.
 
 ## Spalten der Verbindungen
 
@@ -2265,13 +2270,18 @@ drücken:
   DNS-Server außerhalb Ihres Netzwerks kann die Frage bekommen, wenn dieser Computer einen solchen
   verwendet. Die gefundenen Geräte und die Namen, die Sie ihnen geben, bleiben in einer Datei auf
   diesem Computer.
-- **Wo liegt das Problem?** fragt alle zwei Sekunden, von "Prüfen" bis "Stopp", Ihren Router, das
-  erste Gerät im Netz Ihres Anbieters, 1.1.1.1 (Cloudflare) und 8.8.8.8 (Google), Ihren DNS-Server
-  (nach dem Namen von einem der beiden) und den Server, den Sie eingeben.
+- **Wo liegt das Problem?** fragt alle zwei Sekunden (in den ersten zehn Runden zweimal pro
+  Sekunde), von "Prüfen" bis "Stopp", Ihren Router, das erste Gerät im Netz Ihres Anbieters, 1.1.1.1
+  (Cloudflare) und 8.8.8.8 (Google), Ihren DNS-Server (nach dem Namen von einem der beiden) und den
+  Server, den Sie eingeben.
 - **Lag unter Last** pingt 1.1.1.1 (Cloudflare) an, oder 8.8.8.8 (Google), wenn der erste nicht
   antwortet, viermal pro Sekunde, von "Messen" bis zum Ende oder "Stopp". Es lädt nichts herunter.
 - **Server vergleichen** fragt die Server, die Sie eingeben, zweimal pro Sekunde, von "Vergleichen"
   bis zum Ende oder "Stopp".
+
+Antwortet eine Stelle nicht auf Pings, öffnen die letzten drei stattdessen eine TCP-Verbindung zu
+ihrem Port 443 oder 80, oder zu dem Port, den Sie eingeben, und schließen sie sofort. In einem
+Netzwerk ohne IPv4 werden die IPv6-Adressen von Cloudflare und Google gefragt.
 
 Wenn Sie statt einer Adresse einen Namen eingeben, schlägt das System ihn zuerst nach, wie für jedes
 Programm.
@@ -2281,8 +2291,8 @@ den Schalter **KI-Assistenten dürfen lesen und planen** einschalten: Was Bean N
 sagt (Testergebnisse, Programmnamen, Adressen), geht an den KI-Dienst, den diese App nutzt. Ist auch
 der zweite Schalter an, gehen die Netzwerkprüfungen, um die sie bittet, dorthin, wohin sie sagt.
 **NAT und STUN** und **Wo liegt das Problem?** geben die öffentlichen Adressen dieses Netzwerks
-nicht weiter, und **Geräte** gibt weder Hardware-Adressen (MAC) noch die Namen weiter, die Sie
-vergeben haben. Mehr unter [KI-Assistenten (MCP)](#ki-assistenten-mcp).
+nicht weiter, und **Geräte** gibt weder Hardware-Adressen (MAC) noch öffentliche Adressen noch die
+Namen weiter, die Sie vergeben haben. Mehr unter [KI-Assistenten (MCP)](#ki-assistenten-mcp).
 
 ## Ein Hinweis zu SmartScreen und Antivirenprogrammen
 

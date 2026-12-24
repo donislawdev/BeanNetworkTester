@@ -46,6 +46,13 @@ def render_step(step):
             "" if stats is None or stats.jitter() is None else stats.jitter())
 
 
+def style_of(word):
+    """The colour of the sentence with this verdict."""
+    if word == trouble.FINE:
+        return GOOD
+    return WARN if trouble.works(word) else BAD
+
+
 def moment(at):
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at))
 
@@ -101,15 +108,17 @@ class TroublePanel(RunPanel):
         if progress.look is not None and progress.look is not self._drawn:
             self.show(progress.look)
 
+    def redraw(self):
+        self._drawn = None      # another order of the outages is a new picture of the same round
+        super().redraw()
+
     def show(self, answer):
         self._drawn = answer
-        style = (GOOD if answer.verdict == trouble.FINE else
-                 WARN if trouble.works(answer.verdict) else BAD)
         notes = [(key, {}) for key in trouble.hints(answer)]
         count, down, _longest = trouble.total(answer)
         if count:
             notes.insert(0, ("tools.trouble.total", {"n": count, "time": duration_text(down)}))
-        self.say([(f"tools.trouble.verdict.{answer.verdict}", {})], style, notes)
+        self.say([(f"tools.trouble.verdict.{answer.verdict}", {})], style_of(answer.verdict), notes)
         # In the order of the way out, whatever header was clicked: the order is the point.
         self.steps.set_model(answer.steps, render=render_step, key_of=lambda s: s.name, tag_of=state_of)
         column, reverse = self.outages.sort["col"], self.outages.sort["reverse"]

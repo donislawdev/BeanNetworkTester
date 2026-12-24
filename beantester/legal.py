@@ -355,6 +355,9 @@ def cli_report():
               "type.",
               "  Lag under load: pings to 1.1.1.1 or 8.8.8.8.",
               "  Compare servers: questions to the servers you type.",
+              "Where a ping is not answered, the last three open a TCP connection to port 443 or "
+              "80 (or to the port you typed) and close it at once. On a network without IPv4 the "
+              "IPv6 addresses of Cloudflare and Google are asked.",
               "If you add an AI assistant app and turn on \"Allow AI "
               "assistants to read and plan\" in Settings > AI assistants, what this "
               "program tells it (test results, program names, addresses) goes to the AI "

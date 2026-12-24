@@ -1172,7 +1172,7 @@ Alfatron Electronics|30ECA3
 Alfen|549A119
 ALFI|70B3D5B0D
 Alflex|00233C
-Alfred Kaercher GmbH &amp;|A409CB
+Alfred Kaercher|A409CB
 Alfred Mann Foundation|001A51
 Alfred Systems|8002F4E
 ALGAZIRA TELECOM SOLUTIONS|8C1F64E4B
@@ -3386,7 +3386,7 @@ Benchmark Electronics ( Thailand ) Pu...|002359
 Benchmark Electronics - Secure Techno...|70B3D567C
 Benchmark Electronics Romania|907990
 Benchmark Storage Innovations|000878
-Bender GmbH &amp;|E0AEB2
+Bender|E0AEB2
 Benein|0023DC
 Benelink Technology|08F80D9
 Benetel|70B3D5E15|8C1F64D11
@@ -10656,7 +10656,7 @@ Guangdong ACIGA Science&Technology|7891DE
 Guangdong Appscomm|142BD6
 Guangdong Asano Technology|8485E6
 Guangdong Centnet Technology|70B3D506A
-Guangdong Coagent Electronics S&amp;T|D826B9
+Guangdong Coagent Electronics S&T|D826B9
 Guangdong COROS Sports Technology|785EE86|804005
 Guangdong Creator&Flyaudio Electronic...|8411C2B
 Guangdong DE at science and technology|98FC848
@@ -12486,7 +12486,7 @@ Impatica|001ABD
 Imperial Technology|000234
 imperix|70EDFA
 Imperx|08ED021
-Impex-Sat GmbH&amp;Co|909864
+Impex-Sat GmbH&Co|909864
 Impinj|001625
 Impolux|70B3D5EEC
 IMPRESSTEK|00D049
@@ -13987,7 +13987,7 @@ JSW PACIFIC|90A783
 JT|70B3D5051
 JTAG Technologies|000EFC
 JTD Consulting|CC5D78
-JTEC Card &amp; Communication|0026BD
+JTEC Card & Communication|0026BD
 JTECH Communications|F04BF2
 JTEKT ELECTRONICS|00D07C
 JTI|30053F
@@ -16234,7 +16234,7 @@ Meiji Electric Industry|8C1F6475B
 Meiknologic|70B3D52E3
 MEIKO|0000FC
 Meiko Electronics|8C1F64DFC
-Meiko Maschinenbau GmbH &amp;|D0634D
+Meiko Maschinenbau|D0634D
 MEIKYO ELECTRIC|0009EE
 Meinberg Funkuhren|EC4670
 Meiryo Denshi|8C1F64EB5
@@ -20712,10 +20712,10 @@ Qxperts Italia|70B3D55B0
 R & D Center|000697
 R Cubed Engineering|70B3D5C59
 R L Drake|F03FF8
-R&amp;M|344F5C
 R&D Gran-System-S|70B3D5185
 R&G PLUS|6815D3
 R&K|8C1F64DC6
+R&M|344F5C
 R-S-I Elektrotechnik|9C431E6
 R. STAHL HMI Systems|5CEB4E
 R. STAHL Schaltgeräte|001DF7
@@ -24173,7 +24173,7 @@ Sicert|001C18
 Sichuan AI-Link Technology|0CCDB4|0CF2F5|102D41|10381F|1492F9|18EF3A|308841|3CC683|4024B2|44B295|4898CA|48BC0E|4C24CE|4C312D|501395|50E478|54F15F|601D9D|6023A4|647B40|6CDD07|70C912|78F235|809F9B|80AC7C|80D10A|889746|905607|9C1221|A42985|B461E9|B4C9B9|C0A4B9|C0E7BF|D04341|D4B761|DC9758|EC3111|EC73F6|EC9C32|F86347|FC702E
 Sichuan Aiyijan Technology|8C1F6440C
 Sichuan AnSphere Technology|8C1F64208
-Sichuan Bihong Broadcast &amp; Televi...|9436E0
+Sichuan Bihong Broadcast & Television...|9436E0
 Sichuan C.H Control Technology|5C857E1
 SICHUAN CHANGHONG ELECTRIC|783351
 Sichuan Changhong Electric|001449|006CFD|00E400|1899F5|6488FF|842C80|982F3C|B46077|B49E80|C0132B|D84710
@@ -24778,7 +24778,7 @@ Social Aid Research|00229E
 SOCIEDAD IBERICA DE CONSTRUCCIONES EL...|70B3D5EEE
 SOCIETE D'EXPLOITATION DU CNIT|00407A
 SOCIETE EVIRA|00002E
-Society of Motion Picture &amp; Telev...|6897E8
+Society of Motion Picture & Televisio...|6897E8
 Socionext|741AE01|FCAFAC
 Société de Transport de Montréal|7CBC846
 SOCKET COMMUNICATIONS|00C01B
@@ -25866,7 +25866,7 @@ SYSCABLE Korea|9C807D
 SYSCO Sicherheitssysteme|70B3D5471
 SysCom Automationstechnik|70B3D5117
 Syscom Instruments|70B3D5BE7|70B3D5DDC|8C1F64343|8C1F6498B|8C1F64A4E
-Syscor Controls &amp; Automation|483D32
+Syscor Controls & Automation|483D32
 SYSDEV|70B3D5C0E
 SYSDINE|046B1B
 SYSGEN|00406B
@@ -27705,9 +27705,9 @@ U2S|C4E17C
 U3storage Technologies|F0ACD79
 U4EA Technologies|001593|001ABC
 u::Lux|D02212E
-UAB &quot;SALDA&quot;|D022129
 UAB Brolis sensor technology|D46137E
 UAB Kitron|001BC5088|001BC5099|001BC50C9
+UAB SALDA|D022129
 UAB Selteka|E4AB46
 UAB TELTONIKA NETWORKS|B41CAF
 UAB Teltonika Telematics|388A21|6CAFAB|7CD9F4
@@ -27882,8 +27882,7 @@ UniJet|8C1F64946
 UNIK C&C|0008FE
 Unikey Technologies|7C72E4
 UNILEAP Technology|CC827B8
-Unilever R&amp;D|001BC508F
-Unilever R&D|001857
+Unilever R&D|001857|001BC508F
 uniline energy systems|4808EBE
 Uniloc USA|0023D0
 UNILUMIN GROUP|2085933|C85CE2D
@@ -30093,10 +30092,10 @@ Zalliant|281B04
 Zambeel|000AC9
 Zamir Recognition Systems|001BC5013|70B3D546E|70B3D5981|70B3D5D92
 ZANTAZ|001D55
-ZAO &quot;RADIUS Avtomatika&quot;|001BC5044|F8B568E
 ZAO NPK RoTeK|EC4C4D
 ZAO NPO Introtest|A824EB
 ZAO NVP Bolid|0018BC
+ZAO RADIUS Avtomatika|001BC5044|F8B568E
 ZAO ZEO|70B3D507A|70B3D5083|70B3D5619|70B3D5B43|70B3D5B60
 Zaplox|5461EA
 Zappware|6C4418

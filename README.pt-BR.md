@@ -372,11 +372,14 @@ que vê: as colunas visíveis, na ordem em que estão.
     configurações dele. Um dispositivo visto pela primeira vez nesta rede nas últimas 24 horas
     aparece marcado como **novo**. Clique com o botão direito em uma linha para dar um nome seu ao
     dispositivo, enviar ping a ele ou varrer as portas dele. **Esquecer dispositivos...** apaga tudo
-    de uma vez.
+    de uma vez. Uma rede com mais de 1022 endereços é varrida só ao redor deste computador (254
+    endereços). **Salvar CSV** grava as linhas em um arquivo: ele contém os endereços MAC e os nomes
+    que você deu, então confira o arquivo antes de passá-lo adiante.
   - **Onde está o problema?** - é este computador, o roteador, o provedor ou a própria página?
-    Aperte **Verificar** e leia a frase em negrito: ela nomeia o primeiro ponto do caminho que não
-    responde e diz o que fazer. A verificação continua até **Parar**, mesmo atrás de outras abas, e
-    anota cada queda de cerca de quatro segundos ou mais com início, fim e duração. **Copiar
+    Aperte **Verificar** e leia a frase em negrito: ela diz onde a conexão se interrompe e o que
+    fazer. Um ponto que não responde enquanto os que vêm depois respondem não é tratado como falha.
+    A verificação continua até **Parar**, mesmo atrás de outras abas, e anota cada queda de duas
+    rodadas seguidas ou mais (em geral cerca de quatro segundos) com início, fim e duração. **Copiar
     resultados** dá a você a lista para o provedor.
   - **Lag sob carga** - o jogo trava assim que alguém em casa assiste a um filme? Aperte **Medir**:
     primeiro é medida a linha tranquila, depois a ferramenta pede que você inicie um download grande
@@ -1332,9 +1335,9 @@ plano depois dos primeiros 20 segundos: o assistente pede o resultado mais tarde
 programas, endereços - vai para o serviço de IA que o app do assistente usa. **NAT e STUN** e **Onde
 está o problema?** não repassam ao assistente os endereços públicos desta rede. **Dispositivos** dá
 a ele os endereços, os fabricantes e os nomes de rede dos dispositivos, mas não os endereços de
-hardware (MAC) nem os nomes que você deu a eles. Enquanto os dois interruptores estão ligados,
-qualquer programa rodando na sua conta de usuário pode pedir um teste à janela aberta do mesmo
-jeito, então desligue-os quando não estiver usando um assistente.
+hardware (MAC), nem endereços públicos, nem os nomes que você deu a eles. Enquanto os dois
+interruptores estão ligados, qualquer programa rodando na sua conta de usuário pode pedir um teste à
+janela aberta do mesmo jeito, então desligue-os quando não estiver usando um assistente.
 
 ## Colunas de Conexões
 
@@ -2179,13 +2182,18 @@ dela:
   Os nomes são procurados como em qualquer programa: em geral o seu roteador responde, e um servidor
   DNS fora da sua rede pode receber a pergunta se este computador usar um. Os dispositivos
   encontrados e os nomes que você dá a eles ficam em um arquivo neste computador.
-- **Onde está o problema?** consulta a cada dois segundos, de "Verificar" a "Parar", o seu roteador,
-  o primeiro dispositivo da rede do seu provedor, 1.1.1.1 (Cloudflare) e 8.8.8.8 (Google), o seu
-  servidor DNS (pelo nome de um desses dois) e o servidor que você digita.
+- **Onde está o problema?** consulta a cada dois segundos (duas vezes por segundo nas dez primeiras
+  rodadas), de "Verificar" a "Parar", o seu roteador, o primeiro dispositivo da rede do seu
+  provedor, 1.1.1.1 (Cloudflare) e 8.8.8.8 (Google), o seu servidor DNS (pelo nome de um desses
+  dois) e o servidor que você digita.
 - **Lag sob carga** envia ping para 1.1.1.1 (Cloudflare), ou para 8.8.8.8 (Google) quando o primeiro
   não responde, quatro vezes por segundo, de "Medir" até o fim ou "Parar". Não baixa nada.
 - **Comparar servidores** consulta os servidores que você digita, duas vezes por segundo, de
   "Comparar" até o fim ou "Parar".
+
+Quando um lugar não responde a pings, as três últimas abrem, em vez disso, uma conexão TCP à porta
+443 ou 80 dele, ou à porta que você digita, e a fecham na hora. Em uma rede sem IPv4, são
+consultados os endereços IPv6 da Cloudflare e do Google.
 
 Se você digitar um nome em vez de um endereço, o sistema o consulta primeiro, como para qualquer
 programa.
@@ -2195,8 +2203,8 @@ e planejem** em **Configurações > Assistentes de IA**: o que o Bean Network Te
 (resultados de testes, nomes de programas, endereços) vai para o serviço de IA que esse app usa. Com
 o segundo interruptor também ligado, as verificações de rede que ele pedir vão para onde ele pedir.
 **NAT e STUN** e **Onde está o problema?** não repassam os endereços públicos desta rede, e
-**Dispositivos** não repassa endereços de hardware (MAC) nem os nomes que você deu. Mais em
-[Assistentes de IA (MCP)](#assistentes-de-ia-mcp).
+**Dispositivos** não repassa endereços de hardware (MAC), nem endereços públicos, nem os nomes que
+você deu. Mais em [Assistentes de IA (MCP)](#assistentes-de-ia-mcp).
 
 ## Uma observação sobre o SmartScreen e o antivírus
 

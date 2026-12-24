@@ -586,22 +586,24 @@ you see: the visible columns, in their order.
     the last 24 hours is marked **new**, and one that an earlier scan found and this one did not
     stays in the list with the time it was last seen. Right-click a row to give the device a name
     of your own, ping it or scan its ports. A device you have not named is forgotten 30 days
-    after it was last seen, and **Forget devices...** deletes all of it at once.
+    after it was last seen, and **Forget devices...** deletes all of it at once. The program
+    knows a network by its router: when a scan does not find the router, nothing is marked new
+    and nothing is remembered.
     A network with more than 1022 addresses is scanned only around this computer (254 addresses).
     Guest networks and public Wi-Fi hide devices from each other, so there you may see only the
     router. Scan only networks you are allowed to test. **Copy results** copies the table in
     English, and **Save CSV** writes the rows to a file (see "CSV exports" below).
   - **Where is the problem?** - is it this computer, the router, the provider or the page itself?
-    Press **Check** and read the sentence in bold: it names the first place on the way out that
-    does not answer and says what to do about it. The table shows each place in order (this
-    computer, the router, the provider's network, the internet, the DNS server) with its answer
-    time, and its lost answers and jitter over the last 60 rounds, about two minutes. When one
+    Press **Check** and read the sentence in bold: it says where the connection breaks and what
+    to do about it. The table shows each place in order (this computer, the router, the
+    provider's network, the internet, the DNS server) with its answer time, and its lost answers
+    and jitter over the last 60 rounds, about two minutes. When one
     server or game gives you trouble, type its address first, and the check also says whether the
     problem is on its side. Many routers ignore pings and work, so a silent place with answering
     places behind it is not called a fault.
-    The check runs until **Stop**, also behind other tabs. Every outage of two rounds or more
-    (about four seconds) goes into the table below with its start, end and length. Leave it
-    running when the internet drops from time to time, then send your provider the list from
+    The check runs until **Stop**, also behind other tabs. Every outage of two rounds in a row
+    or more (usually about four seconds) goes into the table below with its start, end and
+    length. Leave it running when the internet drops from time to time, then send your provider the list from
     **Copy results**. The list is kept until the next check or until the program closes.
   - **Lag under load** - does a game stutter as soon as somebody at home watches a film? The
     speed of the line is often enough, but the router keeps a long queue and your game waits in
@@ -1678,9 +1680,9 @@ background after the first 20 seconds: the assistant asks for its result later, 
 addresses - goes to the AI service the assistant app uses. **NAT and STUN** and **Where is the
 problem?** do not pass this network's public addresses on to the assistant. **Devices** gives it the
 addresses, makers and network names of the devices in your network, but not their hardware (MAC)
-addresses or the names you gave them. While both switches are on, any program running under your
-user account can ask the open window for a test in the same way, so turn them off when you are not
-using an assistant.
+addresses, public addresses or the names you gave them. While both switches are on, any program
+running under your user account can ask the open window for a test in the same way, so turn them off
+when you are not using an assistant.
 
 ## Connections columns
 
@@ -2654,12 +2656,17 @@ button for it.
   names are looked up the way any program does it: your router usually answers, and a DNS server
   outside your network can get the question if this computer uses one. The devices found and the
   names you give them stay in a file on this computer.
-- **Where is the problem?** asks, every two seconds from Check to Stop, your router, the first
-  device of your provider's network, 1.1.1.1 (Cloudflare) and 8.8.8.8 (Google), your DNS server
-  (for the name of one of those two) and the server you type.
+- **Where is the problem?** asks, every two seconds (twice a second for the first ten rounds)
+  from Check to Stop, your router, the first device of your provider's network, 1.1.1.1
+  (Cloudflare) and 8.8.8.8 (Google), your DNS server (for the name of one of those two) and the
+  server you type.
 - **Lag under load** pings 1.1.1.1 (Cloudflare), or 8.8.8.8 (Google) when that one does not answer,
   four times a second from Measure to the end or Stop. It downloads nothing.
 - **Compare servers** asks the servers you type, twice a second from Compare to the end or Stop.
+
+Where a place does not answer pings, the last three open a TCP connection to its port 443 or 80
+instead, or to the port you typed, and close it at once. On a network without IPv4, the IPv6
+addresses of Cloudflare and Google are asked.
 
 When you type a name instead of an address, the system looks it up first, the way it does for any
 program.
@@ -2668,8 +2675,8 @@ program.
 **Settings > AI assistants**: what Bean Network Tester tells it (test results, program names,
 addresses) goes to the AI service that app uses. With the second switch on too, the network checks
 it asks for go where it asks. **NAT and STUN** and **Where is the problem?** do not pass on this
-network's public addresses, and **Devices** does not pass on hardware (MAC) addresses or the names
-you gave. More in [AI assistants (MCP)](#ai-assistants-mcp).
+network's public addresses, and **Devices** does not pass on hardware (MAC) addresses, public
+addresses or the names you gave. More in [AI assistants (MCP)](#ai-assistants-mcp).
 
 ## A note on SmartScreen and antivirus
 

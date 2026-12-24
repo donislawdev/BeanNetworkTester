@@ -364,11 +364,13 @@ def _start(app, lock, default, write, args, name):
     return worker
 
 
-def _write_table(app, lock, saved_key, header, rows, path):
-    """Worker thread: one Tools-tab table to its file, and the log line that says so. The
-    connections snapshot's write (``_replace_csv``), so a failure leaves a file that was
-    there whole."""
+def _write_table(app, lock, saved_key, header, items, cells, path):
+    """Worker thread: one Tools-tab table to its file, a row of ``cells(item)`` each, and the
+    log line that says so. The connections snapshot's write (``_replace_csv``), so a failure
+    leaves a file that was there whole. The rows are made in here too: one that cannot be is
+    said in the log like any other failure, and the lock is let go."""
     try:
+        rows = [cells(item) for item in items]
         _replace_csv(path, header, rows)
         app.log(f"{T(saved_key)} {path} ({len(rows)})")
     except Exception as e:
@@ -393,7 +395,7 @@ def _socket_cells(s):
 
 def _write_sockets(app, rows, path):
     _write_table(app, _SOCKETS_LOCK, "log.sockets_saved_to", SOCKETS_CSV_HEADER,
-                 [_socket_cells(s) for s in rows], path)
+                 rows, _socket_cells, path)
 
 
 # The port check (Tools > Port check), one row per row of its table: ports next to
@@ -431,7 +433,7 @@ def _port_cells(row, checked_at):
 
 def _write_ports(app, rows, checked_at, path):
     _write_table(app, _PORTS_LOCK, "log.ports_saved_to", PORTS_CSV_HEADER,
-                 [_port_cells(r, checked_at) for r in rows], path)
+                 rows, lambda row: _port_cells(row, checked_at), path)
 
 
 # The port scan (Tools > Port scan), one row per row of its table, folded the same
@@ -461,7 +463,7 @@ def _scan_cells(row, address, scanned_at):
 
 def _write_scan(app, rows, address, scanned_at, path):
     _write_table(app, _SCAN_LOCK, "log.port_scan_saved_to", PORT_SCAN_CSV_HEADER,
-                 [_scan_cells(r, address, scanned_at) for r in rows], path)
+                 rows, lambda row: _scan_cells(row, address, scanned_at), path)
 
 
 # The devices of a network (Tools > Devices), one row per device. `name` is the person's
@@ -486,13 +488,12 @@ def export_devices(app, entries, network):
 def _device_cells(entry, network):
     """One device's cells, in ``DEVICES_CSV_HEADER`` order."""
     d = entry.device
-    state = "away" if not entry.here else "new" if entry.new else "here"
     return [formula_safe(v) for v in (
         entry.name, d.address, d.mac, "yes" if makers.is_random(d.mac) else "", d.maker,
-        "" if d.rtt_ms is None else d.rtt_ms, d.role, state, _stamp(entry.last), network)]
+        "" if d.rtt_ms is None else d.rtt_ms, d.role, entry.state, _stamp(entry.last), network)]
 
 
 def _write_devices(app, entries, network, path):
     """Worker thread."""
     _write_table(app, _DEVICES_LOCK, "log.devices_saved_to", DEVICES_CSV_HEADER,
-                 [_device_cells(e, network) for e in entries], path)
+                 entries, lambda entry: _device_cells(entry, network), path)

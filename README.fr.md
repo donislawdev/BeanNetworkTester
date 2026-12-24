@@ -384,13 +384,17 @@ colonnes au-dessus. Vous obtenez ce que vous voyez : les colonnes visibles, dans
     `bean_network_tester_devices.json`, à côté de ses réglages. Un appareil vu pour la première fois
     dans ce réseau au cours des dernières 24 heures est marqué **nouveau**. Faites un clic droit sur
     une ligne pour donner à l'appareil un nom à vous, lui envoyer un ping ou scanner ses ports.
-    **Oublier les appareils...** efface tout d'un coup.
+    **Oublier les appareils...** efface tout d'un coup. Un réseau de plus de 1022 adresses n'est
+    scanné qu'autour de cet ordinateur (254 adresses). **Enregistrer en CSV** écrit les lignes dans
+    un fichier : il contient les adresses MAC et les noms que vous avez donnés, alors relisez-le
+    avant de le transmettre.
   - **Où est le problème ?** - est-ce cet ordinateur, le routeur, le fournisseur ou la page
-    elle-même ? Appuyez sur **Vérifier** et lisez la phrase en gras : elle nomme le premier endroit
-    du chemin qui ne répond pas et dit ce qu'il faut faire. La vérification continue jusqu'à
-    **Arrêter**, même derrière d'autres onglets, et note chaque coupure d'environ quatre secondes ou
-    plus avec son début, sa fin et sa durée. **Copier les résultats** vous donne la liste pour le
-    fournisseur.
+    elle-même ? Appuyez sur **Vérifier** et lisez la phrase en gras : elle dit où la connexion se
+    coupe et ce qu'il faut faire. Un endroit qui se tait alors que ceux qui le suivent répondent
+    n'est pas considéré comme une panne. La vérification continue jusqu'à **Arrêter**, même derrière
+    d'autres onglets, et note chaque coupure d'au moins deux tours de suite (environ quatre secondes
+    en général) avec son début, sa fin et sa durée. **Copier les résultats** vous donne la liste
+    pour le fournisseur.
   - **Lag en charge** - le jeu saccade dès que quelqu'un à la maison regarde un film ? Appuyez sur
     **Mesurer** : la ligne calme est mesurée d'abord, puis l'outil vous demande de lancer un gros
     téléchargement et mesure la ligne occupée. Le résultat dit combien de temps de plus prennent
@@ -1391,10 +1395,10 @@ tard, ou l'arrête.
 de programmes, adresses - va au service d'IA qu'utilise l'application d'assistant. **NAT et STUN**
 et **Où est le problème ?** ne transmettent pas à l'assistant les adresses publiques de ce réseau.
 **Appareils** lui donne les adresses, les fabricants et les noms réseau des appareils, mais pas
-leurs adresses matérielles (MAC) ni les noms que vous leur avez donnés. Tant que les deux
-interrupteurs sont activés, n'importe quel programme qui tourne sous votre compte utilisateur peut
-demander un test à la fenêtre ouverte de la même façon, alors désactivez-les quand vous n'utilisez
-pas d'assistant.
+leurs adresses matérielles (MAC), ni d'adresses publiques, ni les noms que vous leur avez donnés.
+Tant que les deux interrupteurs sont activés, n'importe quel programme qui tourne sous votre compte
+utilisateur peut demander un test à la fenêtre ouverte de la même façon, alors désactivez-les quand
+vous n'utilisez pas d'assistant.
 
 ## Colonnes de la page Connexions
 
@@ -2267,14 +2271,19 @@ bouton :
   sont cherchés comme dans n'importe quel programme : votre routeur répond le plus souvent, et un
   serveur DNS hors de votre réseau peut recevoir la question si cet ordinateur en utilise un. Les
   appareils trouvés et les noms que vous leur donnez restent dans un fichier sur cet ordinateur.
-- **Où est le problème ?** interroge toutes les deux secondes, de "Vérifier" à "Arrêter", votre
-  routeur, le premier appareil du réseau de votre fournisseur, 1.1.1.1 (Cloudflare) et 8.8.8.8
-  (Google), votre serveur DNS (sur le nom de l'un de ces deux) et le serveur que vous saisissez.
+- **Où est le problème ?** interroge toutes les deux secondes (deux fois par seconde pendant les dix
+  premiers tours), de "Vérifier" à "Arrêter", votre routeur, le premier appareil du réseau de votre
+  fournisseur, 1.1.1.1 (Cloudflare) et 8.8.8.8 (Google), votre serveur DNS (sur le nom de l'un de
+  ces deux) et le serveur que vous saisissez.
 - **Lag en charge** envoie des pings à 1.1.1.1 (Cloudflare), ou à 8.8.8.8 (Google) si le premier ne
   répond pas, quatre fois par seconde, de "Mesurer" jusqu'à la fin ou à "Arrêter". Il ne télécharge
   rien.
 - **Comparer des serveurs** interroge les serveurs que vous saisissez, deux fois par seconde, de
   "Comparer" jusqu'à la fin ou à "Arrêter".
+
+Quand un endroit ne répond pas aux pings, les trois derniers outils ouvrent à la place une connexion
+TCP à son port 443 ou 80, ou au port que vous saisissez, et la ferment aussitôt. Sur un réseau sans
+IPv4, ce sont les adresses IPv6 de Cloudflare et de Google qui sont interrogées.
 
 Si vous saisissez un nom au lieu d'une adresse, le système le résout d'abord, comme pour n'importe
 quel programme.
@@ -2284,8 +2293,9 @@ quel programme.
 (résultats de tests, noms de programmes, adresses) va au service d'IA qu'utilise cette application.
 Si le second interrupteur est activé lui aussi, les vérifications réseau qu'elle demande vont là où
 elle le demande. **NAT et STUN** et **Où est le problème ?** ne transmettent pas les adresses
-publiques de ce réseau, et **Appareils** ne transmet ni les adresses matérielles (MAC) ni les noms
-que vous avez donnés. Plus de détails dans [Assistants IA (MCP)](#assistants-ia-mcp).
+publiques de ce réseau, et **Appareils** ne transmet ni les adresses matérielles (MAC), ni les
+adresses publiques, ni les noms que vous avez donnés. Plus de détails dans [Assistants IA
+(MCP)](#assistants-ia-mcp).
 
 ## À propos de SmartScreen et des antivirus
 

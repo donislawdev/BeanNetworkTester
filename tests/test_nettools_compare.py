@@ -8,7 +8,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from beantester import icmp
-from beantester.nettools import Refused, compare, ping, reach
+from beantester.nettools import Refused, compare, order, ping, reach
 from fakes import check
 from fuzzing import inputs, ip_term
 
@@ -94,6 +94,8 @@ def test_a_ping_first_and_tcp_where_pings_are_dropped(monkeypatch, pings):
     reach.measure(reach.at("192.0.2.1"), how=reach.TCP, port=80)
     reach.measure(reach.parse("192.0.2.1:25565"))
     check("the way that worked, and the port that was typed", tried[2:] == [80, 25565], f"({tried})")
+    check("no connection is begun after Stop", reach.measure(reach.at("192.0.2.1"), wanted=lambda: False).ms is None
+          and len(tried) == 4, f"({tried})")
 
 
 def test_only_an_answer_from_the_place_itself_counts(pings):
@@ -129,7 +131,7 @@ class Net:
     def sleep(self, seconds):
         self.t += seconds
 
-    def ask(self, place, _wait_s, how, port):
+    def ask(self, place, _wait_s, how, port, _wanted=None):
         with self.lock:
             self.asked.append((place.typed, how, port))
             times = self.times[place.typed]
@@ -219,23 +221,34 @@ def test_the_sentence_at_the_end(rows, key):
           and args.get("place", "192.0.2.1") == "192.0.2.1", f"({said}, {args})")
 
 
-@pytest.mark.parametrize("column, order", [
-    ("score", "near far lossy silent"), ("average", "near lossy far silent"), ("jumps", "far lossy near silent"),
-    ("lost", "near far lossy silent"), ("address", "near silent far lossy"), ("place", "far lossy near silent"),
-    ("how", "lossy near far silent"), ("a column nobody has", "near far lossy silent")])
-def test_every_column_sorts_and_a_silent_server_is_last_both_ways(column, order):
-    """By address and by place too the silent one is an ordinary row: it has both."""
+@pytest.mark.parametrize("column, up, down", [
+    ("score", "near far lossy silent", "lossy far near silent"),
+    ("average", "near lossy far silent", "far lossy near silent"),
+    ("jumps", "far lossy near silent", "near far lossy silent"),        # far and lossy: none
+    ("lost", "near far lossy silent", "lossy near far silent"),         # near and far: none
+    ("how", "lossy near far silent", "near far lossy silent"),          # near and far: both TCP
+    ("address", "near silent far lossy", "lossy far silent near"),
+    ("place", "far lossy near silent", "silent near lossy far"),
+    ("a column nobody has", "near far lossy silent", "lossy far near silent")])
+def test_every_column_sorts_and_a_silent_server_is_last_both_ways(column, up, down):
+    """By address and by place too the silent one is an ordinary row: it has both. Two that
+    are equal stay in the order of the best first, whichever way the arrow points."""
     def row(typed, address, how, *times):
         made = _row(address, *times)
         return made._replace(place=made.place._replace(typed=typed), how=how, port=443 if how == reach.TCP else 0)
     rows = [row("silent", "192.0.2.9", "", None), row("lossy", "192.0.2.110", reach.PING, 20, None, 20),
             row("near", "192.0.2.2", reach.TCP, 9, 11), row("far", "192.0.2.100", reach.TCP, 40, 40)]
-    names = [r.place.typed for r in compare.sort(rows, column)]
-    check(f"by {column}", names == order.split(), f"({names})")
-    down = [r.place.typed for r in compare.sort(rows, column, reverse=True)]
-    empty = [] if column in ("address", "place") else ["silent"]
-    check("the other way", down[-1:] == empty or not empty, f"({down})")
-    check("nobody is lost or doubled", sorted(down) == sorted(names), f"({down})")
+    for reverse, wanted in ((False, up), (True, down)):
+        names = [r.place.typed for r in compare.sort(rows, column, reverse=reverse)]
+        check(f"by {column}, reverse={reverse}", names == wanted.split(), f"({names})")
+
+
+def test_a_row_that_changes_while_it_is_sorted_is_neither_lost_nor_doubled():
+    """The rows are those of a run that goes on. Read once for "has it a value" and once for
+    "has it none", a server that answered in between was in neither half."""
+    reads = {"first answer now": iter([None, 5, 5]), "steady": iter([1, 1, 1]), "gone": iter([7, None, None])}
+    listed = order.by(list(reads), lambda row: next(reads[row]))
+    check("all three, once", listed == ["steady", "gone", "first answer now"], f"({listed})")
 
 
 def test_lost_answers_count_ten_ms_a_percent():

@@ -9,7 +9,8 @@ A file of its own beside the settings, and not a part of them: people paste the 
 file into bug reports, and this one holds the names and hardware addresses of a home.
 
 * A network is known by its router's MAC: two homes both call theirs 192.168.1.0/24. One
-  without a router is known by its addresses.
+  without a router is known by its addresses. When there is a router and the scan did not
+  find it, nothing says which network this is: the names are shown, nothing is remembered.
 * A name belongs to the device in every network, so a new router does not lose it.
 * The first scan of a network has nothing to compare with: nothing is "new" then.
 * A device without a name of the person's own is forgotten ``FORGET_S`` after it was last
@@ -20,10 +21,11 @@ import re
 import time
 from typing import NamedTuple
 
-from ..jsonfile import read_json, write_json
+from .. import makers
+from ..jsonfile import delete_set_aside, read_json, write_json
 from ..paths import DEVICES_NAME
 from . import order
-from .devices import ROUTER, THIS, Device
+from .devices import ROLES, ROUTER, THIS, Device, ping_text
 
 FORMAT = 1
 NEW_S = 24 * 3600               # called new this long after it was first seen
@@ -31,8 +33,10 @@ FORGET_S = 30 * 24 * 3600
 MOST_NETWORKS = 20
 MOST_DEVICES = 500              # in one network
 LONGEST_NAME = 60
+LATEST = 32_503_680_000         # the year 3000: Windows shows no later time, and raises instead
 _MAC = re.compile(r"(?:[0-9A-F]{2}-){5}[0-9A-F]{2}\Z")
 _TEXTS = ("address", "host", "maker")
+HERE, NEW, AWAY = "here", "new", "away"     # Entry.state
 
 
 class Entry(NamedTuple):
@@ -48,6 +52,12 @@ class Entry(NamedTuple):
         """What it is called: the person's own name for it, or the network's."""
         return self.own_name or self.device.host
 
+    @property
+    def state(self):
+        if not self.here:
+            return AWAY
+        return NEW if self.new else HERE
+
 
 class View(NamedTuple):
     entries: tuple              # of Entry: this scan's devices, then the ones not answering
@@ -56,9 +66,10 @@ class View(NamedTuple):
 
 
 def network_key(answer):
-    """What a network is remembered by (see the module's docstring)."""
+    """What the scanned network is remembered by (see the module's docstring), "" when
+    nothing says which network it is."""
     router = next((d.mac for d in answer.rows if d.role == ROUTER and _MAC.match(d.mac)), "")
-    return router or answer.network.network
+    return router or ("" if answer.network.router else answer.network.network)
 
 
 _SORT_KEYS = {
@@ -86,7 +97,7 @@ def beside(settings_file):
 
 def _when(value):
     """A stored time, or 0 for anything that is not one."""
-    good = isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < 1e11
+    good = isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value < LATEST
     return value if good else 0
 
 
@@ -114,7 +125,7 @@ def _clean(data):
                      if _MAC.match(mac) and isinstance(name, str) and clean_name(name)}}
     known = data.get("networks") if isinstance(data.get("networks"), dict) else {}
     for key, network in known.items():
-        if not isinstance(network, dict) or not _when(network.get("first")):
+        if not key or not isinstance(network, dict) or not _when(network.get("first")):
             continue
         listed = network.get("devices") if isinstance(network.get("devices"), dict) else {}
         found = {mac: _device(device) for mac, device in listed.items() if _MAC.match(mac)}
@@ -142,7 +153,7 @@ def remember(answer, path, now=None):
     now = time.time() if now is None else now
     data, problem = load(path)
     key = network_key(answer)
-    first_scan = key not in data["networks"]
+    first_scan = key != "" and key not in data["networks"]
     network = data["networks"].setdefault(key, {"first": now, "devices": {}})
     devices, own = network["devices"], data["names"]
     entries = []
@@ -157,6 +168,8 @@ def remember(answer, path, now=None):
                              own.get(device.mac, ""),
                              device.role != THIS and first > network["first"] and now - first < NEW_S,
                              True, now))
+    if not key:
+        return View(tuple(entries), False, problem)
     if not answer.stopped:          # a stopped scan does not know who is missing
         entries += _absent(devices, {d.mac for d in answer.rows}, own, now)
     if first_scan and answer.stopped:
@@ -179,10 +192,10 @@ def _forget_old(data, key, now):
     """Keep the file small: see ``FORGET_S`` and the two limits."""
     own = data["names"]
     for network in data["networks"].values():
-        devices = network["devices"]
-        latest = sorted(devices, key=lambda mac: (mac not in own, -devices[mac]["last"]))
-        network["devices"] = {mac: devices[mac] for mac in latest[:MOST_DEVICES]
-                              if mac in own or now - devices[mac]["last"] < FORGET_S}
+        # The named ones first, then the latest seen.
+        latest = sorted(network["devices"].items(), key=lambda one: (one[0] not in own, -one[1]["last"]))
+        network["devices"] = {mac: device for mac, device in latest[:MOST_DEVICES]
+                              if mac in own or now - device["last"] < FORGET_S}
 
     def seen(name):
         return max((d["last"] for d in data["networks"][name]["devices"].values()), default=0)
@@ -203,5 +216,39 @@ def rename(mac, name, path):
 
 
 def forget(path):
-    """Everything remembered goes, names too. Returns a problem or ""."""
-    return _save(_clean({}), path)
+    """Everything remembered goes, names too - also from the copies a broken file was set
+    aside as. Returns a problem or ""."""
+    problem = delete_set_aside(path)
+    return _save(_clean({}), path) or problem
+
+
+# -- the report, in English like every report of the tab ---------------------------------------- #
+def _cells(entry, pinged):
+    """One row as text: every column of the window that has something to say."""
+    device = entry.device
+    cells = [f"{device.address:<15}", device.mac or "-", entry.name or "-",
+             device.maker or ("random address" if makers.is_random(device.mac) else "-")]
+    if not entry.here:
+        return [*cells, f"not found now, last seen {_time(entry.last)}"]
+    if device.role != THIS and pinged:
+        cells.append("no answer to ping" if device.rtt_ms is None else f"ping {ping_text(device)} ms")
+    if device.role:
+        cells.append(ROLES[device.role])
+    if entry.new:
+        cells.append("new")
+    if device.more:
+        cells.append(f"answers for {device.more} more addresses")
+    return cells
+
+
+def _time(at):
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at))
+
+
+def report(answer, entries):
+    """A scan as text for the clipboard, with the rows the window shows (``entries``)."""
+    network = answer.network
+    head = (f"Devices of {answer.narrowed or network.network} ({network.adapter}), {_time(answer.started)}, "
+            f"{answer.asked} addresses asked in {answer.elapsed_s:.1f} s"
+            + (", STOPPED before the end" if answer.stopped else ""))
+    return "\n".join([head, *("  ".join(_cells(entry, answer.pinged)) for entry in entries)])

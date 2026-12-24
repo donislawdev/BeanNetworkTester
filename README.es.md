@@ -374,12 +374,16 @@ copia lo que se ve: las columnas visibles, en su orden.
     `bean_network_tester_devices.json`, junto a sus ajustes. Un dispositivo visto por primera vez en
     esta red en las últimas 24 horas aparece marcado como **nuevo**. Haga clic derecho en una fila
     para dar un nombre propio al dispositivo, hacerle ping o escanear sus puertos. **Olvidar
-    dispositivos...** borra todo de una vez.
+    dispositivos...** borra todo de una vez. Una red con más de 1022 direcciones se escanea solo
+    alrededor de este equipo (254 direcciones). **Guardar CSV** escribe las filas en un archivo:
+    contiene las direcciones MAC y los nombres que usted ha dado, así que revíselo antes de pasarlo
+    a alguien.
   - **¿Dónde está el problema?** - ¿es este equipo, el router, el proveedor o la propia página?
-    Pulse **Comprobar** y lea la frase en negrita: nombra el primer punto del camino que no responde
-    y dice qué hacer. La comprobación sigue hasta **Detener**, también detrás de otras pestañas, y
-    anota cada corte de unos cuatro segundos o más con su inicio, su fin y su duración. **Copiar
-    resultados** da la lista para el proveedor.
+    Pulse **Comprobar** y lea la frase en negrita: dice dónde se corta la conexión y qué hacer. Un
+    punto que calla mientras responden los que están detrás no se considera un fallo. La
+    comprobación sigue hasta **Detener**, también detrás de otras pestañas, y anota cada corte de
+    dos rondas seguidas o más (normalmente unos cuatro segundos) con su inicio, su fin y su
+    duración. **Copiar resultados** da la lista para el proveedor.
   - **Lag con carga** - ¿el juego va a tirones en cuanto alguien de la casa ve una película? Pulse
     **Medir**: primero se mide la línea tranquila, luego la herramienta le pide que inicie una
     descarga grande y mide la línea ocupada. El resultado dice cuánto más tardan entonces las
@@ -1356,10 +1360,10 @@ más tarde o la detiene.
 de programas, direcciones) va al servicio de IA que usa la aplicación del asistente. **NAT y STUN**
 y **¿Dónde está el problema?** no le pasan al asistente las direcciones públicas de esta red.
 **Dispositivos** le da las direcciones, los fabricantes y los nombres de red de los dispositivos,
-pero no sus direcciones de hardware (MAC) ni los nombres que usted les puso. Mientras los dos
-interruptores están activados, cualquier programa que se ejecute con su cuenta de usuario puede
-pedir una prueba a la ventana abierta de la misma manera, así que desactívelos cuando no use un
-asistente.
+pero no sus direcciones de hardware (MAC), ni direcciones públicas, ni los nombres que usted les
+puso. Mientras los dos interruptores están activados, cualquier programa que se ejecute con su
+cuenta de usuario puede pedir una prueba a la ventana abierta de la misma manera, así que
+desactívelos cuando no use un asistente.
 
 ## Columnas de Conexiones
 
@@ -2218,13 +2222,18 @@ botón:
   Los nombres se buscan como en cualquier programa: normalmente responde el router, y un servidor
   DNS de fuera de la red puede recibir la pregunta si este equipo usa uno. Los dispositivos
   encontrados y los nombres que se les dan se quedan en un archivo de este equipo.
-- **¿Dónde está el problema?** pregunta cada dos segundos, de "Comprobar" a "Detener", al router, al
-  primer dispositivo de la red del proveedor, a 1.1.1.1 (Cloudflare) y a 8.8.8.8 (Google), al
-  servidor DNS (por el nombre de uno de esos dos) y al servidor que se escribe.
+- **¿Dónde está el problema?** pregunta cada dos segundos (dos veces por segundo en las diez
+  primeras rondas), de "Comprobar" a "Detener", al router, al primer dispositivo de la red del
+  proveedor, a 1.1.1.1 (Cloudflare) y a 8.8.8.8 (Google), al servidor DNS (por el nombre de uno de
+  esos dos) y al servidor que se escribe.
 - **Lag con carga** hace ping a 1.1.1.1 (Cloudflare), o a 8.8.8.8 (Google) si el primero no
   responde, cuatro veces por segundo, de "Medir" hasta el final o "Detener". No descarga nada.
 - **Comparar servidores** pregunta a los servidores que se escriben, dos veces por segundo, de
   "Comparar" hasta el final o "Detener".
+
+Si un sitio no responde a los pings, las tres últimas abren en su lugar una conexión TCP a su puerto
+443 u 80, o al puerto que se escribe, y la cierran enseguida. En una red sin IPv4 se pregunta a las
+direcciones IPv6 de Cloudflare y Google.
 
 Si se escribe un nombre en lugar de una dirección, el sistema lo busca primero, como para cualquier
 programa.
@@ -2234,8 +2243,8 @@ IA lean y planifiquen** en **Ajustes > Asistentes de IA**: lo que Bean Network T
 (resultados de pruebas, nombres de programas, direcciones) va al servicio de IA que usa esa
 aplicación. Con el segundo interruptor también activado, las comprobaciones de red que pide van
 adonde pide. **NAT y STUN** y **¿Dónde está el problema?** no transmiten las direcciones públicas de
-esta red, y **Dispositivos** no transmite direcciones de hardware (MAC) ni los nombres que se les
-dieron. Más en [Asistentes de IA (MCP)](#asistentes-de-ia-mcp).
+esta red, y **Dispositivos** no transmite direcciones de hardware (MAC), ni direcciones públicas, ni
+los nombres que se les dieron. Más en [Asistentes de IA (MCP)](#asistentes-de-ia-mcp).
 
 ## Una nota sobre SmartScreen y el antivirus
 

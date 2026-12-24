@@ -168,6 +168,8 @@ def test_a_reader_that_trusts_the_list_is_noticed(monkeypatch, tmp_path_factory)
 def test_the_list_in_the_program_is_whole():
     """The file the program ships, read the way a scan reads it. One maker with a 24-bit
     block, one with a 28-bit and one with a 36-bit block, taken from IEEE's lists."""
-    found = makers.names(["00-03-93-00-00-01", "B8-27-EB-00-00-01"])
+    found = makers.names(["00-03-93-00-00-01", "B8-27-EB-00-00-01", "6C-DF-FB-60-00-01", "70-B3-D5-B1-A0-01"])
     check("Apple and the Raspberry Pi are known", found["00-03-93-00-00-01"] == "Apple"
           and found["B8-27-EB-00-00-01"].startswith("Raspberry Pi"), f"({found})")
+    check("and the small blocks", (found.get("6C-DF-FB-60-00-01"), found.get("70-B3-D5-B1-A0-01"))
+          == ("AAON", "Aaronia"), f"({found})")

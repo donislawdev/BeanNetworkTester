@@ -101,7 +101,7 @@ def _round(rows, ask, wanted, first):
     # with a ping alone after that: every way in turn would hold each round for 3 s.
     silent = "" if first else reach.PING
     answers = together.together(
-        lambda n: ask(rows[n].place, WAIT_S, rows[n].how or silent, rows[n].port),
+        lambda n: ask(rows[n].place, WAIT_S, rows[n].how or silent, rows[n].port, wanted),
         asked, at_once=MOST, wanted=wanted)
     for n, answer in zip(asked, answers, strict=True):
         if answer is None:              # stopped before it answered, which is no loss

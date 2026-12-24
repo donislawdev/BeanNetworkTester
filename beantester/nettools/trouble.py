@@ -2,7 +2,7 @@
 
 "The internet does not work" has five causes, and each is repaired by somebody else. So
 every round asks the places on the way out, all at the same moment, and one sentence says
-which of them is the first that fails (``verdict``):
+where the way breaks (``verdict``):
 
     this computer -> router -> the provider's network -> the internet -> names -> your server
 
@@ -11,11 +11,12 @@ answers nobody (measured 2026-12-24): when the internet answers, whoever is sile
 is not a problem.
 
 Left running it keeps the outages with their times, which is what a provider asks for on the
-phone. What is sent, every two seconds from Check to Stop: a ping to the router, one that
-the provider's first device answers, one each to 1.1.1.1 and 8.8.8.8 (Cloudflare's and
-Google's public DNS servers; a TCP connection to port 443 or 80 where pings are dropped), a
-question for the name of one of those two to this computer's DNS server, and a ping to the
-person's own server when they typed one.
+phone. What is sent each round (twice a second for the first ten, then every two seconds,
+from Check to Stop): a ping to the router, one that the provider's first device answers, one
+each to 1.1.1.1 and 8.8.8.8 (Cloudflare's and Google's public DNS servers; their IPv6
+addresses on a network without IPv4; a TCP connection to port 443 or 80 where pings are
+dropped), a question for the name of one of those two to this computer's DNS server, and a
+ping to the person's own server when they typed one.
 """
 import collections
 import ipaddress
@@ -85,13 +86,23 @@ class Outage(NamedTuple):
     verdict: str
 
 
+class Forgotten(NamedTuple):
+    """What is still known of the outages too old to be listed: they count in the totals."""
+    number: int = 0
+    seconds: float = 0.0
+    longest: float = 0.0
+
+    def and_one(self, seconds):
+        return Forgotten(self.number + 1, self.seconds + seconds, max(self.longest, seconds))
+
+
 class Look(NamedTuple):
     """Everything the window shows, as of the last round."""
     route: Route
     steps: tuple                # of Step
     verdict: str
     outages: tuple              # of Outage, the oldest first
-    forgotten: int              # older outages no longer listed
+    forgotten: Forgotten        # the older ones, no longer listed
     rounds: int
     started: float
     at: float
@@ -115,14 +126,14 @@ def route_of(snapshot):
     if not cards:
         return Route(trouble=NO_ADAPTER)
     version = 4 if any(4 in a.internet for a in out) or not out else 6
-    cards.sort(key=lambda a: (not a.internet, not a.row.gateways))
-    card = cards[0]
+    # The card that carries this version of IP: another one may have only the other.
+    card = min(cards, key=lambda a: (version not in a.internet, not a.internet, not a.row.gateways))
     own = next((x.ip for x in card.row.addresses if x.version == version and not _made_up(x.ip)), "")
     router = next((g for g in card.row.gateways if _version(g) == version), "")
     servers = [s for s in card.row.dns_servers if s not in card.row.stub_dns] or card.row.dns_servers
-    trouble = "" if out else NO_ROUTER if own else NO_ADDRESS
+    trouble = NO_ROUTER if own else NO_ADDRESS
     return Route(card.row.name, card.row.if_index, own, router, tuple(servers[:2]), version,
-                 bool(out) and card not in out, trouble)
+                 bool(out) and version not in card.internet, "" if out else trouble)
 
 
 def _version(address):
@@ -183,8 +194,14 @@ class _Asked:
         return bool(self.how)
 
     @property
+    def answers_now(self):
+        """Whether it answered in the last round."""
+        return bool(self.latest) and self.latest[-1].ms is not None
+
+    @property
     def last_ms(self):
-        return self.latest[-1].ms if self.latest else None
+        """Its latest answer's time, of this round or an earlier one."""
+        return next((a.ms for a in reversed(self.latest) if a.ms is not None), None)
 
     def ask(self, search):
         """One question. A place that never answered is asked every way there is only when
@@ -218,17 +235,25 @@ def verdict(route, steps, router_is_there=False):
     if state.get(INTERNET) == OK:
         if state.get(NAMES) == SILENT:
             return NAMES_DOWN
-        site = next((step for step in steps if step.name == SITE and step.state == SILENT), None)
-        if site is not None:
-            return SITE_MISSING if site.missing else SITE_DOWN if site.stats is not None else SITE_QUIET
-        return _quality(steps)
+        return _site_trouble(steps) or _quality(steps)
     if state.get(SITE) == OK:
         return ONLY_SITE
     if route.trouble:
         return route.trouble
     if state.get(PROVIDER) == OK:
         return PROVIDER_DOWN
-    return LINE_DOWN if state.get(ROUTER) == OK or router_is_there or not route.router else ROUTER_DOWN
+    past_the_router = state.get(ROUTER) == OK or router_is_there or not route.router
+    return LINE_DOWN if past_the_router else ROUTER_DOWN
+
+
+def _site_trouble(steps):
+    """What is wrong with the person's own server alone, "" for nothing."""
+    site = next((step for step in steps if step.name == SITE and step.state == SILENT), None)
+    if site is None:
+        return ""
+    if site.missing:
+        return SITE_MISSING
+    return SITE_QUIET if site.stats is None else SITE_DOWN
 
 
 def _quality(steps):
@@ -253,7 +278,7 @@ class Log:
     outage that began with the first."""
 
     def __init__(self):
-        self.outages, self.forgotten = [], 0
+        self.outages, self.forgotten = [], Forgotten()
         self._failing_since, self._failed, self._last = None, 0, None
 
     @property
@@ -274,8 +299,7 @@ class Log:
         if self._failed == OUTAGE_ROUNDS:
             self.outages.append(Outage(self._failing_since, None, word))
             if len(self.outages) > MOST_OUTAGES:
-                del self.outages[0]
-                self.forgotten += 1
+                self.forgotten = self.forgotten.and_one(length(self.outages.pop(0), at))
         elif self._failed > OUTAGE_ROUNDS:
             # The later rounds know better: a router going down looks like the line first.
             self.outages[-1] = self.outages[-1]._replace(verdict=word)
@@ -315,8 +339,9 @@ class Check:
 
     # .. the places ..
     def _set_out(self, route):
-        """Whom to ask on this way out. A changed way starts their answers afresh."""
-        self._route, asked = route, {}
+        """Whom to ask on this way out. A changed way starts their answers afresh, and what
+        was learned of the DNS server before it."""
+        self._route, self._direct_names, asked = route, False, {}
         if route.router:
             asked[ROUTER] = [self._place(route.router)]
         asked[INTERNET] = [self._place(address) for address in OUTSIDE[route.version]]
@@ -326,7 +351,10 @@ class Check:
 
     def _place(self, address):
         place = reach.at(address)
-        return _Asked(lambda how, port: self.system.measure(place, WAIT_S, how, port), address)
+        return _Asked(self._way_to(place), address)
+
+    def _way_to(self, place):
+        return lambda how, port: self.system.measure(place, WAIT_S, how, port, self._wanted)
 
     def _find_provider(self):
         """The first device past the router that answers, by pings that live too short."""
@@ -358,8 +386,7 @@ class Check:
                                   within_s=ROUND_WITHIN_S)[0]
         self._site_missing = place is None or not place.address
         if not self._site_missing:
-            self._asked[SITE] = [_Asked(
-                lambda how, port: self.system.measure(place, WAIT_S, how, port), place.address)]
+            self._asked[SITE] = [_Asked(self._way_to(place), place.address)]
 
     # .. one round ..
     def step(self):
@@ -378,28 +405,32 @@ class Check:
                                     within_s=ROUND_WITHIN_S)
         if self.progress.stopped:
             return None
+        # Only here, on the round's own thread: an answer that came too late is no answer.
         for place, answer in zip(places, answers, strict=False):
             place.count(answer or reach.Answer())
-        return self._look(answers[-1])
+        named = answers[-1] or (False, "", None)
+        self._direct_names = self._direct_names or (named[0] and named[1] != "")
+        return self._look(*named)
 
     def _names(self):
-        """``(works, server, ms)``. The server itself is asked; where it never answers such a
-        question (encrypted DNS, a VPN's own), the system's lookup is believed instead."""
+        """``(works, server, ms)``, the server "" when it was not the one that answered. The
+        server itself is asked; where it never answers such a question (encrypted DNS, a
+        VPN's own), the system's lookup is believed instead."""
         name = ASKED_NAMES[self.rounds % len(ASKED_NAMES)]
         for server in self._route.dns:
+            if not self._wanted():
+                return None
             reply = self.system.name(server, name)
             if reply.works:
-                self._direct_names = True
                 return True, server, reply.took_ms
         if self._direct_names:
             return False, self._route.dns[0] if self._route.dns else "", None
         return bool(self.system.system_finds(name, self._wanted)), "", None
 
-    def _look(self, named):
+    def _look(self, works_now, server, ms):
         route, steps = self._route, []
         steps.append(Step(COMPUTER, SILENT if route.trouble else OK, route.own))
         steps += [self._read(name) for name in (ROUTER, PROVIDER, INTERNET) if name in self._asked]
-        works_now, server, ms = named or (False, "", None)
         steps.append(Step(NAMES, OK if works_now else SILENT, server, ms))
         if self._site is not None:
             steps.append(self._read(SITE) if SITE in self._asked else
@@ -424,13 +455,12 @@ class Check:
         blocking one of them is not a line that loses half of everything."""
         listed = self._asked[name]
         best = min(listed, key=lambda place: (not place.answered_once, place.stats().lost_pct()))
-        ms = next((p.last_ms for p in [best, *listed] if p.last_ms is not None), None)
-        if ms is not None:
-            state = OK
-        else:       # a place that never answered may simply not answer pings
-            state = SILENT if best.answered_once or name in (INTERNET, SITE) else UNKNOWN
-        return Step(name, state, best.address, ms,
-                    best.stats() if best.answered_once else None)
+        stats = best.stats() if best.answered_once else None
+        if any(place.answers_now for place in listed):
+            return Step(name, OK, best.address, best.last_ms, stats)
+        # A place that never answered may simply not answer pings.
+        silent = best.answered_once or name in (INTERNET, SITE)
+        return Step(name, SILENT if silent else UNKNOWN, best.address, None, stats)
 
     def run(self, rounds=0):
         """Rounds until Stop, or ``rounds`` of them. Returns the last ``Look`` (None: stopped
@@ -460,8 +490,8 @@ def sort(outages, column, reverse, now):
 
 def total(look):
     """``(how many outages, seconds without a connection, the longest one)``."""
-    lengths = [length(outage, look.at) for outage in look.outages]
-    return len(lengths) + look.forgotten, sum(lengths), max(lengths, default=0.0)
+    lengths, old = [length(outage, look.at) for outage in look.outages], look.forgotten
+    return len(lengths) + old.number, sum(lengths) + old.seconds, max([old.longest, *lengths])
 
 
 def hints(look):
@@ -516,8 +546,8 @@ def report(look):
         lines.append("  the way out goes through a VPN")
     lines.append(f"Outages: {count}" + (f", {down:.0f} s in total, the longest {longest:.0f} s"
                                         if count else ""))
-    if look.forgotten:
-        lines.append(f"  ({look.forgotten} older ones not listed)")
+    if look.forgotten.number:
+        lines.append(f"  ({look.forgotten.number} older ones not listed)")
     for outage in look.outages:
         ended = _time(outage.ended) if outage.ended else "still going on"
         lines.append(f"  {_time(outage.started)} - {ended} ({length(outage, look.at):.0f} s): "

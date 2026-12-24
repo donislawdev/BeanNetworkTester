@@ -86,6 +86,25 @@ def test_the_devices_come_without_hardware_addresses_and_without_the_persons_nam
     check("what it means, in English", any("2" in line for line in body["what_it_means"]), f"({body})")
 
 
+def test_a_network_of_public_addresses_says_not_whose_it_is(registry):
+    """A server, or a company with addresses of its own: there every row is a public address."""
+    ours = NET._replace(own="8.8.4.20", network="8.8.4.0/24", router="8.8.4.1")
+    rows = (devices.Device("8.8.4.1", "00-1A-2B-00-00-01", "gw-8-8-4-1.isp.test", "Ayecom", 1, devices.ROUTER),
+            devices.Device("8.8.4.20", "00-03-93-00-00-20", "my-laptop", "Apple", None, devices.THIS))
+    body = start(registry, "network_devices", homenet._Devices(
+        "", networks=lambda: (ours, NET), scan=scan_of(rows, narrowed="8.8.4.0/24")))
+    check("the devices, without their addresses and the names that spell them", body["devices"] == [
+        {"address": homenet.HIDDEN, "is": "router", "network_card_made_by": "Ayecom", "ping_ms": 1},
+        {"address": homenet.HIDDEN, "is": "this computer"}], f"({body['devices']})")
+    other = start(registry, "network_devices", homenet._Devices(
+        "", networks=lambda: (NET, ours), scan=scan_of()))
+    wrong = start(registry, "network_devices", homenet._Devices(
+        "203.0.113.0/24", networks=lambda: (NET, ours), scan=scan_of()))
+    check("canary: each of them names the network", all(homenet.HIDDEN in json.dumps(b) for b in (body, other, wrong)))
+    for said in (body, other, wrong):
+        check("its address is nowhere", "8.8.4" not in json.dumps(said) and "8-8-4" not in json.dumps(said), f"({said})")
+
+
 def test_a_network_this_computer_is_not_in_is_not_scanned(registry):
     def scan(*_asked):
         pytest.fail("scanned")
@@ -144,7 +163,7 @@ class Steps:
 
 
 def look(word, *steps, outages=(), rounds=10, **route):
-    return trouble.Look(trouble.Route("Ethernet", 7, **route), steps, word, tuple(outages), 0, rounds,
+    return trouble.Look(trouble.Route("Ethernet", 7, **route), steps, word, tuple(outages), trouble.Forgotten(), rounds,
                         1000.0, 2000.0, False)
 
 

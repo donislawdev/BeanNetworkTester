@@ -112,9 +112,18 @@ def networks(snapshot=None):
             if whole.ip.is_loopback or whole.ip.is_link_local:
                 continue
             router = next((g for g in row.gateways if _inside(g, whole.network)), "")
-            out.append(Network(row.name, row.if_index, address.ip, row.mac, str(whole.network),
+            out.append(Network(row.name, row.if_index, address.ip, _as_neighbours(row.mac), str(whole.network),
                                router, 4 in adapter.internet))
     return tuple(sorted(out, key=lambda n: (not n.internet, not n.router)))
+
+
+def _as_neighbours(mac):
+    """A card's hardware address the way the neighbour table has the others': Linux writes
+    the card's as "00:15:5d:ee:64:e8", and then the memory and the maker list miss it."""
+    try:
+        return neighbours.mac_text(bytes.fromhex(mac.replace(":", "").replace("-", "")))
+    except ValueError:
+        return ""
 
 
 def _inside(text, network):
@@ -148,7 +157,7 @@ class System:
     def table(self, network):
         return neighbours.read(network.if_index)
 
-    def poke(self, network, wanted_addresses):
+    def poke(self, network, asked, wanted):
         """One empty datagram to each address, from this computer's address in that network
         so it leaves by that adapter. An address the system refuses is simply not asked."""
         senders = []
@@ -158,7 +167,9 @@ class System:
                 senders.append(sender)
                 sender.setblocking(False)
                 sender.bind((network.own, 0))
-            for n, address in enumerate(wanted_addresses):
+            for n, address in enumerate(asked):
+                if not wanted():
+                    break
                 self._send(senders[n % SENDERS:] + senders[:n % SENDERS], address)
         finally:
             for sender in senders:
@@ -175,9 +186,10 @@ class System:
                 continue
         self.sleep(0.02)
 
-    def ping(self, address):
+    def ping(self, address, wanted):
         """The shortest round trip in ms, or None when it answered none of the tries."""
-        echoes = [icmp.echo(ipaddress.ip_address(address), PING_WAIT_MS) for _ in range(PINGS)]
+        echoes = [icmp.echo(ipaddress.ip_address(address), PING_WAIT_MS) for _ in range(PINGS)
+                  if wanted()]
         return min((e.rtt_ms or 0 for e in echoes if e.status == icmp.IP_SUCCESS), default=None)
 
     def host(self, address, wanted):
@@ -221,6 +233,15 @@ def scan(network, progress=None, system=None):
                 progress.stopped, system.can_ping())
 
 
+def _is_there(entry, pinged, spent):
+    """What the neighbour table says of an address after ``spent`` seconds: True, False, or
+    None when it is too early to tell."""
+    if entry is not None and entry.mac and (entry.state == neighbours.MET or pinged):
+        return True
+    known = entry is not None and entry.state == neighbours.KNOWN
+    return None if spent < (SURE_S if known else ABSENT_S) else False
+
+
 def _portion(network, asked, progress, system, found, trips):
     """Ask one portion of addresses and wait until each is decided. ``found`` gets the MACs,
     ``trips`` the pings already made on the way."""
@@ -229,24 +250,22 @@ def _portion(network, asked, progress, system, found, trips):
 
     before = system.table(network)
     waiting = set(asked)
-    system.poke(network, asked)
+    system.poke(network, asked, wanted)
     began = system.clock()
     # Known before the scan: a ping answers at once what the table says after seconds.
     doubtful = [a for a in asked if a in before and before[a].state != neighbours.ABSENT]
-    answers = together.together(system.ping, doubtful, wanted=wanted)
+    answers = together.together(lambda a: system.ping(a, wanted), doubtful, wanted=wanted)
     pinged = {a: ms for a, ms in zip(doubtful, answers, strict=True) if ms is not None}
     trips.update(pinged)
     while waiting and wanted():
         spent = system.clock() - began
         table = system.table(network)
         for address in sorted(waiting):
-            entry = table.get(address)
-            if entry is not None and entry.mac and (entry.state == neighbours.MET
-                                                    or address in pinged):
-                found[address] = entry.mac
-            elif spent < (SURE_S if entry is not None and entry.state == neighbours.KNOWN
-                          else ABSENT_S):
+            there = _is_there(table.get(address), address in pinged, spent)
+            if there is None:
                 continue
+            if there:
+                found[address] = table[address].mac
             waiting.discard(address)
             progress.made += 1
         progress.found = len(found)
@@ -270,12 +289,15 @@ def _devices(network, found, trips, progress, system):
     for mac, at in {mac: network.router for mac in shared if found.get(network.router) == mac}.items():
         shown = {a: m for a, m in shown.items() if m != mac or a == at}
     ends = system.clock() + NAMES_WITHIN_S
-    asked = [(system.ping, a) for a in shown if a not in trips]
-    asked += [(lambda a: system.host(a, lambda: wanted() and system.clock() < ends), a) for a in shown]
-    answers = together.together(lambda one: one[0](one[1]), asked, at_once=2 * names.MOST_AT_ONCE,
+
+    def still():
+        return wanted() and system.clock() < ends
+
+    asked = [(system.ping, a) for a in shown if a not in trips] + [(system.host, a) for a in shown]
+    answers = together.together(lambda one: one[0](one[1], still), asked, at_once=2 * names.MOST_AT_ONCE,
                                 wanted=wanted, within_s=NAMES_WITHIN_S)
     trips.update((a, ms) for (ask, a), ms in zip(asked, answers, strict=True) if ask == system.ping)
-    hosts = {a: name for (ask, a), name in zip(asked, answers, strict=True) if ask != system.ping}
+    hosts = {a: name for (ask, a), name in zip(asked, answers, strict=True) if ask == system.host}
     by_mac = system.makers([*shown.values(), network.mac])
     rows = [Device(address, mac, hosts.get(address) or "", by_mac.get(mac, ""), trips.get(address),
                    ROUTER if address == network.router else "", shared.get(mac, 1) - 1)
@@ -313,24 +335,3 @@ def ping_text(device):
     if device.rtt_ms is None:
         return ""
     return "< 1" if device.rtt_ms == 0 else str(device.rtt_ms)
-
-
-def report(answer, own_names=None):
-    """The scan as text for the clipboard. ``own_names``: ``{mac: the person's name for it}``."""
-    network = answer.network
-    at = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(answer.started))
-    lines = [f"Devices of {answer.narrowed or network.network} ({network.adapter}), {at}, "
-             f"{answer.asked} addresses asked in {answer.elapsed_s:.1f} s"
-             + (", STOPPED before the end" if answer.stopped else "")]
-    for d in answer.rows:
-        name = (own_names or {}).get(d.mac, "") or d.host
-        cells = [f"{d.address:<15}", d.mac or "-", name or "-",
-                 d.maker or ("random address" if makers.is_random(d.mac) else "-")]
-        if d.role != THIS and answer.pinged:
-            cells.append(f"ping {ping_text(d)} ms" if d.rtt_ms is not None else "no answer to ping")
-        if d.role:
-            cells.append(ROLES[d.role])
-        if d.more:
-            cells.append(f"answers for {d.more} more addresses")
-        lines.append("  ".join(cells))
-    return "\n".join(lines)
