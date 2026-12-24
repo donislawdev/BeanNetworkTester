@@ -210,9 +210,14 @@ def test_both_feeds_carry_the_whole_shared_description(tmp_path, monkeypatch):
     lines = [line for line in bp.values(appinfo.__version__, "abc", "x-v1.zip")["ABOUT"].splitlines()
              if line]
     check("there is a description to carry", len(lines) > 5, f"({len(lines)} lines)")
+
+    def missing(text):
+        return [line for line in lines if line not in text]
+
     for name in ("winget/locale.en-US.yaml", "chocolatey/bean-network-tester.nuspec"):
-        missing = [line for line in lines if line not in out[name]]
-        check(f"{name} carries every line", not missing, f"({missing})")
+        check(f"{name} carries every line", not missing(out[name]), f"({missing(out[name])})")
+        check(f"{name}: a line that is gone is seen",
+              missing(out[name].replace(lines[-1], "")) == [lines[-1]])
 
 
 # -- the two lines that decide whether an install works ------------------------- #
