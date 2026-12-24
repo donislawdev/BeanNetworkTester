@@ -239,7 +239,8 @@ def _is_there(entry, pinged, spent):
     if entry is not None and entry.mac and (entry.state == neighbours.MET or pinged):
         return True
     known = entry is not None and entry.state == neighbours.KNOWN
-    return None if spent < (SURE_S if known else ABSENT_S) else False
+    decided_after = SURE_S if known else ABSENT_S
+    return None if spent < decided_after else False
 
 
 def _portion(network, asked, progress, system, found, trips):

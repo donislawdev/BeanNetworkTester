@@ -223,8 +223,9 @@ class _Run:
     def wait_for_load(self):
         self._progress.phase, self._progress.share = WAITING, 0.0
         ends = self._system.clock() + WAIT_FOR_LOAD_S
-        while self._system.clock() < ends and not self.busy(self._progress.speed) and self._round():
-            pass
+        while self._system.clock() < ends and not self.busy(self._progress.speed):
+            if self._round() is None:
+                return
 
     def loaded_part(self):
         """Given up when the download ended for good before it was over.

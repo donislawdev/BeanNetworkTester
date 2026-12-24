@@ -432,9 +432,10 @@ class Check:
         steps.append(Step(COMPUTER, SILENT if route.trouble else OK, route.own))
         steps += [self._read(name) for name in (ROUTER, PROVIDER, INTERNET) if name in self._asked]
         steps.append(Step(NAMES, OK if works_now else SILENT, server, ms))
-        if self._site is not None:
-            steps.append(self._read(SITE) if SITE in self._asked else
-                         Step(SITE, SILENT if self._site_missing else UNKNOWN, self._site.typed,
+        if SITE in self._asked:
+            steps.append(self._read(SITE))
+        elif self._site is not None:    # its address is not known, or not yet
+            steps.append(Step(SITE, SILENT if self._site_missing else UNKNOWN, self._site.typed,
                               missing=self._site_missing))
         there = False
         if steps[1].name == ROUTER and steps[1].state == UNKNOWN:
