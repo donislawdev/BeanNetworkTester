@@ -2,7 +2,7 @@
   <a href="README.md">English</a> | <a href="README.zh-Hans.md">简体中文</a> | <b>日本語</b> | <a href="README.de.md">Deutsch</a> | <a href="README.ko.md">한국어</a> | <a href="README.fr.md">Français</a> | <a href="README.pt-BR.md">Português (Brasil)</a> | <a href="README.es.md">Español</a>
 </p>
 
-# Bean Network Tester 🫘 - 悪いネットワーク状態のシミュレーター
+# Bean Network Tester 🫘 - 悪いネットワーク状態のシミュレーター (ネットワークツール + MCP 付き)
 <p align="center">
   <b>フォローはこちら:</b>
   &nbsp

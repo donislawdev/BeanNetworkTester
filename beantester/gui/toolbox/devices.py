@@ -99,10 +99,10 @@ class DevicesPanel(RunPanel):
         self.choices.append(self.box)
         self._fill_box()
 
-    def more(self, bar):
-        self.with_answer.append(self.button(bar, "tools.common.export", "tips.tools_devices_export",
+    def more(self, _start, end):
+        self.with_answer.append(self.button(end, "tools.common.export", "tips.tools_devices_export",
                                             self.export, side="right"))
-        self.inputs.append(self.button(bar, "tools.devices.forget", "tips.tools_devices_forget",
+        self.inputs.append(self.button(end, "tools.devices.forget", "tips.tools_devices_forget",
                                        self.forget, side="right"))
 
     def tables(self):

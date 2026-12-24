@@ -1,4 +1,4 @@
-"""Labels that wrap to the width they actually get.
+"""Labels that wrap to the width they actually get, and rows whose buttons are not cut.
 
 A ttk.Label does not wrap unless it is told a ``wraplength`` **in pixels**, and
 a pixel number decided at build time is wrong the moment the window is resized
@@ -6,7 +6,8 @@ a pixel number decided at build time is wrong the moment the window is resized
 A long note then does not wrap - it is simply CUT at the frame edge, which is
 exactly what happened to the "these are all captured connections" note.
 
-``wrapping_label`` binds the wraplength to the real width of its container.
+``wrapping_label`` binds the wraplength to the real width of its container. A button has
+no such way out, so in a row of both ``first_gives_way`` lets the fields get shorter.
 """
 from tkinter import ttk
 
@@ -14,6 +15,22 @@ from .scaling import scaled
 from .tooltip import retip
 from ..i18n import T
 from .. import crashlog
+
+
+def first_gives_way(row, style="TFrame"):
+    """Two frames next to each other at the left of ``row``: fields for the first, buttons
+    for the second.
+
+    In a narrow window the last widget of the first gets shorter and the second stays whole:
+    a list or a typed text cut short can still be opened or moved through, the words of a cut
+    button cannot be read. How long a field is may be the computer's doing: on Tools > Devices
+    the names of the network cards pushed "Forget devices..." out of the window."""
+    both = ttk.Frame(row, style=style)
+    first, second = ttk.Frame(both, style=style), ttk.Frame(both, style=style)
+    both.pack(side="left")
+    second.pack(side="right")           # pack gives room in this order, Tab goes by the other
+    first.pack(side="left")
+    return first, second
 
 
 def pad_pixels(pad):

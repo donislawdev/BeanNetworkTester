@@ -45,9 +45,9 @@ class LoadLagPanel(RunPanel):
     START = "tools.loadlag.start"
     HELP = ("tools.loadlag.help_body", "tools.loadlag.help_result", "tools.loadlag.help_sends")
 
-    def more(self, bar):
+    def more(self, start, _end):
         # "The line is busy now": open only while the tool waits for a download.
-        self.busy_btn = self.button(bar, "tools.loadlag.busy_now", "tips.tools_loadlag_busy_now", self.say_busy)
+        self.busy_btn = self.button(start, "tools.loadlag.busy_now", "tips.tools_loadlag_busy_now", self.say_busy)
 
     def tables(self):
         self.parts = self.table("loadlag", COLUMNS, ROWS["parts"], expand=False, min_chars=MIN_CHARS,

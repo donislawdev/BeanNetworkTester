@@ -7,6 +7,7 @@ import tkinter as tk
 
 from ...i18n import T
 from ...nettools import compare, reach
+from ..labels import first_gives_way
 from ..theme import CHARS, COMPARE_COLORS, ROWS
 from .base import choice
 from .run import BAD, GOOD, PLAIN, RunPanel
@@ -47,8 +48,9 @@ class ComparePanel(RunPanel):
 
     def fields(self, bar):
         self.places = tk.StringVar(value=self.memory.get("places", ""))
-        self.entry(bar, "tools.compare.places", self.places, CHARS["places"], "tips.tools_compare_places")
-        self.rounds, box = choice(bar, self.memory, "tools.compare.rounds", compare.ROUNDS, "rounds",
+        servers, rounds = first_gives_way(bar)
+        self.entry(servers, "tools.compare.places", self.places, CHARS["places"], "tips.tools_compare_places")
+        self.rounds, box = choice(rounds, self.memory, "tools.compare.rounds", compare.ROUNDS, "rounds",
                                   compare.DEFAULT_ROUNDS, "tips.tools_compare_rounds", str)
         self.choices.append(box)
 

@@ -16,7 +16,7 @@ from ...i18n import T, sentences
 from ...nettools import Refused, portcheck
 from .. import dialogs
 from ..clipboard import copy_confirmed
-from ..labels import wrapping_label
+from ..labels import first_gives_way, wrapping_label
 from ..table_layouts import remember as remember_layout
 from ..table_menu import CopyMenu
 from ..theme import PAGE_WRAP_PAD, space
@@ -57,14 +57,14 @@ class RunPanel:
         self.inputs = []            # closed while the tool works
         self.choices = []           # lists to choose from: closed while it runs
         self.with_answer = []       # open once there is an answer: Copy, Save
-        bar = self.row()
-        self.fields(bar)
-        dialogs.help_button(bar, app.root, f"tools.{self.ID}.help_title", self.help_keys(),
+        fields, start, end = self._bar()
+        self.fields(fields)
+        dialogs.help_button(start, app.root, f"tools.{self.ID}.help_title", self.help_keys(),
                             f"tips.tools_{self.ID}_help").pack(side="left", padx=(0, space("inline")))
-        self.run_btn = self.button(bar, self.START, f"tips.tools_{self.ID}_run", self.run_or_stop)
-        self.with_answer.append(self.button(bar, "tools.common.copy", "tips.tools_common_copy",
+        self.run_btn = self.button(start, self.START, f"tips.tools_{self.ID}_run", self.run_or_stop)
+        self.with_answer.append(self.button(end, "tools.common.copy", "tips.tools_common_copy",
                                             self.copy_report, side="right"))
-        self.more(bar)
+        self.more(start, end)
         self.status = StatusLine(self.frame)
         self.status.label.pack(fill="x", padx=space("page"), pady=(space("row"), 0))
         self.summary = self.line(PLAIN)
@@ -74,6 +74,15 @@ class RunPanel:
         self._restore()
 
     # -- parts to build with ---------------------------------------------------- #
+    def _bar(self):
+        """``(fields, start, end)``: the inputs, the buttons right after them, and those at the
+        right edge. In a narrow window the last input gives way (see ``first_gives_way``)."""
+        bar = self.row()
+        fields, start = first_gives_way(bar)
+        end = ttk.Frame(bar)
+        end.pack(side="right", before=fields.master)
+        return fields, start, end
+
     def row(self):
         bar = ttk.Frame(self.frame)
         bar.pack(fill="x", padx=space("page"), pady=(space("row"), 0))
@@ -131,8 +140,8 @@ class RunPanel:
     def fields(self, bar):
         """The inputs, left of the "?"."""
 
-    def more(self, bar):
-        """Buttons beside Copy."""
+    def more(self, start, end):
+        """Buttons after the one that starts the tool, or at the right edge beside Copy."""
 
     def tables(self):
         """The tables under the notes."""
