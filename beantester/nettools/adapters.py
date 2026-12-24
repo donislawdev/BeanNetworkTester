@@ -17,6 +17,7 @@ import time
 from typing import NamedTuple
 
 from .. import adapters as system
+from . import order
 
 UP = 1
 
@@ -193,9 +194,7 @@ def sort(adapters, column=RANKED, reverse=False):
     key = SORT_KEYS.get(column)
     if key is None:
         return list(reversed(ranked)) if reverse else ranked
-    present = [a for a in ranked if key(a) is not None]
-    present.sort(key=key, reverse=reverse)
-    return present + [a for a in ranked if key(a) is None]
+    return order.by(ranked, key, reverse)
 
 
 # -- one adapter's details ------------------------------------------------------- #

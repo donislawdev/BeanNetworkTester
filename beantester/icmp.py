@@ -101,6 +101,12 @@ class Echo(NamedTuple):
     said: str = ""              # Linux: what it answered that the numbers do not name
 
 
+class _Options(ctypes.Structure):
+    """IP_OPTION_INFORMATION (Learn): how many routers a request may pass."""
+    _fields_ = [("Ttl", ctypes.c_ubyte), ("Tos", ctypes.c_ubyte), ("Flags", ctypes.c_ubyte),
+                ("OptionsSize", ctypes.c_ubyte), ("OptionsData", ctypes.c_void_p)]
+
+
 class _SockaddrIn6(ctypes.Structure):
     _fields_ = [("sin6_family", ctypes.c_ushort), ("sin6_port", ctypes.c_ushort),
                 ("sin6_flowinfo", ctypes.c_uint32), ("sin6_addr", ctypes.c_ubyte * 16),
@@ -240,8 +246,9 @@ class Sockets:
     def __init__(self, send=None):
         self.send = send or icmpsock.echo
 
-    def echo(self, address, timeout_ms, sent):
-        return from_answer(self.send(address, timeout_ms, sent), sent, address.version)
+    def echo(self, address, timeout_ms, sent, hops=None):
+        given = {"hops": hops} if hops else {}
+        return from_answer(self.send(address, timeout_ms, sent, **given), sent, address.version)
 
 
 _INVALID_HANDLE = ctypes.c_void_p(-1).value
@@ -274,15 +281,16 @@ class _System:
         return (ctypes.create_string_buffer(sent, max(1, len(sent))),
                 ctypes.create_string_buffer(size), size)
 
-    def echo4(self, address, timeout_ms, sent=PAYLOAD):
+    def echo4(self, address, timeout_ms, sent=PAYLOAD, hops=None):
         """One IPv4 request carrying ``sent``: ``(count, error, raw, base)``."""
         lib = self.iphlpapi
         handle = self._open(lib.IcmpCreateFile)
         try:
             data, reply, size = self._buffers(sent)
+            options = ctypes.byref(_Options(Ttl=hops)) if hops else None
             count = lib.IcmpSendEcho2(handle, None, None, None,
                                       struct.unpack("<I", address.packed)[0], data,
-                                      len(sent), None, reply, size, timeout_ms)
+                                      len(sent), options, reply, size, timeout_ms)
             error = self.last_error() if not count else 0
             return int(count), int(error), reply.raw, ctypes.addressof(reply)
         finally:
@@ -307,20 +315,23 @@ class _System:
             lib.IcmpCloseHandle(handle)
 
 
-def echo(address, timeout_ms, system=None, size=SIZE):
+def echo(address, timeout_ms, system=None, size=SIZE, hops=None):
     """Send ONE echo request of ``size`` bytes of data to ``address`` (an ``ipaddress``
     object; an IPv6 one may carry a numeric scope) and wait up to ``timeout_ms``. On a
     worker; never raises - a failure of the call itself comes back as an Echo with its
-    error code, -1 when there is none. Linux's ``system`` is a ``Sockets``."""
+    error code, -1 when there is none. Linux's ``system`` is a ``Sockets``.
+
+    ``hops`` (IPv4): how many routers it may pass. The one that ends it answers "TTL
+    expired" from its own address and says no round trip - the caller times it."""
     try:
         if system is None and sys.platform.startswith("linux"):
             system = Sockets()
         system = system or _System()
         sent = payload(size)
         if isinstance(system, Sockets):
-            return system.echo(address, timeout_ms, sent)
+            return system.echo(address, timeout_ms, sent, hops)
         if address.version == 4:
-            count, error, raw, base = system.echo4(address, timeout_ms, sent)
+            count, error, raw, base = system.echo4(address, timeout_ms, sent, hops)
             return parse_v4(raw, base, count, error, sent)
         count, error, raw = system.echo6(address, timeout_ms, sent)
         return parse_v6(raw, count, error, sent)

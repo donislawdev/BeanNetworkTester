@@ -1,5 +1,5 @@
 """The CSV exports: the appended session stats, and the connection, socket, port
-check and port scan snapshots.
+check, port scan and device snapshots.
 
 Carved out of ``gui/app.py`` when it sat at the size ceiling (convention 32b says
 split rather than raise the number). They still read the App - the engine snapshot,
@@ -22,11 +22,11 @@ import os
 import threading
 import time
 
-from .. import crashlog
+from .. import crashlog, makers
 from ..i18n import T
 from ..nettools.sockets import CLOSED
-from ..paths import (CONNECTIONS_CSV_FILE, CSV_FILE, PORT_SCAN_CSV_FILE, PORTS_CSV_FILE,
-                     SOCKETS_CSV_FILE, hand_back, write_atomically)
+from ..paths import (CONNECTIONS_CSV_FILE, CSV_FILE, DEVICES_CSV_FILE, PORT_SCAN_CSV_FILE,
+                     PORTS_CSV_FILE, SOCKETS_CSV_FILE, hand_back, write_atomically)
 from ..views import (avg_packet_bytes, connection_proc, filter_sort_connections,
                      scoped_packets)
 
@@ -364,6 +364,20 @@ def _start(app, lock, default, write, args, name):
     return worker
 
 
+def _write_table(app, lock, saved_key, header, rows, path):
+    """Worker thread: one Tools-tab table to its file, and the log line that says so. The
+    connections snapshot's write (``_replace_csv``), so a failure leaves a file that was
+    there whole."""
+    try:
+        _replace_csv(path, header, rows)
+        app.log(f"{T(saved_key)} {path} ({len(rows)})")
+    except Exception as e:
+        crashlog.note(e, "gui.csv_export")
+        app.log(f"{T('log.csv_error')}: {e}")
+    finally:
+        lock.release()
+
+
 def _stamp(at):
     return "" if at is None else time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(at))
 
@@ -378,16 +392,8 @@ def _socket_cells(s):
 
 
 def _write_sockets(app, rows, path):
-    """Worker thread: the connections snapshot's write (``_replace_csv``), so a
-    failure leaves a file that was there whole."""
-    try:
-        _replace_csv(path, SOCKETS_CSV_HEADER, (_socket_cells(s) for s in rows))
-        app.log(f"{T('log.sockets_saved_to')} {path} ({len(rows)})")
-    except Exception as e:
-        crashlog.note(e, "gui.csv_export")
-        app.log(f"{T('log.csv_error')}: {e}")
-    finally:
-        _SOCKETS_LOCK.release()
+    _write_table(app, _SOCKETS_LOCK, "log.sockets_saved_to", SOCKETS_CSV_HEADER,
+                 [_socket_cells(s) for s in rows], path)
 
 
 # The port check (Tools > Port check), one row per row of its table: ports next to
@@ -424,15 +430,8 @@ def _port_cells(row, checked_at):
 
 
 def _write_ports(app, rows, checked_at, path):
-    """Worker thread: the same write as the sockets export, its own lock."""
-    try:
-        _replace_csv(path, PORTS_CSV_HEADER, (_port_cells(r, checked_at) for r in rows))
-        app.log(f"{T('log.ports_saved_to')} {path} ({len(rows)})")
-    except Exception as e:
-        crashlog.note(e, "gui.csv_export")
-        app.log(f"{T('log.csv_error')}: {e}")
-    finally:
-        _PORTS_LOCK.release()
+    _write_table(app, _PORTS_LOCK, "log.ports_saved_to", PORTS_CSV_HEADER,
+                 [_port_cells(r, checked_at) for r in rows], path)
 
 
 # The port scan (Tools > Port scan), one row per row of its table, folded the same
@@ -461,13 +460,39 @@ def _scan_cells(row, address, scanned_at):
 
 
 def _write_scan(app, rows, address, scanned_at, path):
-    """Worker thread: the same write as the other exports, its own lock."""
-    try:
-        _replace_csv(path, PORT_SCAN_CSV_HEADER,
-                     (_scan_cells(r, address, scanned_at) for r in rows))
-        app.log(f"{T('log.port_scan_saved_to')} {path} ({len(rows)})")
-    except Exception as e:
-        crashlog.note(e, "gui.csv_export")
-        app.log(f"{T('log.csv_error')}: {e}")
-    finally:
-        _SCAN_LOCK.release()
+    _write_table(app, _SCAN_LOCK, "log.port_scan_saved_to", PORT_SCAN_CSV_HEADER,
+                 [_scan_cells(r, address, scanned_at) for r in rows], path)
+
+
+# The devices of a network (Tools > Devices), one row per device. `name` is the person's
+# own name for it, or the one the network gave; `role` the program's own word (router,
+# this) or empty; `state` is `new` for one first seen in this network in the last 24 hours,
+# `away` for one known from an earlier scan that did not answer now, else `here`. `ping_ms` is empty
+# for one that does not answer ping, `random_mac` says the hardware address is made up by
+# the device, so it names no maker.
+DEVICES_CSV_HEADER = ["name", "address", "mac", "random_mac", "maker", "ping_ms", "role", "state",
+                      "last_seen", "network"]
+_DEVICES_LOCK = threading.Lock()
+
+
+def export_devices(app, entries, network):
+    """Write the device list as the window shows it, in its order, to the CSV the person
+    names. ``entries`` are ``nettools.devicebook.Entry`` values, ``network`` the scanned
+    network's addresses. Returns the worker, or None (see ``_start``)."""
+    return _start(app, _DEVICES_LOCK, DEVICES_CSV_FILE, _write_devices,
+                  (app, list(entries), network), "devices-csv")
+
+
+def _device_cells(entry, network):
+    """One device's cells, in ``DEVICES_CSV_HEADER`` order."""
+    d = entry.device
+    state = "away" if not entry.here else "new" if entry.new else "here"
+    return [formula_safe(v) for v in (
+        entry.name, d.address, d.mac, "yes" if makers.is_random(d.mac) else "", d.maker,
+        "" if d.rtt_ms is None else d.rtt_ms, d.role, state, _stamp(entry.last), network)]
+
+
+def _write_devices(app, entries, network, path):
+    """Worker thread."""
+    _write_table(app, _DEVICES_LOCK, "log.devices_saved_to", DEVICES_CSV_HEADER,
+                 [_device_cells(e, network) for e in entries], path)

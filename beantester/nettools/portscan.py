@@ -51,7 +51,7 @@ from typing import NamedTuple
 
 from .. import crashlog, icmpsock, winenv
 from ..matchers import KIND_INT, PORT_BOUNDS, parse_matcher
-from . import Refused, adapters, ping, portcheck
+from . import Refused, adapters, order, ping, portcheck
 
 AREA = "nettools.portscan"
 WIN = sys.platform.startswith("win")
@@ -375,12 +375,16 @@ def _ws2_32():
     return _WS2[0] or None
 
 
-def _answer_refusals_at_once(sock, wait_s):  # pragma: no cover - Windows only
+def answer_refusals_at_once(sock, wait_s):
     """A refused connection answers now instead of being tried again, and a silent
-    one ends after ``wait_s`` (``Rtt``, measured to be when Windows gives up)."""
+    one ends after ``wait_s`` (``Rtt``, measured to be when Windows gives up). Nothing
+    off Windows, where a refusal is an answer already. ``reach.by_tcp`` asks it too."""
     lib = _ws2_32()
-    if lib is None:
-        return
+    if lib is not None:
+        _one_try(lib, sock, wait_s)     # pragma: no cover - Windows only
+
+
+def _one_try(lib, sock, wait_s):  # pragma: no cover - Windows only (ctypes.wintypes)
     import ctypes
     from ctypes import wintypes
 
@@ -434,8 +438,7 @@ class _Net:
         try:
             sock.setblocking(False)
             if proto == TCP:
-                if WIN:
-                    _answer_refusals_at_once(sock, wait_s)
+                answer_refusals_at_once(sock, wait_s)
                 code = sock.connect_ex(sockaddr(self.address, port))
                 if code and code not in _IN_PROGRESS:
                     return self._end(sock, proto, classify(code))
@@ -915,10 +918,7 @@ def sort(rows, column=DEFAULT_SORT[0], reverse=False):
     ``sort``, with this tool's columns. On the UI thread when a header is clicked:
     every port of a computer folds to a few hundred rows (116 for a Mac, 2026-11-12)."""
     key = _SORT_KEYS.get(column, _SORT_KEYS[DEFAULT_SORT[0]])
-    base = sorted(rows, key=lambda r: (r.port, r.proto))
-    present = [r for r in base if key(r) is not None]
-    present.sort(key=key, reverse=reverse)      # stable: ties keep the port order
-    return present + [r for r in base if key(r) is None]
+    return order.by(sorted(rows, key=lambda r: (r.port, r.proto)), key, reverse)
 
 
 def counts(result):

@@ -8,7 +8,7 @@
   <ol>
     <li>{{app.app.tabs.tools}} タブを開き、{{app.tools.group.network}} の {{app.tools.portscan.tab}} を開きます。</li>
     <li>相手のアドレスか名前と、ポートを入力します。ポートの書き方はコントロールページと同じです: <code>22</code>、<code>80, 443</code>、<code>8000-8100</code>。<strong>{{app.tools.portscan.common}}</strong> (よく使われるサービスと開発用サーバー)、<strong>{{app.tools.portscan.well_known}}</strong>、<strong>{{app.tools.portscan.all}}</strong> で埋めることもできます。</li>
-    <li><strong>{{app.tools.portscan.tcp}}</strong>、<strong>{{app.tools.portscan.udp}}</strong>、またはその両方にチェックを入れ、<strong>{{app.tools.portscan.scan}}</strong> を押します。<strong>{{app.tools.portscan.stop}}</strong> を押すと、それまでに尋ねたポートの結果を残して早めに終わります。</li>
+    <li><strong>{{app.tools.portscan.tcp}}</strong>、<strong>{{app.tools.portscan.udp}}</strong>、またはその両方にチェックを入れ、<strong>{{app.tools.portscan.scan}}</strong> を押します。<strong>{{app.tools.common.stop}}</strong> を押すと、それまでに尋ねたポートの結果を残して早めに終わります。</li>
   </ol>
   <p>隣り合っていて結果が同じポートは1行にまとまり、そのポートでよく使われるサービスが横に出ます。表の上の1行が、結果の意味を説明します。</p>
 </section>
@@ -34,7 +34,7 @@
     <li>64 個のポートが {{app.tools.portscan.state.unreachable}} になり、ほかのポートがどれも応答しなければ、相手はいないと判断してスキャンはそこへの問い合わせをやめます。</li>
     <li>ほとんどのポートが応答し、数個だけが応答しなかったときは、その数個にもう一度、ゆっくり尋ねます。</li>
   </ul>
-  <p><strong>{{app.tools.portscan.copy}}</strong> は表を英語でコピーし、<strong>{{app.tools.portscan.export}}</strong> は各行を CSV ファイルに書き出します。</p>
+  <p><strong>{{app.tools.common.copy}}</strong> は表を英語でコピーし、<strong>{{app.tools.common.export}}</strong> は各行を CSV ファイルに書き出します。</p>
 </section>
 
 <section>

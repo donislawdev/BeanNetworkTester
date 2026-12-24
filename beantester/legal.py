@@ -341,15 +341,25 @@ def cli_report():
               "Full licence texts: %s" % licenses_dir(),
               "Full notices:       %s" % resource_path(NOTICES_FILE),
               "",
-              "Telemetry: none. This program sends nothing on its own. Its Ping tool "
-              "pings only the address you type, its NAT and STUN tool sends a few "
-              "requests to the two servers you type and small test datagrams to this "
-              "network's own public address, when you press Check, and its Port scan "
-              "tool connects to the ports you choose on the address you type, from Scan "
-              "to the end or Stop. If you add an AI assistant app and turn on \"Allow AI "
+              "Telemetry: none. This program sends nothing on its own. These tools of the "
+              "Tools tab send, each only after you press its button and at most until Stop:",
+              "  Ping: pings to the address you type.",
+              "  NAT and STUN: a few requests to the two servers you type and small test "
+              "packets to this network's own public address.",
+              "  Port scan: a connection or a datagram to the ports you choose on the "
+              "address you type.",
+              "  Devices: a question to every address of the network you choose, then pings "
+              "to the devices it finds and a lookup of their names.",
+              "  Where is the problem?: questions to your router, your provider's network, "
+              "your DNS server, 1.1.1.1 (Cloudflare), 8.8.8.8 (Google) and the server you "
+              "type.",
+              "  Lag under load: pings to 1.1.1.1 or 8.8.8.8.",
+              "  Compare servers: questions to the servers you type.",
+              "If you add an AI assistant app and turn on \"Allow AI "
               "assistants to read and plan\" in Settings > AI assistants, what this "
               "program tells it (test results, program names, addresses) goes to the AI "
               "service that app uses. With the second switch on too, the network checks "
-              "it asks for go where it asks. NAT and STUN does not pass on the public "
-              "address it finds."]
+              "it asks for go where it asks. NAT and STUN and Where is the problem? do "
+              "not pass on this network's public addresses, and Devices does not pass on "
+              "hardware (MAC) addresses or the names you gave."]
     return "\n".join(lines)

@@ -83,15 +83,29 @@ kernel-mode driver (WinDivert)** to do so. Running it interrupts connectivity on
 machine by design - that is the tool working, not a vulnerability. Issues in the driver
 itself belong upstream: https://github.com/basil00/WinDivert.
 
-The program has **no telemetry** and sends nothing on its own. Three tools on the Tools tab send,
-and only while the user runs them: Ping sends echo requests to the address the user types, NAT and
-STUN, when the user presses Check, sends a few STUN and TURN requests to the two servers in its
-boxes and small test packets to the public address the STUN server reports for this network, and
-Port scan sends a TCP connection or a UDP datagram to each port the user chooses on the address
-the user types. One more way out is an AI assistant app, if the user adds one and turns on
-**Allow AI assistants to read and plan** in Settings > AI assistants: what the program tells it
-goes to the AI service that app uses. With the second switch on too, the same three checks it asks
-for go where it asks.
+The program has **no telemetry** and sends nothing on its own. These tools on the Tools tab send,
+and only while the user runs them:
+
+- **Ping** sends echo requests to the address the user types.
+- **NAT and STUN**, when the user presses Check, sends a few STUN and TURN requests to the two
+  servers in its boxes and small test packets to the public address the STUN server reports for
+  this network.
+- **Port scan** sends a TCP connection or a UDP datagram to each port the user chooses on the
+  address the user types.
+- **Devices** sends an empty UDP datagram to every address of the network the user chooses (one
+  this computer is attached to, at most 1022 addresses), then pings the devices it finds and asks
+  the system's resolver for their names.
+- **Where is the problem?** asks the router, the first device of the provider's network, 1.1.1.1
+  and 8.8.8.8, this computer's DNS server and the server the user types, every two seconds.
+- **Lag under load** pings 1.1.1.1, or 8.8.8.8 when that one does not answer.
+- **Compare servers** asks the servers the user types.
+
+Where a ping is not answered, the last three open a TCP connection to port 443 or 80, or to the
+port the user typed, and close it at once with nothing sent on it.
+
+One more way out is an AI assistant app, if the user adds one and turns on **Allow AI assistants to
+read and plan** in Settings > AI assistants: what the program tells it goes to the AI service that
+app uses. With the second switch on too, the same checks it asks for go where it asks.
 
 **AI assistants (MCP).** With `--mcp`, an assistant app on the same computer starts the program
 and talks to it over standard input and output. Nothing listens on the network, and every request
@@ -101,8 +115,14 @@ is open and both switches are on, the window offers the assistant a local channe
 a named pipe on Windows, a Unix socket on Linux - open to the user's own account, and to
 administrators (root on Linux), who can reach any account anyway. While it is offered, any
 program running under that account can ask for a test the same way. That is by design: such a
-program could start the tool itself. The NAT and STUN check does not pass on the public address
-it finds.
+program could start the tool itself. The NAT and STUN check and Where is the problem? do not pass
+on this network's public addresses, and Devices does not pass on hardware (MAC) addresses or the
+names the user gave to devices.
+
+**Devices the program remembers.** Devices keeps what it found (addresses, MAC addresses, names,
+when each was seen) in `bean_network_tester_devices.json` in the user's own folder, a file of its
+own so that it does not travel with a settings file pasted into a bug report. **Forget devices...**
+deletes it.
 
 NAT and STUN is also the program's only use of TLS: its TURN rows over TLS connect to the TURN
 server in its box, with Python's default context (the server's certificate checked against the

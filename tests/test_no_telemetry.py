@@ -153,6 +153,14 @@ ALLOWED_IMPORTS = {
         "the one function that makes the TLS connection",
     ("beantester/nettools/portscan.py", "socket"):
         "the Port scan's sockets (below) and the address family constants",
+    ("beantester/nettools/reach.py", "socket"):
+        "one place asked for its answer time: a TCP connection where a ping gets no answer, "
+        "and a name the system resolver is asked for (below)",
+    ("beantester/nettools/devices.py", "socket"):
+        "the Devices tool: the empty datagrams that make the system ask who has an address, "
+        "and the names of the devices found (below)",
+    ("beantester/dnsquery.py", "socket"):
+        "Where is the problem?: one question to this computer's own DNS server (below)",
     ("beantester/legal.py", "ssl"):
         "the version of the OpenSSL the Windows zip ships, for --license, the About "
         "window and the SBOM: ssl.OPENSSL_VERSION_INFO, read when asked. No call, no "
@@ -234,6 +242,28 @@ ALLOWED_CALLS = {
         "by Ping's resolve), closed at once - a TCP one with a reset, nothing sent on it. "
         "tests/test_nettools_portscan.py::test_a_scan_connects_only_to_the_address_typed "
         "runs a scan under an audit hook",
+    ("beantester/nettools/reach.py", "socket", "socket"):
+        "Where is the problem?, Lag under load and Compare servers, only after their button: "
+        "a TCP connection, closed at once with nothing sent on it, to a server the person "
+        "typed with a port, or to port 443 or 80 of a typed server, 1.1.1.1 or 8.8.8.8 when "
+        "it answers no ping",
+    ("beantester/nettools/reach.py", "socket", "getaddrinfo"):
+        "Where is the problem?, only after Check and only where the DNS server never answers "
+        "a direct question: the system's own resolver is asked for one.one.one.one or "
+        "dns.google, to tell whether names work",
+    ("beantester/nettools/devices.py", "socket", "socket"):
+        "the Tools tab's Devices, only after Scan: one empty UDP datagram (port 9) to each "
+        "address of the ONE network of this computer the person chose, which makes the "
+        "system ask who has it",
+    ("beantester/nettools/devices.py", "socket", "getnameinfo"):
+        "the Tools tab's Devices: the name of each device found, asked of the system's own "
+        "resolver (at home the router answers)",
+    ("beantester/nettools/devices.py", "socket", "gethostname"):
+        "this computer's own name for its own row: read from the system, nothing sent",
+    ("beantester/dnsquery.py", "socket", "socket"):
+        "Where is the problem?, only after Check: one UDP question for one.one.one.one or "
+        "dns.google to the DNS server this computer is set to use, a round. The socket is "
+        "connected, so it takes an answer from that server alone",
     ("beantester/nettools/nat.py", "ssl", "create_default_context"):
         "the Tools tab's NAT and STUN, its TLS transports only: the TLS context every TURN "
         "over TLS row is made with - the server's certificate checked against this "
@@ -302,8 +332,8 @@ ALLOWED_LIBRARIES = {
 # tool the Tools tab's promise names as sending.
 PLACED_LIBRARIES = {
     "ws2_32": ("beantester/nettools/portscan.py",
-               "WSAIoctl(SIO_TCP_INITIAL_RTO) for the Port scan: a refused port answers at "
-               "once instead of after Windows tries again"),
+               "WSAIoctl(SIO_TCP_INITIAL_RTO) for the Port scan and for reach.by_tcp: a refused "
+               "port answers at once instead of after Windows tries again"),
 }
 
 # Exports of an ALLOWED library that send something. Each name with what it puts
@@ -1098,33 +1128,70 @@ def test_the_only_connection_goes_to_the_documented_route_probe():
 # the promise reworded with it - before it the sentence was "Nothing on this tab
 # sends anything over the network." 2026-11-09, the owner's decision: NAT and STUN,
 # the second, named beside Ping. 2026-11-12, the owner's decision (2026-11-11): Port
-# scan, the third. Its UDP half on Windows may also open a WinDivert handle with SNIFF |
+# scan, the third. 2026-12-24, the owner's decision: Devices, Where is the problem?, Lag
+# under load and Compare servers. Two of them ask addresses nobody typed, 1.1.1.1 and
+# 8.8.8.8, which is why the promise names those with their owners. Port scan's UDP half on
+# Windows may also open a WinDivert handle with SNIFF |
 # RECV_ONLY for the ICMP the scanned address sends back - a copy of what arrives, which
 # cannot send, drop or change anything (the shape of socketwatch's handle).
 TOOLS_TAB_FILES = ("beantester/nettools/", "beantester/gui/toolbox/",
                    "beantester/gui/pages/toolbox.py")
-TOOLS_TAB_PROMISE = ("Only **Ping**, **NAT and STUN** and **Port scan** on this tab send "
-                     "anything over the network: Ping sends echo requests to the address you "
-                     "type, from Ping to Stop, NAT and STUN sends a few requests to the two "
-                     "servers you type and small test packets to this network's own public "
-                     "address, when you press Check, and Port scan connects to the ports you "
-                     "choose on the address you type, from Scan to the end or Stop.")
+TOOLS_TAB_PROMISE = ("Only **Ping**, **NAT and STUN**, **Port scan**, **Devices**, **Where is the "
+                     "problem?**, **Lag under load** and **Compare servers** on this tab send "
+                     "anything over the network, each only after you press its button. "
+                     "**Ping** sends echo requests to the address you type, from Ping to Stop. "
+                     "**NAT and STUN** sends a few requests to the two servers you type and small test "
+                     "packets to this network's own public address, when you press Check. "
+                     "**Port scan** connects to the ports you choose on the address you type, "
+                     "from Scan to the end or Stop. **Devices** asks every address of the network you choose "
+                     "whether a device is there, then pings the ones it finds and looks up "
+                     "their names, from Scan to the end or Stop. **Where is the "
+                     "problem?** asks your router, your provider's network, 1.1.1.1 (Cloudflare), 8.8.8.8 "
+                     "(Google), your DNS server and the server you type, from Check to Stop. "
+                     "**Lag under load** pings 1.1.1.1 or 8.8.8.8, from Measure to the end or Stop. "
+                     "**Compare servers** asks the servers you type, from Compare to the end or "
+                     "Stop.")
 
 # What the tools named in the promise send, keyed exactly as TOOLS_TAB_QUIET_EXCEPTIONS:
-# finding -> (the tool's id, where it goes). Exact in both directions.
+# finding -> (the tool's id, or the ids of the tools that share the code, where it goes).
+# Exact in both directions.
+ASKERS = ("trouble", "loadlag", "compare")      # nettools/reach.py's tools (2026-12-24)
 TOOLS_TAB_SENDING = {
     ("beantester/icmp.py", "wire", "IcmpSendEcho2"):
-        ("ping", "an IPv4 echo request to the typed address, one at a time, Ping to Stop"),
+        (("ping", "devices", *ASKERS),
+         "an IPv4 echo request: Ping's to the typed address, Devices' to the ones it found, "
+         "the others' to a typed server, the router, 1.1.1.1 or 8.8.8.8 - from the tool's "
+         "button to its end or Stop"),
     ("beantester/icmp.py", "wire", "Icmp6SendEcho2"):
-        ("ping", "the same request for an IPv6 address"),
+        (("ping", *ASKERS), "the same request for an IPv6 address"),
     ("beantester/nettools/ping.py", "socket"):
-        ("ping", "import for the name lookup below"),
+        (("ping", "trouble", "compare"), "import for the name lookup below"),
     ("beantester/nettools/ping.py", "socket", "getaddrinfo"):
-        ("ping", "a typed NAME, looked up once at Ping by the system's own resolver"),
+        (("ping", "trouble", "compare"),
+         "a typed NAME, looked up once by the system's own resolver when the tool starts"),
+    ("beantester/nettools/reach.py", "socket"):
+        (ASKERS, "import for the connection and the lookup below"),
+    ("beantester/nettools/reach.py", "socket", "socket"):
+        (ASKERS, "a TCP connection, closed at once, to a typed server, 1.1.1.1 or 8.8.8.8 "
+                 "that answers no ping"),
+    ("beantester/nettools/reach.py", "socket", "getaddrinfo"):
+        ("trouble", "one.one.one.one or dns.google, asked of the system's resolver where the "
+                    "DNS server answers no direct question"),
+    ("beantester/dnsquery.py", "socket"):
+        ("trouble", "import for the question below"),
+    ("beantester/dnsquery.py", "socket", "socket"):
+        ("trouble", "one question a round to this computer's own DNS server, Check to Stop"),
+    ("beantester/nettools/devices.py", "socket"):
+        ("devices", "import for the datagrams and the names below"),
+    ("beantester/nettools/devices.py", "socket", "socket"):
+        ("devices", "one empty datagram to each address of the chosen network, after Scan"),
+    ("beantester/nettools/devices.py", "socket", "getnameinfo"):
+        ("devices", "the name of each device found, asked of the system's resolver"),
     ("beantester/icmpsock.py", "socket"):
-        ("ping", "import for the ICMP socket below"),
+        (("ping", "devices", *ASKERS), "import for the ICMP socket below"),
     ("beantester/icmpsock.py", "socket", "socket"):
-        ("ping", "on Linux, an echo request to the typed address, one at a time, Ping to Stop"),
+        (("ping", "devices", *ASKERS),
+         "on Linux, the same echo requests as IcmpSendEcho2 above, one socket each"),
     ("beantester/nettools/nat.py", "socket"):
         ("nat", "import for the sockets and the name lookup below"),
     ("beantester/nettools/nat.py", "socket", "getaddrinfo"):
@@ -1178,6 +1245,8 @@ TOOLS_TAB_QUIET_EXCEPTIONS: dict = {
     # winenv's one `subprocess` import is in `_relaunch_params`, for
     # `subprocess.list2cmdline` - read in the stdlib: it quotes arguments into one
     # string and starts nothing.
+    ("beantester/nettools/devices.py", "socket", "gethostname"):
+        "this computer's own name for its own row: gethostname(2) reads it from the system",
     ("beantester/winenv.py", "subprocess"):
         "import for list2cmdline, a string function that starts nothing - see the comment above",
     # Ping on Linux takes an IPv6 zone typed as a name (fe80::1%eth0): if_nametoindex
@@ -1209,6 +1278,14 @@ TOOLS_TAB_QUIET_LIBRARIES = frozenset({
     "advapi32", "dwmapi", "iphlpapi", "kernel32", "ntdll", "shcore", "shell32",
     "user32", "uxtheme", "winhttp", "winmm",
 })
+
+
+def senders(registry):
+    """The ids of every tool an entry of ``TOOLS_TAB_SENDING`` names, one or several."""
+    named = set()
+    for tools, _where in registry.values():
+        named |= {tools} if isinstance(tools, str) else set(tools)
+    return named
 
 
 def _tab_key(rel, kind, detail):
@@ -1297,12 +1374,15 @@ def test_the_promise_names_exactly_the_tools_that_send():
     from beantester.gui.toolbox import TOOLS
     english = json.load(open(os.path.join(ROOT, "lang", "en.json"), encoding="utf-8"))
     flagged = {tool.id for tool in TOOLS if tool.sends}
-    sending = {tool for tool, _where in TOOLS_TAB_SENDING.values()}
+    sending = senders(TOOLS_TAB_SENDING)
+    check("an entry may name one tool or several",
+          senders({1: ("ping", ""), 2: (("nat", "ping"), "")}) == {"ping", "nat"})
     check("the tools whose code sends are the tools marked as sending",
           sending == flagged, f"(code: {sorted(sending)}, registry: {sorted(flagged)})")
     check("a tool sends at all, or this test proves nothing", flagged, "(none marked)")
     named = sorted(re.findall(r"\*\*(.+?)\*\*", TOOLS_TAB_PROMISE))
-    labels = sorted(english[tool.label] for tool in TOOLS if tool.sends)
+    # Each of them twice: in the list, and where it says what the tool sends.
+    labels = sorted(2 * [english[tool.label] for tool in TOOLS if tool.sends])
     check("the promise names each sending tool by its tab name, and no other",
           named == labels, f"(named {named}, sending {labels})")
     for tool in TOOLS:
@@ -1317,7 +1397,9 @@ def test_the_promise_names_exactly_the_tools_that_send():
 # tab's code, reached through these tools. Each sends only with the stronger switch
 # on (run_tests, ``gate.ACT``), and each says so to the client (``openWorldHint``).
 # MCP tool -> the Tools tab tool whose code it runs.
-MCP_SENDING = {"ping": "ping", "port_scan": "portscan", "nat_check": "nat"}
+MCP_SENDING = {"ping": "ping", "port_scan": "portscan", "nat_check": "nat",
+               "network_devices": "devices", "find_problem": "trouble",
+               "lag_under_load": "loadlag", "compare_servers": "compare"}
 
 
 def test_an_assistant_sends_only_through_the_tools_that_send():
@@ -1421,10 +1503,12 @@ def what_goes_out():
 
 
 def unnamed(text, names):
-    """The tools of ``names`` (id -> name) that ``text`` does not name; line breaks
-    count as spaces, because the READMEs wrap their sentences."""
-    folded = " ".join(text.split())
-    return sorted(tool for tool, name in names.items() if name not in folded)
+    """The tools of ``names`` (id -> name) that ``text`` does not name. Line breaks and
+    no-break spaces count as spaces: the READMEs wrap their sentences, and a French name
+    holds a no-break space before its question mark."""
+    def folded(said):
+        return " ".join(said.split())
+    return sorted(tool for tool, name in names.items() if folded(name) not in folded(text))
 
 
 def test_every_sentence_about_what_goes_out_names_every_tool_that_sends():

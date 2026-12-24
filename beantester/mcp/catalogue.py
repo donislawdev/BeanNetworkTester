@@ -13,7 +13,7 @@ import sys
 from typing import Any, Dict, NamedTuple, Tuple
 
 from .. import appinfo, capabilities, i18n, localchannel
-from . import act, gate, jobs, machine, network, plan, rights, sessions
+from . import act, gate, homenet, jobs, machine, network, plan, rights, sessions
 from .tools import NO_ARGUMENTS, Call, Tool, clean_text, describe, english, ok
 
 # Codex reads the first ``SUMMARY_CHARS`` characters as the server's summary, so
@@ -35,8 +35,9 @@ INSTRUCTIONS = (
     "in the background and some tools - and the ways around it. To plan a test, "
     "use list_presets and explain_settings; preview_target says whether a target "
     "would catch you. To run one the person asked for: start_session, "
-    "session_status, stop_session. A check that takes longer than 20 seconds goes "
-    "on in the background: job_status, stop_job."
+    "session_status, stop_session. When the internet or a server does not work, "
+    "find_problem says where the way out breaks. A check that takes longer than 20 "
+    "seconds goes on in the background: job_status, stop_job."
 )
 
 
@@ -192,7 +193,7 @@ STATUS = Tool(
 # -- the tools ------------------------------------------------------------------ #
 
 TOOLS: Tuple[Tool, ...] = ((STATUS,) + plan.TOOLS + machine.TOOLS + act.TOOLS
-                           + network.TOOLS + jobs.TOOLS)
+                           + network.TOOLS + homenet.TOOLS + jobs.TOOLS)
 
 BY_NAME: Dict[str, Tool] = {tool.name: tool for tool in TOOLS}
 

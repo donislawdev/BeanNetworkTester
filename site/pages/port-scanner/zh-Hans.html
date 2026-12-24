@@ -8,7 +8,7 @@
   <ol>
     <li>打开 {{app.app.tabs.tools}} 选项卡，再打开 {{app.tools.group.network}} 和 {{app.tools.portscan.tab}}。</li>
     <li>输入那台电脑的地址或名称，以及端口，写法和控制页上一样：<code>22</code>、<code>80, 443</code> 或 <code>8000-8100</code>。也可以用 <strong>{{app.tools.portscan.common}}</strong>（常见服务和开发服务器）、<strong>{{app.tools.portscan.well_known}}</strong> 或 <strong>{{app.tools.portscan.all}}</strong> 来填写。</li>
-    <li>勾选 <strong>{{app.tools.portscan.tcp}}</strong>、<strong>{{app.tools.portscan.udp}}</strong> 或两者，然后按 <strong>{{app.tools.portscan.scan}}</strong>。<strong>{{app.tools.portscan.stop}}</strong> 会提前结束扫描，只保留已经问过的端口。</li>
+    <li>勾选 <strong>{{app.tools.portscan.tcp}}</strong>、<strong>{{app.tools.portscan.udp}}</strong> 或两者，然后按 <strong>{{app.tools.portscan.scan}}</strong>。<strong>{{app.tools.common.stop}}</strong> 会提前结束扫描，只保留已经问过的端口。</li>
   </ol>
   <p>相邻且结果相同的端口合为一行，旁边是该端口通常承载的服务，表格上方的一行会说明结果的含义。</p>
 </section>
@@ -34,7 +34,7 @@
     <li>当 64 个端口显示 {{app.tools.portscan.state.unreachable}} 且没有其他端口响应时，说明那台电脑不在，扫描会停止询问它。</li>
     <li>当只有少数端口没有回应而其余都有回应时，这几个端口会被以更慢的速度再问一次。</li>
   </ul>
-  <p><strong>{{app.tools.portscan.copy}}</strong> 会以英文复制表格，<strong>{{app.tools.portscan.export}}</strong> 会把各行写入 CSV 文件。</p>
+  <p><strong>{{app.tools.common.copy}}</strong> 会以英文复制表格，<strong>{{app.tools.common.export}}</strong> 会把各行写入 CSV 文件。</p>
 </section>
 
 <section>

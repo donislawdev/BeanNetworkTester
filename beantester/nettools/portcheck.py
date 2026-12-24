@@ -55,7 +55,7 @@ from typing import NamedTuple
 
 from .. import crashlog, winenv
 from ..matchers import KIND_INT, PORT_BOUNDS, parse_matcher
-from . import Refused, adapters, sockets
+from . import Refused, adapters, order, sockets
 
 # What the "All ports" button types into the box.
 ALL_PORTS = "1-65535"
@@ -581,7 +581,4 @@ def sort(rows, column=DEFAULT_SORT[0], reverse=False):
     the measured worst, 262 140 unfolded rows, sorted in 0.1 s.
     """
     key = _SORT_KEYS.get(column, _SORT_KEYS[DEFAULT_SORT[0]])
-    base = sorted(rows, key=lambda r: (r.port, r.proto, r.family))
-    present = [r for r in base if key(r) is not None]
-    present.sort(key=key, reverse=reverse)      # stable: ties keep the port order
-    return present + [r for r in base if key(r) is None]
+    return order.by(sorted(rows, key=lambda r: (r.port, r.proto, r.family)), key, reverse)

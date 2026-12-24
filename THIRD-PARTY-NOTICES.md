@@ -322,6 +322,16 @@ version is linked above. Contact: https://donislawdev.com/
 
 ---
 
+## IEEE Registration Authority: public assignment lists (`data/makers.txt`)
+
+- **What it is:** which maker each start of a MAC address belongs to, for the Devices tool
+- **Source:** https://standards.ieee.org/products-programs/regauth/ (the public MA-L, MA-M and MA-S
+  listings)
+- **Changed:** shortened to the makers' names and their assignments, without the postal addresses,
+  by `tools/update_makers.py`
+
+The names in it belong to their owners. The program reads this file and downloads nothing.
+
 ## Artwork and everything else
 
 The application icon, the drawn-in-code widgets (the checkbox indicator, the bean
@@ -333,19 +343,33 @@ artwork is bundled: the interface uses the fonts already installed on the system
 
 None. Bean Network Tester does not phone home. It contains no analytics, no crash
 reporting service, no update check and nothing that sends on its own: the traffic it
-captures on your own machine never leaves the machine. Five things go out only when
-you ask for them. One is a page opened in **your** browser - the support page
+captures on your own machine never leaves the machine. Something goes out only when
+you ask for it. One way is a page opened in **your** browser - the support page
 (`https://donislawdev.com/support/`) or the project's page on GitHub
 (`https://github.com/donislawdev/BeanNetworkTester`) - when you click the button for
-it yourself. The second is the **Ping** tool on the Tools tab: ICMP echo requests to
-the address you type, from Ping to Stop. The third is the **NAT and STUN** tool on
-the same tab: when you press Check, a few STUN and TURN requests to the two servers
-you type and small test packets to this network's own public address. The fourth is
-the **Port scan** tool on the same tab: a TCP connection or a UDP datagram to each
-port you choose, and once more to a port that gave no answer and is asked again, on
-the address you type, from Scan to the end or Stop. A name you type is looked up
-first, as for any program. The fifth is an AI assistant app, if you add one and turn
-on **Allow AI assistants to read and plan** in **Settings > AI assistants**: what
-Bean Network Tester tells it (test results, program names, addresses) goes to the AI
-service that app uses. With the second switch on too, the network checks it asks for
-go where it asks. NAT and STUN does not pass on the public address it finds.
+it yourself. Another is these tools on the Tools tab, each only after you press its
+button and at most until Stop:
+
+- **Ping**: ICMP echo requests to the address you type.
+- **NAT and STUN**: a few STUN and TURN requests to the two servers you type and
+  small test packets to this network's own public address.
+- **Port scan**: a TCP connection or a UDP datagram to each port you choose on the
+  address you type, and once more to a port that gave no answer and is asked again.
+- **Devices**: an empty UDP datagram to every address of the network you choose, two
+  pings to each device it finds and a question for its name.
+- **Where is the problem?**: every two seconds, a ping to your router, to the first
+  device of your provider's network, to 1.1.1.1 (Cloudflare), to 8.8.8.8 (Google) and
+  to the server you type, and a question to your DNS server.
+- **Lag under load**: pings to 1.1.1.1 (Cloudflare), or to 8.8.8.8 (Google) when that
+  one does not answer.
+- **Compare servers**: pings to the servers you type.
+
+Where a ping is not answered, the last three open a TCP connection instead and close it
+at once. A name you type is looked up first, as for any program.
+
+The last way is an AI assistant app, if you add one and turn on **Allow AI assistants to
+read and plan** in **Settings > AI assistants**: what Bean Network Tester tells it (test
+results, program names, addresses) goes to the AI service that app uses. With the second
+switch on too, the network checks it asks for go where it asks. NAT and STUN and Where is
+the problem? do not pass on this network's public addresses, and Devices does not pass on
+hardware (MAC) addresses or the names you gave.

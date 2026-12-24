@@ -388,10 +388,8 @@ class App:
         except Exception as _exc:
             crashlog.note(_exc, "gui.app")
         try:
-            root_width = self.root.winfo_width()
-            if root_width and root_width > scaled(80):
-                # padx both sides + margin
-                banners.wrap(self, max(scaled(80), root_width - scaled(28)))
+            banners.wrap(self)
+            bottom_bar.fit(self)
         except Exception as _exc:
             crashlog.note(_exc, "gui.app")
 

@@ -300,6 +300,14 @@ def test_the_ping_socket_first_and_the_raw_one_when_it_is_refused():
     check("and closes what it opened", asked.closed)
 
 
+def test_a_ping_with_a_limit_of_routers_carries_it_and_one_without_asks_for_none():
+    limit = (icmpsock.SOL_IP, icmpsock.IP_TTL)
+    for hops, want in ((3, [(*limit, 3)]), (None, [])):
+        sock = FakeSocket()
+        icmpsock.echo(V4, 1000, PAYLOAD, opener=opener_of(sock), clock=Clock(), hops=hops)
+        check(f"hops={hops}", [o for o in sock.options if o[:2] == limit] == want, f"({sock.options})")
+
+
 def test_the_kernels_time_is_believed_only_inside_the_wait():
     reply = head(0, 21214) + PAYLOAD
     before = FakeSocket([("data", reply, [stamp_at(-5)], ("198.51.100.2", 0))])

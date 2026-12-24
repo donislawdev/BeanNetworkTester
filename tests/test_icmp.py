@@ -82,8 +82,8 @@ class FakeSystem:
     def __init__(self, fail=None):
         self.calls, self.fail = [], fail
 
-    def echo4(self, address, timeout_ms, sent=PAYLOAD):
-        self.calls.append(("v4", str(address), timeout_ms))
+    def echo4(self, address, timeout_ms, sent=PAYLOAD, hops=None):
+        self.calls.append(("v4", str(address), timeout_ms, *([hops] if hops else [])))
         if self.fail:
             raise self.fail
         return 1, 0, V4_REPLY_HEAD + PAYLOAD, V4_REPLY_BASE
@@ -164,6 +164,32 @@ def test_a_handle_per_request_closed_whatever_the_request_did():
                                                            1000)
     check("no handle: an OSError with the error", refused.value.errno == 87, f"({refused.value})")
     check("no handle, nothing to close", nothing.closed == [] and nothing.sent == [])
+
+
+def test_the_number_of_routers_a_ping_may_pass_reaches_the_system():
+    """A ping with ``hops`` ends at that router, which is how the provider's first device is
+    found. On Windows it is the first byte of IP_OPTION_INFORMATION, on Linux a socket
+    option; without it no options are given at all."""
+    system = FakeSystem()
+    icmp.echo(ipaddress.ip_address("192.0.2.10"), 1000, system, hops=2)
+    check("handed to the call", system.calls == [("v4", "192.0.2.10", 1000, 2)], f"({system.calls})")
+    lib = FakeIphlpapi()
+    windows = icmp._System(lib, last_error=lambda: icmp.IP_REQ_TIMED_OUT)
+    seen = []
+    send = lib.IcmpSendEcho2
+
+    def spy(*args):
+        seen.append(args[7]._obj.Ttl if args[7] is not None else None)
+        return send(*args)
+    lib.IcmpSendEcho2 = spy
+    windows.echo4(ipaddress.IPv4Address("192.0.2.10"), 1000, hops=3)
+    windows.echo4(ipaddress.IPv4Address("192.0.2.10"), 1000)
+    check("Windows: in the options, and no options without it", seen == [3, None], f"({seen})")
+    asked = []
+    linux = icmp.Sockets(send=lambda a, wait, sent, **given: asked.append(given) or icmpsock.Answer(-1))
+    linux.echo(ipaddress.IPv4Address("192.0.2.10"), 1000, b"", 4)
+    linux.echo(ipaddress.IPv4Address("192.0.2.10"), 1000, b"")
+    check("Linux: handed to the socket", asked == [{"hops": 4}, {}], f"({asked})")
 
 
 def test_a_ping_of_any_size_carries_ping_exes_pattern_and_compares_all_of_it():

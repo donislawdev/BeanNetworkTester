@@ -313,6 +313,44 @@ def test_start_bar_and_log_can_never_be_squeezed_away():
     """)
 
 
+def test_a_low_window_gives_lines_of_the_log_to_the_page():
+    """On a 768 px high screen a table of the Tools tab had one row or none (Linux fonts,
+    2026-12-24), under a log of six lines. The log takes three there, six again in a taller
+    window, and a language change keeps what the window's height says."""
+    run_gui("""
+        from beantester.gui.bottom_bar import LOG_LINES, SHORT_LOG_LINES
+        from beantester.gui.theme import size
+        assert SHORT_LOG_LINES < LOG_LINES
+        tall = [size("low_window")]
+        root.winfo_height = lambda: tall[0]
+
+        def lines():
+            app._on_root_configure()
+            return app.log_box.cget("height")
+        assert lines() == LOG_LINES, app.log_box.cget("height")
+        tall[0] -= 1
+        assert lines() == SHORT_LOG_LINES, app.log_box.cget("height")
+        app._build_ui()
+        assert app.log_box.cget("height") == SHORT_LOG_LINES, "a rebuild forgot the height"
+        tall[0] = size("low_window")
+        assert lines() == LOG_LINES, app.log_box.cget("height")
+        tall[0] = 1                                 # before Tk has laid the window out
+        assert lines() == LOG_LINES, app.log_box.cget("height")
+
+        # A log read from the middle is not thrown to its end, one at its end stays there.
+        box, shown = app.log_box, []
+        box.see = shown.append
+        for bottom, thrown in ((0.6, []), (1.0, ["end"])):
+            tall[0] = size("low_window")
+            lines()
+            shown.clear()
+            box.yview = lambda *a: (0.0, bottom)
+            tall[0] -= 1
+            assert lines() == SHORT_LOG_LINES
+            assert shown == thrown, (bottom, shown)
+    """)
+
+
 def test_stop_button_and_language_picker_reflect_the_session():
     run_gui("""
         assert app.btn_start.kw["style"] == "Accent.TButton"
@@ -660,6 +698,10 @@ def test_every_question_mark_opens_its_own_sheet():
         # The sheets composed of paragraphs (some with one about this system).
         composed = {"diagnostics": diagnostics_panel.help_keys, "ping": ping_panel.help_keys,
                     "nat": nat_panel.help_keys, "portscan": portscan_panel.help_keys}
+        from beantester.gui.toolbox.run import RunPanel
+        composed.update({tool.id: tool.factory.help_keys for tool in TOOLS
+                         if issubclass(tool.factory, RunPanel)})
+        assert {"devices", "trouble", "loadlag", "compare"} <= set(composed), composed
         for tool in TOOLS:               # every panel carries one "?" (the skeleton)
             [button] = helps_in(tools.panels[tool.id].frame)
             body = f"tools.{tool.id}.help_body"

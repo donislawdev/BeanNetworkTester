@@ -1,9 +1,9 @@
 """Run tests: the Tools tab's network checks, asked by an assistant.
 
-Ping, Port scan and NAT and STUN are the three tools of the Tools tab that send
-anything over the network, and these are the same three, through the same code
+The Tools tab's Ping, Port scan and NAT and STUN, through the same code
 (``nettools.ping``, ``nettools.portscan``, ``nettools.nat``): what they send and
 where is the promise the tab is held to, and nothing here sends any other way.
+The tab's other tools that send are in ``homenet.py``.
 So they need the second switch, "run tests" (``gate.ACT``) - a check sends
 packets to a computer the person may not own - and each one goes to the ONE
 address or server the call names. Any address may be checked (the owner,
@@ -175,23 +175,6 @@ def _ping(arguments: Dict[str, Any], call: Call) -> dict:
 
 # -- port scan ------------------------------------------------------------------------ #
 
-class _ScanProgress(portscan.Progress):
-    """A scan's progress whose Stop is the job's."""
-
-    def __init__(self, job: jobs.Job):
-        self._job = job
-        super().__init__()
-
-    @property
-    def stopped(self) -> bool:            # read by the scan before every port
-        return self._job.stopped
-
-    @stopped.setter
-    def stopped(self, value: bool) -> None:
-        if value:
-            self._job.stop("stopped")
-
-
 SHOW = ("open", "answered", "all")
 
 
@@ -236,7 +219,7 @@ class _Scan:
             return True
         if job.stopped or self.plan is None:
             return False
-        self.scanning = _ScanProgress(job)
+        self.scanning = jobs.stops_with(job, portscan.Progress)
         self.done = self._scan(self.plan, self.scanning)
         return not self.done.stopped
 
@@ -309,7 +292,7 @@ def _port_scan(arguments: Dict[str, Any], call: Call) -> dict:
 
 # -- NAT and STUN ----------------------------------------------------------------------- #
 
-def _is_global(text: str) -> bool:
+def is_global(text: str) -> bool:
     try:
         return ipaddress.ip_address(text).is_global
     except ValueError:
@@ -326,7 +309,7 @@ def _public(rows) -> set:
         args = dict(row.args)
         if row.test == "public" and args.get("address"):
             found.add(str(args["address"]))
-        if row.test == "public" and args.get("local") and _is_global(str(args["local"])):
+        if row.test == "public" and args.get("local") and is_global(str(args["local"])):
             found.add(str(args["local"]))
         if row.test == "mapping":
             ends = (str(args.get(key, "")) for key in ("first", "second", "third"))
@@ -429,9 +412,9 @@ def _clean_up_driver(arguments: Dict[str, Any], call: Call) -> dict:
 _ADDRESS = {"type": "string", "minLength": 1, "maxLength": ADDRESS_LIMIT}
 
 
-def _tool(name: str, title: str, description: str, schema: dict, handler, *,
-          destructive: bool = False, idempotent: bool = True,
-          open_world: bool = True) -> Tool:
+def act_tool(name: str, title: str, description: str, schema: dict, handler, *,
+             destructive: bool = False, idempotent: bool = True,
+             open_world: bool = True) -> Tool:
     # Not read-only: a check sends packets to another computer, so a client asks
     # the person before it, where it asks at all. ``open_world`` is exactly "sends
     # over the network" (tests/test_no_telemetry.py holds it to the Tools tab's
@@ -442,7 +425,7 @@ def _tool(name: str, title: str, description: str, schema: dict, handler, *,
 
 
 TOOLS = (
-    _tool(
+    act_tool(
         "ping", "Ping an address",
         "Sends echo requests to ONE address or host name, as ping does, and gives each "
         "answer (ms, TTL, who answered), the totals (lost, round trip lowest, average, "
@@ -462,7 +445,7 @@ TOOLS = (
                         "size": {"type": "integer", "minimum": 0, "maximum": ping.MAX_SIZE}},
          "required": ["address"], "additionalProperties": False},
         _ping, idempotent=False),
-    _tool(
+    act_tool(
         "port_scan", "Scan the ports of a computer",
         "Asks ONE computer (address or host name) which of the listed ports answer, "
         "the way any program that connects would: TCP connects and closes at once, UDP "
@@ -482,7 +465,7 @@ TOOLS = (
                         "show": {"type": "string", "enum": list(SHOW)}},
          "required": ["address"], "additionalProperties": False},
         _port_scan),
-    _tool(
+    act_tool(
         "nat_check", "How this network's router treats a call",
         "The NAT and STUN check: asks a STUN server (stun.cloudflare.com by default) "
         "and a TURN server (turn.cloudflare.com by default) how the router maps this "
@@ -498,7 +481,7 @@ TOOLS = (
                                         "maxLength": ADDRESS_LIMIT}},
          "additionalProperties": False},
         _nat_check),
-    _tool(
+    act_tool(
         "clean_up_driver", "Unload a leftover capture driver",
         "Windows: unloads a capture driver (WinDivert) that a copy of Bean Network "
         "Tester left loaded, for example after a crash - when check_setup says so and "

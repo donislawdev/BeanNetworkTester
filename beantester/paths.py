@@ -32,12 +32,17 @@ SOCKETS_CSV_NAME = "bean_network_tester_sockets.csv"
 PORTS_CSV_NAME = "bean_network_tester_ports.csv"
 PORT_SCAN_CSV_NAME = "bean_network_tester_port_scan.csv"
 UI_STATE_NAME = "bean_network_tester_ui.json"
+# The devices of the person's networks and their names (nettools/devicebook.py): kept
+# beside the window state, never in it - that one gets pasted into bug reports.
+DEVICES_NAME = "bean_network_tester_devices.json"
+DEVICES_CSV_NAME = "bean_network_tester_devices.csv"
 
 # What migration carries. Derived from the names above rather than repeated: a new
 # user file that is added below and forgotten here would simply never be adopted,
 # and nothing would say so.
 USER_FILE_NAMES = (PROFILE_NAME, STATS_CSV_NAME, CONNECTIONS_CSV_NAME, SOCKETS_CSV_NAME,
-                   PORTS_CSV_NAME, PORT_SCAN_CSV_NAME, UI_STATE_NAME)
+                   PORTS_CSV_NAME, PORT_SCAN_CSV_NAME, UI_STATE_NAME, DEVICES_NAME,
+                   DEVICES_CSV_NAME)
 
 
 def is_frozen():
@@ -535,5 +540,7 @@ SOCKETS_CSV_FILE = os.path.join(user_data_dir(), SOCKETS_CSV_NAME)
 PORTS_CSV_FILE = os.path.join(user_data_dir(), PORTS_CSV_NAME)
 # And for its port scan, the same way.
 PORT_SCAN_CSV_FILE = os.path.join(user_data_dir(), PORT_SCAN_CSV_NAME)
+# And for its devices of a network.
+DEVICES_CSV_FILE = os.path.join(user_data_dir(), DEVICES_CSV_NAME)
 # Window geometry, active page, collapsed sections, table sorting, language...
 UI_STATE_FILE = os.path.join(user_data_dir(), UI_STATE_NAME)

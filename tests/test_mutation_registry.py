@@ -3426,8 +3426,8 @@ MUTATIONS = [
         # guard below it would go quiet while the reworded promise stood unchecked.
         "label": "toolbox promise: the README sentence is reworded behind the check",
         "file": "README.md",
-        "old": "  own public address, when you press Check, and Port scan connects to the ports you choose on\n",
-        "new": "  own public address, when you press Check, and Port scan connects to any ports it likes on\n",
+        "old": "  press Check. **Port scan** connects to the ports you choose on the address you type, from Scan to\n",
+        "new": "  press Check. **Port scan** connects to any ports it likes on the address you type, from Scan to\n",
         "test": "test_the_tools_tab_promise_holds_for_everything_its_code_can_send",
     },
     {
@@ -3549,8 +3549,8 @@ MUTATIONS = [
         # the 95th percentile read as the highest.
         "label": "ping: the 95th percentile is the highest",
         "file": "beantester/nettools/ping.py",
-        "old": "        rank, seen = math.ceil(0.95 * self.replies), 0\n",
-        "new": "        rank, seen = self.replies, 0\n",
+        "old": "        return self.percentile(0.95)\n",
+        "new": "        return self.percentile(1.0)\n",
         "test": "test_jitter_the_95th_percentile_and_the_longest_run_of_losses",
     },
     {
@@ -13177,6 +13177,31 @@ MUTATIONS = [
         "old": "                self.jobs.stop_level(gate.ACT, reason)\n",
         "new": "                pass\n",
         "test": "test_turning_a_switch_off_stops_the_checks_it_allowed",
+    },
+    # -- home networks: the devices and the way out (2026-12-24) --------------------------
+    {
+        # Rule 16 (b), the person's data: a MAC address follows a device from home to home.
+        "label": "mcp network_devices: hardware addresses leave the computer",
+        "file": "beantester/mcp/homenet.py",
+        "old": 'row: Dict[str, Any] = {"address": device.address}\n',
+        "new": 'row: Dict[str, Any] = {"address": device.address, "mac": device.mac}\n',
+        "test": "test_the_devices_come_without_hardware_addresses_and_without_the_persons_names",
+    },
+    {
+        # Rule 16 (b), as nat_check above: the provider's first device says whose line it is.
+        "label": "mcp find_problem: the provider's public address leaves the computer",
+        "file": "beantester/mcp/homenet.py",
+        "old": "    return HIDDEN if is_global(step.address) else step.address\n",
+        "new": "    return step.address\n",
+        "test": "test_the_problem_is_named_and_whose_network_it_is_is_not",
+    },
+    {
+        # Rule 16 (b), deleting: "Forget devices" says everything goes, the names too.
+        "label": "devices: forgetting keeps the names the person gave",
+        "file": "beantester/nettools/devicebook.py",
+        "old": "    return _save(_clean({}), path)\n",
+        "new": "    return _save(_clean({\"names\": load(path)[0][\"names\"]}), path)\n",
+        "test": "test_forget_empties_the_file",
     },
     # -- the window channel for AI assistants (K4): who may reach the window ----------
     {

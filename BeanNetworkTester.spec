@@ -88,7 +88,7 @@ if WINDOWS:
 
 datas = [("lang", "lang"), (VERSION_FILE, "."), ("LICENSE", "."),
          ("THIRD-PARTY-NOTICES.md", "."), ("licenses", "licenses"),
-         ("scenarios", "scenarios")]
+         ("scenarios", "scenarios"), ("data", "data")]
 for icon in ("bean.png", "bean.ico"):
     if os.path.exists(icon):
         datas.append((icon, "."))

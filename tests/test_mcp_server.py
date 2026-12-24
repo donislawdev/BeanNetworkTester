@@ -616,7 +616,7 @@ def test_a_tool_that_raises_is_an_internal_error_without_the_details(monkeypatch
 # whole tool list and the prompt templates. Tool text is an instruction to a model (tool poisoning, "rug
 # pull"), so it changes only on purpose: update this digest in the same change and
 # say in the review what the model now reads differently.
-CATALOGUE_SHA256 = "96c7b99009ecb6ef34e54675d517ebc17ebe52a0abe18f2f839ca81d870c8bf1"
+CATALOGUE_SHA256 = "b137c22d57109cb776c3a9e76ae64338f0de314b27c065f3b6383a0702abcd3c"
 
 
 def _catalogue():

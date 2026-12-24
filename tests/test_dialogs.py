@@ -111,6 +111,10 @@ def test_enter_presses_the_button_the_keyboard_is_on():
         assert press(name, on=ok, typed="abc")[0] == "abc"
         assert press(name, on=cancel, typed="abc")[0] is None     # used to save it
         assert press(name, on=cancel, typed="abc", key="<KP_Enter>")[0] is None
+        # A name there to begin with is kept by Enter and dropped by Cancel.
+        known = lambda: d.ask_string(root, "Name", "device name?", "TV")
+        assert press(known, on="entry")[0] == "TV"
+        assert press(known, on=cancel)[0] is None
 
         for show in (lambda: d.show_info(root, "T", "m"), lambda: d.show_warning(root, "T", "m"),
                      lambda: d.show_error(root, "T", "m"), lambda: d.show_help(root, "T", "m")):

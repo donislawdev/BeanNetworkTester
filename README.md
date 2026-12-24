@@ -65,9 +65,12 @@ exists.
 - **With your AI assistant** - Claude, Codex, Copilot in VS Code and other assistant apps can
   plan a test with you and run it, once you turn that on in Settings.
 - **Network tools in the same window** - a continuous ping with a chart, jitter and packet loss,
-  a TCP and UDP port scanner, a NAT and TURN check for calls, every socket on this computer with
-  the program that holds it, a check of which local ports are free, the health of each TCP
-  connection, and the network adapters.
+  a TCP and UDP port scanner, a list of the devices in your network, a NAT and TURN check for
+  calls, every socket on this computer with the program that holds it, a check of which local
+  ports are free, the health of each TCP connection, and the network adapters.
+- **For home networks and games** - where a broken connection breaks (this computer, the router,
+  the provider or the server), how much slower everything answers while somebody downloads, and
+  which of several game servers answers best from here.
 - **No telemetry, nothing sent on its own**
 
 <p align="center">
@@ -376,13 +379,14 @@ exit code 1, as on Windows without administrator rights. Where Linux differs fro
 - IP fragments always pass through the tool, even those its filter does not match.
 - In the window, the files it saves (window state, profiles, CSV) stay yours under `sudo` and
   `pkexec`, and GitHub and Donate print their address instead of starting a browser as root.
-- On the Tools tab, Ping, NAT and STUN, Port scan, Sockets, Port check, Filter tester, TCP health
-  and Diagnostics work.
+- Every tool on the Tools tab works.
   Ping works without `sudo` where the system lets your group send pings (the setting
   `net.ipv4.ping_group_range`: Ubuntu 26.04 allows it, 24.04 does not). With `sudo` it sends
   through a raw socket, which needs the capability CAP_NET_RAW: root has it unless the system
   takes it away, as some containers do. A ping Linux refuses shows its own word for it:
-  `EPERM` usually means a firewall rule on this computer.
+  `EPERM` usually means a firewall rule on this computer. Where pings are not allowed, Devices
+  still finds the devices and leaves the ping column empty, while Ping, Where is the problem?, Lag
+  under load and Compare servers say how to allow them.
   A zone of an IPv6 address can be the interface's name (`fe80::1%eth0`). The
   Diagnostics help explains the Linux checks: capture rights, the kernel, BTF and pydivert.
 - **"Reset this connection"** on the Connections page works on Linux for TCP over IPv4 and IPv6,
@@ -476,14 +480,21 @@ you see: the visible columns, in their order.
   whether it holds 400 rows or a few hundred thousand. The old hard 400-row limit is gone - how
   many to show is set with the **"Row limit"** field (*Tables* section, 0 = no limit, default
   50 000).
-- **Tools** - small helpers for questions you have before or during a test, in three groups of
-  sub-tabs: **Network** (Ping, NAT and STUN, Port scan), **This computer** (Sockets,
-  TCP health, Port check, Adapters) and **This program** (Filter tester, Diagnostics).
-  Only **Ping**, **NAT and STUN** and **Port scan** on this tab send anything over the
-  network: Ping sends echo requests to the address you type, from Ping to Stop, NAT and STUN
-  sends a few requests to the two servers you type and small test packets to this network's
-  own public address, when you press Check, and Port scan connects to the ports you choose on
-  the address you type, from Scan to the end or Stop. Today:
+- **Tools** - small helpers for questions you have before or during a test, in four groups of
+  sub-tabs: **Network** (Ping, NAT and STUN, Port scan, Devices), **Home and games** (Where is the
+  problem?, Lag under load, Compare servers), **This computer** (Sockets, TCP health, Port check,
+  Adapters) and **This program** (Filter tester, Diagnostics). Only **Ping**, **NAT and STUN**,
+  **Port scan**, **Devices**, **Where is the problem?**, **Lag under load** and **Compare servers**
+  on this tab send anything over the network, each only after you press its button. **Ping** sends
+  echo requests to the address you type, from Ping to Stop. **NAT and STUN** sends a few requests to
+  the two servers you type and small test packets to this network's own public address, when you
+  press Check. **Port scan** connects to the ports you choose on the address you type, from Scan to
+  the end or Stop. **Devices** asks every address of the network you choose whether a device is
+  there, then pings the ones it finds and looks up their names, from Scan to the end or Stop.
+  **Where is the problem?** asks your router, your provider's network, 1.1.1.1 (Cloudflare), 8.8.8.8
+  (Google), your DNS server and the server you type, from Check to Stop. **Lag under load** pings
+  1.1.1.1 or 8.8.8.8, from Measure to the end or Stop. **Compare servers** asks the servers you
+  type, from Compare to the end or Stop. Today:
   - **Ping** - does the session's latency and loss really reach the traffic? Type an IP
     address or a host name, choose how often to ping, how long to wait for a reply, how
     many bytes of data each ping carries (**Size**, 32 like ping.exe, up to 65 500) and how
@@ -563,6 +574,50 @@ you see: the visible columns, in their order.
     from a copy of the network traffic. Scan only computers you are allowed to test.
     **Copy results** copies the table in English, and **Save CSV** writes the rows to a file
     (see "CSV exports" below).
+  - **Devices** - what else is in your network? Choose the network and press **Scan**. In about
+    ten seconds every device that is on and connected is a row, also one that does not answer
+    pings: its name, its address, its maker, how fast it answers a ping and its MAC address. The
+    router and this computer are marked. The maker comes from a list inside the program, by the
+    start of the MAC address, and is often the maker of the network chip. Phones and newer
+    computers make up a random MAC address for each Wi-Fi network, so there the maker cannot be
+    told.
+    The program remembers the devices it found, on this computer only, in
+    `bean_network_tester_devices.json` beside its settings. A device first seen in this network in
+    the last 24 hours is marked **new**, and one that an earlier scan found and this one did not
+    stays in the list with the time it was last seen. Right-click a row to give the device a name
+    of your own, ping it or scan its ports. A device you have not named is forgotten 30 days
+    after it was last seen, and **Forget devices...** deletes all of it at once.
+    A network with more than 1022 addresses is scanned only around this computer (254 addresses).
+    Guest networks and public Wi-Fi hide devices from each other, so there you may see only the
+    router. Scan only networks you are allowed to test. **Copy results** copies the table in
+    English, and **Save CSV** writes the rows to a file (see "CSV exports" below).
+  - **Where is the problem?** - is it this computer, the router, the provider or the page itself?
+    Press **Check** and read the sentence in bold: it names the first place on the way out that
+    does not answer and says what to do about it. The table shows each place in order (this
+    computer, the router, the provider's network, the internet, the DNS server) with its answer
+    time, and its lost answers and jitter over the last 60 rounds, about two minutes. When one
+    server or game gives you trouble, type its address first, and the check also says whether the
+    problem is on its side. Many routers ignore pings and work, so a silent place with answering
+    places behind it is not called a fault.
+    The check runs until **Stop**, also behind other tabs. Every outage of two rounds or more
+    (about four seconds) goes into the table below with its start, end and length. Leave it
+    running when the internet drops from time to time, then send your provider the list from
+    **Copy results**. The list is kept until the next check or until the program closes.
+  - **Lag under load** - does a game stutter as soon as somebody at home watches a film? The
+    speed of the line is often enough, but the router keeps a long queue and your game waits in
+    it (known as bufferbloat). A speed test does not show that. Press **Measure**: the quiet line
+    is measured for ten seconds, then the tool asks you to start a big download, such as a game
+    update, and measures the busy line for fifteen. The answer is how much longer replies take
+    while the line is busy: under 30 ms nobody notices, from 100 ms games and calls stutter. The
+    tool itself downloads nothing. When the download runs on another device, press **The line is
+    busy now**, because this computer cannot see that traffic.
+  - **Compare servers** - Frankfurt, Warsaw or Stockholm? Type the servers you can pick from, up
+    to 20, and press **Compare**. All of them are asked at the same moment, twice a second, for
+    10, 20, 50 or 100 rounds, and the best one is at the top. The score is the average time in ms,
+    plus the jitter, plus 10 for every percent of lost answers, so a near server that loses
+    answers can come out below a farther one that does not. A server that does not answer pings is
+    asked by opening a TCP connection to port 443 or 80, or to the port you add
+    (`eu.example.com:27015`). Ports of games that use UDP only cannot be asked this way.
   - **Sockets** - every TCP and UDP socket on this computer, like `netstat -ano`, and no
     session is needed: what is listening, what is connected, its state (LISTEN,
     ESTABLISHED, TIME_WAIT...) and the program that owns it. Use it to see which port your
@@ -1596,7 +1651,8 @@ switches:
   plan a test with you, but not start one.
 - **Also allow them to run tests and network checks** - the assistant can also start and stop
   tests that slow down or block the traffic of a program, an address or a port it names, and run
-  Ping, Port scan and NAT and STUN from the Tools tab. A test always needs a target. A test that
+  the network checks of the Tools tab: Ping, Port scan, NAT and STUN, Devices, Where is the
+  problem?, Lag under load and Compare servers. A test always needs a target. A test that
   would also slow down the assistant app itself is not started unless you tell the assistant it
   may. This switch works only while the first one is on.
 
@@ -1619,10 +1675,12 @@ waits for its answer. A long check, such as a scan of many ports, keeps running 
 background after the first 20 seconds: the assistant asks for its result later, or stops it.
 
 **What leaves your computer.** What the program tells the assistant - test results, program names,
-addresses - goes to the AI service the assistant app uses. NAT and STUN does not pass this
-network's public address on to the assistant. While both switches are on, any program running
-under your user account can ask the open window for a test in the same way, so turn them off when
-you are not using an assistant.
+addresses - goes to the AI service the assistant app uses. **NAT and STUN** and **Where is the
+problem?** do not pass this network's public addresses on to the assistant. **Devices** gives it the
+addresses, makers and network names of the devices in your network, but not their hardware (MAC)
+addresses or the names you gave them. While both switches are on, any program running under your
+user account can ask the open window for a test in the same way, so turn them off when you are not
+using an assistant.
 
 ## Connections columns
 
@@ -1688,7 +1746,7 @@ The statistics and the tables are exported **differently on purpose**. **Export 
 Statistics adds a row to one file in your own folder, `%LOCALAPPDATA%\BeanNetworkTester`,
 together with your profiles and the window state (or in the project root when running from
 source). A table's export - **Export connections CSV**, and **Save CSV** on Tools > Sockets,
-Port check and Port scan - asks where to save it, offering a name with the date and time in it
+Port check, Port scan and Devices - asks where to save it, offering a name with the date and time in it
 (`bean_network_tester_connections_2026-11-13_15-30-00.csv`) in the folder the last one went to,
 your own folder the first time, so a second export does not replace the first. Its button is
 unavailable while the table is empty. The program writes the full path into the log every time
@@ -1725,7 +1783,8 @@ as `bean_network_tester_ports_<date>_<time>.csv`, with the rows as the table sho
 free ports** and the order included. Its columns are in "Port check CSV columns" below. **Save
 CSV** on **Tools > Port scan** saves the same way, offered as
 `bean_network_tester_port_scan_<date>_<time>.csv`, the rows in the table's order. Its columns are
-in "Port scan CSV columns" below.
+in "Port scan CSV columns" below. **Save CSV** on **Tools > Devices** saves the same way, offered as
+`bean_network_tester_devices_<date>_<time>.csv`. Its columns are in "Devices CSV columns" below.
 
 The statistics CSV does not follow the "show only the targeted traffic" switch because it is an
 append log: a file whose columns mean one thing in some rows and another in the rest is worse than
@@ -1839,6 +1898,25 @@ same answer are one row. Words are the program's own, the same in every language
 | `service` | the service the port usually carries, from the tool's own list - a name, not something the scan checked |
 | `reply_bytes` | UDP: the size of the reply, `0` otherwise |
 | `scanned_at` | when the scan started, `YYYY-MM-DD HH:MM:SS` in this computer's time zone |
+
+### Devices CSV columns
+
+The rows of **Tools > Devices**, one per device. Words are the program's own, the same in every
+language of the window. The file holds the MAC addresses and the names you gave, so look at it
+before you pass it on.
+
+| CSV column | meaning |
+|---|---|
+| `name` | the name you gave the device, or the one the network knows. Empty when it has none |
+| `address` | the device's IPv4 address in this network |
+| `mac` | the hardware address of its network card |
+| `random_mac` | `yes` when the device made that address up, so it names no maker |
+| `maker` | the maker of the device or its network chip, from the program's own list. Empty when the list does not know it |
+| `ping_ms` | how long the better of two pings took, `0` for less than 1 ms. Empty when it did not answer pings |
+| `role` | `router`, `this` (this computer) or empty |
+| `state` | `here`, `new` (here, and first seen in this network in the last 24 hours) or `away` (found by an earlier scan, not by this one) |
+| `last_seen` | when a scan last found it, `YYYY-MM-DD HH:MM:SS` in this computer's time zone |
+| `network` | the network that was scanned, such as `192.168.1.0/24` |
 
 ## Scenario file format
 
@@ -2217,14 +2295,18 @@ beantester/              the implementation package
   sockdiag.py            the kernel's own list of TCP sockets on Linux (sock_diag over
                          netlink), read only: where a reset finds the socket it destroys,
                          and one socket's tcp_info for TCP health
-  rtnetlink.py           the kernel's tables of adapters, addresses and routes on Linux, and a
-                         route lookup (what ip route get asks), read only, for the adapters
+  rtnetlink.py           the kernel's tables of adapters, addresses, routes and neighbours on
+                         Linux, and a route lookup (what ip route get asks), read only
   netlink.py             the message socket to the Linux kernel under sockdiag and rtnetlink:
                          one request out, its answer read to its end
-  icmp.py                one ICMP echo request (iphlpapi/ctypes), for the Tools tab's Ping -
-                         the only module that sends something of its own
+  icmp.py                one ICMP echo request (iphlpapi/ctypes), for the Tools tab's Ping
+                         and the other tools that ping
   icmpsock.py            the same request on Linux, through the system's ping socket or a
                          raw one under sudo
+  neighbours.py          the system's neighbour table (arp -a, ip neigh): which addresses of a
+                         network answered and with which MAC address, read only, for Devices
+  makers.py              who made a device, by the start of its MAC address, from data/makers.txt
+  dnsquery.py            one question to one DNS server over UDP, for Where is the problem?
   targeting.py           live target port set: process tree, asks for a rebuild on a miss
   target_resolver.py     rebuilds that port set on its own thread, off the packet path
   upkeep.py              a session's chores (socket table, log size) on their own thread
@@ -2299,6 +2381,8 @@ beantester/              the implementation package
     applied.py           what "Apply changes" compares the form with (a pure helper)
     theme.py  chart.py  tooltip.py  profiles.py  icon.py  labels.py
 lang/                    translations, one file per language
+data/                    makers.txt: the makers of network devices, from the public lists of the
+                         IEEE, rebuilt before a release by tools/update_makers.py
 python/                  the pytest helper published to PyPI (beannetworktester)
 npm/                     the Playwright Test helper published to npm (beannetworktester)
 tests/                   pytest tests
@@ -2552,20 +2636,40 @@ rights arising from them.
 
 Bean Network Tester **sends nothing on its own**. It has no telemetry, no update checks and no
 external services. The tool captures network traffic on your computer - and that data
-**never leaves it**. Five things go out, and only when you ask for them. One is a page opened in your
-browser - the support page or the project's page on GitHub - when you click the button for it
-yourself. Another is the echo requests of the **Ping** tool on the Tools tab, which go only to the
-address you type, from Ping to Stop. The third is what the **NAT and STUN** tool on the same tab
-sends when you press Check: a few requests to the two servers you type and small test packets to this
-network's own public address. The fourth is the **Port scan** tool on the same tab: a TCP connection
-or a UDP datagram to each port you choose, and once more to a port that gave no answer and is asked
-again, on the address you type, from Scan to the end or Stop. When you type a name instead of an
-address, Windows looks it up first, the way it does for any program. The fifth is an AI assistant
-app, if you add one and turn on **Allow AI assistants to read and plan** in
+**never leaves it**. Something goes out only when you ask for it, in three ways.
+
+**A page in your browser** - the support page or the project's page on GitHub, when you click the
+button for it.
+
+**The tools on the Tools tab that send something**, each only after you press its button:
+
+- **Ping** sends echo requests to the address you type, from Ping to Stop.
+- **NAT and STUN** sends, when you press Check, a few requests to the two servers you type and
+  small test packets to this network's own public address.
+- **Port scan** sends a TCP connection or a UDP datagram to each port you choose on the address you
+  type, and once more to a port that gave no answer and is asked again, from Scan to the end or
+  Stop.
+- **Devices** sends one empty UDP datagram to every address of the network you choose, two pings to
+  each device it finds, and a question for each device's name, from Scan to the end or Stop. The
+  names are looked up the way any program does it: your router usually answers, and a DNS server
+  outside your network can get the question if this computer uses one. The devices found and the
+  names you give them stay in a file on this computer.
+- **Where is the problem?** asks, every two seconds from Check to Stop, your router, the first
+  device of your provider's network, 1.1.1.1 (Cloudflare) and 8.8.8.8 (Google), your DNS server
+  (for the name of one of those two) and the server you type.
+- **Lag under load** pings 1.1.1.1 (Cloudflare), or 8.8.8.8 (Google) when that one does not answer,
+  four times a second from Measure to the end or Stop. It downloads nothing.
+- **Compare servers** asks the servers you type, twice a second from Compare to the end or Stop.
+
+When you type a name instead of an address, the system looks it up first, the way it does for any
+program.
+
+**An AI assistant app**, if you add one and turn on **Allow AI assistants to read and plan** in
 **Settings > AI assistants**: what Bean Network Tester tells it (test results, program names,
-addresses) goes to the AI service that app uses. With the second switch on too, the network checks it
-asks for go where it asks. NAT and STUN does not pass on the public address it finds. More in
-[AI assistants (MCP)](#ai-assistants-mcp).
+addresses) goes to the AI service that app uses. With the second switch on too, the network checks
+it asks for go where it asks. **NAT and STUN** and **Where is the problem?** do not pass on this
+network's public addresses, and **Devices** does not pass on hardware (MAC) addresses or the names
+you gave. More in [AI assistants (MCP)](#ai-assistants-mcp).
 
 ## A note on SmartScreen and antivirus
 

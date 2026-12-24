@@ -67,6 +67,17 @@ def choice(parent, memory, label_key, values, name, default, tip_key, text):
     return (lambda: by_text.get(var.get(), default)), box
 
 
+def duration_text(seconds):
+    """"about 40 s", "about 55 min", "about 1 h 42 min" - in the window's words."""
+    seconds = max(1, round(seconds))
+    if seconds < 90:
+        return T("tools.common.time.s", s=seconds)
+    minutes = round(seconds / 60)
+    if minutes < 90:
+        return T("tools.common.time.min", min=minutes)
+    return T("tools.common.time.h", h=minutes // 60, min=minutes % 60)
+
+
 def tab_chosen(app, tool_id):
     """Is this tool's tab the one chosen, on the Tools page in front.
 
@@ -207,10 +218,11 @@ class ToolJob:
         # is, and its Stop), for whichever panel exists then: kept here for the
         # reason the answer is, a rebuild mid-run. None for work that says nothing.
         self.progress = {}
+        self.doing = ""         # the kind asked for last: what runs, while ``busy``
 
     def run(self, kind, work, progress=None):
         """Start ``work()`` on the worker (UI thread; never blocks)."""
-        self.progress[kind] = progress
+        self.progress[kind], self.doing = progress, kind
         self._model.request((kind, work))
 
     def busy(self):
