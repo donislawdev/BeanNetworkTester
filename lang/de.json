@@ -538,7 +538,7 @@
   "prefs.chart_seconds_hint": "wie weit das Diagramm zurückreicht",
   "prefs.confirm_close": "Vor dem Schließen fragen, während eine Sitzung läuft",
   "prefs.countdown_window": "Sitzungsfenster über anderen Programmen anzeigen",
-  "prefs.global_enabled": "Tastenkombinationen einschalten, die auch in anderen Programmen funktionieren",
+  "prefs.global_enabled": "Tastenkombinationen auch in anderen Programmen verwenden",
   "prefs.global_hint": "Sie funktionieren, während ein anderes Programm im Vordergrund ist, auch ein Spiel. Jede braucht zwei der Tasten Strg, Alt und Umschalt, weil sie allen anderen Programmen weggenommen wird. Hinter jeder steht, was das System dazu gemeldet hat.",
   "prefs.global_hint_linux": "Unter Linux mit Wayland entscheidet der Desktop: Beim Einschalten zeigt er vielleicht ein eigenes Fenster zum Hinzufügen der Tastenkombinationen, und er kann andere als die unten vergeben. Deshalb kommt Bean Network Tester dabei auch in dein Anwendungsmenü: Der Desktop vergibt diese Tastenkombinationen nur an Programme, die dort stehen.",
   "prefs.global_profile": "Profil",
