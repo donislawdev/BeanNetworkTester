@@ -7,6 +7,11 @@ These are **templates**, not packages. Every `{{PLACEHOLDER}}` is filled by
 and copyright from `beantester/appinfo.py`. Nothing here is typed twice, which is
 why nothing here can go stale on its own.
 
+What a person reads in the feeds is written once for both: `summary.txt` is the one line
+shown in search results, `about.txt` is the description. **A feature that is new in a
+release belongs in `about.txt`** - nothing else tells people on Chocolatey and WinGet about
+it. Keep each point on one line: WinGet shows the text exactly as it is written.
+
     python tools/build_packages.py --sums SHA256SUMS.txt
 
 The rendered files land in `build/packaging/` and are not tracked. A full render needs

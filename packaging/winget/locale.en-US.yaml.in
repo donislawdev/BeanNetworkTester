@@ -12,22 +12,30 @@ PackageUrl: {{PROJECT_URL}}
 License: {{LICENSE}}
 LicenseUrl: {{LICENSE_URL}}
 Copyright: {{COPYRIGHT}}
-ShortDescription: {{TAGLINE}}
-Description: >-
+ShortDescription: {{SUMMARY}}
+Description: |-
   {{DESCRIPTION}}
-  It adds latency, jitter, packet loss, corruption, duplication and bandwidth limits
-  to the traffic of a chosen application, and reports every outcome as an exit code
-  so it can run from a pipeline. It needs Administrator rights to capture traffic and
-  asks for them itself. Profiles, window state and CSV exports are kept in
-  %LOCALAPPDATA%\{{TOOL_ID}}, so upgrading the package leaves them alone.
+
+{{ABOUT_YAML}}
+
+  It needs Administrator rights to capture traffic and asks for them itself. Profiles, window state and CSV exports are kept in %LOCALAPPDATA%\{{TOOL_ID}}, so upgrading the package leaves them alone.
 Moniker: {{CHOCO_ID}}
 Tags:
 - bandwidth
+- cli
+- jitter
 - latency
+- mcp
+- nat
 - network
+- network-simulator
 - packet-loss
+- ping
+- port-scanner
 - qa
 - testing
+- throttle
+- traffic-shaping
 - windivert
 ReleaseNotesUrl: {{RELEASE_NOTES_URL}}
 ManifestType: defaultLocale

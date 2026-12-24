@@ -141,6 +141,20 @@ def release_date(version):
     raise SystemExit(f"CHANGELOG.md has no dated section for {version} - close it first")
 
 
+def _package_text(name):
+    """A text both feeds show, from ``packaging/<name>`` - written once for the two."""
+    with open(os.path.join(PACKAGING_DIR, name), encoding="utf-8") as f:
+        return f.read().strip()
+
+
+def _indented(text, by):
+    """``text`` as the body of a YAML block, where every line is indented the same.
+
+    A blank line stays empty: trailing spaces would be carried into the manifest.
+    """
+    return "\n".join(" " * by + line if line else "" for line in text.splitlines())
+
+
 def values(version, digest, asset, msi=None):
     """Every placeholder, each read from the one place that owns it.
 
@@ -151,6 +165,7 @@ def values(version, digest, asset, msi=None):
     site = _read_json("site", "site.json")
     home = _read_json("site", "pages", "home", "page.json")["languages"]["en"]
     tagline = _read_json("site", "i18n", "en.json")["site.tagline"]
+    about = _package_text("about.txt")
     repo = site["repo_url"].rstrip("/")
     slug = repo.split("github.com/", 1)[-1]      # owner/name, which is what a CDN wants
     tag = f"v{version}"
@@ -194,6 +209,11 @@ def values(version, digest, asset, msi=None):
         # "don't" in it must not turn into a syntax error in Chocolatey's install.
         "TAGLINE_PS": tagline.replace("'", "''"),
         "DESCRIPTION": home["description"],
+        "SUMMARY": _package_text("summary.txt"),
+        # The same text twice: as it is for Chocolatey, which renders Markdown, and
+        # indented for WinGet, whose manifest is YAML and shows it as plain text.
+        "ABOUT": about,
+        "ABOUT_YAML": _indented(about, 2),
         # Where the exe sits inside the archive: one top-level directory, named
         # after the tool, exactly as `release.yml` zips `dist/BeanNetworkTester`.
         "NESTED_EXE": f"{appinfo.TOOL_ID}/{appinfo.EXE_NAME}",

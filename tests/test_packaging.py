@@ -20,6 +20,8 @@ What is guarded here is what a reviewer cannot catch for us:
   MSI FIRST (a portable package cannot have a Start Menu entry at all) while keeping
   the zip for the installs that already came from it, Chocolatey by a shortcut its
   scripts make and take away - never touching an entry another install owns;
+* the texts people read in the two feeds come from one place and fit the limits each
+  feed refuses a package over;
 * the renderer refuses the inputs that would look fine and be wrong: an unknown
   placeholder, the previous release's `SHA256SUMS.txt`, and a sums file without the
   MSI for a manifest that installs it.
@@ -128,6 +130,89 @@ def test_every_placeholder_is_known_and_every_known_placeholder_is_used():
           not used - table, f"({sorted(used - table)})")
     check("no renderer entry has stopped being used by any template",
           not table - used, f"({sorted(table - used)})")
+
+
+# -- what a person reads in the two feeds ---------------------------------------- #
+# WinGet's limits are its manifest schema's, Chocolatey's is what its validator refuses.
+WINGET_SHORT_MAX, WINGET_LONG_MAX, WINGET_TAGS_MAX, WINGET_TAG_MAX = 256, 10000, 16, 40
+CHOCO_LONG_MAX = 4000
+
+
+def _winget_text_problems(manifest):
+    """What WinGet, or YAML before it, would refuse in the texts of a rendered manifest."""
+    lines = manifest.splitlines()
+    problems = []
+    short = _field(lines, "ShortDescription") or ""
+    if not 3 <= len(short) <= WINGET_SHORT_MAX:
+        problems.append(f"the short description has {len(short)} characters")
+    if ": " in short or " #" in short:
+        problems.append("the short description holds ': ' or ' #', which YAML reads as its own")
+    start = lines.index("Description: |-") + 1
+    body = []
+    for line in lines[start:]:
+        if line and not line.startswith("  "):
+            break
+        body.append(line[2:])
+    if not 3 <= len("\n".join(body).strip()) <= WINGET_LONG_MAX:
+        problems.append("the description is empty or too long")
+    # Where the block ended has to be the next field: a line that lost its indent ends
+    # the text early, and everything after it is no longer YAML.
+    after = lines[start + len(body)] if start + len(body) < len(lines) else ""
+    if not re.match(r"Moniker: \S", after):
+        problems.append(f"the description runs into {after!r}")
+    first = lines.index("Tags:") + 1
+    tags = []
+    for line in lines[first:]:
+        if not line.startswith("- "):
+            break
+        tags.append(line[2:])
+    if not 1 <= len(tags) <= WINGET_TAGS_MAX or len(set(tags)) != len(tags):
+        problems.append(f"{len(tags)} tags, {len(set(tags))} of them different")
+    problems += [f"tag {t!r} is too long" for t in tags if len(t) > WINGET_TAG_MAX]
+    return problems
+
+
+def _choco_text_problems(nuspec):
+    description = re.search(r"<description><!\[CDATA\[(.*?)\]\]></description>", nuspec, re.S)
+    if not description:
+        return ["the description is not one CDATA block"]
+    size = len(description.group(1).strip())
+    return [] if 30 <= size <= CHOCO_LONG_MAX else [f"the description has {size} characters"]
+
+
+def test_the_package_texts_fit_what_each_feed_accepts(tmp_path, monkeypatch):
+    out = _rendered(tmp_path, monkeypatch)
+    manifest = out["winget/locale.en-US.yaml"]
+    nuspec = out["chocolatey/bean-network-tester.nuspec"]
+    check("WinGet accepts the texts", not _winget_text_problems(manifest),
+          f"({_winget_text_problems(manifest)})")
+    check("Chocolatey accepts the texts", not _choco_text_problems(nuspec),
+          f"({_choco_text_problems(nuspec)})")
+    # The check has to be able to fail: each of these is one fault in the real text.
+    short = _field(manifest.splitlines(), "ShortDescription")
+    planted = {
+        "a short description over the limit": manifest.replace(short, short + "x" * 256),
+        "a colon YAML would read": manifest.replace(short, "Note: " + short),
+        "a line that lost its indent": manifest.replace("\n  * Add lag", "\n* Add lag"),
+        "a seventeenth tag": manifest.replace("Tags:\n", "Tags:\n- one-more\n"),
+        "a tag twice": manifest.replace("- qa\n", "- testing\n"),
+    }
+    for fault, text in planted.items():
+        check(f"the fault is planted: {fault}", text != manifest)
+        check(f"it is seen: {fault}", _winget_text_problems(text))
+    check("an oversized Chocolatey description is seen",
+          _choco_text_problems(nuspec.replace("Notes for this package:", "x" * CHOCO_LONG_MAX)))
+
+
+def test_both_feeds_carry_the_whole_shared_description(tmp_path, monkeypatch):
+    """One text, two feeds: neither may show less of the program than the other."""
+    out = _rendered(tmp_path, monkeypatch)
+    lines = [line for line in bp.values(appinfo.__version__, "abc", "x-v1.zip")["ABOUT"].splitlines()
+             if line]
+    check("there is a description to carry", len(lines) > 5, f"({len(lines)} lines)")
+    for name in ("winget/locale.en-US.yaml", "chocolatey/bean-network-tester.nuspec"):
+        missing = [line for line in lines if line not in out[name]]
+        check(f"{name} carries every line", not missing, f"({missing})")
 
 
 # -- the two lines that decide whether an install works ------------------------- #
