@@ -1,11 +1,12 @@
 """The "Where is the problem?" tool (``beantester/nettools/trouble.py``): the verdict read
 from the far end, the outage log, and the rounds over a fake network with its own clock."""
+import itertools
 import threading
 
 import pytest
 
 from beantester import adapters as system_adapters
-from beantester import dnsquery
+from beantester import dnsquery, icmp
 from beantester.nettools import Refused, adapters, ping, reach, trouble
 from beantester.nettools.trouble import (COMPUTER, FINE, INTERNET, NAMES, OK, PROVIDER, ROUTER, SILENT, SITE,
                                          UNKNOWN, UNSTEADY, Log, Route, Step, verdict)
@@ -166,6 +167,22 @@ class Net(trouble.System):
 
     def uses_proxy(self):
         return self.proxy
+
+
+@pytest.mark.parametrize("echo, want", [
+    (icmp.Echo(icmp.IP_TTL_EXPIRED_TRANSIT, reply_from="203.0.113.4", error_ms=3), ("203.0.113.4", 3)),
+    (icmp.Echo(icmp.IP_SUCCESS, 7, 60, "1.1.1.1"), ("1.1.1.1", 7)),
+    (icmp.Echo(icmp.IP_REQ_TIMED_OUT), ("", None)),
+    (icmp.Echo(icmp.IP_DEST_NET_UNREACHABLE, reply_from="192.0.2.1", error_ms=1), ("", None))])
+def test_the_way_to_the_provider_is_timed_by_the_system(monkeypatch, echo, want):
+    """As the other places of a round are. A clock round the call counted this thread's wait
+    for its turn as well, and the provider was blamed where the line past it jumped."""
+    monkeypatch.setattr(trouble.icmp, "echo", lambda *_a, **_kw: echo)
+    late = itertools.count(10.0, 0.5)
+    system = trouble.System()
+    monkeypatch.setattr(system, "clock", lambda: next(late), raising=False)
+    said = system.hop("1.1.1.1", 2)
+    check("who and how far", said == want, f"({said})")
 
 
 def words(look):

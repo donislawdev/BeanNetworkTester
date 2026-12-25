@@ -67,6 +67,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **Chinese texts read better.** About 140 labels, tooltips and messages were corrected: sentences
   that said something else than meant, several words for one thing, and names that did not match
   what is on the screen.
+- **In Chinese, lists you choose from no longer cut their longest entry.** The list of profiles and
+  "Opened or closed" in Tools > Sockets lost their last characters.
 - **The help for "Buffer" no longer says that the speed you set is always reached.** That speed is a
   limit: slower traffic stays slower, whatever the buffer is.
 - **The Statistics counter "Buffer overflow" is now "Queue overflow".** It counts packets lost

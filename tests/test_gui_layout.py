@@ -182,6 +182,22 @@ def test_the_profile_picker_fits_its_longest_name():
     """)
 
 
+def test_a_list_has_room_for_letters_twice_as_wide():
+    """BUG: a list took its width from the NUMBER of characters, and a Chinese, Japanese or
+    Korean one is twice as wide as a Latin one. In Chinese "Opened or closed" lost its last
+    letters in Tools > Sockets, in Japanese and Korean "until Stop" did in Tools > Ping."""
+    from beantester.gui.theme import POPDOWN_MAX_CHARS, letters_wide, popdown_width
+    for text, wide in (("until Stop", 10), ("Zażółć", 6), ("Сеть", 4), ("", 0),
+                       ("已打开或已关闭", 14), ("停止するまで", 12), ("중지할 때까지", 13),
+                       ("（缓冲膨胀）", 12),       # its brackets are wide too
+                       ("ﾊﾞｯﾌｧ", 5)):             # half-width katakana is narrow by design
+        assert letters_wide(text) == wide, (text, letters_wide(text))
+        assert popdown_width([text], 0) == wide + 2, text
+    # the longest is the widest on screen, not the one with the most characters
+    assert popdown_width(["abcdefgh", "停止するまで"], 0) == 14
+    assert popdown_width(["字" * 200]) == POPDOWN_MAX_CHARS
+
+
 def test_the_profile_picker_regrows_when_a_long_profile_is_saved():
     """A picker that fits at build time can stop fitting a keystroke later:
     saving a profile is exactly how a long name enters this list."""
