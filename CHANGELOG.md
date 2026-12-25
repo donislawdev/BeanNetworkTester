@@ -43,6 +43,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Changed
 
+- **A new icon**: a network signal with a bean where its dot would be, and two lost packets. It is
+  sharp on screens set to 125% or more, where the old one was blurred in the title bar.
 - **Tables are easier to read**: striped rows, headings lined up with their columns, and no
   sideways scrollbar when every column fits.
 - **Copying rows copies what you see**: the columns on screen, in their order. Saving to CSV has

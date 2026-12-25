@@ -1,4 +1,4 @@
-"""Window icon: loads ``bean.png`` / ``bean.ico`` or draws the bean itself."""
+"""Window icon: takes it from ``bean.ico`` / ``bean.png`` or draws it itself."""
 import base64
 import math
 import os
@@ -10,6 +10,19 @@ from tkinter import ttk
 
 from ..paths import resource_path
 from .. import crashlog
+from .scaling import scaled
+
+# The icon in few numbers, 0 to 1 across, for a program whose picture files are gone:
+# the circles that make the bean, where the waves come from, their radii and half
+# their width, and the two lost packets. The generator of the pictures prints them.
+_BEAN = ((0.363, 0.762, 0.113), (0.393, 0.722, 0.111), (0.432, 0.692, 0.111),
+         (0.478, 0.674, 0.113), (0.528, 0.668, 0.116), (0.577, 0.676, 0.121),
+         (0.622, 0.698, 0.128))
+_SOURCE, _NEAR, _FAR, _HALF_WIDTH = (0.500, 0.786), 0.400, 0.610, 0.041
+_LOST, _LOST_RADIUS = ((0.698, 0.209), (0.903, 0.328)), 0.048
+
+# Windows' large icon at 100% scaling, and its small one.
+_BIG, _SMALL = 32, 16
 
 
 def _dot_colour(x, y, dcx, dcy, dr):
@@ -34,56 +47,54 @@ def _runs(cells):
     return runs
 
 
+def _put_rows(img, columns, rows, colour_at):
+    """Paint ``colour_at(x, y)`` over a box, one ``put`` per stretch of a row.
+
+    It was one ``put`` per PIXEL - for a 256 px picture ~8 000 Tk calls, **265-311 ms**
+    of the window's start on real Tk (2026-10-03, performance review W-D6), against
+    6.4 ms with every pixel identical.
+    """
+    for y in rows:
+        for x0, colours in _runs([(x, colour_at(x, y)) for x in columns]):
+            img.put("{%s}" % " ".join(colours), to=(x0, y))
+
+
 def _put_dot(img, size):
     """Stamp a red "recording" dot in the lower-right corner of ``img``.
 
     Pure ``PhotoImage.put`` (no PIL): signals a live capture at a glance and
-    stays visible even at 16 px taskbar size.
-
-    One ``put`` per stretch of a row, inside the dot's bounding box only. It was
-    one ``put`` per PIXEL over the whole image - for the shipped 256 px
-    ``bean.png`` a 65 536-step loop and ~8 000 Tk calls, **265-311 ms** of the
-    window's start on real Tk (2026-10-03, performance review W-D6), against
-    6.4 ms now with every one of the 65 536 pixels identical. The colour of each
-    pixel is still decided one pixel at a time (``_dot_colour``), so the picture
-    is the same by construction, not by an argument about the shape of a circle.
+    stays visible even at 16 px taskbar size. The corner is where the drawing is
+    empty, so the dot covers only the edge of the bean.
     """
-    dcx, dcy = size * 0.76, size * 0.76
-    dr = max(2.0, size * 0.20)
+    dcx, dcy = size * 0.82, size * 0.82
+    dr = max(2.0, size * 0.17)
     columns = range(max(0, int(dcx - dr)), min(size, int(dcx + dr) + 2))
-    for y in range(max(0, int(dcy - dr)), min(size, int(dcy + dr) + 2)):
-        row = [(x, _dot_colour(x, y, dcx, dcy, dr)) for x in columns]
-        for x0, colours in _runs(row):
-            img.put("{%s}" % " ".join(colours), to=(x0, y))
+    rows = range(max(0, int(dcy - dr)), min(size, int(dcy + dr) + 2))
+    _put_rows(img, columns, rows, lambda x, y: _dot_colour(x, y, dcx, dcy, dr))
+
+
+def _icon_colour(x, y):
+    """The icon's colour at a point of a 1 by 1 square, or None beside the drawing."""
+    if any(math.hypot(x - cx, y - cy) <= r for cx, cy, r in _BEAN):
+        return "#68be42"
+    if any(math.hypot(x - cx, y - cy) <= _LOST_RADIUS for cx, cy in _LOST):
+        return "#ffb655"
+    right, up = x - _SOURCE[0], _SOURCE[1] - y
+    away = math.hypot(right, up)
+    if up < abs(right):                 # the waves fill the quarter above their source
+        return None
+    on_far = right <= 0 and abs(away - _FAR) <= _HALF_WIDTH     # its other half got lost
+    return "#4f9dfe" if on_far or abs(away - _NEAR) <= _HALF_WIDTH else None
 
 
 def make_bean_icon(size=64, active=False):
-    """Draw the bean icon as a PhotoImage (fallback when ``bean.png`` is missing).
+    """Draw the icon as a PhotoImage (fallback when the picture files are missing).
 
     ``active=True`` adds the red recording dot used while a capture is running.
     """
     img = tk.PhotoImage(width=size, height=size)
-    cx, cy = size * 0.52, size * 0.50
-    rx, ry = size * 0.37, size * 0.40
-    nx, ny = size * 0.16, size * 0.50
-    nrx, nry = size * 0.30, size * 0.26
-    for y in range(size):
-        for x in range(size):
-            ox, oy = (x - cx) / rx, (y - cy) / ry
-            e = ox * ox + oy * oy
-            if e > 1.0:
-                continue
-            nxr, nyr = (x - nx) / nrx, (y - ny) / nry
-            if nxr * nxr + nyr * nyr <= 1.0:
-                continue  # kidney notch
-            h = (-(x - cx) / rx) + (-(y - cy) / ry)
-            if e > 0.86:
-                col = "#4a802c"      # outline
-            elif h > 0.7:
-                col = "#b7e48a"      # highlight
-            else:
-                col = "#78c24a"      # body
-            img.put(col, to=(x, y))
+    _put_rows(img, range(size), range(size),
+              lambda x, y: _icon_colour((x + 0.5) / size, (y + 0.5) / size))
     if active:
         _put_dot(img, size)
     return img
@@ -92,8 +103,8 @@ def make_bean_icon(size=64, active=False):
 def _running_variant(idle, size=64):
     """Running-state icon: the idle image with a red dot stamped on a copy.
 
-    Copying keeps a user-supplied ``bean.png``'s artwork; if the copy is not
-    possible we fall back to drawing the bean ourselves with the dot.
+    Copying keeps the picture's own artwork; if the copy is not possible we fall
+    back to drawing the icon ourselves with the dot.
     """
     try:
         w = idle.width() or size
@@ -231,73 +242,83 @@ def gear_button(parent, color, size, text, command):
     return button
 
 
+def _ico_frames(path):
+    """The pictures inside an ``.ico`` as ``{side: PNG bytes}``.
+
+    Only the ones stored as PNG, the kind Tk can read; ours all are."""
+    with open(path, "rb") as f:
+        data = f.read()
+    _reserved, _kind, count = struct.unpack_from("<HHH", data)
+    frames = {}
+    for i in range(count):
+        side, *_rest, length, at = struct.unpack_from("<BBBBHHII", data, 6 + 16 * i)
+        picture = data[at:at + length]
+        if picture.startswith(b"\x89PNG"):
+            frames[side or 256] = picture       # one byte cannot say 256, so it says 0
+    return frames
+
+
+def _fitting(sides, big):
+    """Which frames to give Tk on a screen whose large icons are ``big`` pixels.
+
+    Measured on Windows (Tk 9.0.5, 2026-12-25): the title bar gets a frame of exactly
+    16 px and the taskbar one of exactly 32, and either gets the FIRST frame when its
+    own is not in the list. So at 100% scaling both go in, and at any other only the
+    large one: the title bar shows it at half size, which is sharp. Left to choose,
+    Tk took the 16 px frame at 150% and Windows stretched it into a blur.
+    """
+    if big == _BIG and _SMALL in sides and _BIG in sides:
+        return [_SMALL, _BIG]
+    return [min((side for side in sides if side >= big), default=max(sides))]
+
+
+def _pictures():
+    """The resting icon as Tk images, in the sizes this screen asks for.
+
+    Elsewhere than on Windows one large picture does: the desktop scales it itself."""
+    ico, png = resource_path("bean.ico"), resource_path("bean.png")
+    if sys.platform.startswith("win") and os.path.exists(ico):
+        frames = _ico_frames(ico)
+        if frames:
+            return [tk.PhotoImage(data=base64.b64encode(frames[side]), format="png")
+                    for side in _fitting(frames, scaled(_BIG))]
+    return [tk.PhotoImage(file=png) if os.path.exists(png) else make_bean_icon(64)]
+
+
 def apply_window_icon(root):
-    """Set the window icon; return ``(idle, running)`` PhotoImages.
+    """Set the window icon; return ``(idle, running)``, each a list of PhotoImages.
 
     Both are returned so the caller keeps a reference (else Tk garbage-collects
-    them) and can swap to the running variant while a capture is live.
+    them) and can swap to the running variant while a capture is live. A damaged
+    picture file means a drawn icon, not a window that does not open.
     """
-    try:
-        ico = resource_path("bean.ico")
-        if sys.platform.startswith("win") and os.path.exists(ico):
-            root.iconbitmap(ico)
-    except Exception as _exc:
-        crashlog.note(_exc, "gui.icon")
-    idle = running = None
-    try:
-        png = resource_path("bean.png")
-        idle = tk.PhotoImage(file=png) if os.path.exists(png) else make_bean_icon(64)
-        running = _running_variant(idle)
-        root.iconphoto(True, idle)
-    except Exception:
+    for make in (_pictures, lambda: [make_bean_icon(64)]):
         try:
-            idle = make_bean_icon(64)
-            running = make_bean_icon(64, active=True)
-            root.iconphoto(True, idle)
-        except Exception:
-            idle = running = None
-    return idle, running
+            idle = make()
+            running = [_running_variant(picture) for picture in idle]
+        except Exception as _exc:
+            crashlog.note(_exc, "gui.icon")
+            continue
+        show_icon(root, idle)
+        return idle, running
+    return None, None
 
 
-# Tk's ``iconphoto(True, img)`` is ``-default``: the icon for toplevels created
-# FROM NOW ON. On Windows that lands on the window CLASS, and a window that owns
-# an icon of its own - which the main window does, from ``iconbitmap(bean.ico)``
-# above - keeps showing that one. So the running swap used to be invisible
-# exactly where it matters (title bar, taskbar) while the recording dot DID show
-# up on the next dialog opened, which is how the bug was spotted. Both calls are
-# needed: ``False`` for this window, ``True`` so later windows match the state.
-def _set_icon(window, image, default_too=True):
+def show_icon(window, pictures):
+    """Put one of ``apply_window_icon``'s two icons on ``window`` and on windows opened
+    later; False when there is none or Tk refuses.
+
+    Both calls are needed. ``iconphoto(True, ...)`` is Tk's ``-default``: the icon for
+    toplevels created FROM NOW ON, and a window that has an icon of its own keeps it.
+    With that call alone the recording dot showed on the next dialog opened and never
+    on the title bar or the taskbar, which is how the bug was spotted.
+    """
+    if not pictures:
+        return False
     try:
-        if default_too:
-            window.iconphoto(True, image)
-        window.iconphoto(False, image)
+        window.iconphoto(True, *pictures)
+        window.iconphoto(False, *pictures)
         return True
     except Exception as _exc:
         crashlog.note(_exc, "gui.icon")
         return False
-
-
-def show_running_icon(window, running):
-    """Put the recording-dot icon on ``window`` (and on windows opened later)."""
-    if running is None:
-        return False
-    return _set_icon(window, running)
-
-
-def show_idle_icon(window, idle):
-    """Back to the resting icon, preferring the shipped ``bean.ico``.
-
-    The .ico carries hand-drawn 16/24/32 px frames; ``bean.png`` is a single
-    256 px image, so restoring through the photo would leave the taskbar on a
-    downscale of it for the rest of the session - softer than the icon the app
-    started with, and permanently so after the first capture.
-    """
-    ok = _set_icon(window, idle) if idle is not None else False
-    try:
-        ico = resource_path("bean.ico")
-        if sys.platform.startswith("win") and os.path.exists(ico):
-            window.iconbitmap(ico)
-            return True
-    except Exception as _exc:
-        crashlog.note(_exc, "gui.icon")
-    return ok
