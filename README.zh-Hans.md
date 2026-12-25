@@ -167,7 +167,7 @@ Python 3.13 及更新版本以及 `.exe` 则以微秒计时。
 
 ```bash
 docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60
+  ghcr.io/donislawdev/beannetworktester:1.3.0 --dst-ip 203.0.113.10 --latency 100 --duration 60
 ```
 
 在 Docker Compose 中，写在要减速的服务旁边。像这里这样不加 `--dst-ip` 或 `--dst-port` 时，
@@ -178,7 +178,7 @@ services:
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.2.0
+    image: ghcr.io/donislawdev/beannetworktester:1.3.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]
@@ -209,7 +209,7 @@ services:
 检查拉取的镜像：
 
 ```bash
-gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
+gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.3.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
 ```
 
 ### 在测试中使用：pytest 与 Playwright

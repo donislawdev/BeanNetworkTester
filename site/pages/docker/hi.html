@@ -7,7 +7,7 @@
   <h2>एक कंटेनर को धीमा करें</h2>
   <p>जिस कंटेनर को टेस्ट करना है, उसके बगल में इमेज चलाएँ, यहाँ उसका नाम <code>api</code> है। इसे Docker की डिफ़ॉल्ट क्षमताओं के अलावा तीन और क्षमताएँ चाहिए, और <code>--privileged</code> नहीं चाहिए:</p>
 <pre><code>docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.3.0 --dst-ip 203.0.113.10 --latency 100 --duration 60</code></pre>
   <p><code>--network container:api</code> प्रोग्राम को उस कंटेनर के नेटवर्क में रखता है। यह उस नेटवर्क के हर प्रोग्राम तक पहुँचता है, उसमें इसी तरह शुरू किए गए किसी दूसरे कंटेनर तक भी, लेकिन होस्ट या अपने अलग नेटवर्क वाले कंटेनरों तक कभी नहीं। <code>--dst-ip</code> असर को एक पते तक सीमित करता है। इसके बिना <code>api</code> का हर कनेक्शन धीमा होता है। मापा गया: <code>--latency 100</code> पर उस पते तक कंटेनर का पिंग 0.07 ms से बढ़कर 200.8 ms हो गया, क्योंकि अनुरोध और जवाब दोनों में देरी होती है, और किसी दूसरे पते तक उसका पिंग 1 ms से कम रहा।</p>
   <p>कमांड लाइन की हर सेटिंग यहाँ काम करती है: <code>--loss</code>, <code>--jitter</code>, स्पीड लिमिट के लिए <code>--down</code> और <code>--up</code>, एक <a href="../kamand-lain/">प्रीसेट या पूरा सिनेरियो</a>। सत्र <code>--duration</code> से खत्म होता है, और <code>docker stop</code> से भी।</p>
 </section>
@@ -19,7 +19,7 @@
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.2.0
+    image: ghcr.io/donislawdev/beannetworktester:1.3.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]</code></pre>
@@ -31,7 +31,7 @@
   <p><code>--target</code> प्रोग्राम को नाम से चुनता है, जैसे डेस्कटॉप पर। किसी दूसरे कंटेनर की प्रोसेस देखने के लिए इमेज को उसकी प्रोसेस सूची भी चाहिए: <code>--pid container:api</code>।</p>
 <pre><code>docker run --rm --network container:api --pid container:api \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.2.0 --target nginx --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.3.0 --target nginx --latency 100 --duration 60</code></pre>
   <p><code>--pid</code> के बिना प्रोग्राम को ऐसी कोई प्रोसेस नहीं मिलती, और वह अपने लॉग में यही कहता है: <code>Targeting: NO matching process has a connection open - traffic is NOT being impaired.</code> उस स्थिति में कुछ भी धीमा नहीं होता।</p>
 </section>
 
@@ -41,7 +41,7 @@
 <pre><code>docker run --rm --network host --pid host \
   --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
   --cap-add SYS_PTRACE --security-opt apparmor=unconfined \
-  ghcr.io/donislawdev/beannetworktester:1.2.0 --target firefox --latency 100 --duration 60</code></pre>
+  ghcr.io/donislawdev/beannetworktester:1.3.0 --target firefox --latency 100 --duration 60</code></pre>
   <p><code>--network host</code> के साथ सत्र होस्ट का अपना ट्रैफ़िक बदलता है, आपके ssh सत्र समेत, इसलिए इसे <code>--target</code>, <code>--dst-ip</code> या <code>--dst-port</code> से सीमित और <code>--duration</code> से छोटा रखें। Ubuntu 26.04 पर मापा गया: चुने गए प्रोग्राम के अनुरोध 3 ms से लगभग 250 ms हो गए, और दूसरे प्रोग्राम के 11 ms पर रहे। डेस्कटॉप पर यही काम Docker के बिना <a href="../linux-par-network-simulation/">Linux पैकेज</a> करता है।</p>
 </section>
 
@@ -64,7 +64,7 @@
 <section>
   <h2>कौन-सी इमेज उपलब्ध हैं</h2>
   <p>1.1.0 से हर स्थिर रिलीज़ एक इमेज है, जिस पर उसके वर्शन और <code>latest</code> के टैग होते हैं। रिलीज़ कैंडिडेट को इमेज नहीं मिलती। हर इमेज प्रकाशित Linux पैकेज ही है, बिना बदलाव, Ubuntu 24.04 पर, x86_64 के लिए। पुश से पहले पैकेज का चेकसम और बिल्ड की उत्पत्ति जाँची जाती है, और इमेज को Linux कर्नेल पर वैसे ही चलाया जाता है जैसा यह पेज बताता है। डाउनलोड की गई इमेज जाँचने के लिए:</p>
-<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
+<pre><code>gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.3.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1</code></pre>
 </section>
 
 <section class="closing">

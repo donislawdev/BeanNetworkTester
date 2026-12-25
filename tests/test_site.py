@@ -783,6 +783,30 @@ def test_the_card_image_reports_the_size_the_file_really_has(built):
               f'content="{height}"' in page, f"({height})")
 
 
+def test_the_demo_recording_is_not_stretched_on_any_page(built):
+    """Every page types the recording's width and height, so the text below does not jump
+    while the file loads. A new recording of another shape is drawn stretched until all of
+    them are changed."""
+    out, written = built
+    with open(os.path.join(ROOT, "docs", "demo.gif"), "rb") as handle:
+        head = handle.read(10)
+    width, height = (int.from_bytes(head[at:at + 2], "little") for at in (6, 8))
+
+    def stretched(page):
+        sizes = re.findall(r'assets/demo[.]gif" width="([0-9]+)" height="([0-9]+)"', page)
+        return len(sizes), [(w, h) for w, h in sizes if int(h) != round(int(w) * height / width)]
+
+    square = 'assets/demo.gif" width="820" height="820"'
+    check("a square picture would be noticed", stretched(square) == (1, [("820", "820")]))
+    pages = 0
+    for rel in [p for p in written if p.endswith("index.html")]:
+        shown, wrong = stretched(_read(os.path.join(out, rel.replace("/", os.sep))))
+        pages += shown
+        check(f"{rel}: the recording keeps its shape", not wrong,
+              f"({wrong} for a {width}x{height} file)")
+    check("the recording is on the home page of every language", pages >= 22, f"({pages})")
+
+
 def test_the_card_type_fits_the_shape_of_the_card_image(built):
     """A banner needs the large card and a square icon the small one.
 
