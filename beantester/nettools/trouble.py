@@ -280,11 +280,13 @@ def works(word):
 
 class Log:
     """The outages of a run. One failed round is a lost packet; the second in a row makes an
-    outage that began with the first."""
+    outage that began with the first. What it is put down to is what most of its rounds said:
+    the way comes back one place after another, so its last round often blames another one."""
 
     def __init__(self):
         self.outages, self.forgotten = [], Forgotten()
         self._failing_since, self._failed, self._last = None, 0, None
+        self._said = {}             # rounds of this outage by verdict, the last one said at the end
 
     @property
     def in_doubt(self):
@@ -299,20 +301,25 @@ class Log:
             self._end(at)
             return
         self._failed += 1
+        self._said[word] = self._said.pop(word, 0) + 1
         if self._failing_since is None:
             self._failing_since = at
         if self._failed == OUTAGE_ROUNDS:
-            self.outages.append(Outage(self._failing_since, None, word))
+            self.outages.append(Outage(self._failing_since, None, self._cause()))
             if len(self.outages) > MOST_OUTAGES:
                 self.forgotten = self.forgotten.and_one(length(self.outages.pop(0), at))
         elif self._failed > OUTAGE_ROUNDS:
-            # The later rounds know better: a router going down looks like the line first.
-            self.outages[-1] = self.outages[-1]._replace(verdict=word)
+            self.outages[-1] = self.outages[-1]._replace(verdict=self._cause())
+
+    def _cause(self):
+        """What most rounds of this outage said. Of as many, the later: a router going down
+        looks like the line first."""
+        return max(reversed(self._said), key=self._said.__getitem__)
 
     def _end(self, at):
         if self._failed >= OUTAGE_ROUNDS:
             self.outages[-1] = self.outages[-1]._replace(ended=max(at, self.outages[-1].started))
-        self._failing_since, self._failed = None, 0
+        self._failing_since, self._failed, self._said = None, 0, {}
 
 
 # -- the check --------------------------------------------------------------------------------- #

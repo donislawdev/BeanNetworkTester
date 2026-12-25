@@ -79,8 +79,37 @@ def test_two_failed_rounds_are_an_outage_from_the_first_of_them():
     check("two are", logged(FINE, "line", "line", FINE) == [(2, 6, "line")], f"({logged(FINE, 'line', 'line', FINE)})")
     check("a poor line is no outage", logged(FINE, "unsteady_router", "unsteady_router") == [])
     check("still going on", logged("router", "router", "router") == [(0, None, "router")])
-    check("the later rounds know better what it was", logged("line", "line", "router", FINE) == [(0, 6, "router")])
     check("two of them", logged("line", "line", FINE, "site", "site", FINE) == [(0, 4, "line"), (6, 10, "site")])
+
+
+@pytest.mark.parametrize("rounds, cause", [
+    (["line"] * 3 + ["site"], "line"),          # the line is back, the server a round later
+    (["line"] * 1800 + ["names"] * 2, "line"),  # an hour without a line, the DNS server back last
+    (["line"] + ["router"] * 5 + ["line"], "router"),   # a router going down and coming back
+    (["line", "router"], "router"),             # as many of each: the later one
+    (["router", "line", "router", "line"], "line"),
+    (["line"] * 2 + ["names"] * 3, "names")])
+def test_an_outage_is_put_down_to_what_most_of_its_rounds_said(rounds, cause):
+    said = logged(FINE, *rounds, FINE)
+    check("one outage, this cause", [o[2] for o in said] == [cause], f"({said})")
+    check("from its first round to the end", [o[:2] for o in said] == [(2, 2 + 2 * len(rounds))], f"({said})")
+
+
+def test_an_outage_is_not_put_down_to_what_the_one_before_it_was():
+    said = logged(*["line"] * 5, FINE, "site", "site", FINE)
+    check("each its own", [o[2] for o in said] == ["line", "site"], f"({said})")
+    said = logged(FINE, *["line"] * 5, FINE, "line", FINE, "site", "site")
+    check("nor to a lost packet between them", [o[2] for o in said] == ["line", "site"], f"({said})")
+    said = logged(*["line"] * 5, *[None] * 11, "router", "router", FINE)
+    check("nor to the one the computer slept in", [o[2] for o in said] == ["line", "router"], f"({said})")
+
+
+def test_an_outage_still_going_on_says_what_it_mostly_was_so_far():
+    log, said = Log(), []
+    for n, word in enumerate(["line", "line", "names", "names", "names"]):
+        log.add(1000 + 2 * n, word)
+        said.append(log.outages[-1].verdict if log.outages else "")
+    check("it follows the rounds", said == ["", "line", "line", "names", "names"], f"({said})")
 
 
 def test_a_computer_that_slept_did_not_lose_its_connection():
