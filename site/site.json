@@ -172,6 +172,29 @@
       "target": "assets/og-image.png"
     }
   ],
+  "features": [
+    "lag",
+    "loss",
+    "speed",
+    "connections",
+    "outages",
+    "path",
+    "block",
+    "target",
+    "presets",
+    "scenarios",
+    "schedule",
+    "seed",
+    "report",
+    "live",
+    "csv",
+    "cli",
+    "tests",
+    "assistant",
+    "tools",
+    "home",
+    "private"
+  ],
   "social": [
     {
       "name": "Bluesky",

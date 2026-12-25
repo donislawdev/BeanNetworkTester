@@ -50,8 +50,8 @@ tester que lo necesite.
   estilo NAT y un NAT que solo deja entrar respuestas.
 - **Bloquear puertos o IP** - un pequeño cortafuegos integrado, además del modo LAN (sin internet)
   y de solo internet (sin red local).
-- **Apuntar a una sola aplicación** - por nombre de proceso, PID, IP, puerto o una sola familia de
-  direcciones.
+- **Elegir a qué afecta** - una aplicación o varias (por nombre de proceso o PID), IP y puertos
+  remotos, o una sola familia de direcciones. Si no eliges nada, afecta a todo el equipo.
 - **Perfiles predefinidos y guardados** - Módem de 56k, Cafetería, Satélite, Wi-Fi en el avión
   y más.
 - **Ejecutar escenarios** - pasos temporizados que cambian la red por sí solos.
@@ -76,7 +76,7 @@ tester que lo necesite.
 - **Para la red de casa y los juegos** - los dispositivos de su red, dónde se corta una conexión que
   falla (este equipo, el router, el proveedor o el servidor), cuánto más lento responde todo
   mientras alguien descarga, y cuál de varios servidores de juego responde mejor desde aquí.
-- **Sin telemetría, no envía nada por su cuenta**
+- **Sin telemetría** - el programa no envía nada por su cuenta.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Bean Network Tester adding lag and packet loss to a live ping" width="820">

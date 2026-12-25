@@ -1,7 +1,7 @@
 <section class="hero">
   <h1>在糟糕的網路上測試你的應用</h1>
-  <p class="lead">Bean Network Tester 可以為單一 Windows 應用增加延遲、封包遺失和限速。你會親眼看到使用者在火車上、飯店熱點裡，或者手機只有一格訊號時遇到的情況。</p>
-  <p>它是針對單一程式而不是整台電腦的網路模擬器，所以你可以為被測應用重現緩慢的網路，同時讓其他一切照常工作。</p>
+  <p class="lead">Bean Network Tester 可以在 Windows 和 Linux 上為你選擇的應用增加延遲、封包遺失和限速。你會親眼看到使用者在火車上、飯店熱點裡，或者手機只有一格訊號時遇到的情況。</p>
+  <p>它是一款網路模擬器，可以針對一個應用、多個應用，或指定的位址和連接埠，所以你可以為測試對象重現緩慢的網路，同時讓其他一切照常工作。什麼都不選，則作用於整台電腦。</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
     <a class="btn" href="{{site.repo_url}}">{{cta.source}}</a>
@@ -36,14 +36,19 @@
       <p>斷開連線，阻斷某個連接埠或位址，或者讓網路時有時無。</p>
     </article>
     <article class="card">
-      <h3>只針對一個應用</h3>
-      <p>選擇一個處理程序、PID、位址或連接埠。電腦的其餘部分照常工作。</p>
+      <h3>只針對你選擇的對象</h3>
+      <p>選擇一個或多個應用、位址或連接埠。電腦的其餘部分照常工作。</p>
     </article>
     <article class="card">
       <h3>精確重複</h3>
       <p>同一個隨機種子會重播同一次執行。這就是一份 bug 報告和一個故事之間的區別。</p>
     </article>
   </div>
+</section>
+
+<section>
+  <h2>{{features.heading}}</h2>
+  {{page.features}}
 </section>
 
 <section>

@@ -80,8 +80,8 @@ def test_the_running_icon_lands_on_the_window_not_just_the_default():
     """The recording dot must reach the window the user is looking at.
 
     ``iconphoto(True, img)`` is Tk's ``-default``: the icon for toplevels created
-    from then on. On Windows it lands on the window class, and the main window
-    keeps the icon it owns from ``iconbitmap(bean.ico)`` - so the swap showed the
+    from then on. On Windows it lands on the window class, and a window with an
+    icon of its own keeps that one - so the swap showed the
     dot on the next dialog opened and never on the title bar or the taskbar,
     which is exactly how the bug reached a release. Measured with WM_GETICON: the
     window's icon handle did not change at all until the ``False`` call was added.
@@ -91,14 +91,14 @@ def test_the_running_icon_lands_on_the_window_not_just_the_default():
         app.running = True
         app._sync_running_ui()
         icons = app.root.kw["icons"]
-        assert ("window", app._icon_running) in icons, icons
-        assert ("default", app._icon_running) in icons, icons   # future toplevels
+        assert ("window", app._icon_running[0]) in icons, icons
+        assert ("default", app._icon_running[0]) in icons, icons   # future toplevels
 
         app.root.kw["icons"] = []
         app.running = False
         app._sync_running_ui()
         icons = app.root.kw["icons"]
-        assert ("window", app._icon_idle) in icons, icons
+        assert ("window", app._icon_idle[0]) in icons, icons
     """)
 
 

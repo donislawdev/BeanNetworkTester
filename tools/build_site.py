@@ -674,6 +674,7 @@ def _software_json_ld(registry, texts, canonical, description, code):
         "author": {"@type": "Person", "name": appinfo.AUTHOR},
         "description": description,
         "downloadUrl": "%s/releases/latest" % registry["repo_url"].rstrip("/"),
+        "featureList": [texts["feature.%s.name" % name] for name in registry.get("features", [])],
         "inLanguage": code,
         "isAccessibleForFree": True,
         "license": software.get("license_url", ""),
@@ -726,7 +727,7 @@ def sitemap(pages, registry):
     return "\n".join(out) + "\n"
 
 
-def llms_txt(pages, registry, code, texts):
+def llms_txt(pages, registry, code, texts, app):
     """``/llms.txt``: the site in Markdown, for something reading it without eyes.
 
     Checked before adding it (2026-08-11, llmstxt.org): it is a proposal rather than a
@@ -748,7 +749,9 @@ def llms_txt(pages, registry, code, texts):
     lines = ["# %s" % texts["site.name"], "",
              "> %s" % texts["llms.summary"], "",
              texts["llms.note"], "",
-             "## %s" % texts["llms.pages"], ""]
+             "## %s" % texts["features.heading"], ""]
+    lines += ["- **%s**: %s" % (name, text) for name, text in feature_texts(registry, texts, app)]
+    lines += ["", "## %s" % texts["llms.pages"], ""]
     for page in pages:
         if page.get("noindex") or page.get("output") or code not in page["languages"]:
             continue
@@ -952,8 +955,8 @@ def _program_label(text):
     return text.rstrip().rstrip(_LABEL_COLONS).rstrip()
 
 
-def explained(texts, key, app):
-    """A site sentence as HTML, with the program's own words put in.
+def plain_sentence(texts, key, app):
+    """A site sentence with the program's own words put in, as plain text.
 
     A sentence may name a button or a part of the window through ``{{app.<key>}}``,
     the same placeholder the page bodies use, so a page names the button its reader
@@ -962,14 +965,46 @@ def explained(texts, key, app):
     """
     if key not in texts:
         raise SiteError("the site has no sentence %r: add it to every site/i18n/*.json" % key)
-    text = html.escape(texts[key], quote=True)
 
     def program_word(match):
         name = match.group(1)
         if not name.startswith("app.") or name not in app:
             raise SiteError("%r names %r, which the program has no text for" % (key, name))
-        return html.escape(app[name], quote=True)
-    return PLACEHOLDER_RE.sub(program_word, text)
+        return app[name]
+    return PLACEHOLDER_RE.sub(program_word, texts[key])
+
+
+def explained(texts, key, app):
+    """``plain_sentence`` as HTML."""
+    return html.escape(plain_sentence(texts, key, app), quote=True)
+
+
+def feature_texts(registry, texts, app):
+    """Everything the program can do, as ``(name, sentence)`` in plain text.
+
+    One list behind three outputs: the home page, its structured data and ``llms.txt``.
+    ``site.json`` gives the order, the language files give the words. The English words are
+    the README's "What it can do", which a test compares.
+    """
+    features = registry.get("features", [])
+    known = {"feature.%s.%s" % (name, part) for name in features for part in ("name", "text")}
+    stray = sorted(key for key in texts if key.startswith("feature.") and key not in known)
+    if stray:
+        raise SiteError("site.json lists no feature for %s" % stray[:5])
+    return [(plain_sentence(texts, "feature.%s.name" % name, app),
+             plain_sentence(texts, "feature.%s.text" % name, app)) for name in features]
+
+
+def feature_list(registry, texts, app):
+    """``feature_texts`` as an HTML list.
+
+    No links to the guides: with them the home page linked most of the site from its text,
+    which is the footer's job (a test holds the line). The sentence is a paragraph of its
+    own, so whatever reads the page without its stylesheet still gets two lines.
+    """
+    return Raw('<ul class="features">%s</ul>' % "".join(
+        "<li><strong>%s</strong><p>%s</p></li>" % (html.escape(name, quote=True), html.escape(text, quote=True))
+        for name, text in feature_texts(registry, texts, app)))
 
 
 def _setting_values(field, app, texts, syntax_url=""):
@@ -1523,6 +1558,7 @@ def page_context(page, code, registry, texts, home, root, pages, shared, setting
         "page.language_switcher": language_switcher(page, code, registry,
                                                     texts[code]["nav.language"]),
         "page.settings_reference": settings_tables[code, syntax_url],
+        "page.features": feature_list(registry, texts[code], shared),
         "page.nav_links": page_links(pages, page, code, "foot-nav",
                                      root_prefix=_root_prefix(registry) if page["output"]
                                      else None),
@@ -1606,7 +1642,8 @@ def build(root=ROOT, out=None):
     for lang in registry["languages"]:
         target = posixpath.join(lang["dir"], "llms.txt").lstrip("/")
         written.append(_write(out, target,
-                              llms_txt(pages, registry, lang["code"], texts[lang["code"]])))
+                              llms_txt(pages, registry, lang["code"], texts[lang["code"]],
+                                       shared[lang["code"]])))
     written.append(_write(out, "robots.txt", robots(registry)))
     # Pages built by a workflow are served as they are, so this changes nothing today.
     # It costs one empty file and removes a whole class of surprise if the source is

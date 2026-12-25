@@ -1,7 +1,7 @@
 <section class="hero">
   <h1>Uji aplikasi Anda di jaringan yang buruk</h1>
-  <p class="lead">Bean Network Tester menambahkan lag, kehilangan paket, dan batas kecepatan ke satu aplikasi Windows. Anda bisa melihat apa yang dialami pengguna Anda di kereta, di hotspot hotel, atau di ponsel dengan satu garis sinyal.</p>
-  <p>Ini adalah emulator jaringan yang menyasar satu program, bukan seluruh komputer, sehingga Anda dapat mereproduksi internet lambat untuk aplikasi yang diuji sementara semua yang lain tetap berjalan.</p>
+  <p class="lead">Bean Network Tester menambahkan lag, kehilangan paket, dan batas kecepatan ke aplikasi yang Anda pilih, di Windows dan Linux. Anda bisa melihat apa yang dialami pengguna Anda di kereta, di hotspot hotel, atau di ponsel dengan satu garis sinyal.</p>
+  <p>Ini adalah emulator jaringan yang bisa diarahkan ke satu aplikasi, beberapa aplikasi, atau alamat dan port tertentu, sehingga Anda dapat mereproduksi internet lambat untuk hal yang diuji sementara semua yang lain tetap berjalan. Jika tidak memilih apa pun, seluruh komputer terkena.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
     <a class="btn" href="{{site.repo_url}}">{{cta.source}}</a>
@@ -36,14 +36,19 @@
       <p>Putuskan koneksi, blokir port atau alamat, atau buat jaringan datang dan pergi.</p>
     </article>
     <article class="card">
-      <h3>Menyasar satu aplikasi</h3>
-      <p>Pilih proses, PID, alamat, atau port. Bagian lain komputer tetap bekerja normal.</p>
+      <h3>Menyasar yang Anda pilih</h3>
+      <p>Pilih satu atau beberapa aplikasi, alamat, atau port. Bagian lain komputer tetap bekerja normal.</p>
     </article>
     <article class="card">
       <h3>Berulang persis sama</h3>
       <p>Seed yang sama memutar ulang eksekusi yang sama. Itulah beda antara laporan bug dan sekadar cerita.</p>
     </article>
   </div>
+</section>
+
+<section>
+  <h2>{{features.heading}}</h2>
+  {{page.features}}
 </section>
 
 <section>

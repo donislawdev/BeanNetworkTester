@@ -52,7 +52,8 @@ der es braucht, dass es existiert.
   NAT und ein NAT, das nur Antworten hereinlässt.
 - **Ports oder IPs sperren** - eine kleine eingebaute Firewall, dazu LAN-Modus (kein Internet) und
   nur Internet (kein lokales Netzwerk).
-- **Auf eine App zielen** - per Prozessname, PID, IP, Port oder eine Adressfamilie.
+- **Auswählen, was betroffen ist** - eine App oder mehrere (per Prozessname oder PID), entfernte IPs
+  und Ports oder eine Adressfamilie. Ohne Auswahl ist der ganze Computer betroffen.
 - **Fertige und gespeicherte Profile** - 56k-Modem, Café, Satellit, WLAN im Flugzeug und mehr.
 - **Skriptgesteuerte Szenarien ausführen** - zeitgesteuerte Schritte, die das Netzwerk von selbst
   verändern.
@@ -77,7 +78,7 @@ der es braucht, dass es existiert.
   abreißt (dieser Computer, der Router, der Anbieter oder der Server), wie viel langsamer alles
   antwortet, während jemand etwas herunterlädt, und welcher von mehreren Spielservern von hier am
   besten antwortet.
-- **Keine Telemetrie, sendet nichts von sich aus**
+- **Keine Telemetrie** - das Programm sendet nichts von sich aus.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Bean Network Tester fügt einem laufenden Ping Verzögerung und Paketverlust hinzu" width="820">

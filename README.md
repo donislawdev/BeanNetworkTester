@@ -49,8 +49,9 @@ exists.
 - **Break the path, not only the packets** - an MTU black hole, NAT-style idle timeouts and a NAT that lets in only answers.
 - **Block ports or IPs** - a small built-in firewall, plus LAN mode (no internet) and internet
   only (no local network).
-- **Aim at one app** - by process name, PID, IP, port, one address family, or one part of a call
-  (its STUN checks, its TURN control messages, its media).
+- **Aim at what you choose** - one app or many (by process name or PID), remote IPs and ports, one
+  address family, or one part of a call (its STUN checks, its TURN control messages, its media).
+  Choose nothing and it covers the whole computer.
 - **Presets and saved profiles** - 56k modem, Cafe WiFi, Satellite, In-flight Wi-Fi and more.
 - **Run scripted scenarios** - timed steps that change the network on their own.
 - **Schedule the speed limit** - a repeating timeline of rates, without writing a scenario.
@@ -71,7 +72,7 @@ exists.
 - **For home networks and games** - where a broken connection breaks (this computer, the router,
   the provider or the server), how much slower everything answers while somebody downloads, and
   which of several game servers answers best from here.
-- **No telemetry, nothing sent on its own**
+- **No telemetry** - the program sends nothing on its own.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Bean Network Tester adding lag and packet loss to a live ping" width="820">

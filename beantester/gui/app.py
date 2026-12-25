@@ -42,7 +42,7 @@ from . import crash as gui_crash
 from . import (applied, assistant_link, banners, bottom_bar, clipboard, configure, dialogs,
                header, keymap, profile_actions, session_feedback, session_repro, summary_strip)
 from .profile_actions import DEFAULT_PROFILE
-from .icon import apply_window_icon, show_idle_icon, show_running_icon
+from .icon import apply_window_icon, show_icon
 from .labels import show_banner
 from .logview import LogView
 from .pages import PAGES, teardown as teardown_pages
@@ -943,10 +943,7 @@ class App:
             self.root.title(
                 "%s  %s" % (APP_NAME, T("app.title.running")) if running
                 else APP_NAME)
-            if running:
-                show_running_icon(self.root, self._icon_running)
-            else:
-                show_idle_icon(self.root, self._icon_idle)
+            show_icon(self.root, self._icon_running if running else self._icon_idle)
         except Exception as _exc:
             crashlog.note(_exc, "gui.app")
         # lang_cb is None whenever the Settings window is closed - it lives there

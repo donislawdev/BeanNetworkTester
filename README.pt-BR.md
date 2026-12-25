@@ -49,7 +49,8 @@ dele fica sabendo que existe.
   estilo NAT e um NAT que só deixa entrar respostas.
 - **Bloqueia portas ou IPs** - um pequeno firewall embutido, além do modo LAN (sem internet) e do
   modo somente internet (sem rede local).
-- **Mira em um aplicativo** - por nome de processo, PID, IP, porta ou uma família de endereços.
+- **Mira no que você escolher** - um ou vários aplicativos (por nome de processo ou PID), IPs e portas
+  remotos ou uma família de endereços. Sem escolher nada, afeta o computador inteiro.
 - **Perfis prontos e perfis salvos** - Modem de 56k, Cafeteria, Satélite, Wi-Fi a bordo do avião e
   mais.
 - **Executa cenários roteirizados** - etapas cronometradas que mudam a rede sozinhas.
@@ -73,7 +74,7 @@ dele fica sabendo que existe.
 - **Para a rede de casa e jogos** - os dispositivos da sua rede, onde uma conexão com defeito se
   rompe (este computador, o roteador, o provedor ou o servidor), quanto tudo demora mais para
   responder enquanto alguém baixa algo, e qual de vários servidores de jogo responde melhor daqui.
-- **Sem telemetria, não envia nada por conta própria**
+- **Sem telemetria** - o programa não envia nada por conta própria.
 
 <p align="center">
   <img src="docs/demo.gif" alt="O Bean Network Tester adicionando lag e perda de pacotes a um ping ao vivo" width="820">

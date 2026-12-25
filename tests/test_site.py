@@ -19,6 +19,7 @@ on the two failure modes that are invisible:
 import contextlib
 import glob
 import html
+import json
 import os
 import posixpath
 import re
@@ -69,6 +70,10 @@ def built(tmp_path_factory):
 def _read(path):
     with open(path, encoding="utf-8") as handle:
         return handle.read()
+
+
+def _read_json(path):
+    return json.loads(_read(path))
 
 
 def _sandbox(base):
@@ -1332,6 +1337,77 @@ def test_every_home_page_links_the_articles_written_about_the_tool(built):
                       f"({link.group(1)})")
                 check(f"{rel}: {entry['site']} under its own title",
                       html.unescape(link.group(2)) == entry["title"], f"({link.group(2)})")
+
+
+def _readme_features(text):
+    """The README's "What it can do", as ``(name, sentence)``, each on one line."""
+    block = text.split("**What it can do**", 1)[1].split("<p align", 1)[0]
+    items = re.split(r"(?m)^- ", block)[1:]
+    return [re.fullmatch(r"\*\*(.+?)\*\* - (.+)", " ".join(item.split())).groups()
+            for item in items]
+
+
+def _feature_differences(readme, site):
+    """What the two lists disagree on. The site's program words stand for anything here:
+    the README writes them out, and the site takes them from the program."""
+    if [name for name, _ in readme] != [name for name, _ in site]:
+        return sorted({name for name, _ in readme} ^ {name for name, _ in site}) or ["the order"]
+    different = []
+    for (name, said), (_, sentence) in zip(readme, site, strict=True):
+        pattern = ".+?".join(re.escape(part) for part in re.split(r"\{\{.*?\}\}", sentence))
+        if not re.fullmatch(pattern, said[:1].upper() + said[1:]):
+            different.append(name)
+    return different
+
+
+def test_the_home_page_lists_every_feature_the_readme_does(built):
+    """One list of features, on the home page, in its structured data and in llms.txt.
+
+    The home page is what a visitor and an AI assistant read first, often the only thing.
+    A feature added to the README and forgotten here would not exist for either.
+    """
+    registry = build_site.load_registry(ROOT)
+    english = _read_json(os.path.join(SITE, "i18n", "en.json"))
+    site = [(english["feature.%s.name" % f], english["feature.%s.text" % f]) for f in registry["features"]]
+    readme = _readme_features(_read(os.path.join(ROOT, "README.md")))
+    check("the README's list was found", len(readme) >= 20, f"({len(readme)})")
+    check("canary: a feature only the README has is named",
+          _feature_differences([*readme, ("New thing", "it does more.")], site) == ["New thing"])
+    check("canary: a sentence that says something else is named",
+          _feature_differences([(readme[0][0], "no delay at all."), *readme[1:]], site) == [readme[0][0]])
+    check("canary: another order is seen", _feature_differences(readme[::-1], site) == ["the order"])
+    different = _feature_differences(readme, site)
+    check("the site and the README say the same", not different, f"({different})")
+
+    out, _written = built
+    for lang in registry["languages"]:
+        code, folder = lang["code"], os.path.join(out, lang["dir"].replace("/", os.sep))
+        words = _read_json(os.path.join(SITE, "i18n", code + ".json"))
+        names = [words["feature.%s.name" % f] for f in registry["features"]]
+        page = _read(os.path.join(folder, "index.html"))
+        shown = re.search(r'<ul class="features">(.*?)</ul>', page, re.S)
+        items = re.findall(r"<li><strong>(.*?)</strong><p>(.+?)</p></li>", shown.group(1)) if shown else []
+        check(f"{code}: the home page lists them all, in order",
+              [html.unescape(name) for name, _ in items] == names, f"({len(items)})")
+        data = re.search(r'"featureList": (\[.*?\])', page, re.S)
+        check(f"{code}: the structured data names them",
+              data is not None and json.loads(data.group(1)) == names)
+        listed = _read(os.path.join(folder, "llms.txt"))
+        missing = [name for name in names if "- **%s**: " % name not in listed]
+        check(f"{code}: llms.txt lists them", not missing, f"({missing})")
+        check(f"{code}: every program word was put in", "{{" not in str(items) + listed)
+
+
+def test_a_wrong_feature_list_fails_the_build():
+    """A feature with no words and words with no feature are both errors, not a gap."""
+    texts = {"feature.a.name": "A", "feature.a.text": "It says {{app.x}}."}
+    listed = str(build_site.feature_list({"features": ["a"]}, texts, {"app.x": "<b>"}))
+    check("the program's words are put in and escaped",
+          listed == '<ul class="features"><li><strong>A</strong><p>It says &lt;b&gt;.</p></li></ul>',
+          f"({listed})")
+    for features, words in ((["b"], {}), ([], texts), (["a", "b"], texts)):
+        with pytest.raises(build_site.SiteError):
+            build_site.feature_list({"features": features}, words, {"app.x": "X"})
 
 
 def test_the_footer_names_the_accounts_and_carries_no_brand_mark(built):

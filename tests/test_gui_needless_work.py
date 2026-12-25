@@ -179,8 +179,8 @@ def test_the_running_dot_is_the_same_picture_in_far_fewer_tk_calls():
                     self.pixels[(x0 + i, y)] = colour
 
         def reference(size):
-            dcx = dcy = size * 0.76
-            dr = max(2.0, size * 0.20)
+            dcx = dcy = size * 0.82
+            dr = max(2.0, size * 0.17)
             out = {}
             for y in range(size):
                 for x in range(size):

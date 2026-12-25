@@ -1,7 +1,7 @@
 <section class="hero">
   <h1>在糟糕的网络上测试你的应用</h1>
-  <p class="lead">Bean Network Tester 可以为单个 Windows 应用增加延迟、丢包和限速。你会亲眼看到用户在火车上、酒店热点里，或者手机只有一格信号时遇到的情况。</p>
-  <p>它是针对单个程序而不是整台电脑的网络模拟器，所以你可以为被测应用重现缓慢的网络，同时让其他一切照常工作。</p>
+  <p class="lead">Bean Network Tester 可以在 Windows 和 Linux 上为你选择的应用增加延迟、丢包和限速。你会亲眼看到用户在火车上、酒店热点里，或者手机只有一格信号时遇到的情况。</p>
+  <p>它是一款网络模拟器，可以针对一个应用、多个应用，或指定的地址和端口，所以你可以为测试对象重现缓慢的网络，同时让其他一切照常工作。什么都不选，则作用于整台电脑。</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
     <a class="btn" href="{{site.repo_url}}">{{cta.source}}</a>
@@ -36,14 +36,19 @@
       <p>断开连接，阻断某个端口或地址，或者让网络时有时无。</p>
     </article>
     <article class="card">
-      <h3>只针对一个应用</h3>
-      <p>选择一个进程、PID、地址或端口。电脑的其余部分照常工作。</p>
+      <h3>只针对你选择的对象</h3>
+      <p>选择一个或多个应用、地址或端口。电脑的其余部分照常工作。</p>
     </article>
     <article class="card">
       <h3>精确重复</h3>
       <p>同一个随机种子会重放同一次运行。这就是一份 bug 报告和一个故事之间的区别。</p>
     </article>
   </div>
+</section>
+
+<section>
+  <h2>{{features.heading}}</h2>
+  {{page.features}}
 </section>
 
 <section>

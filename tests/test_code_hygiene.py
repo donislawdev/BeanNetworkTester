@@ -557,7 +557,6 @@ SILENT_BROAD_HANDLERS = {
     "gui/scrollable.py": 3,
     "gui/windows.py": 3,
     "gui/form.py": 2,
-    "gui/icon.py": 2,
     "gui/pages/stats.py": 2,
     "gui/scaling.py": 2,
     "gui/theme.py": 2,

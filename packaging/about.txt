@@ -1,4 +1,4 @@
-Make the connection bad on purpose and see how your application, game or call copes with it. You choose what is affected: one program, one address, one port, or the whole computer.
+Make the connection bad on purpose and see how your application, game or call copes with it. You choose what is affected: one program or many, chosen addresses and ports, or the whole computer.
 
 What it can do to the traffic:
 

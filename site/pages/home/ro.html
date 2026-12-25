@@ -1,7 +1,7 @@
 <section class="hero">
   <h1>Testează-ți aplicația pe o rețea proastă</h1>
-  <p class="lead">Bean Network Tester adaugă lag, pierdere de pachete și limite de viteză unei singure aplicații Windows. Vezi ce văd utilizatorii tăi în tren, pe un hotspot de hotel sau pe un telefon cu o singură liniuță de semnal.</p>
-  <p>Este un emulator de rețea îndreptat spre un singur program, nu spre toată mașina, deci poți reproduce internetul lent pentru aplicația pe care o testezi, în timp ce restul continuă să meargă.</p>
+  <p class="lead">Bean Network Tester adaugă lag, pierdere de pachete și limite de viteză aplicațiilor pe care le alegi, în Windows și Linux. Vezi ce văd utilizatorii tăi în tren, pe un hotspot de hotel sau pe un telefon cu o singură liniuță de semnal.</p>
+  <p>Este un emulator de rețea pe care îl poți îndrepta spre o aplicație, spre mai multe sau spre anumite adrese și porturi, deci poți reproduce internetul lent pentru ceea ce testezi, în timp ce restul continuă să meargă. Dacă nu alegi nimic, afectează tot calculatorul.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
     <a class="btn" href="{{site.repo_url}}">{{cta.source}}</a>
@@ -36,14 +36,19 @@
       <p>Dărâmă conexiuni, blochează un port sau o adresă ori fă rețeaua să vină și să plece.</p>
     </article>
     <article class="card">
-      <h3>Țintește o singură aplicație</h3>
-      <p>Alege un proces, un PID, o adresă sau un port. Restul calculatorului merge normal în continuare.</p>
+      <h3>Țintește ce alegi tu</h3>
+      <p>Alege una sau mai multe aplicații, o adresă sau un port. Restul calculatorului merge normal în continuare.</p>
     </article>
     <article class="card">
       <h3>Se repetă exact</h3>
       <p>Același seed reia aceeași rulare. Asta e diferența dintre un raport de eroare și o poveste.</p>
     </article>
   </div>
+</section>
+
+<section>
+  <h2>{{features.heading}}</h2>
+  {{page.features}}
 </section>
 
 <section>

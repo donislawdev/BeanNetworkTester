@@ -1,7 +1,7 @@
 <section class="hero">
   <h1>Otestujte svou aplikaci na špatné síti</h1>
-  <p class="lead">Bean Network Tester přidává jedné aplikaci pro Windows zpoždění, ztrátu paketů a omezení rychlosti. Uvidíte to, co vaši uživatelé ve vlaku, na hotelovém hotspotu nebo na telefonu s jednou čárkou signálu.</p>
-  <p>Je to síťový emulátor zaměřený na jeden program, ne na celý počítač, takže můžete reprodukovat pomalý internet pro testovanou aplikaci, zatímco všechno ostatní dál funguje.</p>
+  <p class="lead">Bean Network Tester přidává vybraným aplikacím ve Windows a Linuxu zpoždění, ztrátu paketů a omezení rychlosti. Uvidíte to, co vaši uživatelé ve vlaku, na hotelovém hotspotu nebo na telefonu s jednou čárkou signálu.</p>
+  <p>Je to síťový emulátor, který můžete zaměřit na jednu aplikaci, na více aplikací nebo na konkrétní adresy a porty, takže reprodukujete pomalý internet pro to, co testujete, zatímco všechno ostatní dál funguje. Když nevyberete nic, platí pro celý počítač.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
     <a class="btn" href="{{site.repo_url}}">{{cta.source}}</a>
@@ -36,14 +36,19 @@
       <p>Rušte spojení, blokujte port nebo adresu, nebo nechte síť mizet a vracet se.</p>
     </article>
     <article class="card">
-      <h3>Míří na jednu aplikaci</h3>
-      <p>Vyberte proces, PID, adresu nebo port. Zbytek počítače funguje dál normálně.</p>
+      <h3>Míří na to, co vyberete</h3>
+      <p>Vyberte jednu nebo více aplikací, adresu nebo port. Zbytek počítače funguje dál normálně.</p>
     </article>
     <article class="card">
       <h3>Opakuje přesně</h3>
       <p>Stejný seed přehraje stejný běh. To je rozdíl mezi hlášením chyby a příběhem.</p>
     </article>
   </div>
+</section>
+
+<section>
+  <h2>{{features.heading}}</h2>
+  {{page.features}}
 </section>
 
 <section>

@@ -401,8 +401,8 @@ def test_average_kbps_is_total_bytes_over_elapsed():
 
 # -- the running-state icon: BOTH branches ----------------------------------- #
 def test_the_running_icon_copies_the_idle_artwork_and_stamps_a_dot():
-    """The primary branch: keep a user-supplied ``bean.png``'s artwork and stamp
-    the running dot on a COPY of it.
+    """The primary branch: keep the picture's artwork and stamp the running dot on
+    a COPY of it.
 
     This branch was unreachable in tests until the tkinter double grew a working
     ``tk.call`` (2026-08-01) - the copy raised, the exception went to crashlog and
@@ -439,3 +439,82 @@ def test_the_running_icon_falls_back_to_drawing_when_the_copy_is_impossible():
         drawn = icon._running_variant(Hostile(), 64)
         assert drawn is not None, "the fallback must still hand back an icon"
     """, allow_faults=("no size for you",))
+
+
+def test_the_shipped_icon_has_a_frame_for_every_screen_scaling():
+    """Tk gives Windows exact 16 and 32 px frames or the first one of the list, so the
+    program picks. A scaling with no frame of its own must get a larger one: a smaller
+    one is stretched, and that is the blurred title bar this replaced."""
+    from gui_harness import run_gui
+    run_gui("""
+        from beantester.gui import icon
+
+        frames = icon._ico_frames(icon.resource_path("bean.ico"))
+        for percent in (100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500):
+            big = round(32 * percent / 100)
+            given = icon._fitting(frames, big)
+            assert set(given) <= set(frames), (percent, given)
+            assert given[-1] >= big, "at %d%% the icon would be stretched: %s" % (percent, given)
+        assert icon._fitting(frames, 32) == [16, 32], "both exact sizes at 100%"
+        assert icon._fitting(frames, 48) == [48], "one frame, or Tk takes the 16 px one"
+        # canaries: a file without the exact size, and one with nothing large enough
+        assert icon._fitting({16: b"", 48: b""}, 40) == [48]
+        assert icon._fitting({16: b"", 48: b""}, 32) == [48]
+        assert icon._fitting({16: b"", 24: b""}, 48) == [24]
+    """)
+
+
+def test_a_damaged_or_missing_icon_file_still_gives_the_window_an_icon():
+    """The icon is loaded before the window is shown, so an exception here would be a
+    program that does not start. A damaged file is drawn instead, and the reason noted."""
+    from gui_harness import run_gui
+    run_gui("""
+        import os
+        import random
+        import tempfile
+        import types
+        from beantester import crashlog
+        from beantester.gui import icon
+
+        good = open(icon.resource_path("bean.ico"), "rb").read()
+        handle, broken = tempfile.mkstemp(suffix=".ico")
+        os.close(handle)
+        drawn, noted = [], []
+        real_drawing, real_note = icon.make_bean_icon, crashlog.note
+        icon.make_bean_icon = lambda *a, **k: (drawn.append(1), real_drawing(*a, **k))[1]
+        icon.sys = types.SimpleNamespace(platform="win32")
+        crashlog.note = lambda exc, where, *a, **k: noted.append(where)
+
+        def load(data):
+            drawn.clear()
+            noted.clear()
+            with open(broken, "wb") as f:
+                f.write(data)
+            icon.resource_path = lambda name: broken if name == "bean.ico" else "nowhere/" + name
+            idle, running = icon.apply_window_icon(app.root)
+            assert idle and running and len(idle) == len(running), data[:40]
+            return len(drawn), list(noted)
+
+        try:
+            assert load(good) == (0, []), "the shipped file is read, not drawn"
+            for name, data in (("empty", b""), ("cut in its list", good[:30]),
+                               ("cut after its list", good[:150]), ("cut in its last picture", good[:-9]),
+                               ("text", b"only words, and no icon at all " * 9)):
+                assert load(data) == (1, ["gui.icon"]), name
+            # a real .ico of the old kind holds no PNG: nothing is wrong, and nothing readable
+            assert load(good.replace(b"PNG", b"BMP")) == (1, [])
+            dice = random.Random(20261225)
+            for _ in range(300):
+                data = bytearray(good[:dice.randrange(len(good))])
+                for _ in range(dice.randrange(1, 9)):
+                    if data:
+                        data[dice.randrange(min(len(data), 170))] = dice.randrange(256)
+                load(bytes(data))
+            icon.resource_path = lambda name: "nowhere/" + name
+            drawn.clear()
+            idle, running = icon.apply_window_icon(app.root)
+            assert idle and running and drawn == [1], "no files at all: drawn"
+        finally:
+            crashlog.note = real_note
+            os.remove(broken)
+    """)

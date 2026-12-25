@@ -6,7 +6,7 @@ import threading
 import pytest
 
 from beantester import adapters as system_adapters
-from beantester import dnsquery, icmp
+from beantester import dnsquery, icmp, neighbours
 from beantester.nettools import Refused, adapters, ping, reach, trouble
 from beantester.nettools.trouble import (COMPUTER, FINE, INTERNET, NAMES, OK, PROVIDER, ROUTER, SILENT, SITE,
                                          UNKNOWN, UNSTEADY, Log, Route, Step, verdict)
@@ -196,6 +196,20 @@ class Net(trouble.System):
 
     def uses_proxy(self):
         return self.proxy
+
+
+@pytest.mark.parametrize("state, there", [
+    (neighbours.MET, True),
+    (neighbours.KNOWN, True),       # being asked again, which a router that is there is every half a minute
+    (neighbours.ABSENT, False), (None, False)])
+def test_a_router_that_answers_nothing_is_there_until_its_hardware_stops_answering(monkeypatch, state, there):
+    """The line behind such a router was down, and every 40 s the router was blamed for 5 s."""
+    table = {"192.0.2.9": neighbours.Neighbour(neighbours.MET)}
+    if state:
+        table[HOME.router] = neighbours.Neighbour(state, "00-03-93-0A-0B-0C")
+    monkeypatch.setattr(trouble.neighbours, "read", lambda index: table if index == HOME.if_index else {})
+    said = trouble.System().router_is_there(HOME)
+    check("there", said is there, f"({state}: {said})")
 
 
 @pytest.mark.parametrize("echo, want", [
