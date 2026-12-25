@@ -199,6 +199,59 @@ def test_a_dead_capture_thread_fails_open():
           f"({kinds})")
 
 
+class LostErrorDivert(QuietDivert):
+    """A handle whose failed receive comes back as a packet of no bytes.
+
+    MEASURED 2026-12-25 (Windows 11 build 26300, pydivert 4.0.1, Python 3.15 and 3.14).
+    Closing a handle fails the receive another thread waits in. pydivert then asks Windows
+    for the error in a call of its own, sometimes gets 0 by that time, raises nothing and
+    hands over the empty buffer. The built program counted one packet in 3 of 5 sessions
+    that nothing had talked in, so ``--min-packets 1`` passed.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.broken = False
+        self.waiting = threading.Event()
+
+    def recv(self):
+        self.waiting.set()
+        while not (self.closed or self.broken):
+            time.sleep(0.005)
+        return FakePacket(size=0)
+
+
+def test_a_receive_that_failed_without_an_error_is_not_counted_as_a_packet():
+    """``seen`` answers "did the filter match anything", for ``--min-packets`` and for a
+    person reading "In scope: 0 of 1 captured packets"."""
+    eng, divert = BeanEngine(), LostErrorDivert()
+    eng.start("test", divert=divert)
+    # A stop ahead of the first receive ends the loop without one, and proves nothing.
+    waiting = divert.waiting.wait(10)
+    eng.stop()
+    check("the capture thread was waiting for a packet", waiting is True)
+    stats = eng.stats_snapshot()
+    check("a session without traffic captured nothing", stats["seen"] == 0, f"({stats['seen']})")
+    check("an ordinary stop stays one", (eng.stop_reason, eng.fault) == ("user", None),
+          f"({eng.stop_reason}, {eng.fault})")
+
+
+def test_a_receive_that_fails_without_an_error_mid_session_fails_open():
+    """The same lost error while the session runs: the driver is broken, and the next
+    receive fails too. It ends the session as an error that kept its code does."""
+    eng, divert = BeanEngine(), LostErrorDivert()
+    eng.start("test", divert=divert)
+    try:
+        divert.broken = True
+        check("the session ends as a fault, with the network restored",
+              _wait_until(lambda: eng.stop_reason == "fault" and divert.closed),
+              f"(reason={eng.stop_reason}, closed={divert.closed})")
+    finally:
+        eng.stop()
+    check("and nothing was counted", eng.stats_snapshot()["seen"] == 0,
+          f"({eng.stats_snapshot()['seen']})")
+
+
 class UnopenableDivert(QuietDivert):
     """A handle that will not open - a rejected filter, a blocked driver, no
     elevation. Its ``recv()`` still "works", exactly like the real thing: a

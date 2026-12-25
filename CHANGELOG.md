@@ -63,6 +63,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ### Fixed
 
+- **A session that captured nothing no longer reports one packet.** On some Windows 11 computers,
+  stopping a session could add a packet that never existed. `--min-packets 1` and
+  `--fail-on-no-traffic` then passed although the filter had matched nothing, and the summary said
+  "In scope: 0 of 1 captured packets".
 - **Polish texts read better.** About 170 labels, tooltips and messages were corrected: grammar,
   quotation marks, sentences that were hard to follow, and names that did not match what is on
   the screen.
