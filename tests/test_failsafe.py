@@ -212,8 +212,10 @@ class LostErrorDivert(QuietDivert):
     def __init__(self):
         super().__init__()
         self.broken = False
+        self.waiting = threading.Event()
 
     def recv(self):
+        self.waiting.set()
         while not (self.closed or self.broken):
             time.sleep(0.005)
         return FakePacket(size=0)
@@ -222,9 +224,12 @@ class LostErrorDivert(QuietDivert):
 def test_a_receive_that_failed_without_an_error_is_not_counted_as_a_packet():
     """``seen`` answers "did the filter match anything", for ``--min-packets`` and for a
     person reading "In scope: 0 of 1 captured packets"."""
-    eng = BeanEngine()
-    eng.start("test", divert=LostErrorDivert())
+    eng, divert = BeanEngine(), LostErrorDivert()
+    eng.start("test", divert=divert)
+    # A stop ahead of the first receive ends the loop without one, and proves nothing.
+    waiting = divert.waiting.wait(10)
     eng.stop()
+    check("the capture thread was waiting for a packet", waiting is True)
     stats = eng.stats_snapshot()
     check("a session without traffic captured nothing", stats["seen"] == 0, f"({stats['seen']})")
     check("an ordinary stop stays one", (eng.stop_reason, eng.fault) == ("user", None),
