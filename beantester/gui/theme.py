@@ -22,6 +22,7 @@ styles do not reach it, so its colours are set through the option database in
 import sys
 
 import tkinter as tk
+import unicodedata
 from tkinter import ttk
 
 from .scaling import CELL_SIDE, scaled
@@ -997,6 +998,12 @@ POPDOWN_MIN_CHARS = 24            # what the profile picker was fixed at
 POPDOWN_MAX_CHARS = 44            # past this the picker starts shoving its row
 
 
+def letters_wide(text):
+    """How many Latin letters wide ``text`` is on screen: a Chinese, Japanese or Korean
+    character takes the room of two, and Tk gives a box its width in Latin digits."""
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in str(text))
+
+
 def popdown_width(values, minimum=POPDOWN_MIN_CHARS):
     """Characters to give a combobox so its LONGEST value still fits.
 
@@ -1011,7 +1018,7 @@ def popdown_width(values, minimum=POPDOWN_MIN_CHARS):
     a profile name is whatever they typed, and the row also holds "Save as..."
     and "Delete".
     """
-    longest = max((len(str(v)) for v in values), default=0)
+    longest = max(map(letters_wide, values), default=0)
     return max(minimum, min(longest + 2, POPDOWN_MAX_CHARS))
 
 
