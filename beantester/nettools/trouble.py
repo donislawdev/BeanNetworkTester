@@ -177,9 +177,12 @@ class System:
         return dnsquery.ask(server, name, WAIT_S)
 
     def router_is_there(self, route):
-        """The router's hardware answered this computer lately, pings or not."""
+        """The router's hardware answers this computer, pings or not. ``KNOWN`` counts too:
+        the system asks a router that is there again every half a minute or so, and for some
+        5 s of it is not sure (8 of 61 rounds, 2026-12-25). One that went away is ``ABSENT``
+        as soon as that question stays without an answer."""
         entry = neighbours.read(route.if_index).get(route.router)
-        return entry is not None and entry.state == neighbours.MET
+        return entry is not None and entry.state != neighbours.ABSENT
 
     def uses_proxy(self):
         return proxy.in_use(proxy.read())
