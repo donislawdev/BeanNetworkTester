@@ -76,7 +76,7 @@ tester que lo necesite.
 - **Para la red de casa y los juegos** - los dispositivos de su red, dónde se corta una conexión que
   falla (este equipo, el router, el proveedor o el servidor), cuánto más lento responde todo
   mientras alguien descarga, y cuál de varios servidores de juego responde mejor desde aquí.
-- **Sin telemetría, no envía nada por su cuenta**
+- **Sin telemetría** - el programa no envía nada por su cuenta.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Bean Network Tester adding lag and packet loss to a live ping" width="820">

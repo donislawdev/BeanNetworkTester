@@ -498,6 +498,7 @@ def test_a_damaged_or_missing_icon_file_still_gives_the_window_an_icon():
         try:
             assert load(good) == (0, []), "the shipped file is read, not drawn"
             for name, data in (("empty", b""), ("cut in its list", good[:30]),
+                               ("cut after its list", good[:150]), ("cut in its last picture", good[:-9]),
                                ("text", b"only words, and no icon at all " * 9)):
                 assert load(data) == (1, ["gui.icon"]), name
             # a real .ico of the old kind holds no PNG: nothing is wrong, and nothing readable

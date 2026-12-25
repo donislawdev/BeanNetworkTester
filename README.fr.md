@@ -77,7 +77,7 @@ en a besoin apprendra qu'il existe.
   connexion en panne se coupe (cet ordinateur, le routeur, le fournisseur ou le serveur), de combien
   tout ralentit pendant que quelqu'un télécharge, et lequel de plusieurs serveurs de jeu répond le
   mieux d'ici.
-- **Aucune télémétrie, n'envoie rien de lui-même**
+- **Aucune télémétrie** - le programme n'envoie rien de lui-même.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Bean Network Tester ajoutant du lag et de la perte de paquets à un ping en direct" width="820">

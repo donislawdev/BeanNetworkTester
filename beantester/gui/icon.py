@@ -245,7 +245,8 @@ def gear_button(parent, color, size, text, command):
 def _ico_frames(path):
     """The pictures inside an ``.ico`` as ``{side: PNG bytes}``.
 
-    Only the ones stored as PNG, the kind Tk can read; ours all are."""
+    Only the ones stored as PNG, the kind Tk can read; ours all are. A file cut short
+    raises: it is damaged, and the caller says so."""
     with open(path, "rb") as f:
         data = f.read()
     _reserved, _kind, count = struct.unpack_from("<HHH", data)
@@ -253,6 +254,8 @@ def _ico_frames(path):
     for i in range(count):
         side, *_rest, length, at = struct.unpack_from("<BBBBHHII", data, 6 + 16 * i)
         picture = data[at:at + length]
+        if not length or len(picture) != length:
+            raise ValueError("%s ends before its picture %d of %d" % (os.path.basename(path), i + 1, count))
         if picture.startswith(b"\x89PNG"):
             frames[side or 256] = picture       # one byte cannot say 256, so it says 0
     return frames

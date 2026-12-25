@@ -1,10 +1,11 @@
 <section class="hero">
   <h1>Sprawdź swoją aplikację na słabej sieci</h1>
-  <p class="lead">Bean Network Tester dokłada opóźnienie, utratę pakietów i limit prędkości jednej
-  aplikacji na Windows. Zobaczysz to, co widzą Twoi użytkownicy w pociągu, na hotelowym WiFi albo
+  <p class="lead">Bean Network Tester dokłada opóźnienie, utratę pakietów i limit prędkości wybranym
+  aplikacjom na Windows i Linuksie. Zobaczysz to, co widzą Twoi użytkownicy w pociągu, na hotelowym WiFi albo
   na telefonie z jedną kreską zasięgu.</p>
-  <p>To emulator sieci nastawiony na jeden program, a nie na cały komputer, więc możesz odtworzyć
-  wolny internet dla testowanej aplikacji, gdy wszystko inne działa normalnie.</p>
+  <p>To emulator sieci, który możesz skierować na jedną aplikację, na wiele albo na wybrane adresy
+  i porty. Odtwarzasz wolny internet dla tego, co testujesz, a wszystko inne działa normalnie.
+  Jeśli nic nie wybierzesz, obejmie cały komputer.</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{site.download_url}}">{{cta.download}}</a>
     <a class="btn" href="{{site.repo_url}}">{{cta.source}}</a>
@@ -42,8 +43,8 @@
       przemian.</p>
     </article>
     <article class="card">
-      <h3>Celuje w jedną aplikację</h3>
-      <p>Wskazujesz proces, PID, adres albo port. Reszta komputera pracuje normalnie.</p>
+      <h3>Celuje w to, co wybierzesz</h3>
+      <p>Wskazujesz jedną aplikację albo wiele, adres lub port. Reszta komputera pracuje normalnie.</p>
     </article>
     <article class="card">
       <h3>Powtarza dokładnie</h3>
@@ -51,6 +52,11 @@
       zgłoszeniem błędu a opowieścią.</p>
     </article>
   </div>
+</section>
+
+<section>
+  <h2>{{features.heading}}</h2>
+  {{page.features}}
 </section>
 
 <section>

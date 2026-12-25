@@ -74,7 +74,7 @@ dele fica sabendo que existe.
 - **Para a rede de casa e jogos** - os dispositivos da sua rede, onde uma conexão com defeito se
   rompe (este computador, o roteador, o provedor ou o servidor), quanto tudo demora mais para
   responder enquanto alguém baixa algo, e qual de vários servidores de jogo responde melhor daqui.
-- **Sem telemetria, não envia nada por conta própria**
+- **Sem telemetria** - o programa não envia nada por conta própria.
 
 <p align="center">
   <img src="docs/demo.gif" alt="O Bean Network Tester adicionando lag e perda de pacotes a um ping ao vivo" width="820">

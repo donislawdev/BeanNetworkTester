@@ -292,6 +292,17 @@ h3 {
 }
 .steps li { margin-bottom: .6rem; }
 
+/* The full list of features: two columns where there is room for them. */
+.features {
+  columns: 2 24rem;
+  column-gap: 2.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.features li { break-inside: avoid; padding-bottom: 1rem; }
+.features p { margin: .15rem 0 0; color: color-mix(in srgb, var(--fg) 85%, var(--muted)); }
+
 .shot {
   margin: 2.5rem 0;
   text-align: center;

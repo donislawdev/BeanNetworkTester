@@ -72,7 +72,7 @@ exists.
 - **For home networks and games** - where a broken connection breaks (this computer, the router,
   the provider or the server), how much slower everything answers while somebody downloads, and
   which of several game servers answers best from here.
-- **No telemetry, nothing sent on its own**
+- **No telemetry** - the program sends nothing on its own.
 
 <p align="center">
   <img src="docs/demo.gif" alt="Bean Network Tester adding lag and packet loss to a live ping" width="820">
