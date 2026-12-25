@@ -207,7 +207,7 @@ wird der Verkehr eines Containers namens `api` zu einer Adresse verlangsamt:
 
 ```bash
 docker run --rm --network container:api --cap-add BPF --cap-add PERFMON --cap-add NET_ADMIN \
-  ghcr.io/donislawdev/beannetworktester:1.2.0 --dst-ip 203.0.113.10 --latency 100 --duration 60
+  ghcr.io/donislawdev/beannetworktester:1.3.0 --dst-ip 203.0.113.10 --latency 100 --duration 60
 ```
 
 Dasselbe in Docker Compose, neben dem Dienst, den es ausbremst. Ohne `--dst-ip` oder
@@ -218,7 +218,7 @@ services:
   api:
     image: your-api-image
   slow-network:
-    image: ghcr.io/donislawdev/beannetworktester:1.2.0
+    image: ghcr.io/donislawdev/beannetworktester:1.3.0
     network_mode: "service:api"
     cap_add: [BPF, PERFMON, NET_ADMIN]
     command: ["--latency", "200", "--loss", "2", "--duration", "300"]
@@ -253,7 +253,7 @@ Die Anleitung mit allen Messwerten:
 So prüfen Sie ein geladenes Image:
 
 ```bash
-gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.2.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
+gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.3.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
 ```
 
 ### In Tests: pytest und Playwright
