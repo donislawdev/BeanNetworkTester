@@ -52,7 +52,8 @@ der es braucht, dass es existiert.
   NAT und ein NAT, das nur Antworten hereinlässt.
 - **Ports oder IPs sperren** - eine kleine eingebaute Firewall, dazu LAN-Modus (kein Internet) und
   nur Internet (kein lokales Netzwerk).
-- **Auf eine App zielen** - per Prozessname, PID, IP, Port oder eine Adressfamilie.
+- **Auswählen, was betroffen ist** - eine App oder mehrere (per Prozessname oder PID), entfernte IPs
+  und Ports oder eine Adressfamilie. Ohne Auswahl ist der ganze Computer betroffen.
 - **Fertige und gespeicherte Profile** - 56k-Modem, Café, Satellit, WLAN im Flugzeug und mehr.
 - **Skriptgesteuerte Szenarien ausführen** - zeitgesteuerte Schritte, die das Netzwerk von selbst
   verändern.

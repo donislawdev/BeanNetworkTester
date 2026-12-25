@@ -49,7 +49,8 @@ dele fica sabendo que existe.
   estilo NAT e um NAT que só deixa entrar respostas.
 - **Bloqueia portas ou IPs** - um pequeno firewall embutido, além do modo LAN (sem internet) e do
   modo somente internet (sem rede local).
-- **Mira em um aplicativo** - por nome de processo, PID, IP, porta ou uma família de endereços.
+- **Mira no que você escolher** - um ou vários aplicativos (por nome de processo ou PID), IPs e portas
+  remotos ou uma família de endereços. Sem escolher nada, afeta o computador inteiro.
 - **Perfis prontos e perfis salvos** - Modem de 56k, Cafeteria, Satélite, Wi-Fi a bordo do avião e
   mais.
 - **Executa cenários roteirizados** - etapas cronometradas que mudam a rede sozinhas.

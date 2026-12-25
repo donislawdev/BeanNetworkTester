@@ -51,8 +51,8 @@ en a besoin apprendra qu'il existe.
   façon NAT et un NAT qui ne laisse entrer que les réponses.
 - **Bloquer des ports ou des IP** - un petit pare-feu intégré, plus le mode LAN (sans Internet) et
   le mode Internet seul (sans réseau local).
-- **Viser une seule application** - par nom de processus, PID, IP, port, ou une seule famille
-  d'adresses.
+- **Choisir ce qui est visé** - une ou plusieurs applications (par nom de processus ou PID), des IP
+  et des ports distants, ou une seule famille d'adresses. Sans choix, tout l'ordinateur est concerné.
 - **Profils prêts à l'emploi et profils enregistrés** - modem 56k, Wi-Fi de café, satellite, Wi-Fi
   en avion et plus encore.
 - **Exécuter des scénarios scriptés** - des étapes minutées qui modifient le réseau toutes seules.

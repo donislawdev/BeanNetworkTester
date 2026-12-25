@@ -49,8 +49,9 @@ exists.
 - **Break the path, not only the packets** - an MTU black hole, NAT-style idle timeouts and a NAT that lets in only answers.
 - **Block ports or IPs** - a small built-in firewall, plus LAN mode (no internet) and internet
   only (no local network).
-- **Aim at one app** - by process name, PID, IP, port, one address family, or one part of a call
-  (its STUN checks, its TURN control messages, its media).
+- **Aim at what you choose** - one app or many (by process name or PID), remote IPs and ports, one
+  address family, or one part of a call (its STUN checks, its TURN control messages, its media).
+  Choose nothing and it covers the whole computer.
 - **Presets and saved profiles** - 56k modem, Cafe WiFi, Satellite, In-flight Wi-Fi and more.
 - **Run scripted scenarios** - timed steps that change the network on their own.
 - **Schedule the speed limit** - a repeating timeline of rates, without writing a scenario.
