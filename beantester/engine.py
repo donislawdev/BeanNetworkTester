@@ -1667,6 +1667,14 @@ class BeanEngine:
                 wait.sample(packet, now)
             raw = packet.raw
             size = len(raw)
+            if not size:
+                # No packet is empty: this receive failed, and pydivert lost the error code
+                # it raises by (tests/test_failsafe.py, LostErrorDivert). It ends the loop as
+                # a raised one does above - but down here, after the beat: read in the `try`,
+                # a packet that hangs us would look like a quiet link to the watchdog.
+                if session.live:
+                    self._fail_stop(OSError("the driver returned no packet"), session=session)
+                break
             (is_out, local_port, remote_port, remote_ip, proto, is_syn, is_tcp,
              is_synack) = meta(packet)
 
