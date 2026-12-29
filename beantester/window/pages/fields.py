@@ -49,8 +49,9 @@ class Bound:
             self.widget.currentIndexChanged.connect(lambda _at: form.put(key, self.widget.currentData()))
         else:
             number = field.kind == registry.NUMBER and not field.length
+            words = "length_width" if field.length else "text_width"
             self.widget = Input(questions.field_unit(field)[0] if unit is None else unit,
-                                width or ("number_width" if number else "length_width" if field.length else "text_width"),
+                                width or ("number_width" if number else words),
                                 questions.example(key), self.name, self.tip, number)
             # Checked while typing, so a mistake shows at the field and before Start.
             self.widget.textEdited.connect(self._typed)

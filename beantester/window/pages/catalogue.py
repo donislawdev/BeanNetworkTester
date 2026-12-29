@@ -168,6 +168,11 @@ class CataloguePage(QWidget):
         counted.put({"some": 7, "many": 123_456_789_012})
         card.add(counted)
         card.add(Sentence("Words that change while a session runs. " * 4))
+        for wide in ("aside_width", "number_width"):        # the same words with room and without
+            running = Value(grows=False)
+            running.put("Session running: 0:06 so far", "good", ("0:06 so far",))
+            running.setFixedWidth(px(wide))
+            card.add(running)
         card.add(row(*(Meter(level) for level in (3, 2, 1)), Value("1,234", "font_figure", bold=True), gap="space_l",
                      stretch_last=True))
 

@@ -31,6 +31,7 @@ class Aside(QWidget):
         box.setSpacing(px("space_m"))
         self.clear = Button(T("win.sum.clear"), look="inline", on_click=self._clear)
         self.card = Card(" ", trailing=self.clear)
+        self.card.title.setWordWrap(True)       # beside the button some languages have no room for it in one line
         inside = QWidget()
         lines = QVBoxLayout(inside)
         lines.setContentsMargins(0, 0, 0, 0)

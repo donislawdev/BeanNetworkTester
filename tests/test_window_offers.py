@@ -111,6 +111,17 @@ def test_a_setting_the_session_has_can_be_brought_back_with_its_switch(program):
     assert form.values["asym"] and form.values["latency_up"] == 90 and not form.pending()
 
 
+def test_what_a_switch_wakes_keeps_doing_what_it_does_now(program):
+    """The loss of upload slept with an old number of its own. It must not come back with the delay."""
+    form = program.form
+    form.put_all({"asym": True, "loss_up": 1})
+    play(program, latency="30", latency_up="90", loss="5")
+    form.put_all({"asym": False})
+    form.put("loss", "7")                                       # for both ways now
+    form.bring_back(facts(program)["Latency"].keys)
+    assert (form.values["latency_up"], form.values["loss"], form.values["loss_up"]) == (90, 7, 7)
+
+
 def test_every_setting_says_something_when_it_is_empty(program):
     """"12 -> " would be a riddle."""
     for _tab, item in questions.items_by_tab():
@@ -190,6 +201,10 @@ def test_favourites_keep_their_order_their_new_name_and_the_next_start(tmp_path)
         nets.rename("Office", "Home")
         nets.star("presets.lte", False)
         nets.fold("level_1", True)
+        with open(program.ui.path, encoding="utf-8") as file:
+            kept = json.load(file)
+        assert (kept[networks.FAVOURITES], kept[networks.FOLDED]) == (["presets.good_wifi", "Home"], ["level_1"]), \
+            "at once, not when the program closes: it may never get to that"
     with rig.running(tmp_path) as program:
         nets = program.networks
         assert nets.favourites() == ["Home", "presets.good_wifi"] and nets.is_folded("level_1")
@@ -273,7 +288,8 @@ def test_the_affected_connections_are_counted_only_when_something_is_changed(alo
     tick(program)
     assert affected(program) == "-", "it waits for Apply"
     program.session.apply()
-    flow(program, 2)
+    for _packet in range(3):
+        flow(program, 2)
     flow(program, 3, scoped=False)
     tick(program)
     assert affected(program) == "2"

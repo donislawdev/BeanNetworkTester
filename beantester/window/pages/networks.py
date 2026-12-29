@@ -183,5 +183,5 @@ class FoundCard(TilesCard):
         names = self.find()
         if names:
             self._add(Grid(self._tiles(names), "tile_width", gap="space_s", balance=False))
-        else:
-            self.hide()
+        if self.parentWidget():         # not while it is being made: it would open as a window of its own
+            self.setVisible(bool(names))

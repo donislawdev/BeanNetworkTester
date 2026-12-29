@@ -15,12 +15,15 @@ from PySide6.QtGui import QEnterEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
+from beantester.i18n import T  # noqa: E402
 from beantester.window.core import networks, questions  # noqa: E402
 from beantester.window.core.events import MARKED  # noqa: E402
 from beantester.window.pages.fields import ReadyValues, RecentPrograms  # noqa: E402
 from beantester.window.pages.networks import NetworksCard  # noqa: E402
+from beantester.window.shell.session_bar import SessionBar  # noqa: E402
 from beantester.window.widgets.buttons import Button  # noqa: E402
 from beantester.window.widgets.chips import Chips  # noqa: E402
+from beantester.window.widgets.facts import Fact  # noqa: E402
 
 LEFT = Qt.MouseButton.LeftButton
 
@@ -116,6 +119,23 @@ def test_a_search_finds_a_network_in_a_folded_group_and_can_mark_it(tmp_path):
         assert window.program.networks.favourites() == ["presets.cafe"]
 
 
+def test_the_found_networks_go_and_come_back_with_their_names(tmp_path):
+    with rig.shown(tmp_path) as window:
+        own = window.program.networks
+        own.save("Lab one", window.program.form.values)
+        page(window).search.setText("lab")
+        rulers.wait(400)
+        found = page(window).built[-1][0]
+        assert found.isVisible() and set(found.tiles) == {"Lab one"}
+        own.rename("Lab one", "Office")
+        rulers.wait()
+        assert not found.isVisible(), "a heading over nothing"
+        own.save("Lab two", window.program.form.values)
+        rulers.wait()
+        assert found.isVisible() and set(found.tiles) == {"Lab two"}
+        assert rulers.faults(window) == []
+
+
 def test_all_own_networks_are_there_whatever_is_marked(tmp_path):
     with rig.shown(tmp_path) as window:
         program = window.program
@@ -176,6 +196,47 @@ def test_a_line_takes_back_what_the_form_added_and_brings_back_what_it_took(tmp_
 
 
 # -- ready values under a field ---------------------------------------------------------------------------------------- #
+@pytest.mark.parametrize("wide", range(150, 420, 30))
+def test_in_a_narrow_line_the_old_value_goes_first_and_whole(wide):
+    rig.app()
+    line = Fact(lambda _keys, _on: None)
+    line.put("Latency", "120 ms", (), True, "↓ 30  ↑ 60 ms")
+    line.resize(wide, line.height())
+    line.show()                                     # a hidden one is not told of its new size
+    (name, value, before), wanted = line._rooms(), line._wanted()
+    assert name + value + before <= wide - line.cross.width(), "one is drawn over another"
+    assert value == wanted[1] and before in (0, wanted[2])
+    assert name == wanted[0] or not before, "the name was cut for a value that is over"
+    assert bool(line.toolTip()) == ((name, value, before) != wanted)
+    rig.bury(line)
+
+
+def test_the_buttons_of_the_bar_give_way_one_after_another_and_stay_so(tmp_path):
+    """First the words of the way back, then the icons. What went does not come and go on every tick."""
+    with rig.shown(tmp_path) as window:
+        play(window)
+        window.program.form.put("loss", "3")
+        bar = SessionBar(window.program)
+        bar.show()
+        seen = []
+        for wide in range(900, 400, -10):
+            bar.resize(wide, window.bar.height())
+            looks = set()
+            for _tick in range(3):
+                bar.clock()
+                rulers.wait()
+                looks.add((bool(bar.back.text()), not bar.apply.icon().isNull(), not bar.main.icon().isNull()))
+            assert len(looks) == 1, f"{wide}: the bar changes on every tick"
+            now = looks.pop()
+            seen += [now] if now not in seen else []
+            whole = bar.state.says() in (bar.state.text, *bar.state.shorter)
+            assert whole or now == (False, False, False), f"{wide}: the time is cut, and a button has room to give"
+            assert bar.state.says() != bar.state.shorter[2] or not now[0], f"{wide}: words of the time went first"
+        assert seen == [(True, True, True), (False, True, True), (False, False, False)]
+        bar.hide()
+        rig.bury(bar)
+
+
 def test_a_ready_time_is_one_press_and_a_second_one_takes_it_back(tmp_path):
     with rig.shown(tmp_path) as window:
         form, chips = window.program.form, chips_of(window, "session", ReadyValues)
@@ -210,7 +271,7 @@ def test_a_last_program_is_one_press_and_the_same_one_again_changes_nothing(tmp_
 def test_chips_leave_out_what_has_no_room_and_never_cut_a_word(wide):
     rig.app()
     chips = Chips(lambda _value: None, "Recent:", Button("", "cross", "mini", tip="Forget"))
-    chips.put([(at, "a name & more " * (1 + at)) for at in range(5)], 1)
+    chips.put(enumerate(("a name & more", "a name & more " * 9, "b", "c", "d")), 1)     # short ones after a long one
     chips.resize(wide, chips.height())
     chips.show()
     rulers.wait()
@@ -341,6 +402,32 @@ def test_the_small_window_marks_without_taking_the_keyboard_and_says_so(tmp_path
 
 
 # -- how many connections it touches --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("language", ["en", "de", "fr", "ru", "ro"])
+def test_the_smallest_window_says_that_a_session_runs_beside_its_buttons(tmp_path, language):
+    """The words of these languages are long: the time had no room left in five of nineteen. A larger text is no
+    case of its own, the smallest window grows with it."""
+    with rig.shown(tmp_path, (800, 480), language) as window:
+        bar, program = window.bar, window.program
+        play(window)
+        program.form.put("loss", "3")
+        rulers.wait()
+        assert bar.back.isVisible() and bar.apply.isVisible() and bar.main.isVisible()
+        clock, bare = program.session.clock(), program.session.clock(bare=True)
+        assert bar.state.shorter[1:] == (clock, bare) and bare in clock
+        assert bare in bar.state.says(), "nothing on the bar says that a session runs"
+        assert bar.back.accessibleName() == T("win.bar.discard") and (bar.back.text() or not bar.back.icon().isNull())
+        for wide in range(800, 1921, 56):           # up to Full HD
+            window.resize(wide, 480)
+            rulers.wait()
+            program.samples.affected = 1_234_567        # each time: a tick of the session counts anew
+            bar.clock()
+            said = bar.state.says()
+            assert said in (bar.state.text, *bar.state.shorter), f"{wide}: a number without its end"
+        assert "1,234,567" in said and bar.back.text() == T("win.bar.discard"), "there is room for all of it now"
+        press(bar.back)
+        assert not program.form.pending() and rulers.faults(window) == []
+
+
 def test_the_bar_counts_the_connections_and_warns_while_there_are_none(tmp_path):
     with rig.shown(tmp_path) as window:
         program = window.program

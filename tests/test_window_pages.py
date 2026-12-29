@@ -30,7 +30,7 @@ from window_rulers import alive  # noqa: E402
 
 from beantester import globalkeys, hotkeys  # noqa: E402
 from beantester.gui.global_shortcuts import ENABLED  # noqa: E402
-from beantester.i18n import T, current_language, language_codes  # noqa: E402
+from beantester.i18n import T, current_language, language_codes, translate  # noqa: E402
 from beantester.presets import PRESETS  # noqa: E402
 from beantester.window import start  # noqa: E402
 from beantester.window.core import assistants, counters, keys, prefs, questions  # noqa: E402
@@ -368,6 +368,22 @@ def test_live_before_a_session_and_in_one(tmp_path):
         program.session.engine.reset_now = broken.append
         QTest.mouseClick(live.reset, Qt.MouseButton.LeftButton)
         assert len(broken) == 1
+
+
+def test_the_title_over_the_settings_is_whole_in_every_language(tmp_path):
+    """It says whose values these are, beside a button. The font of another computer may be wider than ours."""
+    with rig.shown(tmp_path) as window:
+        window.program.form.put_all({"loss": 5, "latency": 40})
+        rulers.wait()
+        aside, cut = window.pages["simulation"][0].aside, []
+        assert aside.clear.isVisible()
+        for code in language_codes():
+            aside.clear.dress(text=translate("win.sum.clear", code))
+            for title in ("before", "pending", "next", "running"):
+                aside.card.title.setText(translate(f"win.sum.{title}", code))
+                rulers.wait()
+                cut += [f"{code} {line}" for line in rulers.cut_words(aside.card)]
+        assert cut == []
 
 
 @pytest.mark.parametrize("language", ["en", "de"])

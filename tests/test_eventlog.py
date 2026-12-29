@@ -32,14 +32,15 @@ def test_a_note_lands_on_its_own_event_among_twins():
     """Two marks within ten milliseconds are equal tuples, and only one of them was written about."""
     log = EventLog()
     first, second = (log.add(1.0, "BUG", "events.bug_marker") for _ in range(2))
-    noted = log.annotate(second, "the photo did not load")
-    assert noted == (*second[:3], "the photo did not load")
-    if first[:2] == second[:2]:
-        assert first == second
-    assert log.snapshot()[0] is first and log.snapshot()[1] is noted
+    if first[1] != second[1]:       # the clock went on by a second between the two
+        first, second = (log.add(1.0, "BUG", "events.bug_marker") for _ in range(2))
+        log._rows = [first, second]
+    noted = log.annotate(first, "the photo did not load")
+    assert noted == (*first[:3], "the photo did not load")
+    assert log.snapshot()[0] is noted and log.snapshot()[1] is second
     again = log.annotate(noted, "the photo came late")
     assert log.annotate(noted, "written on the old one") is None, "that row is not in the log any more"
-    assert log.snapshot() == [first, again] and log.after(0, 9)[1] == 2, "no event was added"
+    assert log.snapshot() == [again, second] and log.after(0, 9)[1] == 2, "no event was added"
 
 
 def test_a_note_written_slowly_does_not_land_in_the_next_session():

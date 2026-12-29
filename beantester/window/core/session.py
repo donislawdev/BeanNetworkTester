@@ -133,14 +133,15 @@ class Session:
             self.program.last_programs.note(self._target)
 
     # -- what it says -------------------------------------------------------------------------------- #
-    def clock(self):
-        """How long is left, or has gone. "" while nothing runs."""
+    def clock(self, bare=False):
+        """How long is left, or has gone. "" while nothing runs. ``bare`` is the time without its words."""
         if not self.running:
             return ""
         left = self.engine.time_left()
-        if left is not None:
-            return T("session.time_left", time=clock_duration(left, round_up=True))
-        return T("session.time_so_far", time=clock_duration(self.engine.session_info()["elapsed"]))
+        words = "session.time_so_far" if left is None else "session.time_left"
+        time = (clock_duration(self.engine.session_info()["elapsed"]) if left is None
+                else clock_duration(left, round_up=True))
+        return time if bare else T(words, time=time)
 
     @property
     def works(self):
@@ -192,7 +193,7 @@ class Session:
             error = None
             try:
                 work()
-            except BaseException as fault:      # NOSONAR: carried to the window's thread, never swallowed
+            except BaseException as fault:      # carried to the window's thread, never swallowed
                 error = fault
             finally:
                 self._answers.put((state, error))

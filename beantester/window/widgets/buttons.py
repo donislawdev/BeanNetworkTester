@@ -1,6 +1,6 @@
 """What a person presses: a button, a check box, a switch."""
 from PySide6.QtCore import Property, QPropertyAnimation, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QPainter
+from PySide6.QtGui import QIcon, QPainter
 from PySide6.QtWidgets import QCheckBox, QPushButton, QSizePolicy
 
 from ..look.theme import theme
@@ -18,11 +18,10 @@ class Button(QPushButton):
         super().__init__(text)
         self._icon = icon
         self.setProperty("look", look)
-        self._side, self._gap = px("icon_small") + 2, px(6) if text else 0
-        self.setIconSize(QSize(self._side + self._gap, self._side))
+        self._side, self._last = px("icon_small") + 2, icon_last
+        self._make_room()
         if icon_last:
             self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
-            self._gap = -self._gap
         # Tab reaches it and shows a ring; a click does not leave a ring behind.
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         if look in ("primary", "danger"):
@@ -36,9 +35,16 @@ class Button(QPushButton):
         theme.changed.connect(self._draw_icon)
         self._draw_icon()
 
+    def _make_room(self):
+        """Between the icon and the words, when there are any."""
+        gap = px(6) if self.text() else 0
+        self.setIconSize(QSize(self._side + gap, self._side))
+        self._gap = -gap if self._last else gap
+
     def dress(self, look=None, icon=None, text=None):
         if text is not None and text != self.text():
             self.setText(text)
+            self._make_room()
         if icon is not None:
             self._icon = icon
         if look is not None and look != self.property("look"):
@@ -48,11 +54,10 @@ class Button(QPushButton):
         self._draw_icon()
 
     def _draw_icon(self):
-        if self._icon:
-            ink = ICON_INK.get(self.property("look"), "text_soft")
-            icon = theme.icon(self._icon, ink, self.devicePixelRatioF(), self._side, self._gap)
-            if icon.cacheKey() != self.icon().cacheKey():
-                self.setIcon(icon)
+        ink = ICON_INK.get(self.property("look"), "text_soft")
+        icon = theme.icon(self._icon, ink, self.devicePixelRatioF(), self._side, self._gap) if self._icon else QIcon()
+        if icon.cacheKey() != self.icon().cacheKey():
+            self.setIcon(icon)
 
 
 class CheckBox(KeyRing, QCheckBox):
