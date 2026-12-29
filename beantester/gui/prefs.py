@@ -52,7 +52,7 @@ class Pref(NamedTuple):
     # translations each, in three files, for ever. A choice whose labels are WORDS
     # does not belong here: give it i18n keys instead, or it will ship English to
     # every reader. Guarded by tests/test_prefs.py.
-    choices: Tuple[Tuple[str, str], ...] = ()
+    choices: Tuple[Tuple[Any, str], ...] = ()
     # Id of a ``fields.Section`` that renders this pref through its ``extra``
     # builder, INSTEAD of a preference group. For the rare pref that belongs
     # beside a registry field rather than with the other preferences: "Show only

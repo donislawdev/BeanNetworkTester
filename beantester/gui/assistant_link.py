@@ -31,6 +31,7 @@ The App calls five hooks: ``sync`` (startup, a switch changed), ``close``
 ``_sync_running_ui``), ``start_failed`` (no dialog for an assistant's start - the
 person may not be looking; the log says it) and ``person_applied``.
 """
+import functools
 import queue
 
 from .. import appinfo, clicontrol, crashlog, driver, localchannel, winenv
@@ -39,7 +40,7 @@ from ..mcp import gate
 from ..repro import build_repro_report, session_command
 from ..scenario import every_state, first_unaimed
 from ..settings import fixed_while_running, validate_settings
-from . import banners, dialogs, session_repro
+from . import advice, banners, session_repro
 
 AREA = "gui.assistant_link"
 POLL_MS = 100
@@ -125,9 +126,15 @@ def start_failed(app, err):
     # The log is the person's, so it gets what the dialog would have said: the
     # advice that fits the error first (run as administrator, the driver...), then
     # the error. The assistant gets the error itself, in its own words.
-    advice = dialogs.start_failure_message(err, app._is_admin)
-    app.log(T("log.assistant_start_failed", e=" ".join(advice.split())))
+    said = advice.start_failure_message(err, app._is_admin)
+    app.log(T("log.assistant_start_failed", e=" ".join(said.split())))
     return True
+
+
+def test_running(app):
+    """Is a test of an assistant in this window now?"""
+    link = _existing(app)
+    return link is not None and link.owner is not None and bool(link.phase)
 
 
 def person_applied(app):
@@ -440,7 +447,7 @@ class Link:
 
     def show_banner(self):
         label = getattr(self.app, "assistant_warning", None)
-        text = T("warn.assistant_test") if self.owner is not None and self.phase else ""
+        text = T("warn.assistant_test") if test_running(self.app) else ""
         if self.banner != (label, text):
             self.banner = (label, text)
             banners.show_assistant(self.app, text)
@@ -499,7 +506,8 @@ def _start(link, conn, message):
         link._clear_test()
         raise Refused("the window did not start it")
     with crashlog.quiet(AREA):
-        winenv.flash_taskbar(app.root)      # the person may be looking elsewhere
+        # the person may be looking elsewhere
+        (getattr(app, "flash", None) or functools.partial(winenv.flash_taskbar, app.root))()
     link.show_banner()
     return {"state": link.phase or "ended"}    # "ended": it failed at once, status says why
 

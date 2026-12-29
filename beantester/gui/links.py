@@ -26,15 +26,12 @@ So the window says why and prints the address, the way it does for a browser
 that failed.
 """
 from dataclasses import dataclass
-from tkinter import ttk
 import webbrowser
 
 from .. import crashlog
 from ..appinfo import REPO_URL, SUPPORT_URL
 from ..i18n import T
 from ..paths import running_as_root
-from .theme import space
-from .tooltip import add_tooltip
 
 
 @dataclass(frozen=True)
@@ -76,6 +73,9 @@ def open_page(page, log):
 
 def page_button(parent, page, log):
     """One page button, with its tooltip. The caller packs it."""
+    from tkinter import ttk
+
+    from .tooltip import add_tooltip
     button = ttk.Button(parent, text=T(page.label), style=page.style,
                         command=lambda: open_page(page, log))
     add_tooltip(button, page.tip)
@@ -88,6 +88,7 @@ def header_buttons(header, log):
     The first one stands ``apart`` from the gear: a mis-click there opens a
     browser instead of a window. Returned in packing order, for ``header.fit``.
     """
+    from .theme import space
     return _row(header, log, "right", space("apart"))
 
 
@@ -98,6 +99,7 @@ def footer_buttons(footer, log):
 
 def _row(parent, log, side, edge):
     """One button per page, packed from ``side``; the first ``edge`` px off it."""
+    from .theme import space
     buttons = []
     for page in PAGES:
         button = page_button(parent, page, log)

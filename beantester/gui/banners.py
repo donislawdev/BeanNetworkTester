@@ -32,14 +32,11 @@ labels, not
 per-label ``<Configure>`` binding would pile up one per rebuild, so the App's single
 root handler wraps them (``wrap``).
 """
-from tkinter import ttk
-
 from .. import capture_backend, crashlog
 from ..i18n import T
 from ..settings import unbounded_impairment
 from . import session_repro
 from .scaling import scaled
-from .theme import size, space
 
 AREA = "gui.banners"
 # The wrap before the first resize tells the App the real width (design pixels).
@@ -47,6 +44,7 @@ FIRST_WRAP = 600
 
 
 def _label(root):
+    from tkinter import ttk
     return ttk.Label(root, text="", style="Bad.TLabel", justify="left", anchor="w",
                      wraplength=scaled(FIRST_WRAP))
 
@@ -55,6 +53,7 @@ def build(app):
     """The four banners of a fresh build (a language change rebuilds them all)."""
     app.admin_warning = None
     if not app._is_admin:
+        from .theme import space
         app.admin_warning = _label(app.root)
         app.admin_warning.config(text=T(capture_backend.current().rights_banner()))
         app.admin_warning.pack(side="top", fill="x", padx=space("window"),
@@ -67,6 +66,7 @@ def build(app):
 
 def show(app, label, text):
     """Put ``text`` on ``label`` right under the summary strip, or take it away ("")."""
+    from .theme import space
     with crashlog.quiet(AREA):
         if text:
             label.config(text=text)
@@ -85,6 +85,7 @@ def show(app, label, text):
 def wrap(app):
     """Every banner wraps at the window's width, less its margins (the root's own
     <Configure> handler calls it)."""
+    from .theme import size, space
     width = app.root.winfo_width() - 2 * space("window")
     if width <= size("unlaid"):
         return

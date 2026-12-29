@@ -18,14 +18,12 @@ stay as the names the buttons and the smoke script call.
 """
 import os
 import weakref
-from tkinter import filedialog
 
 from .. import paths
 from ..i18n import T
 from ..repro import save_repro_report, session_command, settings_to_cli_string
 from ..scenario import load_scenario_file
 from ..settings import apply_settings
-from . import dialogs
 
 # App -> the settings its current (or last) session runs with. Written on the main
 # thread only; read on any thread by the crash report (a dict is replaced, never
@@ -73,18 +71,26 @@ def save(app):
     if app.engine.effective_seed() is None:
         app.log(T("log.start_first"))
         return
+    from tkinter import filedialog
+
+    from . import dialogs
     path = filedialog.asksaveasfilename(title=T("dialogs.save_repro"),
                                         defaultextension=".json",
                                         filetypes=[("JSON", "*.json")])
-    if not path:
-        return
+    problem = write_report(app, path) if path else ""
+    if problem:
+        dialogs.show_error(app.root, T("log.error"), problem)
+
+
+def write_report(app, path):
+    """The report of the session into ``path``. "" when it is there, else why it is not."""
     try:
         report = save_repro_report(path, app.engine, _report_settings(app))
-        app.log(f"{T('log.repro_saved_to')} {os.path.basename(path)}")
-        app.log(f"{T('log.repro_command')}: {report['cli_command']}")
     except Exception as e:
-        dialogs.show_error(app.root, T("log.error"),
-                           f"{T('dialogs.report_not_saved')}: {e}")
+        return f"{T('dialogs.report_not_saved')}: {e}"
+    app.log(f"{T('log.repro_saved_to')} {os.path.basename(path)}")
+    app.log(f"{T('log.repro_command')}: {report['cli_command']}")
+    return ""
 
 
 def copy_command(app):

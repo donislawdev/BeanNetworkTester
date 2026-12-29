@@ -92,6 +92,14 @@ EXCEPTIONS = {
     # MIT" - no legacy License field, no trove classifier (read from the wheel and
     # the PyPI JSON on 2026-12-02). THIRD-PARTY-NOTICES.md and
     # licenses/jeepney-LICENSE.txt carry it, legal.LINUX_COMPONENTS names it.
+    # Qt for Python, the new window's toolkit. PyPI says `license_expression:
+    # LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only`, and nothing in the two fields
+    # GitHub reads (read from the PyPI JSON on 2026-12-28). It is a real choice: this
+    # program takes them under the LGPL-3.0, and GPL-3.0-only would do as well.
+    # Spelled as on PyPI and in lower case, because the gate looks a name up as given.
+    **dict.fromkeys(("PySide6-Essentials", "pyside6-essentials", "shiboken6"),
+                    "LGPL-3.0 at the source (PyPI license_expression) that GitHub "
+                    "reads as null; the toolkit of the window"),
     "jeepney": "MIT at the source (the wheel's LICENSE and PyPI license_expression) "
                "that GitHub reads as null; named in THIRD-PARTY-NOTICES.md",
     # GitHub reports "Apache-2.0 AND GPL-1.0-or-later AND GPL-2.0-only AND

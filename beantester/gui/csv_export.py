@@ -18,6 +18,7 @@ whole point - it stays one file in the data folder (``CSV_FILE``).
 The column tables live here too, and they are the source the README guard reads.
 """
 import csv
+import functools
 import os
 import threading
 import time
@@ -119,17 +120,24 @@ def ask_path(app, default):
 
     UI thread only (a dialog). The writers stay on their workers and take the
     answer as plain data, like everything else they are handed.
+
+    A window of another toolkit brings its own dialog: ``app.ask_save_path(title, folder, name, ext)``.
     """
-    from tkinter import filedialog
     stem, ext = os.path.splitext(os.path.basename(default))
     folder = _LAST_FOLDER["path"] or os.path.dirname(default)
-    path = filedialog.asksaveasfilename(
-        parent=app.root, title=T("dialogs.save_csv"), initialdir=folder,
-        initialfile=f"{stem}_{time.strftime('%Y-%m-%d_%H-%M-%S')}{ext}",
-        defaultextension=ext, filetypes=[("CSV", "*" + ext), (T("dialogs.all_files"), "*.*")])
+    name = f"{stem}_{time.strftime('%Y-%m-%d_%H-%M-%S')}{ext}"
+    ask = getattr(app, "ask_save_path", None) or functools.partial(_ask_with_tk, app.root)
+    path = ask(T("dialogs.save_csv"), folder, name, ext)
     if path:
         _LAST_FOLDER["path"] = os.path.dirname(path)
     return path
+
+
+def _ask_with_tk(parent, title, folder, name, ext):
+    from tkinter import filedialog
+    return filedialog.asksaveasfilename(
+        parent=parent, title=title, initialdir=folder, initialfile=name, defaultextension=ext,
+        filetypes=[("CSV", "*" + ext), (T("dialogs.all_files"), "*.*")])
 
 
 def export_stats(app):

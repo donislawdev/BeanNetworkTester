@@ -182,14 +182,19 @@ class SessionPeaks:
             window.reset()
         self._peaks = {view: (0.0, 0.0) for view in (False, True)}
 
-    def add(self, now: float, total: tuple[int, int], targeted: tuple[int, int]) -> None:
+    def add(self, now: float, total: tuple[int, int],
+            targeted: tuple[int, int]) -> dict[bool, tuple[float, float]]:
         """Record one snapshot: ``(bytes_in, bytes_out)`` of all traffic and of
-        the targeted traffic."""
+        the targeted traffic. Returns the speed now of each view, or nothing while
+        the session is too young to tell."""
+        speeds = {}
         for view, (bytes_in, bytes_out) in ((False, total), (True, targeted)):
             rates = self._windows[view].add(now, bytes_in, bytes_out)
             if rates is not None:            # too young is not zero: see PeakWindow
+                speeds[view] = rates
                 down, up = self._peaks[view]
                 self._peaks[view] = (max(down, rates[0]), max(up, rates[1]))
+        return speeds
 
     def peak(self, targeted: bool) -> tuple[float, float]:
         """``(down, up)`` KB/s: the peak of the targeted traffic or of all of it."""

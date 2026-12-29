@@ -12,7 +12,6 @@ from tkinter import filedialog, ttk
 
 from .. import adapters, crashlog, jsonfile, ladder, paths
 from ..i18n import T
-from ..utils import canonical_ip
 from . import dialogs, session_repro
 from .theme import CHARS, space, wrap
 from .toolbox import nat as nat_tool
@@ -25,17 +24,8 @@ ADDRESS_FIELDS = (("peer", ladder.PEER), ("public", ladder.PUBLIC), ("turn", lad
 _LAST_FOLDER = {"path": ""}
 
 
-def _gateways():
-    """Runs on the worker: this computer's routers (default gateways), canonical."""
-    if not adapters.supported():
-        return frozenset()
-    found = set()
-    for adapter in adapters.read().adapters:
-        for gateway in adapter.gateways:
-            address = canonical_ip(str(gateway).split("%", 1)[0])
-            if address is not None:
-                found.add(address)
-    return frozenset(found)
+# Runs on the worker. A name of this module, so a test can put another answer here.
+_gateways = adapters.gateways
 
 
 def _prefill(app):

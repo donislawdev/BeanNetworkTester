@@ -78,6 +78,7 @@ jobs:
         --no-resolve
         --lockfile=requirements.txt:./requirements.txt
         --lockfile=requirements.txt:./requirements-build.txt
+        --lockfile=requirements.txt:./requirements-gui.txt
         --lockfile=requirements.txt:./requirements-lint.txt
         --lockfile=requirements.txt:./requirements-scan.txt
       fail-on-vuln: true
@@ -134,6 +135,10 @@ jobs:
       security-events: write
     uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e  # v2.8.0
     with:
+      # 🔴 A NEW requirements file goes into this list one pull request after the one
+      # that adds it. The base branch is scanned with the same list, and the scanner
+      # stops at a name that is not there (pull request #393). Until then `pip-audit`
+      # and `review new dependencies` read the file, both of them required.
       scan-args: |-
         --no-resolve
         --lockfile=requirements.txt:./requirements.txt
