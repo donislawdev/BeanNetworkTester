@@ -700,5 +700,6 @@ def test_the_box_says_how_many_ports_a_plain_list_names():
              (chr(0x0668) + chr(0x0660), 1)]
     for text, want in table:
         assert ps.listed_count(text) == want, (text, ps.listed_count(text), want)
+    assert ps.listed_count("9" * 5000) is None and ps.listed_count("0" * 5000 + "80") == 1, "it is asked at every key"
     arabic_eighty = chr(0x0668) + chr(0x0660)
     assert ps.parse_ports(arabic_eighty).matches(80), "the scan reads it as port 80"

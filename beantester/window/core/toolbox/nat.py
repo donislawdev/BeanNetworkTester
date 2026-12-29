@@ -66,9 +66,6 @@ class State(JobState):
     def flows(self, result):
         return sorted(result.flows)
 
-    def was_stopped(self, result):
-        return result.stopped
-
     # -- what it says ------------------------------------------------------------------------------------- #
     def rows(self, table_id):
         """In the order they were asked, until a person wants another one."""

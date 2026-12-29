@@ -23,6 +23,7 @@ from .base import A_PID, AN_IPV4, ToolState, clock, column, failure
 from .details import tables_in_words
 
 READ, MARK, VIEW = "read", "mark", "view"
+NOTHING = "win.tool.nothing"
 TABLE = "sockets"
 AFTER_MS = 250                  # after the last letter of a search
 BEAT_MS = 250                   # a beat comes twice a second: the one nearest to the moment is taken
@@ -103,7 +104,7 @@ class State(ToolState):
                 column(tool.id, "remote_port", lambda one: _said(one.remote_port), 90, True, title="win.col.remote_port")),
             row_key=lambda one: one.key, sort=sockets.DEFAULT_SORT[0], descending=sockets.DEFAULT_SORT[1],
             ink=lambda one: INKS.get(one.change, ""), fills="proc",
-            empty_title="win.tool.nothing", empty_text="tools.sockets.empty"),)
+            empty_title=NOTHING, empty_text="tools.sockets.empty"),)
 
     # -- asked by a person -------------------------------------------------------------------------------- #
     def answer(self, key, value):
@@ -239,11 +240,11 @@ class State(ToolState):
     def why_empty(self, table_id):
         latest = self.latest
         if latest is None:
-            return super().why_empty(table_id) or (T("win.tool.nothing"), T("tools.sockets.empty_failed"))
+            return super().why_empty(table_id) or (T(NOTHING), T("tools.sockets.empty_failed"))
         if not latest.snapshot.sockets:
             return None
-        return T("win.tool.nothing"), T("tools.sockets.empty_since_mark" if latest.show == sockets.SINCE_MARK
-                                        and not latest.query else "tools.sockets.empty_match")
+        marked = latest.show == sockets.SINCE_MARK and not latest.query
+        return T(NOTHING), T("tools.sockets.empty_since_mark" if marked else "tools.sockets.empty_match")
 
     def status(self):
         read, latest = self.job.last.get(READ), self.latest
@@ -270,7 +271,7 @@ class State(ToolState):
             return said
         snapshot = latest.snapshot
         mark = snapshot.carry.mark if snapshot.carry is not None else None
-        if mark is not None and self.asked["show"] == sockets.SINCE_MARK:
+        if mark is not None and latest.show == sockets.SINCE_MARK:
             said.append(T("tools.sockets.note_mark" if mark.asked else "tools.sockets.note_since_first",
                           time=clock(mark.at)))
             if mark.dropped:

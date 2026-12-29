@@ -9,6 +9,7 @@ import pytest
 from beantester import (KIND_INT, KIND_IP, KIND_PROCESS, PORT_BOUNDS, Matcher,
                         parse_matcher, port_expression, split_terms,
                         validate_matcher)
+from beantester.matchers import whole
 from fakes import check
 
 
@@ -755,6 +756,23 @@ def test_an_accepted_pattern_is_not_judged_again(monkeypatch):
             _proc(r"re:^r4-refused\d+$")
     check("a refusal is judged afresh each time (two runs per trial, two trials)",
           judged.count(r"^r4-refused\d+$") == 4, f"({judged})")
+
+
+@pytest.mark.parametrize("text", ["{}", ">{}", "1-{}", "!{}", "80,{}"])
+def test_a_number_of_any_length_is_answered_in_our_words(text):
+    """Python reads 4300 digits and refuses the next one in words for a programmer."""
+    huge = "9" * 5000
+    with pytest.raises(ValueError) as refused:
+        _port(text.format(huge))
+    assert "int_max_str_digits" not in str(refused.value) and "65535" in str(refused.value)
+    assert _proc(text.format(huge)) is not None, "a process has no such number, and saying so is no mistake"
+
+
+@pytest.mark.parametrize("zero", ["0", chr(0x0660)])
+def test_zeros_in_front_change_no_number(zero):
+    for count in (0, 1, 39, 5000):
+        assert _port(zero * count + "80").matches(80), count
+    assert whole("9" * 40) == int("9" * 40)
 
 
 def test_refusing_a_slow_pattern_changes_nothing_about_a_good_one():

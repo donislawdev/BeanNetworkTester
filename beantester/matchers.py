@@ -65,6 +65,18 @@ PAYLOAD_BOUNDS = (0, 65535)
 
 
 # -- errors ------------------------------------------------------------------ #
+# Python reads no number of more than 4300 digits, and says so in words for a programmer. No number of a
+# filter has a hundredth of that, so what stands behind these digits changes nothing.
+_MOST_DIGITS = 40
+
+
+def whole(digits):
+    """The number that ``digits`` (``str.isdecimal``, in any script) say, however many there are."""
+    if len(digits) > _MOST_DIGITS:
+        digits = "".join(str(int(one)) for one in digits).lstrip("0")[:_MOST_DIGITS] or "0"
+    return int(digits)
+
+
 def _err(key, field, term, **fmt):
     """Build a translated ValueError for a bad term (``field`` is an i18n key).
 
@@ -426,7 +438,7 @@ class ProcessMatcher(Matcher):
         (no ``re:`` prefix, no operator).
         """
         bodies = (_split_negation(term.text)[1] for term in self.terms)
-        return frozenset(int(body) for body in bodies if body.isdecimal())
+        return frozenset(whole(body) for body in bodies if body.isdecimal())
 
     @property
     def names_programs(self):
@@ -556,6 +568,11 @@ def drop_terms(text, *terms):
 _PLAIN_NAME = re.compile(r"[^\W\d][\w.-]*")
 
 
+def exact_name(name):
+    """The term that means the process ``name`` and no other, whatever else runs."""
+    return REGEX_PREFIX + "^" + "".join(r"\s" if ch.isspace() else re.escape(ch) for ch in name.lower()) + "$"
+
+
 def name_term(name, others=(), spaces=True):
     """The term that means the process ``name`` and none of the ``others`` (small letters):
     the name itself, or an exact match - when it is also a part of another name
@@ -567,8 +584,7 @@ def name_term(name, others=(), spaces=True):
     plain = _PLAIN_NAME.fullmatch(name.replace(" ", "_") if spaces else name)
     if plain and not any(small in other and small != other for other in others):
         return name
-    return REGEX_PREFIX + "^" + "".join(r"\s" if ch.isspace() else re.escape(ch)
-                                        for ch in small) + "$"
+    return exact_name(name)
 
 
 def _split_negation(raw_term):
@@ -601,21 +617,21 @@ def _parse_int_atom(body, term, field, bounds):
             if not operand.isdecimal():
                 # ">chrome" is meaningless: comparisons need a number (a PID)
                 raise _err("errors.bad_filter_compare", field, term)
-            number = _check_bounds(int(operand), bounds, field, term)
+            number = _check_bounds(whole(operand), bounds, field, term)
             return _compare_predicate(op, number), ("cmp", op, number)
     # range  a-b  (inclusive)
     if "-" in body:
         lo_text, _, hi_text = body.partition("-")
         lo_text, hi_text = lo_text.strip(), hi_text.strip()
         if lo_text.isdecimal() and hi_text.isdecimal():
-            lo = _check_bounds(int(lo_text), bounds, field, term)
-            hi = _check_bounds(int(hi_text), bounds, field, term)
+            lo = _check_bounds(whole(lo_text), bounds, field, term)
+            hi = _check_bounds(whole(hi_text), bounds, field, term)
             if lo > hi:
                 raise _err("errors.bad_filter_range", field, term)
             return (lambda c: c is not None and lo <= c <= hi), ("range", lo, hi)
     # literal number
     if body.isdecimal():
-        number = _check_bounds(int(body), bounds, field, term)
+        number = _check_bounds(whole(body), bounds, field, term)
         return (lambda c: c == number), ("eq", number)
     return None
 
@@ -952,7 +968,7 @@ def _parse_process_term(body, term, field):
             operand = body[len(op):].strip()
             if not operand.isdecimal():
                 raise _err("errors.bad_filter_compare_name", field, term)
-            base = _compare_predicate(op, int(operand))
+            base = _compare_predicate(op, whole(operand))
             return (lambda c: c.pid is not None and base(c.pid)), None  # noqa: B023
     # numeric atoms (literal PID / PID range) reuse the int parser
     numeric = _parse_int_atom(body, term, field, None)

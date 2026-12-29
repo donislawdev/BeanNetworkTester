@@ -110,6 +110,6 @@ class Support:
         with crashlog.quiet(AREA):
             first = create_once(self.marker, NOTE)
         with crashlog.quiet(AREA):          # of its own: a virus scanner may hold the count it saw written
-            if os.path.exists(self.usage):
+            if self.settled and os.path.exists(self.usage):     # no marker, so the count goes on
                 os.remove(self.usage)
         return first

@@ -7,6 +7,7 @@ tools above it run as they are shipped, and one that comes later is closed in wi
 import ipaddress
 import os
 import socket
+import threading
 import traceback
 
 import tool_answers
@@ -17,14 +18,18 @@ from beantester.window.core.toolbox import base
 
 SENDS = ("connect", "connect_ex", "send", "sendall", "sendto", "sendmsg")
 TIMED_OUT = 0, icmp.IP_REQ_TIMED_OUT
+WORKER = "tool-"                # how the thread of a tool is called, before the id of the tool
 
 
 class ClosedWorld:
-    """``found``: what tried to get out although nobody had pressed the button of a tool that sends."""
+    """``found``: what tried to get out although nobody had pressed the button of the tool that sends it."""
 
     def __init__(self, patch):
         self.found, self.pressed = [], set()        # the ids of the tools whose button was pressed
         self._watch_the_buttons(patch)
+        self._watch_the_threads(patch)
+        # the tools are the same on every computer, also on one whose system lets this user send no ping
+        patch.setattr(icmp, "supported", lambda: True)
         for way_out in SENDS:
             really = getattr(socket.socket, way_out, None)
             if really is not None:
@@ -49,11 +54,21 @@ class ClosedWorld:
             really(state)
         patch.setattr(base.ToolState, "go", go)
 
+    def _watch_the_threads(self, patch):
+        """The thread of a tool belongs to it, and so does every thread that one starts."""
+        really = threading.Thread.start
+
+        def start(thread):
+            above = getattr(threading.current_thread(), "of_tool", "")
+            thread.of_tool = thread.name.removeprefix(WORKER) if thread.name.startswith(WORKER) else above
+            really(thread)
+        patch.setattr(threading.Thread, "start", start)
+
     def _out(self):
-        """Something is about to be sent. By a tool a person asked, or it is a finding."""
+        """Something is about to be sent. By the tool a person asked, or it is a finding."""
         stack = [f for f in traceback.extract_stack() if f"beantester{os.sep}" in f.filename]
         by_a_tool = any(f"{os.sep}nettools{os.sep}" in f.filename for f in stack)
-        if not (by_a_tool and self.pressed):
+        if not (by_a_tool and getattr(threading.current_thread(), "of_tool", "") in self.pressed):
             where = " > ".join(f"{os.path.basename(f.filename)}:{f.lineno} {f.name}" for f in stack)
             self.found.append(f"something in the window tried to send to the network ({where})")
 

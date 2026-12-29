@@ -65,11 +65,13 @@ class AsyncModel:
     on screen, which is the right thing to show a user mid-session).
     """
 
-    def __init__(self, build, name="model-worker", done=None):
+    def __init__(self, build, name="model-worker", done=None, unstarted=None):
         """``done()`` is called on the WORKER once a result waits: a window that can be woken
-        needs no timer to ask for it."""
+        needs no timer to ask for it. ``unstarted(payload, error)`` gives the result of a request no
+        worker could be started for, when a computer is out of threads. Without it ``request`` raises."""
         self._build = build
         self._done = done
+        self._unstarted = unstarted
         self._name = name
         self._results = queue.Queue()
         self._tokens = itertools.count(1)
@@ -88,7 +90,10 @@ class AsyncModel:
             self._pending = token
         try:
             self._spawn(token, payload)
-        except BaseException:               # a computer out of threads: nobody works, so nobody may wait
+        except BaseException as fault:      # a computer out of threads: nobody works, so nobody may wait
+            if self._unstarted is not None and isinstance(fault, Exception):
+                self._deliver(token, self._unstarted(payload, fault))
+                return
             with self._lock:
                 self._pending = self._latest = None
             raise
@@ -157,6 +162,9 @@ class AsyncModel:
             # deadlocking on it. Threading complexity for a case that self-heals is
             # a bad trade in a tool whose STOP button must keep working.
             return
+        self._deliver(token, rows)
+
+    def _deliver(self, token, rows):
         self._results.put((token, rows))
         if self._done is not None:
             self._done()

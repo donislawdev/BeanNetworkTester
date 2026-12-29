@@ -8,7 +8,7 @@ from ..look.theme import theme
 from .base import px, text_width
 
 COLUMNS = re.compile("[^ ] {3,}[^ ]")       # words that stand in columns
-STEP = re.compile("[0-9]+[.] ")             # how a step of a list begins
+STEP = re.compile(r"\d+[.] ")               # how a step of a list begins
 INDENT = 4                                  # signs of one step to the right in a text
 LINE = 125                                  # percent of the height of a letter
 

@@ -34,10 +34,12 @@ def moment(stamp):
 class Said(NamedTuple):
     """A sentence that waits to be read, so it is in the language the window has then."""
     key: str                    # "" = the words are here already, in ``args["text"]``
-    args: dict
+    args: dict                  # a ``Said`` among them is said in that language too
 
     def words(self):
-        return T(self.key, **self.args) if self.key else self.args["text"]
+        if not self.key:
+            return self.args["text"]
+        return T(self.key, **{name: one.words() if isinstance(one, Said) else one for name, one in self.args.items()})
 
 
 def on_linux():
@@ -84,8 +86,12 @@ class Stream:
         after the event ``halt`` is set."""
         self.stop()
         halt = self._halt = threading.Event()
-        threading.Thread(target=self._go, args=(work, halt), name=self.name, daemon=True).start()
-        self.running = True             # only now: a computer out of threads starts none
+        self.running = True
+        try:
+            threading.Thread(target=self._go, args=(work, halt), name=self.name, daemon=True).start()
+        except RuntimeError as fault:       # a computer out of threads: said like any other end of the work
+            crashlog.note(fault, AREA)
+            self._tell(halt, fault, True)
 
     def stop(self):
         self._halt.set()
@@ -179,7 +185,8 @@ class ToolState:
         chosen = tuple(name for name in names if self.asked[name])
         if not chosen:
             titles = [next(ask.title for ask in self.ASKS if ask.key == name) for name in names]
-            self.wrong[names[0]] = Said("win.tool.tick_one", {"first": T(titles[0]), "second": T(titles[1])})
+            self.wrong[names[0]] = Said("win.tool.tick_one", {
+                "first": Said(titles[0], {}), "second": Said(titles[1], {})})
         return chosen
 
     @property
@@ -214,8 +221,7 @@ class ToolState:
         """The work ended with ``fault``. Words of our own when it has them."""
         named = why(fault)
         if not isinstance(fault, Refused):
-            words = named.words() if named.key else f"{type(fault).__name__}: {fault}"
-            named = Said("tools.common.failed", {"error": words})
+            named = Said("tools.common.failed", {"error": named if named.key else f"{type(fault).__name__}: {fault}"})
         self.broken = named
 
     def order(self, table_id, by, descending):
@@ -365,13 +371,14 @@ class ToolState:
 def failure(outcome):
     """Why a worker gave no answer, in the words of the program when it has them."""
     named = Said(outcome.error_key, dict(outcome.error_args)) if outcome.error_key else None
-    return Said("tools.common.failed", {"error": named.words() if named else outcome.error})
+    return Said("tools.common.failed", {"error": named or outcome.error})
 
 
 class JobState(ToolState):
     """A tool with one question and one answer: its work is one call, on a worker of its own. The last answer
     stays until there is a newer one, also when the next try fails."""
     BLAMES = ""                         # the question a refusal of the worker is about: a name nobody knows
+    BLAMES_FOR: dict[str, str] = {}     # key of a refusal -> the question it is about, when that is another one
     READS = False                       # it shows what the system says, so the first look at its page starts it
 
     def __init__(self, program, tool):
@@ -482,8 +489,9 @@ class JobState(ToolState):
         self.tell()
 
     def blame(self, outcome):
-        if outcome.error_key and self.BLAMES:
-            self.wrong[self.BLAMES] = Said(outcome.error_key, dict(outcome.error_args))
+        question = self.BLAMES_FOR.get(outcome.error_key, self.BLAMES)
+        if outcome.error_key and question:
+            self.wrong[question] = Said(outcome.error_key, dict(outcome.error_args))
         else:
             self.broken = failure(outcome)
 
@@ -509,9 +517,11 @@ class JobState(ToolState):
             return T("tools.common.done", time=at, ms=took)
         return T("tools.common.status_done", time=at, s=f"{took / 1000:.1f}")
 
-    def was_stopped(self, _result):
-        """Did a person end the last run? Stop pressed in its last moment ends nothing: the results say."""
-        return self.job.progress[RUN].stopped
+    def was_stopped(self, result):
+        """Did a person end the last run? Stop pressed in its last moment ends nothing, so the results say it
+        when they know."""
+        said = getattr(result, "stopped", None)
+        return self.job.progress[RUN].stopped if said is None else said
 
     def notes(self):
         if self.working or not self.session or not self.program.session.running:

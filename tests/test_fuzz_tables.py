@@ -231,11 +231,15 @@ def the_list_and_the_field_say_the_same(everybody, picks, typed):
     field = programs.choose_programs(text, wanted, everybody)
     assert set(programs.named_in(field, everybody)) == wanted, (text, field)
     assert programs.choose_programs(field, wanted, everybody) == field, "nothing was changed on the list"
-    kept = [term for term in matchers.split_terms(typed) if not programs.named_in(typed, everybody)]
+    chosen = {term for terms in programs.named_in(typed, everybody).values() for term in terms}
+    kept = [term for term in matchers.split_terms(typed) if term not in chosen]
     assert [term for term in matchers.split_terms(field) if term in kept] == kept, "it took more than the programs"
     if wanted:
         target = matchers.parse_matcher(programs.choose_programs("", wanted, everybody), matchers.KIND_PROCESS)
         assert {name for name in everybody if target.matches(7, name)} == wanted
+        if not typed:
+            named = matchers.parse_matcher(field, matchers.KIND_PROCESS)
+            assert {name for name in everybody if named.matches(7, name)} == wanted, "a name typed before reaches further"
     assert not programs.named_in(programs.choose_programs(field, set(), everybody), everybody)
 
 
@@ -246,6 +250,8 @@ PICKS = st.lists(st.integers(0, 5), max_size=4)
 @inputs(400)
 @given(everybody=RUNNING, picks=PICKS,
        typed=st.sampled_from(["", "!zoom.exe", "re:^.{1,40}$,1234", "chrome, msedge", "a.exe,A.EXE,!a.exe"]))
+@example(everybody=["chrome"], picks=[], typed="chrome, msedge")
+@example(everybody=["host.exe", "svchost.exe", "other.exe"], picks=[0, 2], typed="")
 def test_the_list_of_programs_and_the_field_say_the_same(everybody, picks, typed):
     the_list_and_the_field_say_the_same(everybody, picks, typed)
 

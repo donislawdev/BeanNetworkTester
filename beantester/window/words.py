@@ -11,7 +11,7 @@ def one_line(text):
 def capital(title, language=""):
     """A heading begins with a large letter, also where the same words stand small in the old window. Turkish
     has two letters i."""
-    first = "\N{LATIN CAPITAL LETTER I WITH DOT ABOVE}" if language == "tr" and title[:1] == "i" else title[:1].upper()
+    first = "\N{LATIN CAPITAL LETTER I WITH DOT ABOVE}" if language == "tr" and title.startswith("i") else title[:1].upper()
     return first + title[1:]
 
 

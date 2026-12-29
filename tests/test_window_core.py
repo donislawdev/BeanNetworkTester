@@ -913,6 +913,30 @@ def test_a_part_of_another_program_says_whose_it_is(machine):
         "the names are there where the words only count them")
 
 
+def test_a_bare_name_that_reaches_further_is_written_exactly():
+    """``host.exe`` stands in ``svchost.exe`` as well. The list shows one tick, so the field must mean one program."""
+    names = ["host.exe", "svchost.exe", "other.exe"]
+    assert set(programs.named_in("HOST.exe", names)) == {"host.exe"}
+    field = programs.choose_programs("HOST.exe,!x.exe", {"host.exe", "other.exe"}, names)
+    target = matchers.parse_matcher(field, matchers.KIND_PROCESS)
+    assert [name for name in names if target.matches(7, name)] == ["host.exe", "other.exe"] and "!x.exe" in field
+    alone = programs.choose_programs(field, {"host.exe"}, ["host.exe"])
+    assert matchers.exact_name("host.exe") in alone, "what is exact already stays as it is"
+
+
+def test_a_long_list_of_programs_is_compared_only_where_it_must_be(monkeypatch):
+    """Every name against every other one took a second for 4000 of them, on the thread of the window."""
+    compared, really = [], programs.name_term
+
+    def counted(name, others=(), spaces=True):
+        compared.extend([name] if others else [])
+        return really(name, others, spaces)
+    monkeypatch.setattr(programs, "name_term", counted)
+    names = [f"app{at:04}.exe" for at in range(4000)]
+    assert programs.choose_programs(names[5], {names[5], names[7]}, names) == f"{names[5]},{names[7]}"
+    assert len(compared) <= 2
+
+
 def test_the_list_says_what_the_engine_does_with_a_family(machine):
     """What a row promises is what targeting does: a process is hit when one of those who started it is named."""
     names = programs.running()

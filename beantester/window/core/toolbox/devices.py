@@ -125,10 +125,14 @@ class State(JobState):
                 self.wrong["network"] = failure(outcome) if outcome.error else Said("tools.devices.no_network", {})
             else:
                 self.wrong.pop("network", None)
-        elif outcome.error or outcome.value:        # a problem in words, "" when it is saved
-            self.trouble = Said("tools.devices.memory_problem", {"error": outcome.error or outcome.value})
-        elif outcome.kind == FORGET:
+            return
+        problem = outcome.error or outcome.value        # in words, "" when it is saved
+        self.trouble = Said("tools.devices.memory_problem", {"error": problem}) if problem else None
+        if outcome.kind == FORGET and not problem:
             self.program.log.say(T("tools.devices.forgotten"))
+
+    def was_stopped(self, result):
+        return result.scan.stopped
 
     # -- what it says ----------------------------------------------------------------------------------------- #
     def rows(self, table_id):

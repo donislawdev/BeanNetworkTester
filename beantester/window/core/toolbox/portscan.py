@@ -36,6 +36,7 @@ def _detail(row):
 
 class State(JobState):
     GO, BLAMES = "tools.portscan.scan", "address"
+    BLAMES_FOR = dict.fromkeys((f"{portscan.REFUSALS}error_zero", f"{portscan.REFUSALS}error_none"), "ports")
     COPY_TIP, SAVE_TIP = "tips.tools_portscan_copy", "tips.tools_portscan_export"
     ASKS = (
         Ask("address", "tools.portscan.address", tip="tips.tools_portscan_address", hint="win.tool.address_hint"),
@@ -96,9 +97,6 @@ class State(JobState):
 
     def flows(self, result):
         return result.flows
-
-    def was_stopped(self, result):
-        return result.stopped
 
     # -- what it says ------------------------------------------------------------------------------------- #
     def rows(self, table_id):

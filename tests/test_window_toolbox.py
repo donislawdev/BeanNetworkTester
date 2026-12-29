@@ -6,7 +6,6 @@ What they look like is held by ``test_window_toolbox_drawn.py``; what they compu
 import glob
 import os
 import threading
-import time
 
 import pytest
 import tool_answers
@@ -43,7 +42,7 @@ from beantester.window.core.pages import PAGES, place_of, tool_of, tool_page
 from beantester.window.core.toolbox import Toolbox
 from beantester.window.core.toolbox import nat as nat_state
 from beantester.window.core.toolbox import portscan as portscan_state
-from beantester.window.core.toolbox.base import PLAN, RUN, JobState, Said, Stream, seen_by_session
+from beantester.window.core.toolbox.base import PLAN, RUN, JobState, Said, Stream, clock, seen_by_session
 
 HOLD_S = 120                    # a stand-in that holds a worker waits longer than any test
 EVERY_ANSWER = [(tool, name) for tool, (_make, names) in tool_answers.ANSWERS.items() for name in names]
@@ -171,6 +170,12 @@ def test_what_the_system_lacks_is_said_in_words(program, monkeypatch):
     assert program.tools.missing("exprtest") is None
 
 
+def test_every_tool_can_be_tried_on_any_computer(program):
+    """In these tests, that is. A person of the Linux runner may send no ping, and four tools were missing there."""
+    assert {tool.id: program.tools.missing(tool.id) for tool in TOOLS if tool.needs != "tcp_health"} == {
+        tool.id: None for tool in TOOLS if tool.needs != "tcp_health"}
+
+
 # -- nothing goes out before its button ------------------------------------------------------------------------------- #
 def test_nothing_is_sent_by_looking_at_a_tool(program, world):
     for tool in TOOLS:
@@ -182,6 +187,23 @@ def test_nothing_is_sent_by_looking_at_a_tool(program, world):
             work(program, lambda state=state: not (hasattr(state, "job") and state.job.busy()))
         assert not (tool.sends and state.working), tool.id
     assert world.found == [] and world.pressed == set()
+
+
+def test_a_tool_that_sends_because_another_one_was_started_is_found(program, world):
+    """The canary of the test above, and of every test that presses a button: what one tool may do says nothing
+    about the others."""
+    ping_state = program.tools.state("ping")
+    ping_state.asked["address"] = "192.0.2.1"
+    ping_state.go()
+    work(program, lambda: ping_state.run is not None and ping_state.run.results)
+    ping_state.stop()
+    assert world.pressed == {"ping"} and world.found == []
+    places = compare.parse("192.0.2.2, 192.0.2.3")
+    sneaks = threading.Thread(target=lambda: compare.compare(places, compare.ROUNDS[0], compare.Progress()), name="tool-compare")
+    sneaks.start()
+    sneaks.join(HOLD_S)
+    assert world.found and "compare" in world.found[0]
+    world.found.clear()
 
 
 def test_a_session_is_mentioned_where_it_matters(program):
@@ -314,8 +336,9 @@ def test_what_has_to_be_known_first_is_asked_first(program, slow):
 
 def test_the_end_of_the_program_stops_every_tool(program, slow):
     slow.go()
+    progress = slow.progress            # the worker may not have begun yet
     program.closing()
-    assert slow.seen_progress.stopped
+    assert progress.stopped
 
 
 def test_a_tool_that_breaks_breaks_alone(program, slow, monkeypatch):
@@ -397,10 +420,41 @@ def test_a_new_stream_hears_nothing_of_the_one_before():
     one.stream.start(late)
     one.stream.start(lambda tell, _halt: tell("new"))
     gate.set()
-    one.until(lambda: one.ended)
-    time.sleep(0.05)
+    for _word in range(4):              # each says one thing and that it ended: only now all of it waits here
+        assert one.woken.acquire(timeout=HOLD_S)
     one.take()
     assert one.found == ["new"] and one.ended == [None]
+
+
+
+def no_more(_thread):
+    """A computer that is out of threads."""
+    raise RuntimeError("can't start new thread")
+
+
+def test_work_that_cannot_begin_is_said_like_any_other_failure(program, slow, monkeypatch):
+    with monkeypatch.context() as patch:
+        patch.setattr(threading.Thread, "start", no_more)
+        slow.go()
+    assert slow.working, "until the window takes it in"
+    work(program, lambda: not slow.job.busy())
+    role, words = slow.verdict()
+    assert role == "bad" and "can't start new thread" in words and not slow.working and slow.calls == 0
+    slow.go()
+    let_go(program, slow)
+    assert slow.result == "results" and slow.broken is None, "and the next press works"
+
+
+def test_a_connection_to_watch_is_not_lost_without_a_word(program, monkeypatch):
+    """The list has given the request to the worker by then: asked for again, it would do nothing for ever."""
+    state = program.tools.state("tcphealth")
+    connection = Connection("192.0.2.10", 50000, "192.0.2.20", 443)
+    with monkeypatch.context() as patch:
+        patch.setattr(threading.Thread, "start", no_more)
+        state.ask(tcphealth.Request("browser.exe", 7, connection))
+    work(program, lambda: not state.job.busy())
+    assert not state.list.sent and not state.list.pending
+    assert any("192.0.2.20:443" in words for _at, words in program.log.lines)
 
 
 def test_the_answer_to_the_last_question_before_stop_still_counts():
@@ -418,21 +472,83 @@ def test_the_answer_to_the_last_question_before_stop_still_counts():
 
 
 def test_work_that_could_not_start_does_not_go_on(monkeypatch):
-    def no_more(_thread):
-        raise RuntimeError("can't start new thread")
     one = Heard()
     monkeypatch.setattr(threading.Thread, "start", no_more)
-    with pytest.raises(RuntimeError):
-        one.stream.start(lambda _tell, _halt: None)
-    assert not one.stream.running
+    one.stream.start(lambda _tell, _halt: None)
+    assert one.take() and not one.stream.running and [type(fault) for fault in one.ended] == [RuntimeError]
     job, came = ToolJob("tool-test"), []
-    with pytest.raises(RuntimeError):
-        job.run("first", lambda: 1)
-    assert not job.busy(), "a tool that says it works, and nobody does"
+    job.run("first", lambda: 1)
+    first = job.collect()
+    assert "can't start new thread" in first.error and not job.busy(), "a tool that says it works, and nobody does"
     monkeypatch.undo()
     job.run("second", lambda: 2)
     rig.until(lambda: came, lambda: came.extend(filter(None, [job.collect()])))
     assert (came[0].kind, came[0].value) == ("second", 2)
+
+
+# -- what the reviews found ------------------------------------------------------------------------------------------- #
+def test_why_it_failed_is_said_in_the_language_of_the_window(program):
+    state = program.tools.state("adapters")
+    state.job.run(RUN, lambda: (_ for _ in ()).throw(adapters.Unreadable("tools.adapters.error_changing", "planted")))
+    work(program, lambda: state.broken)
+    english = state.verdict()[1]
+    state.wrong = {}
+    portscan_tool = program.tools.state("portscan")
+    portscan_tool.asked.update({portscan.TCP: False, portscan.UDP: False})
+    portscan_tool.go()
+    asks = portscan_tool.verdict()[1]
+    set_language("de")
+    assert state.verdict()[1] == T("tools.common.failed", error=T("tools.adapters.error_changing")) != english
+    assert portscan_tool.verdict()[1] != asks and T("tools.portscan.tcp") in portscan_tool.verdict()[1]
+
+
+@pytest.mark.parametrize("tool, scenario, change", [
+    ("compare", "best", lambda result, stopped: result._replace(stopped=stopped)),
+    ("devices", "home", lambda found, stopped: found._replace(scan=found.scan._replace(stopped=stopped)))])
+def test_stop_pressed_after_the_last_answer_stopped_nothing(program, tool, scenario, change):
+    state = put(program, tool, scenario)
+    progress = state.job.progress[RUN] = state.new_progress()
+    progress.stop()
+    for stopped in (False, True):
+        state.job.value[RUN] = change(state.result, stopped)
+        assert (T("tools.common.status_stopped", time=clock(tool_answers.NOW)) in state.status()) is stopped
+
+
+def test_a_problem_of_the_memory_is_over_when_the_next_change_is_saved(program, monkeypatch):
+    state = put(program, "devices", "home")
+    entry = next(one for one in state.rows("devices") if one.device.mac)
+    answers = iter(["the disk is full", "", "the disk is full", ""])
+    monkeypatch.setattr(devicebook, "rename", lambda *_a: next(answers))
+    monkeypatch.setattr(devicebook, "forget", lambda *_a: next(answers))
+    monkeypatch.setattr(program.desk, "name", lambda *_a: "Printer", raising=False)
+    monkeypatch.setattr(program.desk, "sure", lambda *_a: True, raising=False)
+    for ask in (lambda: state._name(entry), lambda: state.move("forget")):
+        seen = []
+        for _ in range(2):
+            ask()
+            work(program, lambda: not state.job.busy())
+            seen.append(any("the disk is full" in words for _kind, words in state.notes()))
+        assert seen == [True, False]
+
+
+@pytest.mark.parametrize("ports, about", [("0", "ports"), ("!1-65535", "ports")])
+def test_ports_that_leave_nothing_to_scan_are_said_beside_the_ports(program, ports, about):
+    state = program.tools.state("portscan")
+    state.asked.update(address="192.0.2.1", ports=ports)
+    state.go()
+    work(program, lambda: not state.working)
+    assert set(state.faults) == {about}
+
+
+def test_the_note_about_the_mark_is_about_the_rows_that_are_shown(program):
+    state = put(program, "sockets", "changed")
+    note = T("tools.sockets.note_mark", time=clock(state.latest.snapshot.carry.mark.at))
+    assert state.latest.show == sockets.SINCE_MARK and note in state.says()
+    state.asked["show"] = sockets.ALL           # chosen, and not worked out yet
+    assert note in state.says()
+    state.job.value["read"] = state.latest._replace(show=sockets.ALL)
+    state.asked["show"] = sockets.SINCE_MARK
+    assert note not in state.says()
 
 
 # -- what every tool says of every answer -------------------------------------------------------------------------------------- #
@@ -555,10 +671,37 @@ def test_every_column_sorts_and_nothing_is_lost(program, tool, scenario):
             continue
         kept = {spec.row_key(row) for row in state.rows(spec.id)}
         for column in spec.columns:
+            said = {}
             for descending in (False, True):
                 state.order(spec.id, column.key, descending)
                 work(program, lambda: not (hasattr(state, "job") and state.job.busy()))
-                assert {spec.row_key(row) for row in state.rows(spec.id)} == kept, column.key
+                rows = state.rows(spec.id)
+                assert {spec.row_key(row) for row in rows} == kept, column.key
+                said[descending] = [words for words in (column.text(row) for row in rows) if words]
+            if column.number and all(words.isdecimal() for words in said[False]):
+                values = [int(words) for words in said[False]]
+                assert values == sorted(values) and [int(words) for words in said[True]] == sorted(values, reverse=True)
+
+
+def test_every_column_sorts_the_other_way_round_too(program):
+    """Rows that are equal keep their order and the ones without a value stay last, so one answer says little:
+    some answer has to come out turned."""
+    turned, says_more = {}, {}
+    for tool, scenario in EVERY_ANSWER:
+        state = put(program, tool, scenario)
+        for spec in state.tables:
+            for column in spec.columns if spec.sorts else ():
+                orders = []
+                for descending in (False, True):
+                    state.order(spec.id, column.key, descending)
+                    work(program, lambda state=state: not (hasattr(state, "job") and state.job.busy()))
+                    orders.append([spec.row_key(row) for row in state.rows(spec.id)])
+                name = f"{tool}.{column.key}"
+                turned[name] = turned.get(name, False) or orders[0] != orders[1]
+                says_more[name] = says_more.get(name, False) or len(
+                    {column.text(row) for row in state.rows(spec.id)} - {""}) > 1
+    assert len(turned) > 30
+    assert [name for name, done in turned.items() if says_more[name] and not done] == []
 
 
 def test_the_menu_of_every_row_can_be_opened(program):

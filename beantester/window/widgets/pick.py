@@ -141,16 +141,17 @@ class PickNames(Modal):
             self.view.viewport().update()
             self._read_icons([(name, told[name][1]) for name in self.names.all if name in told])
 
-    def _read_icons(self, left):
-        """The first of them, then the next: closing the window ends it."""
-        side, ratio, now = px("icon"), self.devicePixelRatioF(), left[:AT_ONCE]
+    def _read_icons(self, files, begin=0):
+        """Some of them, then the next: closing the window ends it."""
+        side, ratio, end = px("icon"), self.devicePixelRatioF(), begin + AT_ONCE
+        now = files[begin:end]
 
         def put(pictures, _fault):
             for at, (name, _path) in enumerate(now if pictures else ()):
                 self.names.icons[name] = program_icons.finished(name, pictures[at], side, ratio)
             self.view.viewport().update()
-            if left[AT_ONCE:]:
-                self._read_icons(left[AT_ONCE:])
+            if end < len(files):
+                self._read_icons(files, end)
         self.read_aside(lambda: [program_icons.read(path, round(side * ratio)) for _name, path in now], put)
 
     def _look_for(self, text):

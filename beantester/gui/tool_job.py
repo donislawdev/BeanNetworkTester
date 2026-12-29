@@ -67,6 +67,13 @@ def _guarded(payload):
                    time.time(), error_key, error_args)
 
 
+def _unstarted(payload, fault):
+    """No worker could be started. The person who pressed the button hears of it like of any other failure."""
+    def work():
+        raise fault
+    return _guarded((payload[0], work))
+
+
 class ToolJob:
     """One tool's worker in one window, and what it last answered.
 
@@ -84,7 +91,7 @@ class ToolJob:
 
     def __init__(self, name, done=None):
         """``done()`` is called on the worker once an answer waits (``AsyncModel``)."""
-        self._model = AsyncModel(_guarded, name=name, done=done)
+        self._model = AsyncModel(_guarded, name=name, done=done, unstarted=_unstarted)
         self.last = {}          # kind -> Outcome
         self.value = {}         # kind -> the latest successful Outcome.value
         # kind -> what the latest run of that kind says while it works (how far it

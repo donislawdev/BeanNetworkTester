@@ -119,20 +119,26 @@ class Asks(QWidget):
         for key, choices in (lists or {}).items():
             self.fields[key].offer(choices)
         for ask in self.asks:
-            field = self.fields[ask.key]
-            self._show(field, answers[ask.key])
-            self._say_back(ask, answers[ask.key])
-            if isinstance(field, Input):
-                field.set_fault(faults.get(ask.key, ""))
-            field.setEnabled(ask.view or not working)
+            self._put_one(ask, answers[ask.key], faults.get(ask.key, ""))
             self.named[ask.key].setVisible(ask.key not in hidden)
         for chip, *_answer in self.ready:
             chip.setEnabled(not working)
-        ends = working and self.stop
-        self.button.dress(look="" if ends else "go", icon="stop" if ends else "", text=self.stop if ends else self.go)
-        self.button.setEnabled(not working or bool(self.stop) and not stopping)
+        self._put_button(started, stopping)
         for line in self.lines:         # another word or another question has another length
             line.refit()
+
+    def _put_one(self, ask, answer, fault):
+        field = self.fields[ask.key]
+        self._show(field, answer)
+        self._say_back(ask, answer)
+        if isinstance(field, Input):
+            field.set_fault(fault)
+        field.setEnabled(ask.view or not self.working)
+
+    def _put_button(self, started, stopping):
+        ends = self.working and self.stop
+        self.button.dress(look="" if ends else "go", icon="stop" if ends else "", text=self.stop if ends else self.go)
+        self.button.setEnabled(not self.working or bool(self.stop) and not stopping)
         if started and ends:            # the field that had the keyboard is locked now
             self.button.setFocus(Qt.FocusReason.OtherFocusReason)
 

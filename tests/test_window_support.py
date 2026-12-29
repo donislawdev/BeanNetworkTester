@@ -173,6 +173,8 @@ def test_a_disk_that_cannot_be_written_means_no_question(program, monkeypatch):
     monkeypatch.setattr(support, "create_once", full)
     session(program)
     assert moment(program) == [] and program.session.state == "stopped"
+    used = support.read(program.support.usage)
+    assert used.enough and used.days >= LONG_USED["days"], "the question only comes later: nothing is counted from the start"
 
 
 def test_a_count_that_cannot_be_deleted_does_not_take_the_question_away(program, monkeypatch):

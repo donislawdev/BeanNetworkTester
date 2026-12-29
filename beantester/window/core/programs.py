@@ -2,7 +2,7 @@
 from typing import NamedTuple
 
 from ...i18n import T
-from ...matchers import add_term, drop_terms, name_term, split_terms
+from ...matchers import add_term, drop_terms, exact_name, name_term, split_terms
 from ...portmap import PortTable, process_names, process_table, program_path
 
 # Whoever started more programs than this opens what a person asks for (Explorer, systemd). It is not the
@@ -61,14 +61,12 @@ def _family(name, started_by, starts, names):
 def named_in(text, names):
     """{name: its terms} for the programs that ``text`` of the field names one by one. A word that fits many
     of them, or one it leaves alone, is no choice of a program."""
-    terms, others, found = {}, [name.lower() for name in names], {}
+    terms, found = {}, {}
     for term in split_terms(text):
         terms.setdefault(term.lower(), []).append(term)
     for name in names:
-        written = {name_term(name, others).lower()}
-        if name_term(name) == name:         # not so for "1234": alone it is the number of a process
-            written.add(name.lower())
-        stands = [term for one in written for term in terms.get(one, ())]
+        # the bare name counts only when it means a program: "1234" alone is the number of a process
+        stands = [term for one in {exact_name(name).lower(), name_term(name).lower()} for term in terms.get(one, ())]
         if stands:
             found[name] = stands
     return found
@@ -77,7 +75,11 @@ def named_in(text, names):
 def choose_programs(text, wanted, everybody):
     """``text`` of the field so that it names the ``wanted`` programs of the list and none of its others;
     what else stands there stays. ``everybody`` = all the names running now: a name that is a part of
-    another one is written so that it means only itself."""
+    another one is written so that it means only itself, also when somebody typed it before."""
     now, others = named_in(text, everybody), [name.lower() for name in everybody]
-    left = drop_terms(text, *(term for name, terms in now.items() if name not in wanted for term in terms))
-    return add_term(left, *(name_term(name, others) for name in sorted(wanted, key=str.casefold) if name not in now))
+    means = {name: name_term(name, others) for name in wanted}
+    stays = {name: {exact_name(name).lower(), term.lower()} for name, term in means.items()}
+    left = drop_terms(text, *(term for name, terms in now.items() for term in terms
+                              if term.lower() not in stays.get(name, ())))
+    return add_term(left, *(means[name] for name in sorted(wanted, key=str.casefold)
+                            if not any(term.lower() in stays[name] for term in now.get(name, ()))))

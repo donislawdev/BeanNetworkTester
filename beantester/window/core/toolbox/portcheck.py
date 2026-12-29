@@ -108,9 +108,6 @@ class State(JobState):
         return T("tools.portcheck.progress", proto=T(PROTOCOLS[proto]), family=T(FAMILIES[family]), port=port,
                  percent=progress.percent())
 
-    def was_stopped(self, result):
-        return result.stopped
-
     # -- what it says --------------------------------------------------------------------------------------------- #
     def rows(self, table_id):
         if self.result is None:
