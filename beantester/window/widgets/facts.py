@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QWidget
 from ...i18n import T
 from ..look.theme import theme
 from .base import px, row, set_tip, text_width, tip_html
-from .buttons import Button
+from .buttons import Sign
 
 
 FIGURE, NAME = 0.8, 0.6         # parts of the line: the most a figure takes, and the most a name keeps beside a list
@@ -23,8 +23,7 @@ class Fact(QWidget):
         """``undo(keys, back)``: the button of a line was pressed. ``back``: to what the session has."""
         super().__init__()
         self.said = ("", "", (), False, "", True, "")
-        self.cross = Button("", "cross", "mini", on_click=lambda: undo(self.said[2], self.said[3]))
-        self.cross.setFixedSize(px("mini"), px("mini"))
+        self.cross = Sign("cross", on_click=lambda: undo(self.said[2], self.said[3]))
         self.setFixedHeight(px("mini"))
         line = row(None, self.cross)
         self.setLayout(line)

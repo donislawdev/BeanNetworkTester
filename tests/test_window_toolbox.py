@@ -17,7 +17,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 import fuzzing
-from beantester import capabilities, tool_registry
+from beantester import capabilities, capture_backend, tool_registry
 from beantester.gui import field_actions
 from beantester.i18n import T, language_codes, set_language, translate
 from beantester.icmp import Echo
@@ -40,6 +40,8 @@ from beantester.tcprow import Connection, Target
 from beantester.tool_registry import GROUPS, TOOL_BY_ID, TOOLS
 from beantester.window.core.pages import PAGES, place_of, tool_of, tool_page
 from beantester.window.core.toolbox import Toolbox
+from beantester.window.core.toolbox import nat as nat_state
+from beantester.window.core.toolbox import portscan as portscan_state
 from beantester.window.core.toolbox.base import PLAN, RUN, JobState, Said, Stream, seen_by_session
 
 HOLD_S = 120                    # a stand-in that holds a worker waits longer than any test
@@ -418,7 +420,8 @@ def test_every_answer_is_read_in_words(program, tool, scenario):
     said = state.verdict()
     assert said is None or said[1] and said[0] in ("good", "info", "warn", "bad")
     assert (said and said[0]) == LOOKS.get((tool, scenario), said and said[0])
-    words = [said[1] if said else "", state.status(), *state.says(), *(text for _kind, text in state.notes())]
+    words = [said[1] if said else "", state.status(), *state.says(), *state.details(),
+             *(text for _kind, text in state.notes())]
     assert not [one for one in words if "tools." in one or "win." in one or "{" in one], words
     assert state.done or tool == "exprtest" or (tool, scenario) == ("sockets", "none")
     if state.done and state.COPY:
@@ -432,6 +435,56 @@ def test_every_answer_is_read_in_words(program, tool, scenario):
             hash(spec.row_key(row))
         keys = [spec.row_key(row) for row in state.rows(spec.id)]
         assert len(keys) == len(set(keys)), "two rows of one key: the table would show one of them twice"
+
+
+def test_what_is_true_of_every_answer_stands_with_the_details(program):
+    """What was found is read at once. What the words mean and what was sent is there for who wants it, once."""
+    explained = set()
+    for tool, scenario in EVERY_ANSWER:
+        state = put(program, tool, scenario)
+        details = state.details()
+        assert not set(details) & {state.status(), *state.says()}, (tool, scenario)
+        assert (T(state.tool.sending) in details) == bool(state.tool.sends), tool
+        explained |= {tool} if state.explains() else set()
+    assert explained == {"portscan", "devices"}
+
+
+def test_a_scan_says_first_what_a_person_can_act_on(program):
+    known = [T(key) for key in portscan_state.KNOWN]
+    state = put(program, "portscan", "open")
+    said, explained = state.says(), state.explains()
+    assert [one for one in known if one in said] == [] and [one for one in known if one in explained] != []
+    assert T("tools.portscan.note_zero") in said, "a port that was asked for and left out"
+    assert "192.0.2.10" in state.status() and len(state.status()) < 120, "one line"
+    stopped = put(program, "portscan", "stopped")
+    assert any("1024" in one or "1,024" in one for one in stopped.says()), "how far it came before Stop"
+
+
+def test_a_conclusion_about_the_router_looks_like_what_it_means(program):
+    """A blue sign beside "calls to this computer do not work" was read as good news."""
+    looks = {}
+    for scenario in ("open", "blocked"):
+        looks[scenario] = put(program, "nat", scenario).verdict()[0]
+    assert looks == {"open": "info", "blocked": "warn"}
+    named = {key for key in nat_state.LOOKS if translate(key, "en") == key}
+    assert named == set() and set(nat_state.LOOKS.values()) == {"good", "warn"}
+
+
+def test_servers_with_a_score_say_which_way_it_counts(program):
+    assert put(program, "compare", "best").says()[0] == T("win.compare.score")
+    assert T("win.compare.score") not in put(program, "compare", "none").says()
+
+
+def test_lacking_rights_are_said_with_what_to_do(program):
+    state = put(program, "diagnostics", "bad")
+    rights = next(line for line in state.checks() if line.look == "bad")
+    assert rights.detail == T(capture_backend.current().rights_banner()) and "elevated" not in rights.detail
+
+
+def test_sockets_that_could_not_be_read_are_said_above_the_rows(program):
+    state = put(program, "sockets", "changed")
+    kinds = [kind for kind, words in state.notes() if "tcp/v6" in words]
+    assert kinds == ["warn"] and not [one for one in state.says() if "tcp/v6" in one]
 
 
 @pytest.mark.parametrize("tool, scenario", EVERY_ANSWER)

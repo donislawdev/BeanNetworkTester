@@ -243,6 +243,7 @@ class Session:
         session_repro.started(program.app, settings)
         warn_at_start(settings, program.log.say)
         program.samples.begin()
+        program.support.began()
         try:
             program.scenario.play(self.engine, settings, program.log.say)
         except Exception as fault:              # a scenario is a file: the session it broke must stop
@@ -263,6 +264,7 @@ class Session:
         if broke:
             self.fault = f"{T('win.fault.broke')} {T('win.fault.again')} {self.engine.fault or ''}".strip()
         self.program.samples.finish()
+        self.program.support.ended(by_hand=self.state == STOPPING)
         self.program.scenario.playing = ""
         self._set(STOPPED, None)
         self._call_back() if broke else self._tone("stop")

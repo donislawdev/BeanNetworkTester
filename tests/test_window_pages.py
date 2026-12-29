@@ -24,7 +24,6 @@ from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
     QLabel,
     QMenu,
-    QPlainTextEdit,
     QPushButton,
     QToolButton,
     QWidget,
@@ -34,6 +33,7 @@ from window_rulers import alive  # noqa: E402
 
 from beantester import globalkeys, hotkeys  # noqa: E402
 from beantester.gui.global_shortcuts import ENABLED  # noqa: E402
+from beantester.gui.links import DONATE, GITHUB  # noqa: E402
 from beantester.i18n import T, current_language, language_codes, translate  # noqa: E402
 from beantester.presets import PRESETS  # noqa: E402
 from beantester.window import start  # noqa: E402
@@ -50,13 +50,14 @@ from beantester.window.pages.fields import LinkBlock  # noqa: E402
 from beantester.window.pages.simulation import SimulationPage  # noqa: E402
 from beantester.window.shell.screens import SETTLE_MS, inside, room_at  # noqa: E402
 from beantester.window.shell.window import Window  # noqa: E402
-from beantester.window.widgets.ask import AskFirst, AskName, Explain  # noqa: E402
+from beantester.window.widgets.ask import AskFirst, AskName, Explain, Offer  # noqa: E402
 from beantester.window.widgets.base import ElidedLabel, text_width  # noqa: E402
 from beantester.window.widgets.buttons import Button, Switch  # noqa: E402
 from beantester.window.widgets.chords import sequences  # noqa: E402
 from beantester.window.widgets.inputs import Choice, Input  # noqa: E402
 from beantester.window.widgets.pick import PickNames  # noqa: E402
 from beantester.window.widgets.popup import Menu, Modal  # noqa: E402
+from beantester.window.widgets.reading import Reading  # noqa: E402
 from beantester.window.widgets.tiles import ThemeTile  # noqa: E402
 
 OPEN = [page.id for page in (*PLACES, *FOOTER)]
@@ -549,6 +550,59 @@ def test_a_closed_window_or_menu_is_gone(tmp_path, monkeypatch):
         kept.deleteLater()
 
 
+def test_an_offer_can_be_left_with_one_key_and_taken_with_one_press(tmp_path):
+    """Escape and Enter close it. A press that leads to nothing leaves it open and says why."""
+    with rig.shown(tmp_path, SMALLEST) as window:
+        went, answers = [], ["", "Copy this address: https://example.invalid/a-long-way/to/somewhere", ""]
+
+        def go():
+            went.append(1)
+            return answers.pop()
+        for key in (Qt.Key.Key_Escape, Qt.Key.Key_Return):
+            left = Offer(window, "A title", "Some words. " * 30, ("Go", "Where it leads", go))
+            QTimer.singleShot(0, left, lambda one=left, press=key: QTest.keyClick(one, press))
+            assert left.exec() == 0 and went == []
+        taken = Offer(window, "A title", "Some words. " * 30, ("Go", "Where it leads", go))
+        QTimer.singleShot(0, taken, taken.take.click)
+        assert taken.exec() == 1 and went == [1]
+        again = Offer(window, "A title", "Some words. " * 30, ("Go", "Where it leads", go))
+        again.fit()
+        again.show()
+        low = again.height()
+        again.take.click()
+        rulers.wait()
+        assert again.isVisible() and again.trouble.isVisible() and again.height() > low
+        assert rulers.faults(again) == [], "the words that came later have no room"
+        again.reject()
+        again.deleteLater()
+
+
+def test_the_window_is_free_only_with_nothing_over_it(tmp_path):
+    with rig.shown(tmp_path) as window:
+        window.activateWindow()
+        rulers.wait()
+        assert window.program.desk.free()
+        over = Offer(window, "A title", "Words", ("Go", "Where", lambda: ""))
+        over.open()
+        rulers.wait()
+        assert not window.program.desk.free()
+        over.reject()
+        over.deleteLater()
+        window.activateWindow()
+        rulers.wait()
+        assert window.program.desk.free()
+
+
+def test_the_heart_in_the_panel_tells_the_program(tmp_path, monkeypatch):
+    """Whoever opened the support page by themselves is not asked later."""
+    followed = []
+    with rig.shown(tmp_path) as window:
+        monkeypatch.setattr(window.program, "follow", lambda page: followed.append(page) or "")
+        for item in window.rail.links:
+            item.click()
+        assert followed == [DONATE, GITHUB]
+
+
 def test_what_takes_time_is_read_beside_the_window(tmp_path):
     held, beside = threading.Event(), []
 
@@ -561,7 +615,7 @@ def test_what_takes_time_is_read_beside_the_window(tmp_path):
         raise OSError("no list here")
     with rig.shown(tmp_path) as window:
         page = Explain(window, "A", read=slow)          # it is open while the answer is still held back
-        words = page.findChild(QPlainTextEdit)
+        words = page.findChild(Reading)
         rig.until(lambda: beside, rulers.wait)
         assert beside == [True] and "found" not in words.toPlainText()
         gone = Explain(window, "A", read=slow)          # closed before the answer: nobody is told
@@ -569,13 +623,13 @@ def test_what_takes_time_is_read_beside_the_window(tmp_path):
         rulers.wait()
         held.set()
         rig.until(lambda: words.toPlainText() == "found", rulers.wait)
-        failed = Explain(window, "A", read=broken).findChild(QPlainTextEdit)
+        failed = Explain(window, "A", read=broken).findChild(Reading)
         rig.until(lambda: failed.toPlainText() == "no list here", rulers.wait)
 
 
 def test_what_a_page_may_offer_is_not_a_name_of_qt():
     """The window asks a page whether it has these. "find" was one of them, and every widget of Qt has a find."""
-    offers = ("tick", "keep", "bring", "to_search", "head_actions", "tabs", "scrolls", "search")
+    offers = ("tick", "keep", "bring", "to_search", "head_actions", "title_marks", "tabs", "scrolls", "search")
     assert [name for name in offers if hasattr(QWidget, name)] == []
     assert hasattr(QWidget, "find"), "nothing would be found"
 

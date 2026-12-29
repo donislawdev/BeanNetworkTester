@@ -6,7 +6,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QFileDialog
 
 from ...i18n import T
-from ..widgets.ask import AskFirst, AskName, Tell
+from ..widgets.ask import AskFirst, AskName, Offer, Tell
 
 
 class WindowDesk(QObject):
@@ -44,6 +44,13 @@ class WindowDesk(QObject):
 
     def sure(self, title, text, action, loses=True):
         return AskFirst(self.window, title, text, action, *(() if loses else ("", "go"))).answer()
+
+    def free(self):
+        app = QApplication
+        return self.window.isActiveWindow() and app.activeModalWidget() is None and app.activePopupWidget() is None
+
+    def offer(self, title, text, link):
+        Offer(self.window, title, text, link).exec()
 
     def name(self, title, text, now):
         return AskName(self.window, title, text, now, lambda _typed: ("", "", T("win.ask.save"))).answer()

@@ -68,8 +68,10 @@ class State(JobState):
         return LOOKS.get(key, "info"), T(key, **args)
 
     def says(self):
-        problems = [row.problem for row in self.result.rows if row.problem] if self.done else ()
-        return [T(key, **args) for key, args in problems[:MOST_PROBLEMS]]
+        rows = self.result.rows if self.done else ()
+        problems = [T(key, **args) for key, args in [row.problem for row in rows if row.problem][:MOST_PROBLEMS]]
+        several = sum(row.score is not None for row in rows) > 1
+        return [*([T("win.compare.score")] if several else ()), *problems]
 
     def report(self):
         return compare.report(self.result)

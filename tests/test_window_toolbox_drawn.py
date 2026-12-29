@@ -349,7 +349,9 @@ def test_a_tool_the_system_cannot_run_says_why_and_leads_to_the_others(window, m
     rulers.wait()
     view = window.pages[tool_page("devices")][0]
     assert isinstance(view, NotHere) and rulers.faults(window) == []
-    assert view.findChild(Button) is None and len(view.head_actions) == 2
+    assert view.findChild(Button) is None and len(view.head_actions) == 1
+    marks = window.pages[tool_page("devices")][1].whole[0][1:]
+    assert len(marks) == 2 and all(mark.isVisible() for mark in marks), "its help and its star"
 
 
 def test_a_tool_that_does_not_open_leaves_the_others_alone(window, monkeypatch):
@@ -394,6 +396,54 @@ def test_a_favourite_stands_once_and_first_and_the_menu_of_every_tool_knows_it(w
     inside = [line for action in menu.actions() if action.menu() for line in action.menu().actions()]
     assert len(inside) == len(TOOLS) and [line.text() for line in inside if not line.isEnabled()] == [T("tools.ping.tab")]
     rig.bury(menu)
+
+
+def test_the_star_on_the_page_of_a_tool_and_the_one_in_the_list_are_one(window):
+    def stars():
+        return view.title_marks[0].on, page.tiles["ping"].star.on
+    page = list_of(window)
+    view = open_tool(window, "ping")
+    assert stars() == (False, False)
+    view.title_marks[0].click()
+    list_of(window)
+    assert stars() == (True, True) and window.program.tools.shelf.is_favourite("ping")
+    page.tiles["ping"].star.click()
+    rulers.wait()
+    open_tool(window, "ping")
+    assert stars() == (False, False), "the page was built before the list took it back"
+
+
+# -- what is read at once, and what waits --------------------------------------------------------------------------------------- #
+def lines_of(view):
+    return {name: line.isVisibleTo(view) for name, line in
+            (("sends", view.sends), ("fold", view.fold), ("details", view.details))}
+
+
+def test_what_a_tool_sends_is_read_before_the_press_and_later_on_request(window):
+    view = open_tool(window, "portscan")
+    assert lines_of(view) == {"sends": True, "fold": False, "details": False}
+    view = open_tool(window, "portscan", "open")
+    assert lines_of(view) == {"sends": False, "fold": True, "details": False}
+    view.fold.click()
+    rulers.wait()
+    assert lines_of(view)["details"] and T("tools.portscan.sends") in view.details.text
+    assert view.fold.toolTip() != "" and T("win.tool.details_hide") in view.fold.toolTip()
+    view.fold.click()
+    rulers.wait()
+    assert not lines_of(view)["details"]
+
+
+def test_details_a_person_opened_stay_open(window):
+    """With the next results, on the way back from another page, and when the window is built again."""
+    view = open_tool(window, "portscan", "open")
+    view.fold.click()
+    state = view.state
+    for again in (lambda: tool_answers.put(state, "silent"), lambda: list_of(window), lambda: window.speak("de"),
+                  lambda: window.speak("en")):
+        again()
+        view = open_tool(window, "portscan")
+        assert lines_of(view)["details"] and not view.fold.folded
+    assert not open_tool(window, "nat", "open").state.unfolded, "each tool has its own"
 
 
 def test_a_search_finds_a_tool_and_enter_opens_the_best_one(window):

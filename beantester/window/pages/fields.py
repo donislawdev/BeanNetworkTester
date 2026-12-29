@@ -16,7 +16,7 @@ from ..look.theme import theme
 from ..widgets.ask import HelpButton
 from ..widgets.base import ElidedLabel, Icon, label, px, row, set_tip, text_width, tip_html
 from ..widgets.boxes import Columns
-from ..widgets.buttons import Button, CheckBox, Switch
+from ..widgets.buttons import Button, CheckBox, Sign, Switch
 from ..widgets.chips import Chips
 from ..widgets.inputs import Choice, Input
 from ..widgets.pick import PickNames
@@ -177,8 +177,7 @@ class RecentPrograms:
 
     def __init__(self, program, key):
         self.last, self.form, self.key, self.keys = program.last_programs, program.form, key, {key}
-        forget = Button("", "cross", "mini", T("win.lately.forget"), self.last.forget)
-        forget.setFixedWidth(px("mini"))
+        forget = Sign("cross", T("win.lately.forget"), self.last.forget)
         self.widget = Chips(lambda text: self.form.put(key, text), T("win.lately.title"), forget)
         self.refresh()
 

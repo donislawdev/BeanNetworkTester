@@ -8,11 +8,16 @@ from ..widgets.buttons import Button
 from ..widgets.scroll import Scroll
 
 
+def _wide(parts):
+    """A line of widgets, as ``row`` sets them."""
+    return sum(part.sizeHint().width() for part in parts) + (len(parts) - 1) * px("space_s")
+
+
 class PageFrame(QWidget):
     """The heading every page has, then the page. ``back``: (words, what it does) of the way to the page
-    this one was opened from."""
+    this one was opened from. ``marks`` stand right behind the title."""
 
-    def __init__(self, page, body, actions=(), back=None):
+    def __init__(self, page, body, actions=(), back=None, marks=()):
         super().__init__()
         self.setObjectName("page")
         box = QVBoxLayout(self)
@@ -22,11 +27,11 @@ class PageFrame(QWidget):
         words = QVBoxLayout()
         words.setSpacing(px("space_line"))
         self.title, self.actions = label(T(page.title), role="title"), actions
-        self.whole = [self.title]           # what is read in one line, whatever stands beside it
+        self.whole = [(self.title, *marks)]     # the lines that are read whole, whatever stands beside them
         if back:
-            self.whole.append(Button(back[0], "left", "back", on_click=back[1]))
-            words.addLayout(row(self.whole[-1], stretch_last=True))
-        words.addWidget(self.title)
+            self.whole.append((Button(back[0], "left", "back", on_click=back[1]),))
+            words.addLayout(row(*self.whole[-1], stretch_last=True))
+        words.addLayout(row(*self.whole[0], stretch_last=True))
         self.about = label(T(page.about), ink="muted", wrap=True)
         words.addWidget(self.about)
         self.head = row(words, *([Flow(*actions, gap="space_s")] if actions else ()))
@@ -42,8 +47,7 @@ class PageFrame(QWidget):
         the buttons stand under the title, in as many lines as their words need in this language."""
         super().resizeEvent(event)
         self.about.setVisible(self.height() >= px("about_least"))
-        needs = max(part.sizeHint().width() for part in self.whole) + sum(
-            px("space_s") + part.sizeHint().width() for part in self.actions)
+        needs = max(map(_wide, self.whole)) + sum(px("space_s") + part.sizeHint().width() for part in self.actions)
         fits = needs <= self.width() - 2 * px("space_xl")
         self.head.setDirection(QBoxLayout.Direction.LeftToRight if fits else QBoxLayout.Direction.TopToBottom)
 

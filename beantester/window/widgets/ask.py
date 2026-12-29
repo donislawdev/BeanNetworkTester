@@ -1,14 +1,14 @@
 """Small windows: one asks for a name, one asks before something is lost, one says what went wrong."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QPlainTextEdit
+from PySide6.QtWidgets import QLabel
 
 from ...i18n import T
-from ..look.theme import theme
 from .base import label, px, row, set_ink
 from .boxes import Banner
-from .buttons import Button
+from .buttons import Button, Sign
 from .inputs import Input
 from .popup import Modal
+from .reading import Reading
 
 CLOSE = "buttons.close"
 
@@ -25,9 +25,12 @@ class Small(Modal):
         self.box.addSpacing(px("space_xs"))
         self.box.addLayout(row(None, *buttons))
 
-    def exec(self):
+    def fit(self):
         """As high as the words need at this width: Qt asks for the height at another one."""
         self.resize(self.width(), self.box.totalHeightForWidth(self.width()))
+
+    def exec(self):
+        self.fit()
         return super().exec()
 
 
@@ -112,31 +115,68 @@ class Tell(Small):
         self.open()
 
 
-class Explain(Modal):
-    """A page of help, with its examples in columns. It can be copied from, and it scrolls.
-    ``read()`` instead of ``text`` = the words need a moment to be found."""
+class Trouble(QLabel):
+    """Why a press led to nothing, below the words of a small window. It holds an address, so it can be copied."""
 
-    def __init__(self, parent, title, text="", read=None):
+    def __init__(self):
+        super().__init__(textFormat=Qt.TextFormat.PlainText, wordWrap=True)
+        set_ink(self, "warn")
+        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.hide()
+
+    def put(self, words):
+        self.setText(words)
+        self.setVisible(bool(words))
+
+
+class Offer(Small):
+    """Something to take or to leave. It waits for nobody: Enter and Escape close it. ``link``: (words, tip, what
+    it does), and that says "" or why there is nothing to see."""
+
+    def __init__(self, parent, title, about, link, icon="heart"):
+        super().__init__(parent, title, about)
+        words, tip, self.go = link
+        self.trouble = Trouble()
+        self.box.addWidget(self.trouble)
+        self.take = Button(words, icon, tip=tip, on_click=self._take)
+        leave = Button(T("buttons.close"), look="go", on_click=self.reject)
+        leave.setDefault(True)
+        self.close_with(self.take, leave)
+        leave.setFocus()
+
+    def _take(self):
+        said = self.go()
+        self.trouble.put(said)
+        self.fit() if said else self.accept()
+
+
+class Explain(Modal):
+    """A page of help. ``read()`` instead of ``text`` = the words need a moment to be found. ``parts`` go below the
+    text (``Reading.put``). ``link``: (words, tip, what it does) of the way to more of it. That says "" or why
+    there is nothing to see."""
+
+    def __init__(self, parent, title, text="", read=None, parts=(), link=None):
         super().__init__(parent, title)
         self.resize(px("help_width"), px("dialog_height"))
-        view = QPlainTextEdit(text or T("win.pick.reading"), readOnly=True)
-        view.setProperty("look", "help")
-        view.setFont(theme.font(fixed=True))
+        view = Reading()
+        view.put(text or T("win.pick.reading"), parts)
         view.setAccessibleName(title)
         self.box.addWidget(view, 1)
         close = Button(T(CLOSE), look="go", on_click=self.accept)
         close.setDefault(True)
-        self.box.addLayout(row(None, close))
+        self.trouble = Trouble()
+        self.box.addWidget(self.trouble)
+        self.more = Button(link[0], "globe", tip=link[1], on_click=lambda: self.trouble.put(link[2]())) if link else None
+        self.box.addLayout(row(*((self.more,) if link else ()), None, close))
         if read is not None:
-            self.read_aside(read, lambda words, fault: view.setPlainText(fault or words))
+            self.read_aside(read, lambda words, fault: view.put(fault or words))
 
 
-class HelpButton(Button):
+class HelpButton(Sign):
     """A question mark beside a field whose tooltip is not enough."""
 
     def __init__(self, title, text):
         """Both are keys of texts. ``text`` can be several of them, a paragraph each."""
         parts = (text,) if isinstance(text, str) else text
-        super().__init__("", "question", "mini", tip=T(title),
-                         on_click=lambda: Explain(self.window(), T(title), "\n\n".join(map(T, parts))).exec())
-        self.setFixedSize(px("mini"), px("mini"))
+        super().__init__("question", T(title),
+                         lambda: Explain(self.window(), T(title), "\n\n".join(map(T, parts))).exec())

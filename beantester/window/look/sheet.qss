@@ -111,6 +111,6 @@ QHeaderView::section { background: $card; color: $text_muted; font-size: ${font_
 QHeaderView::section:hover { color: $text; background: $card_alt; }
 QAbstractScrollArea::corner { background: transparent; border: none; }
 QTableCornerButton::section { background: $card; border: none; }
-QPlainTextEdit[look="help"] { background: transparent; color: $text; border: none; padding: 0; }
+QTextEdit[look="help"] { background: transparent; color: $text; border: none; padding: 0; }
 QFrame#clock { background: $card; border: 1px solid $line; border-radius: 0; }
 QPlainTextEdit[look="log"] { background: $input; color: $text_soft; border: none; border-top: 1px solid $line; border-radius: 0; padding: ${space_s}px ${space_l}px; }

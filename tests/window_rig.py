@@ -61,6 +61,7 @@ class Told:
     def __init__(self):
         self.answer, self.path, self.clipboard, self.typed = True, "", "", None
         self.asked, self.faults, self.flashes, self.waiting, self.soon = [], [], 0, [], []
+        self.here, self.offers = True, []
 
     def wake(self):
         pass
@@ -87,6 +88,12 @@ class Told:
     def sure(self, title, _text, _action, _loses=True):
         self.asked.append(title)
         return self.answer
+
+    def free(self):
+        return self.here
+
+    def offer(self, title, text, link):
+        self.offers.append((title, text, link))
 
     def name(self, title, _text, _now):
         self.asked.append(title)
@@ -146,13 +153,14 @@ def app():
         os.environ["QT_QPA_PLATFORM"] = f"offscreen:configfile={screen}"
     from PySide6.QtWidgets import QApplication
 
-    from beantester.window.look.theme import theme
+    from beantester.window.look.theme import FIXED, theme
     out = QApplication.instance() or QApplication([])
     if theme.active is None:
         if sys.platform == "win32":
             font = out.font()
             font.setFamily("Segoe UI")
             out.setFont(font)
+            FIXED["offscreen"] = FIXED["windows"]       # the letters of columns, that Qt does not find here either
         theme.start(out)
     theme.set_scale(out, 1.0, 1.0)
     theme.choose(out, "dark")
@@ -202,9 +210,9 @@ def asked_desk(window):
 
     class Asked(WindowDesk):
         answer, path, typed = True, "", None
-        sure, name, fault = Told.sure, Told.name, Told.fault
+        sure, name, fault, offer = Told.sure, Told.name, Told.fault, Told.offer
         save_path, open_path = Told.save_path, Told.open_path
 
     out = Asked(window, window.program.settle)
-    out.asked, out.faults = [], []
+    out.asked, out.faults, out.offers = [], [], []
     return out

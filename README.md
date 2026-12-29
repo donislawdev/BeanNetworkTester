@@ -2338,12 +2338,16 @@ beantester/              the implementation package
     core/                everything behind the window, with no toolkit: the form, the session,
                          the samples, the list of connections, the settings, the networks
       shelf.py           how a person arranged a long list: favourites and folded groups
+      help.py            the help of a page (F1), the shortcuts and the guide on the website
+      guide_paths.py     the addresses of those guides, written by tools/window_guides.py
+      support.py         the window that asks for support: when it comes, and only once
       toolbox/           what each tool asks, does and says, one file per tool
     look/                the themes, the sizes and the icons - the only place with raw values
       program_icons.py   the icon of a program, read off the window's thread
     widgets/             the parts every page is built of
       asks.py            what a tool asks before it starts, with its button
       checks.py          a list of what was looked at and how it is
+      reading.py         words to read: paragraphs, columns and shortcuts, never markup
     pages/               the pages, and a hidden one that shows every part in every state
       tools.py           the list of the tools: search, groups, favourites
       toolbox/           the page of a tool: one for all of them, and the few that differ

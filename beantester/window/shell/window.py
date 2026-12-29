@@ -12,15 +12,17 @@ from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QStackedWi
 
 from ... import appinfo, crashlog, winenv
 from ...gui import global_shortcuts
-from ...gui.links import open_page
 from ...i18n import T
 from ..core import files
 from ..core.desk import Desk
+from ..core.help import opened as help_of
 from ..core.pages import FOOTER, LINKS, LISTED, PAGES, PLACES, place_of
 from ..core.prefs import NORMAL, SCALES
 from ..core.state import CLOCK_WINDOW, TICK_MS
 from ..look.theme import theme
+from ..widgets.ask import Explain
 from ..widgets.base import px
+from ..widgets.buttons import Sign
 from .clock import ClockWindow
 from .desk import WindowDesk
 from .frame import Notices, PageFrame
@@ -85,7 +87,7 @@ class Window(QMainWindow):
                 "save": lambda: files.save_settings(program), "load": lambda: files.open_settings(program),
                 "next_tab": lambda: self._step(1), "prev_tab": lambda: self._step(-1),
                 "settings": lambda: program.go("settings"), "countdown_window": program.toggle_clock,
-                "clear_log": program.log.clear, "find": self.to_search, "log": self.toggle_log,
+                "clear_log": program.log.clear, "help": self.help, "find": self.to_search, "log": self.toggle_log,
                 "bigger": lambda: self.zoom(1), "smaller": lambda: self.zoom(-1), "normal": lambda: self.zoom(0),
                 "catalogue": lambda: program.go("catalogue")}
 
@@ -94,7 +96,7 @@ class Window(QMainWindow):
         """Everything drawn, new. Pages come when they are opened."""
         program = self.program
         self.rail = Rail(PLACES, FOOTER, program.go_to_place, self.icons[0],
-                         [(*link, lambda page=link[0]: open_page(page, program.log.say)) for link in LINKS])
+                         [(*link, lambda page=link[0]: program.follow(page)) for link in LINKS])
         self.bar, self.notices = SessionBar(program), Notices(program)
         self.stack, self.log = QStackedWidget(), LogPanel(program.log, self.log_open, self.toggle_log)
         right = QVBoxLayout()
@@ -281,7 +283,8 @@ class Window(QMainWindow):
         if page.id not in self.pages:
             module, name = page.view.split(":")
             view = getattr(importlib.import_module(f"..pages.{module}", __package__), name)(self)
-            frame = PageFrame(page, view, getattr(view, "head_actions", ()), self._way_back(page))
+            marks = (Sign("question", T("win.help.tip"), self.help), *getattr(view, "title_marks", ()))
+            frame = PageFrame(page, view, getattr(view, "head_actions", ()), self._way_back(page), marks)
             self.stack.addWidget(frame)
             self.pages[page.id] = (view, frame)
             self._bring(page.id)
@@ -315,6 +318,11 @@ class Window(QMainWindow):
         here = place_of(self.program.page)
         at = places.index(here) if here in places else 0
         self.program.go_to_place(places[(at + by) % len(places)])
+
+    def help(self):
+        """About the page on screen."""
+        title, what = help_of(self.program, self.program.page)
+        Explain(self, title, **what).exec()
 
     def to_search(self):
         view = self.pages[self.program.page][0]

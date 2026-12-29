@@ -940,8 +940,8 @@ def test_the_spawn_allowlist_names_a_place_not_a_call():
 def test_a_url_literal_lives_only_where_the_licence_needs_one():
     """An address in the code is an endpoint waiting for a caller.
 
-    Allowed in exactly two files: ``appinfo.py`` holds the two pages the page
-    buttons open (support, GitHub), and ``legal.py`` holds the component source URLs that
+    Allowed in exactly two files: ``appinfo.py`` holds the pages the
+    buttons open (support, GitHub, the guides), and ``legal.py`` holds the component source URLs that
     convention 35 obliges us to publish. Docstrings are exempt - prose about a
     URL is not a URL.
     """
@@ -1228,6 +1228,10 @@ TOOLS_TAB_QUIET_EXCEPTIONS: dict = {
         "a constant, in the same module for the same reason: the GitHub button's "
         "page (gui/links.py), opened in the browser on a click in the header or the "
         "About window. Nothing on this tab reads it.",
+    ("beantester/appinfo.py", "url", "https://beannetworktester.donislawdev.com"):
+        "a constant, in the same module for the same reason: the website's guides, "
+        "opened in the browser on a click in the help of a page (F1). Nothing on this "
+        "tab reads it.",
     # The port check. How it was checked that it sends nothing, three ways: the
     # probe is bind + close on a LOOPBACK address (`nettools/portcheck.py::probe`,
     # read in full); an audit hook in a subprocess sees only

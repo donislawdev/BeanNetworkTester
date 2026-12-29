@@ -17,9 +17,9 @@ def details_table(tool_id, table_id, empty_text, ink):
     """A table of ``nettools.adapters.Detail``. In the order they come: they are read like a page."""
     return Table(
         table_id, f"tools.{tool_id}.tab", (
-            column(tool_id, "item", lambda one: say(one.item), 200),
-            column(tool_id, "value", lambda one: say(one.value), 190),
-            column(tool_id, "note", lambda one: ", ".join(map(say, one.note)), 110)),
+            column(tool_id, "item", lambda one: say(one.item), 180),
+            column(tool_id, "value", lambda one: say(one.value), 210),
+            column(tool_id, "note", lambda one: ", ".join(map(say, one.note)), 130)),
         row_key=lambda one: one.key, ink=ink, fills="value", sorts=False, empty_title="win.tool.empty", empty_text=empty_text)
 
 

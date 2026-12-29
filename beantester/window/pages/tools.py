@@ -32,9 +32,15 @@ class ToolsPage(QWidget):
         self.box.setContentsMargins(px("space_xl"), 0, beside(), px("space_xl"))
         self.box.setSpacing(px("space_l"))
         self.box.addStretch(1)
-        self.parts, self.tiles, self.first = [], {}, None
+        self.parts, self.tiles, self.first, self.liked = [], {}, None, ()
         self.tools.changed.connect(self._mark)
         self.fill()
+
+    def showEvent(self, event):
+        """A tool can have become a favourite on its own page since."""
+        super().showEvent(event)
+        if self.liked != self.tools.favourites():
+            self.fill()
 
     def fill(self):
         """Every part anew: another search, or another favourite."""
@@ -43,14 +49,14 @@ class ToolsPage(QWidget):
             self.box.removeWidget(part)
             part.hide()
             part.deleteLater()
-        self.parts, self.tiles, self.first = [], {}, None
+        self.parts, self.tiles, self.first, self.liked = [], {}, None, self.tools.favourites()
         (self._put_found if self.tools.query.strip() else self._put_all)()
         self._mark()
         if held in self.tiles:
             self.tiles[held].setFocus()
 
     def _put_all(self):
-        liked = self.tools.favourites()
+        liked = self.liked
         parts = [(FAVOURITES, Icon("star_on", "accent_text"), T("win.net.favourites"), liked)]
         parts += [(group.id, Icon(ICONS[group.id]), T(group.title),
                    [tool for tool in tools_in(group.id) if tool not in liked]) for group in GROUPS]

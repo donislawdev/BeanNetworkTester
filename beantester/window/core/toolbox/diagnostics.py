@@ -4,13 +4,14 @@ The report is made to be public, so the parts with addresses are in it only afte
 """
 from typing import NamedTuple
 
-from .... import capabilities
+from .... import capabilities, capture_backend
 from ....i18n import T
 from ....nettools import diagnostics
 from ..specs import Ask, Move
 from .base import JobState, on_linux
 
 LOOKS = {diagnostics.OK: "good", diagnostics.WARN: "warn", diagnostics.FAIL: "bad"}
+RIGHTS = ("administrator", "privileges")    # the check of the rights, by the name each system gives it
 SECTIONS = ("adapters", "proxy")        # of the report; each is named like what reads it (``capabilities.py``)
 
 
@@ -29,6 +30,8 @@ class Checked(NamedTuple):
 
 def _line(check):
     key, words = diagnostics.check_key(check.name), diagnostics.detail_words(check)
+    if check.name in RIGHTS and check.state == diagnostics.FAIL:
+        words = capture_backend.current().rights_banner(), {}       # what to do about it, as at the top of the window
     name = T(key)
     return Checked(LOOKS.get(check.state, "warn"), T(f"tools.diagnostics.state.{check.state}"),
                    check.name if name == key else name, T(words[0], **words[1]) if words else check.detail)

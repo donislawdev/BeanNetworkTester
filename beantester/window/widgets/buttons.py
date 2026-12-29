@@ -68,6 +68,33 @@ class Button(QPushButton):
             self.setIcon(icon)
 
 
+class Sign(Button):
+    """Only a sign, small and square. ``tip`` says what it does, also to a screen reader."""
+
+    def __init__(self, icon, tip="", on_click=None):
+        super().__init__("", icon, "mini", tip, on_click)
+        self.setFixedSize(px("mini"), px("mini"))
+
+
+class Fold(Button):
+    """A word that shows and hides what stands below it. ``tips``: what a press does while that is shown, and
+    while it is hidden. ``on_fold(folded)``: a person pressed it."""
+
+    def __init__(self, title, tips, on_fold):
+        super().__init__(title, "down", "fold", icon_last=True, on_click=self._press)
+        self.tips, self.on_fold, self.folded = tips, on_fold, False
+        self.put(False)
+
+    def _press(self):
+        self.put(not self.folded)
+        self.on_fold(self.folded)
+
+    def put(self, folded):
+        self.folded = folded
+        self.dress(icon="right" if folded else "down")
+        set_tip(self, self.tips[folded])
+
+
 class CheckBox(KeyRing, QCheckBox):
     """A choice inside a form: it takes effect with Start or "Apply changes". Long words go on in a second line."""
     WRAP = Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextWordWrap

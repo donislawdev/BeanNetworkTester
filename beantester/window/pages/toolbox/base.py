@@ -10,16 +10,16 @@ from ....tool_registry import GROUPS, tools_in
 from ...core.pages import tool_page
 from ...core.tables import arrangement, keep_arrangement
 from ...look.theme import theme
-from ...widgets.ask import HelpButton
 from ...widgets.asks import Asks
 from ...widgets.base import Icon, Sentence, label, px, row
 from ...widgets.boxes import BANNER, Banners, Card, Empty
-from ...widgets.buttons import Button
+from ...widgets.buttons import Button, Fold
 from ...widgets.chart import Legend, LineChart
 from ...widgets.figures import Share
 from ...widgets.popup import Menu
 from ...widgets.scroll import beside
 from ...widgets.table import DataTable, table_card
+from ...widgets.tiles import Favourite
 
 
 def other_tools(program, button, own):
@@ -41,20 +41,37 @@ def other_tools(program, button, own):
     return menu
 
 
-def head(program, tool, help_keys, *own):
-    """The buttons beside the name of a tool: ``own`` are the ones it adds."""
+class ToolStar(Favourite):
+    """At the name of a tool: a person who works with it often says so here, not only in the list."""
+
+    def __init__(self, program, tool):
+        self.shelf, self.tool = program.tools.shelf, tool.id
+        super().__init__(T(tool.title), self.shelf.is_favourite(tool.id), self._press)
+
+    def _press(self):
+        self.shelf.star(self.tool, not self.shelf.is_favourite(self.tool))
+        self.put(self.shelf.is_favourite(self.tool))
+
+    def showEvent(self, event):
+        """The list can have changed it since."""
+        super().showEvent(event)
+        self.put(self.shelf.is_favourite(self.tool))
+
+
+def head(program, tool, *own):
+    """The buttons of the page of a tool: ``own`` are the ones it adds."""
     others = Button(T("win.tool.others"), "down", icon_last=True,
                     on_click=lambda: other_tools(program, others, tool.id).open_at(others))
-    return (HelpButton(tool.title, help_keys), *own, others)
+    return (*own, others)
 
 
 class NotHere(QWidget):
-    """A tool that cannot be used: this system does not offer what it needs, or it did not open. Its help
-    and the way to the other tools stay."""
+    """A tool that cannot be used: this system does not offer what it needs, or it did not open. The way to
+    the other tools stays."""
 
     def __init__(self, program, tool, why):
         super().__init__()
-        self.head_actions = head(program, tool, (f"tools.{tool.id}.help_body",))
+        self.title_marks, self.head_actions = (ToolStar(program, tool),), head(program, tool)
         box = QVBoxLayout(self)
         box.setContentsMargins(px("space_xl"), 0, beside(), px("space_xl"))
         card = Card()
@@ -73,7 +90,8 @@ class ToolPage(QWidget):
         self.copy = Button(T(state.COPY) if state.COPY else "", "copy", tip=T(state.COPY_TIP), on_click=self._copy)
         self.save = Button(T("tools.common.export"), "save", tip=T(state.SAVE_TIP) if state.SAVE_TIP else "",
                            on_click=state.save)
-        self.head_actions = head(self.program, tool, state.help(),
+        self.title_marks = (ToolStar(self.program, tool),)
+        self.head_actions = head(self.program, tool,
                                  *(self.moves[move.key] for move in state.MOVES if move.head),
                                  *((self.copy,) if state.COPY else ()), *((self.save,) if state.SAVE_TIP else ()))
         self.notes = Banners()
@@ -106,12 +124,19 @@ class ToolPage(QWidget):
         said.setStretch(1, 1)
         self.answer.setLayout(said)
         self.more, self.status, self.share = Sentence(ink="text_soft"), Sentence(ink="text_muted"), Share()
+        self.fold = Fold(T("win.tool.details"), (T("win.tool.details_hide"), T("win.tool.details_show")), self._fold)
+        self.details = Sentence(ink="text_muted")
+        self.sends = label(T(self.tool.sending) if self.tool.sends else "", role="caption", ink="muted", wrap=True)
+        said = row(self.status, self.fold)
+        said.setStretch(0, 1)
         card.body.setSpacing(px("space_m"))
-        for part in (self.answer, self.more, self.status, self.share):
+        for part in (self.answer, self.more, said, self.details, self.share, self.sends):
             card.add(part)
-        if self.tool.sends:
-            card.add(label(T(self.tool.sending), role="caption", ink="muted", wrap=True))
         return card
+
+    def _fold(self, folded):
+        self.state.unfolded = not folded
+        self.draw_question()
 
     # -- of the tool ----------------------------------------------------------------------------------- #
     def build(self, box):
@@ -164,7 +189,14 @@ class ToolPage(QWidget):
             icon, role = BANNER[ink][:2]
             self.sign.show_icon(icon, role)
             self.verdict.put(words)
-        for line, said in ((self.more, "\n".join(state.says())), (self.status, state.status())):
+        # What the tool sends is read before the first press. From then on the room is for what it found.
+        begun = state.done or state.working
+        self.sends.setVisible(self.tool.sends and not begun)
+        details = state.details() if begun else ()
+        self.fold.setVisible(bool(details))
+        self.fold.put(not state.unfolded)
+        for line, said in ((self.more, "\n".join(state.says())), (self.status, state.status()),
+                           (self.details, "\n".join(details) if state.unfolded else "")):
             line.setVisible(bool(said))
             line.put(said)
         done = state.share()

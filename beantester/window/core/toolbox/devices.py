@@ -16,6 +16,7 @@ from .base import A_MAC, AN_IPV4, RUN, JobState, Said, column, failure
 
 NETWORKS, RENAME, FORGET = "networks", "rename", "forget"
 TABLE = "devices"
+RANDOM = "tools.devices.random"     # true of every scan: it stands with the details
 INKS = {devicebook.NEW: "warn", devicebook.AWAY: "text_muted"}
 
 
@@ -145,10 +146,13 @@ class State(JobState):
         scan, view = self.result
         new = sum(entry.new for entry in view.entries)
         said = [("tools.devices.new_ones", {"n": new})] if new else []
-        said += devices.conclusions(scan)[1:]
+        said += [one for one in devices.conclusions(scan)[1:] if one[0] != RANDOM]
         if view.first_scan and not scan.stopped:
             said.append(("tools.devices.first", {}))
         return [T(key, **args) for key, args in said]
+
+    def explains(self):
+        return [T(RANDOM)] if self.done and RANDOM in dict(devices.conclusions(self.result.scan)) else ()
 
     def notes(self):
         problem = self.trouble or (self.done and self.result.view.problem and Said(

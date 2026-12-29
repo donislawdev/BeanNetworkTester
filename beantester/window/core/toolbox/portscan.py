@@ -14,6 +14,8 @@ from .base import PORTS, RUN, JobState, column
 
 NAMES = {portscan.TCP: "tools.portscan.tcp", portscan.UDP: "tools.portscan.udp"}
 INKS = {portscan.OPEN: "good", portscan.UNREACHABLE: "warn", portscan.DENIED: "warn", portscan.FAILED: "warn"}
+# What these sentences say is true of every scan: a person who knows it does not have to read it again.
+KNOWN = {f"tools.portscan.say.{name}" for name in ("tcp_silent", "again", "udp", "udp_no_closed", "udp_rate")}
 ASK_OVER_S = 300                # every port of a computer behind a router takes about 1 h 42 min
 TABLE = "port_scan"
 
@@ -116,22 +118,31 @@ class State(JobState):
             "tools.portscan.count", open=by_state[portscan.OPEN], silent=by_state[portscan.SILENT],
             total=sum(found.values()))
 
+    def _said(self, known):
+        found = portscan.conclusions(self.result) if self.done else ()
+        return [T(key, **args) for key, args in found if (key in KNOWN) == known]
+
     def says(self):
-        return [T(key, **args) for key, args in portscan.conclusions(self.result)] if self.done else ()
+        said, result = self._said(False), self.result
+        if self.done and result.stopped:
+            said.append(T("tools.portscan.note_stopped", made=result.made, planned=result.planned))
+        if self.done and result.plan.skipped_zero:
+            said.append(T("tools.portscan.note_zero"))
+        return said
 
     def about(self, result):
         plan = result.plan
-        said = [T("tools.portscan.note_scanned", address=plan.target.address, ports=len(plan.ports),
+        return [T("tools.portscan.note_scanned", address=plan.target.address, ports=len(plan.ports),
                   protocols=", ".join(plan.protocols))]
-        if plan.target.name:
-            said.append(T("tools.portscan.note_name", name=plan.target.typed))
-        said.append(T("tools.portscan.note_near" if plan.pace.near else "tools.portscan.note_far",
-                      at_once=plan.pace.at_once, rate=plan.pace.per_second, s=portscan.seconds_text(plan.pace.wait_s)))
-        if result.stopped:
-            said.append(T("tools.portscan.note_stopped", made=result.made, planned=result.planned))
-        if plan.skipped_zero:
-            said.append(T("tools.portscan.note_zero"))
-        return said
+
+    def explains(self):
+        if not self.done:
+            return ()
+        plan = self.result.plan
+        name = [T("tools.portscan.note_name", name=plan.target.typed)] if plan.target.name else []
+        return [*self._said(True), *name, T(
+            "tools.portscan.note_near" if plan.pace.near else "tools.portscan.note_far", at_once=plan.pace.at_once,
+            rate=plan.pace.per_second, s=portscan.seconds_text(plan.pace.wait_s))]
 
     def report(self):
         return portscan.report(self.result)

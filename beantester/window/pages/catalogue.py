@@ -14,7 +14,7 @@ from ..core.specs import Ask, Chart, Series
 from ..core.tables import EVENTS
 from ..look.icons import FILL, STROKE
 from ..look.theme import theme
-from ..widgets.ask import AskFirst, AskName, AskNote, HelpButton, Tell
+from ..widgets.ask import AskFirst, AskName, AskNote, HelpButton, Offer, Tell
 from ..widgets.asks import Asks, Named
 from ..widgets.base import ElidedLabel, Icon, Sentence, Value, label, pairs, px, row
 from ..widgets.boxes import (
@@ -30,7 +30,7 @@ from ..widgets.boxes import (
     Group,
     Together,
 )
-from ..widgets.buttons import Button, CheckBox, Switch
+from ..widgets.buttons import Button, CheckBox, Fold, Sign, Switch
 from ..widgets.chart import Legend, LineChart
 from ..widgets.checks import Checks
 from ..widgets.chips import Chips
@@ -40,11 +40,12 @@ from ..widgets.figures import Counters, Share, Stat
 from ..widgets.inputs import Choice, Input, SearchInput
 from ..widgets.pick import PickNames
 from ..widgets.popup import Menu
+from ..widgets.reading import Reading
 from ..widgets.scroll import FitScroll
 from ..widgets.setting import Code, Setting
 from ..widgets.table import DataTable
 from ..widgets.tabs import Tabs
-from ..widgets.tiles import Meter, ThemeTile, Tile
+from ..widgets.tiles import Favourite, Meter, ThemeTile, Tile
 from .tools import ToolTile
 
 LINK = "+30 ms"
@@ -94,6 +95,12 @@ class CataloguePage(QWidget):
                 grid.addWidget(button, line, at)
         grid.setColumnStretch(5, 1)
         card.add(grid)
+        tips = "Hides what is below", "Shows what is below"
+        folded = Fold("Hidden", tips, lambda _folded: None)
+        folded.put(True)
+        card.add(row(Sign("question", "Help"), _off(Sign("cross", "Disabled")), Favourite("Not one", False, lambda: None),
+                     Favourite("A favourite", True, lambda: None), Fold("Shown", tips, lambda _folded: None), folded,
+                     stretch_last=True))
 
     @staticmethod
     def _inputs(card):
@@ -117,7 +124,7 @@ class CataloguePage(QWidget):
         card.add(row(box, _off(none), said, stretch_last=True, gap="space_m"))
         said.setText(keys.words(ChordError("win_key")))
         for title, words in (("", ("5 min", "15 min", "30 min")), ("Used lately:", ("a.exe", LONG, *"bcdefghi"))):
-            chips = Chips(lambda _value: None, title, Button("", "cross", "mini", tip="Forget") if title else None)
+            chips = Chips(lambda _value: None, title, Sign("cross", "Forget") if title else None)
             chips.put([(word, word) for word in words], words[1])
             card.add(chips)
         off = Chips(lambda _value: None)
@@ -235,6 +242,13 @@ class CataloguePage(QWidget):
 
     @staticmethod
     def _texts(card):
+        help_page = Reading()
+        help_page.setAccessibleName("Words to read")
+        help_page.put(f"{LONG}.\n\n    A step to the right - {LONG}. {LONG}.\n        Two steps - {PATH}\n\n"
+                      "    10.0.0.0/16     with 10.0.5.7    letters of one width",
+                      [("Shortcuts", [("F1", "Help"), ("Ctrl+Shift+PageDown", LONG)])])
+        help_page.setFixedHeight(px("dialog_height"))
+        card.add(help_page)
         for role in ("title", "heading", "strong", "", "caption", "figure"):
             card.add(label(f"{role or 'ordinary'}: Zażółć gęślą jaźń, Ünïcode 0123456789", role=role))
         card.add(row(*(label(ink or "text", ink=ink) for ink in ("", "soft", "muted", "accent", "good", "warn", "bad")),
@@ -272,6 +286,9 @@ class CataloguePage(QWidget):
                          self.window(), "What happened?", LONG + ".", LONG, 500).answer()),
                      Button("Before a loss", on_click=lambda: AskFirst(
                          self.window(), "Delete this network?", LONG + ".", "Delete").answer()),
+                     Button("An offer", on_click=lambda: Offer(
+                         self.window(), "Something to take or to leave", LONG + ".",
+                         ("Go there", LONG, lambda: f"It did not open: {PATH}")).exec()),
                      Button("A fault", on_click=lambda: Tell(self.window(), "It did not work", LONG + ".").show_now()),
                      stretch_last=True))
 

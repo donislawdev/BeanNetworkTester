@@ -7,6 +7,10 @@ from ..specs import Ask, Move, Table
 from .base import JobState, clock, column
 
 INKS = {nat.WARN: "warn", nat.FAIL: "bad", nat.SKIPPED: "text_muted"}
+# What an answer means for a call to this computer. Any other one is neither good nor bad.
+LOOKS = {f"tools.nat.conclusion.{name}": look for look, names in {
+    "good": ("no_nat", "independent", "hairpin", "together"),
+    "warn": ("dependent", "no_stun", "no_turn", "turn_no_udp", "turn_tls_only")}.items() for name in names}
 LONG_RESULTS = ("tools.nat.result.independent", "tools.nat.result.certificate", *nat.DEPENDENT_RESULTS.values())
 
 
@@ -21,8 +25,8 @@ def _run(run):
 
 class State(JobState):
     GO, STOP, FILLS = "tools.nat.start", "tools.nat.stop", True
-    ASKS = (Ask("stun", "tools.nat.stun", nat.DEFAULT_STUN, tip="tips.tools_nat_stun"),
-            Ask("turn", "tools.nat.turn", nat.DEFAULT_TURN, tip="tips.tools_nat_turn"))
+    ASKS = (Ask("stun", "win.nat.stun", nat.DEFAULT_STUN, tip="tips.tools_nat_stun"),
+            Ask("turn", "win.nat.turn", nat.DEFAULT_TURN, tip="tips.tools_nat_turn"))
     MOVES = (Move("address", "tools.nat.copy_address", "win.nat.address_tip", "copy"),)
 
     def __init__(self, program, tool):
@@ -75,7 +79,7 @@ class State(JobState):
 
     def outcome(self):
         said = nat.conclusion(self.result.rows, self.result.transports) if self.done else ()
-        return ("info", T(said[0])) if said else None
+        return (LOOKS.get(said[0], "info"), T(said[0])) if said else None
 
     def says(self):
         return [T(key) for key in nat.conclusion(self.result.rows, self.result.transports)[1:]] if self.done else ()

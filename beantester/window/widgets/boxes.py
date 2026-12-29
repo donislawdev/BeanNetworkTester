@@ -5,8 +5,8 @@ from PySide6.QtWidgets import QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QSiz
 
 from ...i18n import T
 from ..look.theme import theme
-from .base import ElidedLabel, Icon, label, px, rounded, row, set_tip
-from .buttons import Button
+from .base import ElidedLabel, Icon, label, px, rounded, row
+from .buttons import Button, Fold, Sign
 from .tiles import Tile
 
 
@@ -77,8 +77,7 @@ class Banner(QFrame):
             (side if below else box).addWidget(self.go, 0, middle | Qt.AlignmentFlag.AlignLeft)
         side.addStretch(1)
         if on_close:
-            self.cross = Button("", "cross", "mini", close_tip or T("buttons.close"), on_close)
-            self.cross.setFixedSize(px("mini"), px("mini"))
+            self.cross = Sign("cross", close_tip or T("buttons.close"), on_close)
             box.addWidget(self.cross, 0, middle)
 
     def paintEvent(self, _event):
@@ -315,7 +314,7 @@ class Group(QWidget):
         ``most`` are those of its ``Grid``."""
         super().__init__()
         self.on_fold, self.more, self.chosen = on_fold, more, ""
-        self.head = Button(title, "down", "fold", icon_last=True, on_click=self._press)
+        self.head = Fold(title, (T("win.group.fold"), T("win.group.unfold")), self._pressed)
         self.inside = ElidedLabel("", ink="accent")         # a person's own name can be long
         self.grid = Grid(tiles, width, gap="space_s", balance=False, most=most)
         box = QVBoxLayout(self)
@@ -327,14 +326,16 @@ class Group(QWidget):
         box.addWidget(self.grid)
         self.fold(folded)
 
-    def _press(self):
-        self.fold(not self.folded)
-        self.on_fold(self.folded)
+    @property
+    def folded(self):
+        return self.head.folded
+
+    def _pressed(self, folded):
+        self.fold(folded)
+        self.on_fold(folded)
 
     def fold(self, folded):
-        self.folded = folded
-        self.head.dress(icon="right" if folded else "down")
-        set_tip(self.head, T("win.group.unfold" if folded else "win.group.fold"))
+        self.head.put(folded)
         for part in (self.grid, *self.more):
             part.setVisible(not folded)
         self.say_chosen(self.chosen)

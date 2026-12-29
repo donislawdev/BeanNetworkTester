@@ -4,6 +4,7 @@ from collections import deque
 
 from ... import capture_backend, crashlog, driver
 from ...gui import assistant_link, crash, global_shortcuts
+from ...gui.links import DONATE, open_page
 from ...gui.profiles import ProfileStore
 from ...gui.ui_state import UiStateStore
 from ...i18n import T, current_language, set_language
@@ -25,6 +26,7 @@ from .samples import Samples
 from .scenario import ScenarioChoice
 from .session import Session
 from .shared import SharedApp
+from .support import Support
 from .tables import OWN_TABLES, TABLES
 from .toolbox import FOLDED as FOLDED_TOOLS
 from .toolbox import Toolbox
@@ -58,6 +60,7 @@ class State:
         self.warnings = Warnings(self)
         self.tools = Toolbox(self)
         self.app = SharedApp(self)
+        self.support = Support(self, counts=open_divert is None)
         self.may_capture = self._rights()
         page = self.ui.get("page")
         self.card = ""                  # the setting a page is asked to show, once
@@ -178,6 +181,18 @@ class State:
         done = self.desk.copy(text)
         self.log.say(f"{T('log.copied')}: {name}" if done else T("win.log.not_copied"))
 
+    def follow(self, page):
+        """Opens a page of the web in the browser. Returns "", or why there is nothing to see there, with the
+        address."""
+        said = []
+
+        def say(line):
+            said.append(line)
+            self.log.say(line)
+        if page is DONATE:
+            self.support.done()         # whoever finds the way by themselves is not asked
+        return "" if open_page(page, say) else said[-1]
+
     def say_not_applied(self):
         if self.session.running:
             self.log.say(T("log.apply_needed"))
@@ -216,6 +231,7 @@ class State:
     def closing(self):
         """From here nothing may start. Before the window goes out of sight."""
         self.session.closing = True
+        self.support.ended(by_hand=False)       # a session that still runs is over now
         self.tools.closing()
         with crashlog.quiet(CLOSING):
             assistant_link.close(self.app)

@@ -142,6 +142,7 @@ class ToolState:
         self.tables = ()                # ``specs.Table`` of its results, in the order they are read
         self.orders = {}                # id of a table -> (its column, from the largest?)
         self.chosen = {}                # id of a table -> the key of the row whose details are shown
+        self.unfolded = False           # does a person want to read ``details``?
         self.changed = Notifier()       # ()
 
     def wake(self):
@@ -326,8 +327,17 @@ class ToolState:
         return ()
 
     def status(self):
-        """What it is doing, or when that was and the numbers behind the verdict."""
+        """What it is doing, or when that was and what it was about: one line."""
         return ""
+
+    def explains(self):
+        """Of the tool: what the words in the results mean, and how they were made."""
+        return ()
+
+    def details(self):
+        """What not everybody has to read, a sentence each. It waits behind a press, so the results are on the
+        screen in a small window too."""
+        return [*self.explains(), *([T(self.tool.sending)] if self.tool.sends else ())]
 
     def notes(self):
         """[(kind of a banner, words)]: what to know before the results are believed."""
@@ -385,7 +395,7 @@ class JobState(ToolState):
         return ()
 
     def about(self, _result):
-        """What to know about the results, after when they were made: ["sentence"]."""
+        """What was asked, after when that was, because the fields can say something else by now: ["sentence"]."""
         return ()
 
     def arrived(self, outcome):

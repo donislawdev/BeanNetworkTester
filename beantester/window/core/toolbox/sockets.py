@@ -270,12 +270,14 @@ class State(ToolState):
                           time=clock(mark.at)))
             if mark.dropped:
                 said.append(T("tools.sockets.note_mark_dropped", n=mark.dropped, max=sockets.MAX_CLOSED))
-        if snapshot.failed:
-            said.append(T("tools.sockets.note_failed", tables=", ".join(snapshot.failed)))
         unnamed = sockets.without_owner(snapshot)
         if unnamed:
             said.append(T(sockets.no_owner_note(), count=unnamed))
         return said
+
+    def notes(self):
+        failed = self.latest.snapshot.failed if self.latest else ()
+        return [("warn", T("tools.sockets.note_failed", tables=", ".join(failed)))] if failed else []
 
     # -- the menu of a row ------------------------------------------------------------------------------------------------ #
     def actions(self, _table_id, one):

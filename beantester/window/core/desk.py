@@ -26,6 +26,13 @@ class Desk:
         """Ask first. ``_action`` = what the button that does it says; ``_loses``: something is gone after it."""
         return False
 
+    def free(self):
+        """Is the person in this window now, with nothing else open over it?"""
+        return False
+
+    def offer(self, _title, _text, _link):
+        """Something to take or to leave. ``_link``: (words, tip, what it does - it says "" or what went wrong)."""
+
     def name(self, _title, _text, _now):
         """A name that a person gives to something; "" takes it away. None = they changed their mind."""
         return None

@@ -6,21 +6,31 @@ from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
 from ...i18n import T
 from ..look.theme import theme
 from .base import KeyRing, pill, px, rounded, set_tip, text_width, tip_html
-from .buttons import Button
+from .buttons import Sign
 
 
-class Star(Button):
+class Favourite(Sign):
+    """Is this one a favourite? A press makes it one, or takes that back."""
+
+    def __init__(self, name, on, press):
+        super().__init__("star", T("win.net.star"), press)
+        self.setCheckable(True)
+        self.setAccessibleName(T("win.net.star_of", name=name))
+        self.put(on)
+
+    def put(self, on):
+        self.on = on
+        self.setChecked(on)
+        self.dress("star" if on else "mini", "star_on" if on else "star")
+        set_tip(self, T("win.net.unstar" if on else "win.net.star"))
+
+
+class Star(Favourite):
     """In the corner of a tile. A favourite shows it always, another one while a person is at its tile."""
 
     def __init__(self, tile, on, press):
-        super().__init__("", "star_on" if on else "star", "star" if on else "mini",
-                         T("win.net.unstar" if on else "win.net.star"), press)
+        super().__init__(tile.title, on, press)
         self.setParent(tile)
-        self.setFixedSize(px("mini"), px("mini"))
-        self.setCheckable(True)
-        self.setChecked(on)
-        self.setAccessibleName(T("win.net.star_of", name=tile.title))
-        self.on = on
 
     def focusOutEvent(self, event):
         super().focusOutEvent(event)
@@ -39,10 +49,8 @@ class Tile(KeyRing, QPushButton):
         self.title, self.facts, self.icon_name = title, facts, icon
         self.dots = None
         if menu is not None:
-            self.dots = Button("", "more", "mini", tip=T("win.tile.menu", name=title),
-                               on_click=lambda: menu().open_at(self.dots))
+            self.dots = Sign("more", T("win.tile.menu", name=title), lambda: menu().open_at(self.dots))
             self.dots.setParent(self)
-            self.dots.setFixedSize(px("mini"), px("mini"))
         self.star = Star(self, *star) if star else None
         self.show_star()
         self.said = title
