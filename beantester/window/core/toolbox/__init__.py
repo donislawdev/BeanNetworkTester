@@ -5,6 +5,7 @@ file per tool in this package, loaded when the tool is first opened and kept unt
 """
 import importlib
 
+from .... import crashlog
 from ....i18n import T, translate
 from ....tool_registry import TOOL_BY_ID, TOOLS
 from ..notify import Notifier
@@ -48,10 +49,13 @@ class Toolbox:
         """Does any of them need the clock of the window?"""
         return any(state.beats for state in self.states.values())
 
-    def tick(self):
+    def _each(self, call):
+        """``call(state)`` for every tool. One that breaks is told about, and the others go on, as the session does."""
         for state in list(self.states.values()):
-            if state.beats:
-                state.beat()
+            self.program.safely(f"window.toolbox.{state.tool.id}", call, state)
+
+    def tick(self):
+        self._each(lambda state: state.beat() if state.beats else None)
 
     def shows(self, tool_id):
         """Is the page of this tool the one that is open?"""
@@ -69,8 +73,7 @@ class Toolbox:
 
     def settle(self):
         """Takes in what the workers of the tools left. On the window's thread."""
-        for state in list(self.states.values()):
-            state.settle()
+        self._each(lambda state: state.settle())
         self.look()
 
     def look(self):
@@ -83,7 +86,8 @@ class Toolbox:
     def closing(self):
         """The window goes away, and nothing may be sent after that."""
         for state in self.states.values():
-            state.stop()
+            with crashlog.quiet(f"window.toolbox.{state.tool.id}"):
+                state.stop()
 
     def forget_views(self):
         """The window is built again: whoever drew a tool is gone, what it does goes on."""

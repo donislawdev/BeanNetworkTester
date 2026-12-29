@@ -27,6 +27,7 @@ from beantester.window.look.theme import theme  # noqa: E402
 from beantester.window.pages import tools as tools_page  # noqa: E402
 from beantester.window.pages.toolbox import base as tool_pages  # noqa: E402
 from beantester.window.pages.toolbox.base import NotHere, ToolPage  # noqa: E402
+from beantester.window.shell.window import TICK_MS  # noqa: E402
 from beantester.window.widgets.base import text_width  # noqa: E402
 from beantester.window.widgets.buttons import Button  # noqa: E402
 from beantester.window.widgets.popup import Menu  # noqa: E402
@@ -277,6 +278,25 @@ def test_search_goes_to_the_rows_of_a_list_or_to_the_first_question(window):
 
 
 # -- a page comes and goes, the work stays --------------------------------------------------------------------------------- #
+def test_a_question_of_a_tool_does_not_stop_the_clock_of_the_window(window, monkeypatch):
+    """The clock may be the first to find out that a plan is ready. Asked from inside of it, the question holds
+    it until a person answers: a session would run on without its time and without its end."""
+    program, state, ticks, during = window.program, open_tool(window, "portscan").state, [], []
+    window.timer.timeout.connect(lambda: ticks.append(1))
+    program.session.start()
+    rig.until(lambda: program.session.running, rulers.turn)
+
+    def asks(_found):
+        before = len(ticks)
+        rulers.wait(4 * TICK_MS)
+        during.append(len(ticks) - before)
+    monkeypatch.setattr(state, "planned", asks)
+    monkeypatch.setattr(state.job._model, "_done", None)        # so that only the clock can find it
+    state.plan(lambda _progress: "a plan")
+    rig.until(lambda: during, rulers.turn)
+    assert during[0] >= 2
+
+
 def test_another_language_in_the_middle_of_the_work_loses_nothing(window, monkeypatch):
     gate = threading.Event()
 

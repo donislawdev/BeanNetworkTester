@@ -31,7 +31,8 @@ def tool_page(tool_id):
 
 def tool_of(page_id):
     """The tool whose page this is, or None."""
-    return TOOL_BY_ID.get(page_id.removeprefix(f"{LISTED}."))
+    under, _dot, tool_id = page_id.partition(".")
+    return TOOL_BY_ID.get(tool_id) if under == LISTED else None
 
 
 TOOL_PAGES = tuple(Page(tool_page(tool.id), tool.title, tool.about, tool.icon, "toolbox:open_tool", False, under=LISTED)

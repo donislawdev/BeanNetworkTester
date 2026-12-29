@@ -19,6 +19,7 @@ from hypothesis import strategies as st
 import fuzzing
 from beantester import capabilities, capture_backend, tool_registry
 from beantester.gui import field_actions
+from beantester.gui.tool_job import ToolJob
 from beantester.i18n import T, language_codes, set_language, translate
 from beantester.icmp import Echo
 from beantester.nettools import (
@@ -317,6 +318,25 @@ def test_the_end_of_the_program_stops_every_tool(program, slow):
     assert slow.seen_progress.stopped
 
 
+def test_a_tool_that_breaks_breaks_alone(program, slow, monkeypatch):
+    other, heard = program.tools.state("ping"), []
+
+    def broken():
+        raise RuntimeError("this one is ill")
+    for name in ("settle", "beat", "stop"):
+        monkeypatch.setattr(slow, name, broken)
+        monkeypatch.setattr(other, name, lambda name=name: heard.append(name))
+    for one in (slow, other):
+        monkeypatch.setattr(type(one), "beats", True)
+    monkeypatch.setattr(program.warnings, "look", lambda: heard.append("the session"))
+    program.settle()
+    program.tick()
+    program.desk.turn()
+    program.tools.closing()
+    assert heard == ["settle", "beat", "the session", "stop"], "the tool after it, and what is no tool at all"
+    assert program.desk.faults and all("this one is ill" in words for _title, words in program.desk.faults)
+
+
 def test_what_the_session_did_is_said_only_from_what_it_saw(program):
     flows = {}
 
@@ -405,6 +425,14 @@ def test_work_that_could_not_start_does_not_go_on(monkeypatch):
     with pytest.raises(RuntimeError):
         one.stream.start(lambda _tell, _halt: None)
     assert not one.stream.running
+    job, came = ToolJob("tool-test"), []
+    with pytest.raises(RuntimeError):
+        job.run("first", lambda: 1)
+    assert not job.busy(), "a tool that says it works, and nobody does"
+    monkeypatch.undo()
+    job.run("second", lambda: 2)
+    rig.until(lambda: came, lambda: came.extend(filter(None, [job.collect()])))
+    assert (came[0].kind, came[0].value) == ("second", 2)
 
 
 # -- what every tool says of every answer -------------------------------------------------------------------------------------- #
@@ -973,6 +1001,27 @@ def test_a_search_reads_nothing_and_waits_for_the_last_letter(program, listed):
     state.answer("show", sockets.LISTENING)
     quiet(program, state)
     assert state.rows("sockets") == [] and T("tools.sockets.empty_match") in state.why_empty("sockets")
+
+
+def test_an_order_that_cannot_be_made_is_not_tried_again_and_again(program, listed, monkeypatch):
+    state, reads = listed
+    real, tried = sockets.table, []
+
+    def broken(*_args, **_more):
+        tried.append(1)
+        raise ValueError("an odd address")
+    monkeypatch.setattr(sockets, "table", broken)
+    state.order("sockets", "pid", True)
+    work(program, lambda: not state.job.busy(), 5)
+    for _ in range(5):
+        program.settle()
+    assert len(tried) == 1 and "an odd address" in state.verdict()[1] and state.rows("sockets")
+    monkeypatch.setattr(sockets, "table", real)
+    state.order("sockets", "pid", False)
+    quiet(program, state)
+    assert state.verdict() is None or "odd" not in state.verdict()[1]
+    assert reads.count == 1 and [one.pid for one in state.rows("sockets")] == sorted(
+        (one.pid for one in state.rows("sockets")), key=lambda pid: (pid is None, pid))
 
 
 def test_what_is_typed_during_a_read_is_asked_for_when_it_lands(program, listed):

@@ -17,10 +17,11 @@ from beantester import hotkeys
 from beantester.appinfo import SITE_URL
 from beantester.gui import links
 from beantester.i18n import T, language_codes, set_language
+from beantester.tool_registry import TOOL_BY_ID
 from beantester.window.core import help as helps
 from beantester.window.core.guide_paths import PATHS
 from beantester.window.core.keys import FIXED, OPENS
-from beantester.window.core.pages import PAGES, PLACES
+from beantester.window.core.pages import PAGES, PLACES, tool_of, tool_page
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import window_guides  # noqa: E402
@@ -58,6 +59,19 @@ def test_a_help_that_is_missing_would_be_found(program, monkeypatch):
     assert len(lacking(program)) == len(PAGES)
     monkeypatch.setattr(helps, "T", lambda key, **_words: "A sentence with {start} in it, and long enough.")
     assert len(lacking(program)) == len(PAGES)
+
+
+def test_a_tool_that_cannot_be_opened_still_says_what_it_is_for(program, monkeypatch):
+    def broken(_tool):
+        raise ImportError("a file is missing")
+    monkeypatch.setattr(program.tools, "state", broken)
+    assert helps.about(program, tool_page("ping")) == T("tools.ping.help_body")
+
+
+def test_a_tool_called_like_a_page_does_not_take_its_help(program, monkeypatch):
+    monkeypatch.setitem(TOOL_BY_ID, "live", TOOL_BY_ID["ping"])
+    assert tool_of("live") is None and tool_of(tool_page("live")) is TOOL_BY_ID["ping"]
+    assert helps.about(program, "live").startswith(T("win.help.live")[:20])
 
 
 def test_a_button_is_called_in_the_help_what_is_written_on_it(program):

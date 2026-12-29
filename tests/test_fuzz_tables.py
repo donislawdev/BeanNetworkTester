@@ -10,7 +10,7 @@ import json
 import re
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from beantester import matchers, views
@@ -170,6 +170,7 @@ def test_a_name_searched_for_as_it_stands_is_noticed(monkeypatch):
 
 # -- the target made from a row ------------------------------------------------------------------- #
 # What a system calls its programs, and what the target field reads as something else.
+RAISED = "\N{SUPERSCRIPT TWO}"
 PROGRAMS = st.one_of(
     st.sampled_from(["host.exe", "svchost.exe", "code.exe", "vscode.exe", "1234", "10-20", ">5", "re:.*", "!x.exe",
                      "render,worker", "render", "a[1].exe", "what?.exe", "Web Content", "(sd-pam)", "kworker/0:1",
@@ -199,8 +200,21 @@ def a_target_means_the_program_it_was_taken_from(name, others, typed):
 
 @inputs(400)
 @given(name=PROGRAMS, others=st.lists(PROGRAMS, max_size=6), typed=st.sampled_from(["", "re:^.{1,40}$", "!zoom.exe"]))
+@example(name=RAISED, others=[], typed="")              # the weekly run found it, 2026-12-28
 def test_a_target_taken_from_a_row_means_that_program_only(name, others, typed):
     a_target_means_the_program_it_was_taken_from(name, others, typed)
+
+
+@pytest.mark.parametrize("text", ["{}", ">{}", "1-{}", "{}-3", "!{}", "80,{}", "8{}"])
+@pytest.mark.parametrize("kind", [matchers.KIND_INT, matchers.KIND_PROCESS])
+def test_a_digit_that_is_no_number_is_a_name_or_a_mistake(kind, text):
+    """A raised two is a digit to Python, and ``int`` does not take it."""
+    try:
+        found = matchers.parse_matcher(text.format(RAISED), kind)
+    except ValueError as error:
+        assert RAISED in str(error) and "int()" not in str(error)
+    else:
+        assert kind == matchers.KIND_PROCESS and found is not None
 
 
 def test_a_target_written_as_the_bare_name_is_noticed(monkeypatch):

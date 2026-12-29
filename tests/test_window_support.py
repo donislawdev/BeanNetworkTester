@@ -175,6 +175,19 @@ def test_a_disk_that_cannot_be_written_means_no_question(program, monkeypatch):
     assert moment(program) == [] and program.session.state == "stopped"
 
 
+def test_a_count_that_cannot_be_deleted_does_not_take_the_question_away(program, monkeypatch):
+    """A virus scanner holds a file it has just seen written. The marker is there by then: it is now or never."""
+    write(program, **LONG_USED)
+
+    def held(_path):
+        raise PermissionError("in use")
+    monkeypatch.setattr(support.os, "remove", held)
+    session(program)
+    assert len(moment(program)) == 1
+    session(program)
+    assert len(moment(program)) == 1, "once, with the count still there"
+
+
 @pytest.mark.parametrize("answer", [True, False])
 def test_whoever_opened_the_page_by_themselves_is_not_asked(program, monkeypatch, answer):
     monkeypatch.setattr(webbrowser, "open_new_tab", lambda _url: answer)

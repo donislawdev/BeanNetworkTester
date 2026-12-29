@@ -19,7 +19,7 @@ from tkinter import ttk
 from ...i18n import T
 from ..labels import wrapping_label
 from ..theme import PAGE_WRAP_PAD, popdown_height, popdown_width, space
-from ..tool_job import ToolJob
+from ..tool_job import ToolJob, duration_text  # noqa: F401  (the panels take it from here)
 from ..tooltip import add_tooltip
 from ... import crashlog
 

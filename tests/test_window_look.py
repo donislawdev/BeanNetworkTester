@@ -382,6 +382,23 @@ def test_a_cell_says_the_same_until_the_next_refresh():
     assert [model.data(model.index(at, 0)) for at in range(3)] == before == ["3", "2", "1"]
 
 
+def test_a_row_that_moves_is_not_a_choice_of_a_person(holder):
+    """Told as one, the row from before takes the place of the one the program has just asked for."""
+    def rows(*numbers):
+        return [{"n": n, "at": "a", "ms": 1} for n in numbers]
+    told = []
+    table = put(holder, tables_widget.DataTable(COLUMNS, print, on_choose=told.append), wide=500)
+    table.put(rows(5, 4))
+    table.choose(4)
+    table.put(rows(9, 5, 4))
+    table.put(rows(4))
+    assert told == [] and table.chosen_keys() == {4}
+    table.bring({"chosen": {4}, "row": 0})
+    table.put(rows(9, 5, 4))
+    table.view.selectRow(1)
+    assert told == [5], "and what a person chooses is told"
+
+
 # -- a table of thousands of rows, all of them chosen ------------------------------------------------------ #
 MANY = 12_000
 

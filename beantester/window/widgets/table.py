@@ -6,6 +6,7 @@ rows were put in order: the engine goes on counting in the same objects, and a n
 stands in the wrong place of a sorted column. New rows keep what a person had: the scroll,
 the selection (by the row's key, not its number), the sort and the columns.
 """
+import contextlib
 import time
 from copy import copy as still
 
@@ -187,6 +188,7 @@ class DataTable(QWidget):
         self.pinned = {}                # column -> the width a person gave it, in dots at 100%
         self.keep_layout = None         # told whenever a person rearranged the columns
         self.fitting = False
+        self.by_itself = False          # the program moves the choice now, not a person
         self.copying, self.written = None, 0        # a copy under way: (lines, rows, columns), how many are done
         self.writes = QTimer(self, singleShot=True, interval=0)
         self.writes.timeout.connect(self._write)
@@ -355,6 +357,8 @@ class DataTable(QWidget):
         self._rearranged(layout._replace(hidden=layout.hidden - {key} if on else layout.hidden | {key}))
 
     def _tell_chosen(self, on_choose):
+        if self.by_itself:
+            return
         chosen = self.chosen_rows()
         if chosen and chosen[0] < len(self.model.rows):
             on_choose(self.table.row_key(self.model.rows[chosen[0]]))
@@ -385,7 +389,8 @@ class DataTable(QWidget):
         held = (self.table.row_key(self.model.rows[first]), bar.value() - first * px("row_height")) if (
             steady and bar.value() and order == self.order_put and first < len(self.model.rows)) else None
         self.order_put = order
-        self.model.put(rows, first, first + self.view.viewport().height() // px("row_height") + 1)
+        with self._choosing():
+            self.model.put(rows, first, first + self.view.viewport().height() // px("row_height") + 1)
         self.layers.setCurrentIndex(1 if rows else 0)
         if self.table.most:
             self._be_as_high_as(len(rows))
@@ -427,11 +432,22 @@ class DataTable(QWidget):
             elif not left:
                 return
 
+    @contextlib.contextmanager
+    def _choosing(self):
+        """The choice follows its row to another place, and nobody hears of that: told as a choice, the row from
+        before would take the place of the one the program has just asked for."""
+        before, self.by_itself = self.by_itself, True
+        try:
+            yield
+        finally:
+            self.by_itself = before
+
     def _choose(self, keys):
         picked, last = QItemSelection(), self.model.columnCount() - 1
         for top, bottom in runs(self._where(keys)):
             picked.select(self.model.index(top, 0), self.model.index(bottom, last))
-        self.view.selectionModel().select(picked, QItemSelectionModel.SelectionFlag.ClearAndSelect)
+        with self._choosing():
+            self.view.selectionModel().select(picked, QItemSelectionModel.SelectionFlag.ClearAndSelect)
 
     def set_sort(self, key, descending):
         """An unknown column (a file from another version) leaves the order as it comes."""

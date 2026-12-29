@@ -3,7 +3,7 @@
 What a page is for, then the shortcuts, then the way to the guide on the website. The words are in the program,
 so they are there without the internet too, and the browser is opened by a press on the button only.
 """
-from ... import hotkeys
+from ... import crashlog, hotkeys
 from ...appinfo import SITE_URL
 from ...gui.links import Page
 from ...i18n import T, current_language
@@ -35,8 +35,10 @@ def about(program, page_id):
         return T(PAGES[page_id].about)
     if tool is None:
         return T(f"win.help.{page_id}", **{word: bare(T(key)) for word, key in BORROWS.items()})
-    here = not program.tools.missing(tool.id)
-    keys = program.tools.state(tool.id).help() if here else (f"tools.{tool.id}.help_body",)
+    keys = (f"tools.{tool.id}.help_body",)
+    if not program.tools.missing(tool.id):
+        with crashlog.quiet("window.help"):         # a tool that cannot be opened still says what it is for
+            keys = program.tools.state(tool.id).help()
     return "\n\n".join(map(T, keys))
 
 

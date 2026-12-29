@@ -129,17 +129,27 @@ class State:
         self.log.settle()               # what the two above said
 
     def tick(self):
-        """Never raises: a broken tick must not leave a window that stopped looking at its session."""
+        """Never raises: a broken tick must not leave a window that stopped looking at its session.
+
+        ``settle`` comes with the next turn of the window, not from here: it may ask a person something, and a
+        clock does not strike again until its last stroke is over."""
+        self.safely("window.tick", self._tick)
+
+    def _tick(self):
+        self.desk.wake()
+        self.session.look()
+        self.tools.tick()
+        if self.session.running:
+            self.samples.take()
+        self.warnings.look()
+        crash.leave_breadcrumb(self.app)
+
+    def safely(self, source, call, *args):
+        """``call(*args)``. What breaks in it is told to the person and stops nothing else."""
         try:
-            self.settle()
-            self.session.look()
-            self.tools.tick()
-            if self.session.running:
-                self.samples.take()
-            self.warnings.look()
-            crash.leave_breadcrumb(self.app)
+            call(*args)
         except Exception as error:
-            self.fault(error, "window.tick")
+            self.fault(error, source)
 
     def fault(self, error, source="window"):
         """Something of the window itself broke. The session goes on: it is not the one that is ill.

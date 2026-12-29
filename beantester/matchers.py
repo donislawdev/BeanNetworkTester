@@ -426,7 +426,7 @@ class ProcessMatcher(Matcher):
         (no ``re:`` prefix, no operator).
         """
         bodies = (_split_negation(term.text)[1] for term in self.terms)
-        return frozenset(int(body) for body in bodies if body.isdigit())
+        return frozenset(int(body) for body in bodies if body.isdecimal())
 
     @property
     def names_programs(self):
@@ -591,12 +591,14 @@ def _parse_int_atom(body, term, field, bounds):
     ``None`` lets the caller fall back to the text atoms (the process field
     accepts both PIDs and names in the same expression). ``shape`` is the parsed
     description kept for :func:`windivert_fragment` - see ``_Term``.
+
+    ``isdecimal``, not ``isdigit``: a raised two is a digit to Python and no number to ``int``.
     """
     # comparison
     for op in OPERATORS:
         if body.startswith(op):
             operand = body[len(op):].strip()
-            if not operand.isdigit():
+            if not operand.isdecimal():
                 # ">chrome" is meaningless: comparisons need a number (a PID)
                 raise _err("errors.bad_filter_compare", field, term)
             number = _check_bounds(int(operand), bounds, field, term)
@@ -605,14 +607,14 @@ def _parse_int_atom(body, term, field, bounds):
     if "-" in body:
         lo_text, _, hi_text = body.partition("-")
         lo_text, hi_text = lo_text.strip(), hi_text.strip()
-        if lo_text.isdigit() and hi_text.isdigit():
+        if lo_text.isdecimal() and hi_text.isdecimal():
             lo = _check_bounds(int(lo_text), bounds, field, term)
             hi = _check_bounds(int(hi_text), bounds, field, term)
             if lo > hi:
                 raise _err("errors.bad_filter_range", field, term)
             return (lambda c: c is not None and lo <= c <= hi), ("range", lo, hi)
     # literal number
-    if body.isdigit():
+    if body.isdecimal():
         number = _check_bounds(int(body), bounds, field, term)
         return (lambda c: c == number), ("eq", number)
     return None
@@ -948,7 +950,7 @@ def _parse_process_term(body, term, field):
     for op in OPERATORS:
         if body.startswith(op):
             operand = body[len(op):].strip()
-            if not operand.isdigit():
+            if not operand.isdecimal():
                 raise _err("errors.bad_filter_compare_name", field, term)
             base = _compare_predicate(op, int(operand))
             return (lambda c: c.pid is not None and base(c.pid)), None  # noqa: B023

@@ -83,6 +83,7 @@ class State(ToolState):
         self.quiet = False              # the read that is out was nobody's wish: no button waits for it
         self.due = ""                   # READ or MARK, asked for while such a read was out
         self.same = True                # the rows are the answer to the same search as before
+        self.tried = self.failed = None # the search, the order and the choice of the last work, and of one that broke
         self.read_at = None             # ``time.monotonic()`` of the last read
         self.took = deque(maxlen=2)     # what the last reads cost, in ms
         self.failures, self.gave_up = 0, False      # reads that failed in a row
@@ -161,11 +162,12 @@ class State(ToolState):
     def _look(self):
         """The rows for the search, the order and the choice as they are now. Nothing is read."""
         latest = self.latest
-        if latest is not None and not self.job.busy() and (latest.query, latest.sort, latest.show) != self._inputs():
-            self._ask(VIEW, quiet=True)
+        if latest is None or self.job.busy() or self._inputs() in ((latest.query, latest.sort, latest.show), self.failed):
+            return
+        self._ask(VIEW, quiet=True)
 
     def _ask(self, kind, quiet=False):
-        query, (by, descending), show = self._inputs()
+        self.tried = query, (by, descending), show = self._inputs()
         before, self.quiet = self.latest.snapshot if self.latest else None, quiet
         if kind == VIEW:
             self.job.run(VIEW, lambda: sockets.table(before, query, by, descending, show=show))
@@ -178,6 +180,9 @@ class State(ToolState):
             return
         if outcome.kind == READ:
             self._read_ended(outcome)
+        self.failed = self.tried if outcome.error else None
+        last = outcome if outcome.error else self.job.last.get(READ)
+        self.broken = failure(last) if last is not None and last.error else None
         self.same = outcome.kind == READ
         kind, self.due = self.due, ""
         if kind:
@@ -191,7 +196,6 @@ class State(ToolState):
         self.read_at = time.monotonic()
         self.took.append(outcome.elapsed_ms)
         self.failures = self.failures + 1 if outcome.error else 0
-        self.broken = failure(outcome) if outcome.error else None
         if self.failures >= sockets.FAILURES_TO_STOP and self.asked["live"]:
             self.asked["live"], self.gave_up = False, True
 

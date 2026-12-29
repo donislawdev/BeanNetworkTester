@@ -28,8 +28,7 @@ from ..table_menu import CopyMenu
 from ..theme import CHARS, PAGE_WRAP_PAD, ROWS, SCAN_COLORS, space
 from ..tooltip import add_tooltip
 from ..widgets import SortableTree
-from ..tool_job import duration_text
-from .base import Poller, StatusLine, job, remembered
+from .base import Poller, StatusLine, duration_text, job, remembered
 
 AREA = "gui.toolbox.portscan"
 ID = "portscan"

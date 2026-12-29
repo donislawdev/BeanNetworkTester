@@ -20,6 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 - **Saving a profile no longer takes more memory.** From the first profile you saved until you closed
   the program, it held about 8 MB it did not need.
+- **A raised digit such as ² in a filter no longer ends in a Python error.** As a target it is
+  a part of a program's name now, and a port filter says what is wrong with it.
 
 ## [1.3.0] - 2026-12-24
 

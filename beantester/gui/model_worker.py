@@ -86,7 +86,12 @@ class AsyncModel:
                 return
             token = next(self._tokens)
             self._pending = token
-        self._spawn(token, payload)
+        try:
+            self._spawn(token, payload)
+        except BaseException:               # a computer out of threads: nobody works, so nobody may wait
+            with self._lock:
+                self._pending = self._latest = None
+            raise
 
     def poll(self):
         """Main thread: the finished model, or None. Never blocks.

@@ -55,6 +55,7 @@ def play(program):
     program.session.wait()
     assert program.session.running, program.session.fault
     rig.until(lambda: any(program.samples.rates() or ()), program.tick)
+    program.settle()
 
 
 # -- no toolkit -------------------------------------------------------------------------------------------- #
@@ -408,7 +409,7 @@ def test_a_frozen_list_stands_still(program):
     play(program)
     listed = program.connections
     listed.ask()
-    rig.until(lambda: listed.rows, program.tick)
+    rig.until(lambda: listed.rows, program.settle)
     listed.freeze(True)
     before = [dict(row) for row in listed.rows]
     for _ in range(4):
