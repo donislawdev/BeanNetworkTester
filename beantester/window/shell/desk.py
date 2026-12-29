@@ -49,8 +49,8 @@ class WindowDesk(QObject):
         app = QApplication
         return self.window.isActiveWindow() and app.activeModalWidget() is None and app.activePopupWidget() is None
 
-    def offer(self, title, text, link):
-        Offer(self.window, title, text, link).exec()
+    def offer(self, title, text, link, after):
+        Offer(self.window, title, text, link, after).exec()
 
     def name(self, title, text, now):
         return AskName(self.window, title, text, now, lambda _typed: ("", "", T("win.ask.save"))).answer()

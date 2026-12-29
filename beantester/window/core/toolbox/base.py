@@ -84,8 +84,8 @@ class Stream:
         after the event ``halt`` is set."""
         self.stop()
         halt = self._halt = threading.Event()
-        self.running = True
         threading.Thread(target=self._go, args=(work, halt), name=self.name, daemon=True).start()
+        self.running = True             # only now: a computer out of threads starts none
 
     def stop(self):
         self._halt.set()

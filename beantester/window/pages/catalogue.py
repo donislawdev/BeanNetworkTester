@@ -288,7 +288,7 @@ class CataloguePage(QWidget):
                          self.window(), "Delete this network?", LONG + ".", "Delete").answer()),
                      Button("An offer", on_click=lambda: Offer(
                          self.window(), "Something to take or to leave", LONG + ".",
-                         ("Go there", LONG, lambda: f"It did not open: {PATH}")).exec()),
+                         ("Go there", LONG, lambda: f"It did not open: {PATH}"), LONG + ".").exec()),
                      Button("A fault", on_click=lambda: Tell(self.window(), "It did not work", LONG + ".").show_now()),
                      stretch_last=True))
 

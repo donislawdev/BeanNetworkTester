@@ -30,7 +30,7 @@ class Desk:
         """Is the person in this window now, with nothing else open over it?"""
         return False
 
-    def offer(self, _title, _text, _link):
+    def offer(self, _title, _text, _link, _after):
         """Something to take or to leave. ``_link``: (words, tip, what it does - it says "" or what went wrong)."""
 
     def name(self, _title, _text, _now):

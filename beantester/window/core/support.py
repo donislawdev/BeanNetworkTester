@@ -100,8 +100,9 @@ class Support:
             return
         if self.done():
             program.desk.offer(
-                T("win.support.title"), T("win.support.text", days=days, donate=T(DONATE.label)),
-                (T(DONATE.label), T(DONATE.tip), lambda: program.follow(DONATE)))
+                T("win.support.title"), T("win.support.text", days=days),
+                (T(DONATE.label), T(DONATE.tip), lambda: program.follow(DONATE)),
+                T("win.support.after", donate=T(DONATE.label)))
 
     def done(self):
         """From now on nobody is asked. True = nobody was before, and this is kept."""

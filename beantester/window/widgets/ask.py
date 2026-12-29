@@ -131,15 +131,17 @@ class Trouble(QLabel):
 
 class Offer(Small):
     """Something to take or to leave. It waits for nobody: Enter and Escape close it. ``link``: (words, tip, what
-    it does), and that says "" or why there is nothing to see."""
+    it does), and that says "" or why there is nothing to see. ``after``: what is good to know but not the point."""
 
-    def __init__(self, parent, title, about, link, icon="heart"):
+    def __init__(self, parent, title, about, link, after="", icon="heart"):
         super().__init__(parent, title, about)
+        if after:
+            self.box.addWidget(label(after, ink="muted", wrap=True))
         words, tip, self.go = link
         self.trouble = Trouble()
         self.box.addWidget(self.trouble)
         self.take = Button(words, icon, tip=tip, on_click=self._take)
-        leave = Button(T("buttons.close"), look="go", on_click=self.reject)
+        leave = Button(T(CLOSE), look="go", on_click=self.reject)
         leave.setDefault(True)
         self.close_with(self.take, leave)
         leave.setFocus()

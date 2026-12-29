@@ -92,8 +92,8 @@ class Told:
     def free(self):
         return self.here
 
-    def offer(self, title, text, link):
-        self.offers.append((title, text, link))
+    def offer(self, title, text, link, after):
+        self.offers.append((title, text, link, after))
 
     def name(self, title, _text, _now):
         self.asked.append(title)

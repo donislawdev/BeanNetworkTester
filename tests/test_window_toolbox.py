@@ -397,6 +397,16 @@ def test_the_answer_to_the_last_question_before_stop_still_counts():
     assert one.found == ["the last one"]
 
 
+def test_work_that_could_not_start_does_not_go_on(monkeypatch):
+    def no_more(_thread):
+        raise RuntimeError("can't start new thread")
+    one = Heard()
+    monkeypatch.setattr(threading.Thread, "start", no_more)
+    with pytest.raises(RuntimeError):
+        one.stream.start(lambda _tell, _halt: None)
+    assert not one.stream.running
+
+
 # -- what every tool says of every answer -------------------------------------------------------------------------------------- #
 LOOKS = {("ping", "all"): "good", ("ping", "patchy"): "warn", ("ping", "none"): "bad", ("portscan", "open"): "good",
          ("portscan", "silent"): "info", ("trouble", "fine"): "good", ("trouble", "line"): "bad",

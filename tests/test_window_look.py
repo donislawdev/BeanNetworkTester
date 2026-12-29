@@ -6,6 +6,7 @@ import ast
 import dataclasses
 import glob
 import contextlib
+import ctypes
 import inspect
 import os
 import random
@@ -775,6 +776,25 @@ def test_a_file_on_another_computer_is_not_asked_for_an_icon(monkeypatch):
     assert program_icons.read("\\\\server\\share\\a.exe", 24) is None
     with pytest.raises(AssertionError):                     # the stand-in does notice a question
         program_icons.read("C:/a.exe", 24)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the icons of files are read so on Windows only")
+def test_a_windows_that_reads_no_icons_keeps_its_windows(monkeypatch):
+    """Microsoft does not promise this function to a later Windows."""
+    from beantester import winenv
+    from beantester.window.look import program_icons
+
+    class Later(ctypes.WinDLL):
+        def __getattr__(self, name):
+            if name == "PrivateExtractIconsW":
+                raise AttributeError(name)
+            return super().__getattr__(name)
+    noted = []
+    monkeypatch.setattr(ctypes, "WinDLL", Later)
+    monkeypatch.setattr(winenv, "_USER32", [None])
+    monkeypatch.setattr(winenv.crashlog, "note", lambda *said, **_more: noted.append(said))
+    assert winenv.user32() is not None and winenv.user32().MessageBoxW.argtypes
+    assert program_icons.read(sys.executable, 24) is None and noted == []
 
 
 def test_a_copied_name_cannot_arrive_as_a_formula(holder):

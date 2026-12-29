@@ -563,6 +563,16 @@ def _connections(link, conn, message):
     return {"connections": ((end["report"] or {}).get("connections") or [])[:limit]}
 
 
+def _session_of(link, conn):
+    """Whose events this assistant may read."""
+    end = link.mine(conn)
+    if end:
+        return end["events"]
+    if link.phase == "starting":    # the log is still the one of the session before, maybe the person's own
+        return SessionEvents()
+    return link.app.engine.events.session()
+
+
 def _events(link, conn, message):
     since, limit = message.get("since", 0), message.get("limit", EVENTS_LIMIT)
     notes = message.get("notes_since", 0)
@@ -572,10 +582,8 @@ def _events(link, conn, message):
                 or (high is not None and value > high):
             raise Refused(f"{name} must be a whole number of at least {low}"
                           + (f" and at most {high}" if high else ""))
-    end, log = link.mine(conn), link.app.engine.events
-    # until it runs, the log is still the one of the session before, which may have been the person's
-    session = end["events"] if end else SessionEvents() if link.phase == "starting" else log.session()
-    events, newest, noted = log.after(since, limit, notes, session)
+    session = _session_of(link, conn)
+    events, newest, noted = link.app.engine.events.after(since, limit, notes, session)
     return {"session": session.number, "events": [[n, _line(event)] for n, event in events], "newest": newest,
             "notes": [[n, at, _line(event)] for n, at, event in noted]}
 

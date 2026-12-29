@@ -294,14 +294,16 @@ def test_lists_edited_by_hand_are_read_as_far_as_they_make_sense(tmp_path):
 
 @pytest.mark.parametrize("change", [
     lambda program: program.networks.star("presets.cafe", True), lambda program: program.networks.shelf.fold("level_1", True),
-    lambda program: program.last_programs.note("a.exe")], ids=["favourite", "folded", "last program"])
+    lambda program: program.tools.shelf.star("ping", True),
+    lambda program: program.last_programs.note("a.exe")], ids=["favourite", "folded", "favourite tool", "last program"])
 def test_what_could_not_be_saved_is_said_and_kept_until_the_end(program, monkeypatch, change):
     monkeypatch.setattr(program.ui, "persist", lambda: "the disk is full")
     change(program)
     program.settle()
     assert program.log.tail(1)[0].endswith(f"{T('dialogs.not_saved')}: the disk is full")
     assert [bool(program.networks.favourites()), program.networks.shelf.is_folded("level_1"),
-            bool(program.last_programs.targets)].count(True) == 1, "it holds while the program is open"
+            bool(program.tools.favourites()), bool(program.last_programs.targets)].count(True) == 1, (
+        "it holds while the program is open")
 
 
 def test_every_ready_network_can_be_a_favourite(program):

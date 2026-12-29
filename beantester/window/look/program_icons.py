@@ -22,7 +22,7 @@ def read(path, side):
     """On any thread: a square picture of ``side`` points out of the file of a program, or None. A file on
     another computer is not asked: the network can be the very one that a session makes worse."""
     system = user32()
-    if system is None or not path or path.startswith("\\\\"):
+    if not hasattr(system, "PrivateExtractIconsW") or not path or path.startswith("\\\\"):
         return None
     with crashlog.quiet("window.program_icons"):
         icon = wintypes.HICON()

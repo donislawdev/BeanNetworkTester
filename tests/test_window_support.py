@@ -65,8 +65,8 @@ def test_a_person_who_used_it_a_lot_is_asked_once_and_never_again(program):
     write(program, **LONG_USED)
     session(program)
     assert program.desk.offers == [], "in the moment of Stop the window is still busy"
-    (title, words, link), = moment(program)
-    assert title == T("win.support.title") and str(DAYS + 6) in words and T("buttons.donate") in words
+    (title, words, link, after), = moment(program)
+    assert title == T("win.support.title") and str(DAYS + 6) in words and T("buttons.donate") in after
     assert link[0] == T("buttons.donate")
     assert os.path.exists(program.support.marker) and not os.path.exists(program.support.usage)
     for _ in range(3):
@@ -194,7 +194,7 @@ def test_the_button_of_the_question_opens_the_page(program, monkeypatch):
     monkeypatch.setattr(links, "running_as_root", lambda: False)
     write(program, **LONG_USED)
     session(program)
-    (_title, _words, link), = moment(program)
+    (_title, _words, link, _after), = moment(program)
     assert opened == [], "a browser opens after a press only"
     assert link[2]() == "" and opened == [links.DONATE.url]
 
@@ -266,6 +266,6 @@ def test_one_program_only_creates_the_marker(tmp_path):
 def test_the_words_name_the_button_and_the_days_in_every_language():
     for code in language_codes():
         set_language(code)
-        words = T("win.support.text", days=21, donate=T("buttons.donate"))
-        assert "21" in words and T("buttons.donate") in words and "{" not in words, code
+        words, after = T("win.support.text", days=21), T("win.support.after", donate=T("buttons.donate"))
+        assert "21" in words and T("buttons.donate") in after and "{" not in words + after, code
     set_language("en")
