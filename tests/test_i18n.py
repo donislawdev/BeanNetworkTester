@@ -11,6 +11,7 @@ import string
 import sys
 import threading
 import time
+import weakref
 
 import pytest
 
@@ -166,11 +167,36 @@ def test_a_few_texts_in_every_language_keep_no_language_in_memory(tmp_path, read
     check("every language answers, a broken or silent file in English, an unknown key as itself",
           sorted(said) == sorted([("k.hello", f"hello in {code}") for code in ("de", "en", "en", "en", "pl")]
                                  + [("k.nowhere", "k.nowhere")] * 5), f"({said})")
+    check("and the broken one is offered no more", [code for code, _name in i18n.available_languages()]
+          == ["en", "de", "it", "pl"], f"({i18n.available_languages()})")
     seen = len(reads)
     check("asked again it reads nothing", i18n.said_everywhere(["k.hello", "k.nowhere"]) == said and len(reads) == seen)
     check("the language in use stays", i18n.T("k.hello") == "hello in de" and len(reads) == seen, f"({reads})")
     check("another one was let go, so its first text reads the file",
           i18n.translate("k.hello", "pl") == "hello in pl" and reads[seen:] == ["pl.json"], f"({reads[seen:]})")
+
+
+def test_every_language_is_asked_one_file_at_a_time(tmp_path, monkeypatch):
+    """And the answers come in the order the caller counts on: key by key, not language by language."""
+    class Watched(dict):            # a plain dict takes no weak reference
+        pass
+
+    really, given, held = i18n._read_language, [], []
+
+    def read(path):
+        held.append(sum(one() is not None for one in given))
+        texts = Watched(really(path))
+        given.append(weakref.ref(texts))
+        return texts
+
+    _languages_in(tmp_path, "de", "en", "fr", "pl")
+    i18n.set_language("en")
+    i18n.T("k.hello")               # English is read and stays
+    monkeypatch.setattr(i18n, "_read_language", read)
+    said = i18n.said_everywhere(["k.hello", "k.nowhere"])
+    check("three files, and none was still held when the next one was read", held == [0, 0, 0], f"({held})")
+    check("key by key", said == tuple(("k.hello", f"hello in {code}") for code in ("de", "en", "fr", "pl"))
+          + (("k.nowhere", "k.nowhere"),) * 4, f"({said})")
 
 
 @pytest.mark.parametrize("head", [

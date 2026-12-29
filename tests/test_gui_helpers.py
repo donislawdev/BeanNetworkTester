@@ -356,7 +356,10 @@ def test_each_view_keeps_its_own_peak_and_they_never_mix():
     for i in range(12):                          # ~8 s at App.TICK_MS
         total += int(1000 * 1024 * 0.7)
         targeted += int(10 * 1024 * 0.7)
-        peaks.add(i * 0.7, (total, total // 10), (targeted, targeted // 10))
+        now = peaks.add(i * 0.7, (total, total // 10), (targeted, targeted // 10))
+        check("peaks: too young says nothing, not zero", i > 0 or now == {}, f"({now})")
+    check("peaks: the speed now of each view comes back", [[round(one) for one in now[view]] for view in (False, True)]
+          == [[1000, 100], [10, 1]], f"({now})")
     down_all, up_all = peaks.peak(False)
     down_targeted, up_targeted = peaks.peak(True)
     check("peaks: all traffic reads its own rate", abs(down_all - 1000.0) < 1.0
@@ -365,6 +368,7 @@ def test_each_view_keeps_its_own_peak_and_they_never_mix():
           and abs(up_targeted - 1.0) < 0.5, f"({down_targeted:.1f} / {up_targeted:.1f})")
     peaks.reset()
     check("peaks: START clears both views", peaks.peak(False) == peaks.peak(True) == (0.0, 0.0))
+    check("peaks: and is young again", peaks.add(99.0, (total, total), (targeted, targeted)) == {})
 
 
 # -- the "applied" fingerprint behind "Apply changes" (gui/applied.py) -------- #

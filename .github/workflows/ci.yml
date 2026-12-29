@@ -439,7 +439,7 @@ jobs:
           # pip stays out of hash-checking mode. semgrep and pip-audit moved to
           # requirements-scan.txt, so this no longer drags an engine onto both legs.
           pip install --require-hashes -r requirements-lint.txt
-          pip install --require-hashes -r requirements-gui.txt
+          pip install --require-hashes --only-binary :all: -r requirements-gui.txt
 
       - name: System libraries of the new window (Linux)
         if: runner.os == 'Linux'
@@ -624,7 +624,7 @@ jobs:
         run: |
           pip install --require-hashes -r requirements.txt
           pip install -r requirements-dev.txt
-          pip install --require-hashes -r requirements-gui.txt
+          pip install --require-hashes --only-binary :all: -r requirements-gui.txt
       - name: System libraries of the new window (Linux)
         if: runner.os == 'Linux'
         run: |

@@ -15,6 +15,7 @@ So the invariants:
   finishing late cannot resurrect an order the user has already moved on from;
 * a worker that raises does not take the page down, and does not blank the table.
 """
+import queue
 import threading
 import time
 
@@ -242,3 +243,17 @@ def test_a_build_that_fails_outside_Exception_does_not_wedge_the_table():
     model._build = lambda payload: [payload]
     model.request("two")
     assert _collect(model, timeout=5) == ["two"]
+
+
+def test_a_window_that_can_be_woken_is_told_once_a_result_waits():
+    """Told on the worker, after the result is in the queue: a window that asks at once has to find it.
+    The request that was waiting behind the first one is told of as well."""
+    told = queue.Queue()
+    model = AsyncModel(lambda payload: [payload], name="told",
+                       done=lambda: told.put((threading.current_thread().name, model._results.qsize())))
+    model.request("one")
+    model.request("two")
+    for payload in ("one", "two"):
+        assert told.get(timeout=30) == ("told", 1)
+        assert model.poll() == [payload]
+    assert told.empty() and not model.busy()

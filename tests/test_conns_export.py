@@ -7,6 +7,11 @@ current search and sort - cannot silently drift. The stats export is guarded for
 append-and-rotate behaviour: a changed column set must roll the old file aside instead
 of misaligning rows against a stale header.
 """
+import re
+from types import SimpleNamespace
+
+from beantester.gui import csv_export
+from beantester.i18n import T
 from gui_harness import run_gui
 
 
@@ -550,3 +555,20 @@ def test_the_connections_export_is_off_while_the_table_is_empty():
                      "totals": None, "scope_active": False})
         assert page.export_btn.instate(["disabled"]), "live over a search matching nothing"
     ''')
+
+
+def test_a_window_of_another_toolkit_asks_with_a_dialog_of_its_own(tmp_path, monkeypatch):
+    """No tkinter and no ``root``: the title, the folder, a name with the date and the ending are handed over."""
+    monkeypatch.setitem(csv_export._LAST_FOLDER, "path", "")
+    asked, answers = [], ["", str(tmp_path / "there" / "mine.csv"), ""]
+
+    def ask_save_path(*what):
+        asked.append(what)
+        return answers.pop(0)
+
+    app, default = SimpleNamespace(ask_save_path=ask_save_path), str(tmp_path / "data" / "conns.csv")
+    assert [csv_export.ask_path(app, default) for _ in range(3)] == ["", str(tmp_path / "there" / "mine.csv"), ""]
+    assert [folder for _title, folder, _name, _ext in asked] == [str(tmp_path / one) for one in ("data", "data", "there")]
+    for title, _folder, name, ext in asked:
+        assert title == T("dialogs.save_csv") and ext == ".csv"
+        assert re.fullmatch("conns_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]csv", name), name

@@ -117,18 +117,32 @@ class _Catalogue:
     def everywhere(self, keys):
         """``((key, text), ...)``: what each of ``keys`` is called in every language, English where one is silent.
 
-        Only the answer is kept. The files read for it are let go: all of them together are 8 MB, and
-        saving a network under a new name asks this (measured 2026-12-29).
+        Only the answer is kept, and one file at a time is read for it: all of them together are 8 MB,
+        and saving a network under a new name asks this (measured 2026-12-29).
         """
         keys = tuple(keys)
         if keys not in self._everywhere:
             english = self.texts(FALLBACK_LANGUAGE)
             with self._lock:
-                spoken = [self._texts.get(code) or self._waiting.get(code) or {} for code in self.names]
-            spoken = [(_read_language(one) or {}) if isinstance(one, str) else one for one in spoken]
+                languages = [(code, self._texts.get(code) or self._waiting.get(code) or {}) for code in self.names]
+            said = []
+            for code, texts in languages:
+                if isinstance(texts, str):
+                    texts = self._read_once(code, texts)
+                said.append([texts.get(key, english.get(key, key)) for key in keys])
             self._everywhere[keys] = tuple(
-                (key, texts.get(key, english.get(key, key))) for key in keys for texts in spoken)
+                (key, texts[at]) for at, key in enumerate(keys) for texts in said)
         return self._everywhere[keys]
+
+    def _read_once(self, code, path):
+        """The texts of a file that is not kept. One that turns out broken leaves the list, as in ``texts``."""
+        texts = _read_language(path)
+        if texts is None:
+            with self._lock:
+                if self._waiting.get(code) == path:
+                    del self._waiting[code]
+                    self.names.pop(code, None)
+        return texts or {}
 
 
 def _read_language(path):

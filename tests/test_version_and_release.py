@@ -1779,6 +1779,10 @@ def test_only_the_linux_build_is_stripped():
           f"({spec.count('strip=STRIP,')})")
 
 
+# Not on the base branch yet, and the pull-request scan reads that one with the same list.
+ADDED_JUST_NOW = {"requirements-gui.txt"}
+
+
 def test_osv_scanner_reads_every_pinned_requirements_file():
     """OSV-Scanner is told which files to read, so a new pin file has to be told too.
 
@@ -1827,8 +1831,9 @@ def test_osv_scanner_reads_every_pinned_requirements_file():
         if body is None:
             continue
         named = set(re.findall(r"^\s+--lockfile=requirements\.txt:\./(\S+)\s*$", body, re.M))
+        wanted = set(pinned) - (ADDED_JUST_NOW if job == "scan-pr" else set())
         check(f"{job} reads every requirements file that pins a version",
-              not set(pinned) - named, f"(missing: {sorted(set(pinned) - named)})")
+              not wanted - named, f"(missing: {sorted(wanted - named)})")
         check(f"{job} names no file that is not there",
               named <= set(pinned) | set(unpinned),
               f"(unknown: {sorted(named - set(pinned) - set(unpinned))})")
