@@ -28,6 +28,7 @@ from .warnings import Warnings
 
 TICK_MS = 500
 CLOCK_WINDOW = "countdown_window"
+CLOSING = "window.close"            # where a fault of the end is said to be from
 # What of the layout the settings file remembers. The page is not in it: the person is on one now.
 LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort")
 
@@ -40,7 +41,7 @@ class State:
         language = self.ui.get("language")
         if language:
             set_language(language)
-        self.prefs = Prefs(self.ui)
+        self.prefs = Prefs(self.ui, self.keep_ui)
         self.log = Log(lambda: self.desk.wake(), lambda: self.prefs["log_lines"])
         self.networks = Networks(ProfileStore(), self.log.say)
         self.form = Form(self.networks)
@@ -98,6 +99,13 @@ class State:
         elif name:                      # deleted, or the file was damaged: nothing to carry along
             self.ui.set("profile", "")
 
+    def keep_ui(self):
+        """Writes the settings file now, and says so when it cannot. Gives back what went wrong, or None."""
+        problem = self.ui.persist()
+        if problem:
+            self.log.say(f"{T('dialogs.not_saved')}: {problem}")
+        return problem
+
     # -- while it lives --------------------------------------------------------------------------------- #
     def settle(self):
         """Takes in what the other threads left. On the window's thread, after ``Desk.wake``."""
@@ -147,7 +155,7 @@ class State:
         """Fills in the form. It is remembered as the last one, and a running session is not touched."""
         self.form.load_network(name)
         self.ui.set("profile", name)
-        self.ui.persist()
+        self.keep_ui()
         self.log.say(T("win.log.network", name=shown_name(name)))
 
     def copy(self, text, name):
@@ -163,7 +171,7 @@ class State:
         if code != current_language():
             set_language(code)
             self.ui.set("language", code)
-            self.ui.persist()
+            self.keep_ui()
             return True
         return False
 
@@ -175,7 +183,7 @@ class State:
             self.ui.data.pop(key, None)
         self.ui.set(TABLES, {name: kept for name, kept in self.ui.get(TABLES).items()
                              if not name.startswith(OWN_TABLES)})
-        self.ui.persist()
+        self.keep_ui()
         self.connections.first_order()
         self.events.first_order()
         self.log.say(T("log.layout_reset"))
@@ -193,15 +201,15 @@ class State:
     def closing(self):
         """From here nothing may start. Before the window goes out of sight."""
         self.session.closing = True
-        with crashlog.quiet("window.close"):
+        with crashlog.quiet(CLOSING):
             assistant_link.close(self.app)
             global_shortcuts.close(self.app)
 
     def close(self):
         """The window is out of sight: this may take seconds. The driver is let go last of all that can
         hang, because while it is loaded the system holds its file."""
-        with crashlog.quiet("window.close"):
+        with crashlog.quiet(CLOSING):
             self.session.engine.stop()
-        with crashlog.quiet("window.close"):
+        with crashlog.quiet(CLOSING):
             driver.release_on_exit(lambda line: self.log.say(f"{T('log.driver')}: {line}"))
         self.ui.persist()

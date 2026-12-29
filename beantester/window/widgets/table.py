@@ -7,6 +7,7 @@ stands in the wrong place of a sorted column. New rows keep what a person had: t
 the selection (by the row's key, not its number), the sort and the columns.
 """
 import time
+from copy import copy as still
 
 from PySide6.QtCore import QAbstractTableModel, QItemSelection, QItemSelectionModel, QModelIndex, Qt, QTimer
 from PySide6.QtGui import QAction, QContextMenuEvent, QKeySequence
@@ -15,6 +16,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QHeaderView, QStackedLayout, Q
 
 from ...gui.widgets.columns import Layout, fitted_widths, stepped
 from ...i18n import T
+from ...utils import formula_safe
 from ..look.theme import theme
 from ..words import one_line, short
 from .base import px, text_width, tip_html
@@ -73,16 +75,21 @@ class Rows(QAbstractTableModel):
         return None
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
-        if orientation == Qt.Orientation.Horizontal:
-            column = self.table.columns[section]
-            if role == Qt.ItemDataRole.DisplayRole:
-                arrow = ("  ↓" if self.descending else "  ↑") if column.key == self.sort_key else ""
-                return self.titles[section] + arrow
-            if role == Qt.ItemDataRole.TextAlignmentRole:
-                return RIGHT if column.number else LEFT
-            if role == Qt.ItemDataRole.ToolTipRole and column.tip:
-                return tip_html(T(column.tip), self.titles[section])
+        if orientation != Qt.Orientation.Horizontal:
+            return None
+        column = self.table.columns[section]
+        if role == Qt.ItemDataRole.DisplayRole:
+            return self.titles[section] + self._arrow(column)
+        if role == Qt.ItemDataRole.TextAlignmentRole:
+            return RIGHT if column.number else LEFT
+        if role == Qt.ItemDataRole.ToolTipRole and column.tip:
+            return tip_html(T(column.tip), self.titles[section])
         return None
+
+    def _arrow(self, column):
+        if column.key != self.sort_key:
+            return ""
+        return "  ↓" if self.descending else "  ↑"
 
     def put(self, rows, first=0, last=-1):
         """New rows; ``first`` to ``last`` are on screen. A different number of rows adds or removes
@@ -437,7 +444,9 @@ class DataTable(QWidget):
         rows are written a part at a time, and the window goes on meanwhile."""
         layout, model = self.layout_now(), self.model
         columns = [self.keys.index(key) for key in layout.order if key not in layout.hidden]
-        chosen = [(model.rows[at], model.told.get(at)) for at in self.chosen_rows()]
+        # of rows not on the screen a copy: the engine goes on counting in them while the rest is written
+        told = [(at, model.told.get(at)) for at in self.chosen_rows()]
+        chosen = [(None if said else still(model.rows[at]), said) for at, said in told]
         if chosen:
             titles = [[model.titles[c] for c in columns]] if header else []
             self.copying = ["\t".join(map(one_line, line)) for line in titles], chosen, columns
@@ -451,7 +460,7 @@ class DataTable(QWidget):
         while self.written < len(chosen) and time.perf_counter() < until:
             item, told = chosen[self.written]
             said = [told[c][0] if told else self.table.columns[c].text(item) for c in columns]
-            lines.append("\t".join(map(one_line, said)))
+            lines.append("\t".join(formula_safe(one_line(cell)) for cell in said))
             self.written += 1
         if self.written < len(chosen):
             self.writes.start()

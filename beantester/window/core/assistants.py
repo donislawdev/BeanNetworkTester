@@ -14,8 +14,7 @@ def allow(program, level, on):
     wanted = {level: on}
     if level == gate.READ and not on:
         wanted[gate.ACT] = False            # it means nothing without the first one
-    for key, value in wanted.items():
-        prefs.put(key, value)
+    prefs.put_all(wanted)                   # in one write: half of it kept would be a permission nobody gave
     levels = gate.read_levels(program.ui.path)
     seen = {gate.READ: levels.read, gate.ACT: levels.act}
     kept = all(seen[key] == value for key, value in wanted.items())

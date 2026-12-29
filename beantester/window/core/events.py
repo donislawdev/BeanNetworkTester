@@ -1,4 +1,5 @@
 """The events of the session: which ones a person looks for, in what order."""
+from ...i18n import current_language
 from ...views import event_cells, sort_events
 
 
@@ -21,7 +22,9 @@ class Events:
     def look(self):
         """The rows now. Decided again only when there is a new event, or something else was asked for."""
         events = self.program.session.engine.events_snapshot()
-        made_from = len(events), events[-1] if events else None, self.query, self.sort, self.descending
+        # the language too: a search and an order by words go by what the cells say
+        made_from = (len(events), events[-1] if events else None, self.query, self.sort, self.descending,
+                     current_language())
         if made_from != self._from:
             self._from, self.total = made_from, len(events)
             words = self.query.casefold().split()

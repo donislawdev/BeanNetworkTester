@@ -29,14 +29,19 @@ def read_themes(folder=FOLDER):
         if "based_on" in parent:
             raise ValueError(f"{data['id']}: based on {parent['id']}, which is based on another theme itself")
         colors = {**parent["colors"], **data["colors"]}
-        if set(colors) != roles:
-            raise ValueError(f"{data['id']}: colours missing or unknown: {sorted(set(colors) ^ roles)}")
-        for role, value in colors.items():
-            if not (isinstance(value, str) and HEX.match(value)):
-                raise ValueError(f"{data['id']}: {role} is not a #RRGGBB colour")
         picks = {name: data.get(name) or parent.get(name) or allowed[0] for name, allowed in PICKS.items()}
-        for name, picked in picks.items():
-            if picked not in PICKS[name]:
-                raise ValueError(f"{data['id']}: {name} is one of {', '.join(PICKS[name])}")
+        _check(data["id"], colors, picks, roles)
         out[data["id"]] = {"id": data["id"], "title": data["title"], "colors": colors, **picks}
     return out
+
+
+def _check(name, colors, picks, roles):
+    """Every colour is there and is one, every pick is one of those there are. ``ValueError`` says which is not."""
+    if set(colors) != roles:
+        raise ValueError(f"{name}: colours missing or unknown: {sorted(set(colors) ^ roles)}")
+    for role, value in colors.items():
+        if not (isinstance(value, str) and HEX.match(value)):
+            raise ValueError(f"{name}: {role} is not a #RRGGBB colour")
+    for pick, picked in picks.items():
+        if picked not in PICKS[pick]:
+            raise ValueError(f"{name}: {pick} is one of {', '.join(PICKS[pick])}")

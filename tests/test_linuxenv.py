@@ -260,6 +260,19 @@ def test_the_copy_takes_the_desktop_of_the_person_who_asked():
     check("a folder that cannot be read is left", "cwd" not in gone and gone["DISPLAY"] == ":0")
 
 
+def test_the_copy_takes_a_switch_only_when_it_is_on():
+    """pkexec clears the environment, so the window a person asked for would not be the one that opens."""
+    def taken(value, switches=("BEAN_X",), display=":0"):
+        parent = _Person(env={"DISPLAY": display, "BEAN_X": value, "LD_PRELOAD": "/tmp/x.so"})
+        return {name: said for name, said in
+                linuxenv.desktop_of_parent({"PKEXEC_UID": "1000"}, parent, 42, switches).items() if name != "cwd"}
+    check("on in the person's process: on in the copy", taken("1") == {"DISPLAY": ":0", "BEAN_X": "1"}, f"({taken('1')})")
+    for value in ("0", "", "1 ", "/tmp/x.so"):
+        check(f"{value!r} is not on", taken(value) == {"DISPLAY": ":0"}, f"({taken(value)})")
+    check("nobody asked for it: left", taken("1", switches=()) == {"DISPLAY": ":0"})
+    check("no screen to open on: nothing at all", taken("1", display="") == {})
+
+
 def test_only_the_copy_pkexec_started_takes_anything(monkeypatch):
     moved = []
     monkeypatch.setattr(sys, "platform", "linux")
@@ -343,7 +356,7 @@ def _gui(monkeypatch, tk_fails=True, app_fails=False):
     monkeypatch.setattr(cli, "is_frozen", lambda: False)
     monkeypatch.setattr(cli, "_window_did_not_open",
                         lambda exc: failed.append(type(exc).__name__) or exitcodes.RUNTIME)
-    monkeypatch.setattr(linuxenv, "take_desktop", lambda: taken.append("taken") or [])
+    monkeypatch.setattr(linuxenv, "take_desktop", lambda switches: taken.append(switches) or [])
     monkeypatch.setitem(sys.modules, "tkinter", _fake_tk(tk_fails))
     monkeypatch.setitem(sys.modules, "beantester.gui", gui)
     return failed, taken
@@ -358,8 +371,8 @@ def test_the_window_waits_for_the_copy_and_opens_here_only_when_it_did_not_run(m
           and asked == [["--gui"]] and not taken, f"({asked}, {taken})")
     monkeypatch.setattr(linuxenv, "ask_for_root", lambda argv: None)
     check("it did not run: the window opens here", cli._run_gui([]) == exitcodes.OK)
-    check("and the screen is taken before Tk (a no-op outside pkexec's copy)",
-          taken == ["taken"], f"({taken})")
+    check("and the screen is taken before Tk (a no-op outside pkexec's copy), with the choice of the window",
+          taken == [("BEAN_NEW_WINDOW",)], f"({taken})")
     monkeypatch.setattr(linuxenv, "wants_root", lambda: False)
     monkeypatch.setattr(linuxenv, "ask_for_root", lambda argv: asked.append("asked") or 7)
     asked.clear()

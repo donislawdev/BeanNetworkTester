@@ -32,7 +32,7 @@ class Input(Sized, QLineEdit):
         self.name, self.tip = name, tip
         set_tip(self, tip, name)
         if unit:
-            self.setTextMargins(0, 0, text_width(unit) + px(4), 0)
+            self.setTextMargins(0, 0, text_width(unit) + px("space_xs"), 0)
         if number:
             self.setAlignment(Qt.AlignmentFlag.AlignRight)
 
@@ -87,6 +87,11 @@ class SearchInput(Sized, QLineEdit):
         self.pause.stop()
         self.asked.emit(self.text())
 
+    def settle(self):
+        """Before the field goes away: what was typed a moment ago is asked for now."""
+        if self.pause.isActive():
+            self.ask()
+
     def put(self, text):
         """Written by the program: there is nothing to look for. The signals of Qt go on, because the cross
         at the end of the field lives by them."""
@@ -121,14 +126,15 @@ class Choice(Sized, QComboBox):
         self.setMaxVisibleItems(14)
 
     def offer(self, choices):
-        """[(value, words)]; what was chosen stays chosen while it is still on the list."""
+        """[(value, words)]; what was chosen stays chosen while it is still on the list. Tells nobody, and
+        whoever asked for silence before still has it afterwards."""
         now = self.currentData()
-        self.blockSignals(True)
+        blocked = self.blockSignals(True)
         self.clear()
         for value, text in choices:
             self.addItem(text, value)
         self.choose(now)
-        self.blockSignals(False)
+        self.blockSignals(blocked)
 
     def choose(self, value):
         """Shows ``value`` and tells nobody; the first one when it is not on the list."""

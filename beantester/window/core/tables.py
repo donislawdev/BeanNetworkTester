@@ -48,9 +48,16 @@ def _named(row, names):
     return T("win.col.unknown") if name == NO_NAME else name
 
 
+def port_text(row, key):
+    """"" where there are no ports, as in ICMP. Port 0 is one."""
+    return "" if row.get(key) is None else str(row[key])
+
+
 def _share(row):
     share = scope_share(row)
-    return T("conns.yes") if share >= 1.0 else T("conns.no") if share <= 0.0 else share_text(share)
+    if 0.0 < share < 1.0:
+        return share_text(share)
+    return T("conns.yes" if share else "conns.no")
 
 
 def connection_table(program):
@@ -72,20 +79,19 @@ def connection_table(program):
     def silent(row):
         return f"{max(0.0, listed.now - row.get('last', listed.now)):.1f} s"
 
-    def port(key):
-        return lambda row: str(row.get(key) or "")
-
     return Table(
         "connections", "app.tabs.connections", (
             Column("proc", "win.col.program", lambda row: _named(row, listed.names), 120, tip="win.col.program_tip"),
             Column("pid", "conns.pid", lambda row: str(row.get("pid") or ""), 74, True, "tips.col_pid", False),
             Column("proto", "win.col.proto", lambda row: str(row.get("proto", "IP")), 84, tip="tips.col_proto"),
             Column("ice", "conns.ice", lambda row: str(row.get("ice") or ""), 70, tip="tips.col_ice", shown=False),
-            Column("remote_ip", "win.col.remote_ip", lambda row: str(row.get("remote_ip") or ""), 130,
+            Column("remote_ip", "win.col.remote_ip", lambda row: str(row.get("remote_ip") or ""), 150,
                    tip="tips.col_remote_ip"),
             Column("net", "win.col.net", network, 100, tip="tips.col_net", shown=False),
-            Column("remote_port", "win.col.remote_port", port("remote_port"), 90, True, "tips.col_remote_port"),
-            Column("local_port", "win.col.local_port", port("local_port"), 90, True, "tips.col_local_port"),
+            Column("remote_port", "win.col.remote_port", lambda row: port_text(row, "remote_port"), 90, True,
+                   "tips.col_remote_port"),
+            Column("local_port", "win.col.local_port", lambda row: port_text(row, "local_port"), 90, True,
+                   "tips.col_local_port"),
             Column("packets", "stats.packets", lambda row: f"{row.get('packets') or 0:,}", 90, True, "tips.col_packets"),
             Column("scoped", "win.col.scoped", _share, 90, tip="tips.col_scoped"),
             Column("dropped", "win.col.dropped", lambda row: f"{row.get('dropped') or 0:,}", 90, True, "tips.col_dropped"),

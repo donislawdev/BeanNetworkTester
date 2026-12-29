@@ -30,7 +30,7 @@ class Card(QFrame):
             top.setStretch(0, 1)
             if trailing is not None:
                 top.addWidget(trailing, 0, Qt.AlignmentFlag.AlignTop)
-            top.setContentsMargins(gap, px(14), gap, px("space_s"))
+            top.setContentsMargins(gap, px("card_top"), gap, px("space_s"))
             outer.addLayout(top)
         self.body = QVBoxLayout()
         self.body.setSpacing(px("space_s"))
@@ -61,7 +61,7 @@ class Banner(QFrame):
         self.icon = Icon(BANNER[kind][0], BANNER[kind][1])
         self.words = label(text, wrap=True)
         box = QHBoxLayout(self)
-        box.setContentsMargins(px("space_m"), px(10), px("space_m"), px(10))
+        box.setContentsMargins(px("space_m"), px("banner_top"), px("space_m"), px("banner_top"))
         box.setSpacing(px("space_m"))
         box.addWidget(self.icon, 0, middle)
         side = QVBoxLayout()

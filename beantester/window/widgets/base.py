@@ -89,10 +89,9 @@ class Value(QWidget):
     def put(self, text, ink=None):
         ink = ink or self.ink
         if (text, ink) != (self.text, self.ink):
-            longer = len(text) > len(self.text or "")
             self.text, self.ink = text, ink
             self.setAccessibleName(text)
-            if longer and self.grows:   # its room only grows, so the layout moves a few times, not always
+            if self.grows:              # its room only grows, so the layout moves a few times, not always
                 self.setMinimumWidth(max(self.minimumWidth(), text_width(text, self.bold, self.role) + 2))
             self.update()
 
@@ -196,6 +195,14 @@ class Icon(QWidget):
 class KeyRing:
     """The ring around what has the keyboard - only when the keyboard put it there."""
     ring = False
+
+    def edge(self, on, hot=False):
+        """The name of the colour of a tile's line: the keyboard first, then the choice, then the pointer."""
+        if self.ring:
+            return "focus"
+        if on:
+            return "accent"
+        return "text_muted" if hot else "line"
 
     def focusInEvent(self, event):
         self.ring = event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,

@@ -28,6 +28,7 @@ from ..i18n import T
 from ..nettools.sockets import CLOSED
 from ..paths import (CONNECTIONS_CSV_FILE, CSV_FILE, DEVICES_CSV_FILE, PORT_SCAN_CSV_FILE,
                      PORTS_CSV_FILE, SOCKETS_CSV_FILE, hand_back, write_atomically)
+from ..utils import formula_safe
 from ..views import (avg_packet_bytes, connection_proc, filter_sort_connections,
                      scoped_packets)
 
@@ -82,30 +83,6 @@ def session_value(key, info):
     not follow the interface language."""
     value = info.get(key)
     return ("yes" if value else "no") if isinstance(value, bool) else value
-
-
-# A cell a spreadsheet would run instead of showing. Excel and LibreOffice treat a
-# cell starting with one of these as a FORMULA, and this program writes strings it
-# did not choose: a process name comes from the filesystem, and `=cmd.exe` or
-# `=HYPERLINK("http://...")` are legal Windows file names. The CSV is written to be
-# shared - it goes into bug reports and measurements - so the person who opens it is
-# usually not the person whose machine produced it. CWE-1236.
-_FORMULA_LEAD = ("=", "+", "-", "@", "\t", "\r")
-
-
-def formula_safe(value):
-    """One data cell, with a leading apostrophe when a spreadsheet would run it.
-
-    Only strings are touched, which is what keeps the numeric columns numeric: the
-    writers below pass ints and floats as ints and floats, so a negative NUMBER
-    never reaches this and never turns into text. Header rows are deliberately not
-    passed through here either - the stats file compares the header it finds on
-    disk against the one it would write, and quoting one side of that comparison
-    would rotate the file on every append.
-    """
-    if isinstance(value, str) and value.startswith(_FORMULA_LEAD):
-        return "'" + value
-    return value
 
 
 # The folder the last snapshot was saved to, for this run of the program only - a

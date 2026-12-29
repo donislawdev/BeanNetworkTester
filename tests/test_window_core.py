@@ -7,17 +7,22 @@ import inspect
 import json
 import subprocess
 import sys
+import threading
 import time
 from itertools import pairwise
+from types import SimpleNamespace
 
 import pytest
 import window_rig as rig
 
-from beantester import hotkeys
+from beantester import hotkeys, matchers
 from beantester.damage import IMPAIRMENT_DROP_KEYS
+from beantester.gui import assistant_link
 from beantester.gui.pages.conns import COLUMNS as OLD_COLUMNS
 from beantester.gui.prefs import PREFS, ui_key
+from beantester.i18n import set_language
 from beantester.settings import DEFAULT_SETTINGS
+from beantester.synthetic import SyntheticDivert
 from beantester.window.core import (assistants, connections, counters, desk, files, keys, questions, rows, samples,
                                     session, summary, tables)
 from beantester.window.core.networks import LONGEST, shown_name
@@ -160,6 +165,66 @@ def test_a_change_waits_until_it_is_applied(program):
     assert program.form.values["loss"] == 20
 
 
+def test_a_start_only_setting_is_said_to_be_of_the_next_session(program):
+    program.form.put("duration", "60")
+    play(program)
+    program.form.put("duration", "120")
+    assert (program.form.pending(), program.form.waiting()) == (set(), {"duration"})
+    program.session.apply()
+    assert program.form.applied["duration"] == 60.0 and program.form.waiting() == {"duration"}
+
+
+NARROW = {"narrow_filter": True, "dst_port": "443"}
+
+
+def test_a_narrowed_session_keeps_its_servers_until_it_ends(program, monkeypatch):
+    """The driver was given them when it opened. "Applied" would be a lie, and the report would repeat it."""
+    form, session = program.form, program.session
+    form.put_all(NARROW)
+    play(program)
+    if not session.engine.capture_narrowed():
+        monkeypatch.setattr(session.engine, "capture_narrowed", lambda: True)
+        session._set("running", dict(form.applied))
+    assert form.locked("dst_port") and form.asleep("dst_port") == (True, "fields.locked_running")
+    form.put_all({"dst_port": "8443", "latency": 80.0})
+    assert (form.pending(), form.waiting()) == ({"latency"}, {"dst_port"})
+    session.apply()
+    assert (form.applied["dst_port"], form.applied["latency"]) == ("443", 80.0)
+    assert (form.pending(), form.waiting()) == (set(), {"dst_port"})
+    fact = next(fact for fact in summary.facts(program) if "dst_port" in fact.keys)
+    assert fact.waits
+    offered = dict(filter(None, rows.actions(program, flows(1)[0], "remote_ip", "Address", "10.0.0.1")))
+    assert offered[rows.T("win.row.only_server")] is None, "it would change nothing until the end"
+    session.stop()
+    session.wait()
+    assert not form.locked("dst_port") and form.fixed == session_locks()
+
+
+def session_locks():
+    from beantester.window.core.form import START_ONLY
+    return START_ONLY
+
+
+def test_a_session_that_is_not_narrowed_takes_another_server_at_once(program):
+    play(program)
+    program.form.put("dst_port", "8443")
+    assert not program.form.locked("dst_port") and program.form.pending() == {"dst_port"}
+    program.session.apply()
+    assert program.form.applied["dst_port"] == "8443" and not program.form.pending()
+
+
+def test_the_note_about_a_narrowed_capture_is_of_what_the_form_says(program, monkeypatch):
+    form = program.form
+    form.put_all(NARROW)
+    play(program)
+    monkeypatch.setattr(program.session.engine, "capture_narrowed", lambda: True)
+    before = counters.narrowed(program)
+    form.put("dst_port", "")            # the next session would capture everything again
+    assert counters.narrowed(program) != before
+    form.put("dst_port", "443")
+    assert counters.narrowed(program) == before
+
+
 def test_a_mistake_in_the_form_starts_nothing(program):
     program.form.put("latency", "abc")
     program.session.start()
@@ -195,10 +260,39 @@ def test_a_session_a_person_stopped_calls_nobody(program):
     assert program.session.state == session.STOPPED and not program.session.fault and not program.desk.flashes
 
 
+def test_a_scenario_that_plays_is_not_taken_away(program):
+    program.scenario.use(object(), "steps.json")
+    program.session.state = "running"
+    program.log.settle()
+    before = len(program.log.lines)
+    files.drop_scenario(program)
+    program.log.settle()
+    assert program.scenario.name == "steps.json" and len(program.log.lines) == before + 1
+    program.session.state = "stopped"
+    files.drop_scenario(program)
+    assert program.scenario.chosen is None
+
+
 def test_a_window_that_closes_does_not_let_a_start_through(program):
+    opened, gone = [], threading.Event()
+
+    class Driver(SyntheticDivert):
+        def open(self):
+            opened.append(self)
+
+    def after_the_window():
+        """The start is still being prepared when the window goes."""
+        assert gone.wait(120)
+        return Driver()
+    program.session.open_divert = after_the_window
     program.session.start()
     program.closing()
+    gone.set()
     program.session.wait()
+    assert opened == [] and not program.session.engine.is_running()
+    program.session.closing = False
+    program.session.engine.start("true", divert=Driver())
+    assert len(opened) == 1, "a driver that opens would not be seen"
     program.close()
     assert not program.session.engine.is_running()
 
@@ -292,6 +386,43 @@ def test_a_frozen_list_stands_still(program):
         program.tick()
         listed.tick()
     assert listed.rows == before
+
+
+def test_an_answer_from_before_a_freeze_comes_too_late(program):
+    """The worker was still reading when a person stopped the list: other rows must not take their place."""
+    listed = listed_of(program, flows(30))
+    for on in (True, False):
+        late = listed._decide({"held": listed._held, "engine": program.session.engine, "query": "app1", "limit": 0,
+                               "sort": "down", "descending": True, "names": {}, "now": 1.0, "targeted": False,
+                               "from": None, "total": 30})
+        listed.frozen, listed._held = on, {"rows": listed.rows, "query": "", "still": True} if on else None
+        before, poll = listed.rows, listed._model.poll
+        listed._model.poll = lambda late=late: late
+        listed.settle()
+        assert listed.rows is before, "frozen" if on else "let go"
+        listed._model.poll = poll
+
+
+def test_a_list_that_stands_still_does_not_count_on(program, monkeypatch):
+    """More rows than are copied for nothing: the engine goes on writing into them."""
+    monkeypatch.setattr(connections, "STILL", 5)
+    theirs = flows(30)
+    listed = listed_of(program, theirs)
+    settle(program, lambda: listed.freeze(True))
+    before = [dict(row) for row in listed.rows]
+    for row in theirs:
+        row["down"] += 5000
+    assert listed.rows == before
+    settle(program, lambda: listed.order("remote_ip", False))
+    assert sorted(map(str, listed.rows)) == sorted(map(str, before))
+
+
+def test_other_connections_wanted_let_the_frozen_ones_go(program):
+    listed = listed_of(program, [{**row, "scoped": row["local_port"] < 11} for row in flows(30)])
+    settle(program, lambda: listed.freeze(True))
+    program.prefs.put("scope_view_to_target", True)
+    settle(program, listed.recount)
+    assert not listed.frozen and len(listed.rows) == len([row for row in listed.rows if row["scoped"]])
 
 
 # -- the form ---------------------------------------------------------------------------------------------- #
@@ -391,6 +522,35 @@ def test_only_the_name_of_a_program_needs_all_the_connections(program):
         assert program.connections.query and bool(read) == (column == "proc"), column
 
 
+def test_the_menu_of_a_row_searches_for_the_name_it_shows(program, monkeypatch):
+    """The port has another owner by the time a person chooses a line of the open menu."""
+    row = {**flows(1)[0], "proc": ""}
+    listed = program.connections
+    listed.names = {1: "first.exe"}
+    offered = dict(filter(None, rows.actions(program, row, "proc", "Program", "first.exe")))
+    listed.names = {1: "second.exe"}
+    asked = []
+    monkeypatch.setattr(listed, "search", asked.append)
+    for words, act in offered.items():
+        if act is not None and "first.exe" in words:
+            act()
+    assert any("first.exe" in query for query in [*asked, str(program.form.raw()["target"])])
+    assert not any("second.exe" in query for query in [*asked, str(program.form.raw()["target"])])
+
+
+@pytest.mark.parametrize("port, wanted, shown", [(443, "443", "10.0.0.1:443"), (0, "0", "10.0.0.1:0"),
+                                                 (None, "", "10.0.0.1")])
+def test_a_port_is_shown_and_aimed_at_as_it_is(program, port, wanted, shown):
+    """Port 0 is a port. Without one, as in ICMP, the whole server is meant."""
+    row = {**flows(1)[0], "remote_port": port}
+    column = next(column for column in tables.connection_table(program).columns if column.key == "remote_port")
+    assert column.text(row) == wanted
+    rows.limit_to(program, row)
+    program.log.settle()
+    assert program.form.values["dst_port"] == wanted
+    assert program.log.lines[-1][1].endswith(shown) or program.log.lines[-2][1].endswith(shown)
+
+
 def test_a_mistake_stays_with_its_reason_and_the_good_value_works(program):
     form = program.form
     form.put("latency", "120")
@@ -400,6 +560,57 @@ def test_a_mistake_stays_with_its_reason_and_the_good_value_works(program):
         form.settings()
     form.put("latency", "120")
     assert not form.faults and form.settings()["latency"] == 120
+
+
+def test_a_name_with_a_comma_is_one_name(program):
+    """A program can be called "a, b.exe", and the field writes that comma with a backslash."""
+    text = matchers.add_term("", "a, b.exe")
+    assert "a, b.exe" in questions.whose({**DEFAULT_SETTINGS, "target": matchers.add_term(text, "c.exe")})
+    assert matchers.split_terms(matchers.add_term(text, "a, b.exe", "c.exe", "", "c.exe")) == ["a, b.exe", "c.exe"]
+
+
+def test_a_thousand_programs_are_added_at_once(program):
+    """Each one alone meant reading the whole field again: 4 s for 2000 of them."""
+    names = [f"program {at}.exe" for at in range(2000)]
+    began = time.process_time()
+    text = matchers.add_term("", *names)
+    assert matchers.split_terms(text) == names and time.process_time() - began < 1.0
+
+
+def test_upload_set_apart_starts_from_download_and_not_from_an_old_mistake(program):
+    form = program.form
+    form.put("asym", True)
+    form.put("latency_up", "abc")
+    assert "latency_up" in form.faults
+    form.put("asym", False)
+    form.put("latency", "70")
+    told = []
+    form.changed.connect(told.append)
+    form.put("asym", True)
+    assert "latency_up" not in form.faults and form.raw()["latency_up"] == 70.0
+    assert "latency_up" in told[-1], "the field would still show the mistake"
+    form.replace({"asym": False, "latency_up": 999999999})      # a file edited by hand
+    assert not form.faults, "a field nobody can reach would stop every start"
+    form.put("asym", True)
+    assert form.settings()["latency_up"] == 70
+
+
+def test_the_line_of_a_network_knows_a_shorter_queue(program):
+    default = summary.network_line(program, "presets.perfect")
+    program.networks.save("Short", {**DEFAULT_SETTINGS, "buffer": 5.0})
+    assert summary.network_line(program, "Short") != default
+
+
+def test_a_warning_names_the_programs_of_the_running_session(program, monkeypatch):
+    """Not those the form or an older START named, and one with a comma in it is one."""
+    play(program)
+    session = program.session
+    live = SimpleNamespace(expression=matchers.add_term("", "a, b.exe", "c.exe"), matched=False, refreshes=9)
+    monkeypatch.setattr(session.engine, "targeting", lambda: live)
+    session._target = "old.exe"
+    program.warnings.look()
+    said = next(words for name, _kind, words in program.warnings.now if name == "target")
+    assert "a, b.exe, c.exe" in said and "old.exe" not in said
 
 
 def test_a_network_is_known_again_by_its_values(program):
@@ -529,6 +740,57 @@ def test_the_layout_is_forgotten_and_nothing_else(tmp_path):
         assert program.prefs["rate_unit"] == "mb" and program.ui.get("language") == "en"
 
 
+def test_a_setting_that_could_not_be_kept_is_said_and_written_again(program, monkeypatch):
+    kept, answers = [], ["No room", None]
+    monkeypatch.setattr(program.ui, "persist", lambda: kept.append(1) or answers.pop(0))
+    program.prefs.put("log_lines", 700)
+    program.log.settle()
+    assert "No room" in program.log.lines[-1][1]
+    program.prefs.put("log_lines", 700)             # the same choice once more
+    assert len(kept) == 2
+    program.prefs.put("log_lines", 700)             # it is kept by now
+    assert len(kept) == 2
+
+
+def test_two_settings_that_belong_together_are_written_once(program, monkeypatch):
+    kept, really, told = [], program.ui.persist, []
+    monkeypatch.setattr(program.ui, "persist", lambda: kept.append(1) or really())
+    program.prefs.changed.connect(told.append)
+    assistants.allow(program, "mcp_read", True)
+    assistants.allow(program, "mcp_act", True)
+    before = len(kept)
+    assistants.allow(program, "mcp_read", False)    # and with it the second one
+    assert len(kept) == before + 1 and {"mcp_read", "mcp_act"} <= set(told[-2:])
+
+
+def test_fewer_lines_of_the_log_are_told_to_the_view(program):
+    for at in range(40):
+        program.log.say(f"line {at}")
+    program.log.settle()
+    told = []
+    program.log.changed.connect(lambda *_: told.append(len(program.log.lines)))
+    monkey = program.log.keep
+    program.log.keep = lambda: 10
+    program.log.settle()
+    program.log.keep = monkey
+    assert told == [10]
+
+
+def test_a_search_of_the_events_speaks_the_language_of_the_window(program):
+    program.session.engine.log_event("BUG", "events.bug_marker")
+    events = program.events
+    try:
+        set_language("en")
+        events.query = files.T("events.bug_marker")
+        assert len(events.look()) == 1
+        set_language("pl")
+        assert events.look() == [], "nothing says these words any more"
+        events.query = files.T("events.bug_marker")
+        assert len(events.look()) == 1
+    finally:
+        set_language("en")
+
+
 def test_a_preference_survives_without_a_good_end(tmp_path):
     with rig.running(tmp_path) as program:
         program.prefs.put("theme", "sepia")
@@ -540,6 +802,22 @@ def test_an_assistant_that_may_act_may_read(program):
     assert assistants.allow(program, read, True) == "" and assistants.allow(program, act, True) == ""
     assert assistants.allow(program, read, False) == ""
     assert not program.prefs[act] and not program.prefs[read]
+
+
+def test_what_an_assistant_changed_is_given_back_to_the_form(program):
+    """The real form, not only the names the shared part knows it by."""
+    program.form.put("latency", "70")
+    program.form.put("target", "game.exe")
+    mine = assistant_link._form_state(program.app)
+    program.app._settings_to_widgets({"latency": 300.0, "loss": 5.0})
+    assert program.form.values["latency"] == 300 and program.form.values["target"] == ""
+    program.form.put("jitter", "12x")
+    assistant_link._restore(program.app, mine)
+    values = program.form.values
+    assert (values["latency"], values["loss"], values["target"]) == (70, 0, "game.exe")
+    assert not program.form.faults and program.app.asked == {}
+    program.form.put("latency", "80")
+    assert program.app.vars["latency"].get() == 80, "a later change of the person would be read as the old one"
 
 
 # -- shortcuts --------------------------------------------------------------------------------------------- #

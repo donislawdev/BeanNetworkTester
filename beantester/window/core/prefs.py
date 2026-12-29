@@ -24,8 +24,10 @@ KNOWN = {pref.key: pref for pref in (*PREFS, *_NEW)}
 
 
 class Prefs:
-    def __init__(self, ui):
-        self.ui = ui
+    def __init__(self, ui, keep=None):
+        """``keep()`` writes the settings file and gives back what went wrong, or None."""
+        self.ui, self.keep = ui, keep or ui.persist
+        self._unkept = False                # the last write failed, so the same value has to be written again
         self.changed = Notifier()           # (key)
 
     def __getitem__(self, key):
@@ -34,10 +36,16 @@ class Prefs:
         return registry.coerce(pref, self.ui.get(registry.ui_key(key), pref.default))
 
     def put(self, key, value):
-        """Kept at once: a preference survives also when the program does not end well."""
-        if value != self[key]:
-            self.ui.set(registry.ui_key(key), value)
-            self.ui.persist()
+        self.put_all({key: value})
+
+    def put_all(self, values):
+        """Kept at once and in one write: a preference survives also when the program does not end well."""
+        new = [key for key, value in values.items() if value != self[key]]
+        for key in new:
+            self.ui.set(registry.ui_key(key), values[key])
+        if new or self._unkept:
+            self._unkept = bool(self.keep())
+        for key in new:
             self.changed.emit(key)
 
     def typed(self, key, text):

@@ -14,7 +14,7 @@ from fakes import ROOT
 rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
-from PySide6.QtCore import Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QRect, Qt, QTimer  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
@@ -44,10 +44,10 @@ from beantester.window.pages.fields import LinkBlock  # noqa: E402
 from beantester.window.pages.simulation import SimulationPage  # noqa: E402
 from beantester.window.shell.window import Window  # noqa: E402
 from beantester.window.widgets.ask import AskFirst, AskName, Explain  # noqa: E402
-from beantester.window.widgets.base import ElidedLabel  # noqa: E402
+from beantester.window.widgets.base import ElidedLabel, text_width  # noqa: E402
 from beantester.window.widgets.buttons import Switch  # noqa: E402
 from beantester.window.widgets.chords import sequences  # noqa: E402
-from beantester.window.widgets.inputs import Choice  # noqa: E402
+from beantester.window.widgets.inputs import Choice, Input  # noqa: E402
 from beantester.window.widgets.pick import PickNames  # noqa: E402
 from beantester.window.widgets.popup import Menu, Modal  # noqa: E402
 from beantester.window.widgets.tiles import ThemeTile  # noqa: E402
@@ -140,6 +140,10 @@ def test_buttons_with_no_room_beside_each_other_stand_one_under_another(tmp_path
             return len({button.x() for button in frame.actions}), len({button.y() for button in frame.actions})
         many = len(frame.actions)
         assert places("Short") == (many, 1) and places("Words of a language that says it at length") == (1, many)
+        window.pages["live"][0].parts[0].report.setText("What a language that says things at length calls a report")
+        window.resize(window.width() + 1, window.height())
+        rulers.wait(100)
+        assert rulers.faults(window) == [], "two buttons under the facts made the page wider than the window"
 
 
 # -- the keyboard ------------------------------------------------------------------------------------------ #
@@ -191,7 +195,7 @@ def work(window):
     port = str(listed.rows[0]["remote_port"])
     view.search.setText(port)
     rig.until(lambda: listed.query == port and 0 < listed.matched < listed.total, lambda: alive(window))
-    view.hold.setChecked(True)
+    view.hold.click()
     rulers.wait(50)                     # what the worker was still deciding
     window.toggle_log()
     window.tick()
@@ -371,13 +375,17 @@ def test_live_before_a_session_and_in_one(tmp_path):
         assert len(broken) == 1
 
 
-def test_the_speed_limit_of_every_network_is_readable_beside_the_form(tmp_path):
-    with rig.shown(tmp_path) as window:
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_the_speed_limit_of_every_network_is_readable_beside_the_form(tmp_path, language):
+    """Whatever the letters are. A name can be shortened, its tooltip says it whole. The half of a number cannot."""
+    with rig.shown(tmp_path, language=language) as window:
         aside = window.pages["simulation"][0].aside
 
         def cut():
             alive(window)
-            return [line.said[1] for part in aside.parts for line in part.lines if line.isVisible() and line.toolTip()]
+            lines = [line for part in aside.parts for line in part.lines if line.isVisible()]
+            assert all(line.toolTip() for line in lines if line._rooms()[0] < text_width(line.said[0]))
+            return [line.said[1] for line in lines if line._rooms()[1] < text_width(line.said[1], bold=True)]
 
         window.program.form.put("target", ", ".join(f"program{at}.exe" for at in range(40)))
         assert len(cut()) == 1, "forty programs cannot fit, so the check sees what is cut"
@@ -708,6 +716,134 @@ def test_a_place_in_the_settings_is_kept_and_the_open_tab_is_kept_up_to_date(tmp
         open_page(window, "live")
         open_page(window, "settings")
         assert "the channel broke" in shown_words(window)
+
+
+def test_a_place_in_a_tab_nobody_opened_again_is_kept_too(tmp_path):
+    """The size changed twice, and between the two a person looked only at the first tab."""
+    with rig.shown(tmp_path, size=(1360, 600)) as window:
+        page = open_page(window, "simulation")
+        page.tabs.pick(1)
+        rulers.wait(300)
+        bar = page.stack.widget(1).verticalScrollBar()
+        assert bar.maximum() > 0, "nothing to scroll, so nothing to lose"
+        bar.setValue(bar.maximum())
+        page.tabs.pick(0)
+        for size in (110, 100):
+            scale(window, size)
+            rulers.wait(300)
+        page = window.pages["simulation"][0]
+        assert page.shown == 0
+        page.tabs.pick(1)
+        rulers.wait(300)
+        bar = page.stack.widget(1).verticalScrollBar()
+        assert bar.value() > 0.8 * bar.maximum()
+
+
+def test_a_table_nobody_opened_again_keeps_what_it_had(tmp_path):
+    with rig.shown(tmp_path) as window:
+        page = open_page(window, "live")
+        page.tabs.pick(1)
+        page.tabs.pick(0)
+        page.bring((0, {1: "of the events"}))
+        assert page.keep()[1][1] == "of the events", "what the part shows now, nobody chose"
+
+
+@pytest.mark.parametrize("language", ["pl", "de"])
+def test_the_keyboard_stays_where_it_was_in_another_language(tmp_path, language):
+    """There the control has another name."""
+    with rig.shown(tmp_path) as window:
+        open_page(window, "live")
+        page = open_page(window, "settings")
+        switch = page.findChildren(Switch)[2]
+        switch.setFocus()
+        assert window.focusWidget() is switch
+        window.speak(language)
+        rulers.wait(50)
+        page = window.pages["settings"][0]
+        assert window.focusWidget() is page.findChildren(Switch)[2]
+
+
+def test_the_keyboard_on_the_bar_of_the_session_stays_there(tmp_path):
+    with rig.shown(tmp_path) as window:
+        window.bar.main.setFocus()
+        window.speak("pl")
+        rulers.wait(50)
+        assert window.focusWidget() is window.bar.main
+
+
+def test_a_window_opens_on_the_smaller_screen_it_was_left_on(tmp_path):
+    """The least size is that of the screen it goes to, not of the one it is made on."""
+    with rig.shown(tmp_path) as window:
+        room = QRect(0, 0, 700, 400)
+        window._no_larger_than(room)
+        window.setGeometry(room)
+        assert (window.width(), window.height()) == (700, 400)
+
+
+def test_a_limit_with_a_fraction_shows_what_is_kept(tmp_path):
+    with rig.shown(tmp_path) as window:
+        page = open_page(window, "settings")
+        field = next(one for one in page.findChildren(Input) if one.text() == f"{window.program.prefs['log_lines']:g}")
+        field.setFocus()
+        field.selectAll()
+        field.insert("700.9")
+        assert window.program.prefs["log_lines"] == 700
+        QTest.keyClick(field, Qt.Key.Key_Return)
+        assert field.text() == "700"
+
+
+def test_a_list_that_stands_still_is_let_go_when_other_connections_are_wanted(tmp_path):
+    with rig.shown(tmp_path) as window:
+        page = open_page(window, "connections")
+        page.hold.click()
+        assert window.program.connections.frozen and page.hold.isChecked()
+        window.program.prefs.put("scope_view_to_target", True)
+        rig.until(lambda: not page.hold.isChecked(), lambda: (window.program.settle(), rulers.wait()))
+        assert not window.program.connections.frozen
+
+
+def test_a_search_in_the_events_is_not_lost_with_the_window(tmp_path):
+    """Typed a moment before the size changed: the search waits for the end of a word."""
+    with rig.shown(tmp_path) as window:
+        page = open_page(window, "live")
+        page.tabs.pick(1)
+        field = page.parts[1].search
+        field.setFocus()
+        field.insert("bug")
+        assert window.program.events.query == ""
+        scale(window, 110)
+        rulers.wait()
+        assert window.program.events.query == "bug"
+        assert window.pages["live"][0].parts[1].search.text() == "bug"
+
+
+def test_an_own_network_is_replaced_only_when_a_person_says_so(tmp_path, monkeypatch):
+    asked, answer = [], [False]
+    monkeypatch.setattr(AskFirst, "answer", lambda _window: asked.append(1) or answer[0])
+    with rig.shown(tmp_path) as window:
+        program = window.program
+        program.form.put("latency", "70")
+        program.networks.save("Mine", program.form.settings())
+        first = dict(program.networks.get("Mine"))
+        program.form.put("latency", "90")
+        own = simulation_page.NetworksCard(program).own
+        own._replace("Mine")
+        assert asked == [1] and program.networks.get("Mine") == first
+        answer[0] = True
+        own._replace("Mine")
+        assert 90.0 in program.networks.get("Mine").values() and 90.0 not in first.values()
+
+
+def test_saving_a_network_says_what_it_leaves_out(tmp_path, monkeypatch):
+    """The window has names of its own for some settings."""
+    said = []
+    monkeypatch.setattr(AskName, "__init__", lambda _self, *args: said.append(args[-1]))
+    monkeypatch.setattr(AskName, "answer", lambda _self: "")
+    with rig.shown(tmp_path) as window:
+        window.program.form.put_all({"target": "example.exe", "filter": "udp"})
+        simulation_page.NetworksCard(window.program).own.save()
+        for key in ("target", "filter"):
+            assert questions.item_name(key) in said[0], said
 
 
 def test_a_program_is_ticked_once_and_enter_adds_it(tmp_path):

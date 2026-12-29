@@ -46,16 +46,16 @@ class _Loop:
 
 
 class _Form:
-    """This window's form checks itself."""
+    """What the shared parts of the old window ask of its form. This window's form checks and draws itself."""
 
     def validate_all(self):
-        pass
+        """Every value was checked when it was typed."""
 
     def apply_overrides(self):
-        pass
+        """There is nothing to lay over the values: ``core/form.py`` holds them all."""
 
     def set_values(self, _values):
-        pass
+        """The pages listen to the form, so nobody has to fill them in."""
 
 
 class SharedApp:

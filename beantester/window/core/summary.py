@@ -21,6 +21,7 @@ class Fact:
     value: str
     keys: tuple = ()        # the settings a cross puts back. () = the scenario
     waits: bool = False     # not applied yet
+    locked: bool = False    # the running session needs it: the cross has to wait for its end
 
 
 def shown(field, value):
@@ -78,8 +79,7 @@ def facts(program):
     form, out = program.form, []
 
     def add(tab, name, value, keys):
-        waits = bool(form.applied) and any(form.applied[key] != form.values[key] for key in keys)
-        out.append(Fact(tab, name, value, tuple(keys), waits))
+        out.append(Fact(tab, name, value, tuple(keys), form.waits(keys)))
 
     for down, up, name, _about in questions.link_rows_set(form):
         add(0, field_name(name), _pair(program, down, up), [key for key in (down, up) if key])
@@ -90,7 +90,8 @@ def facts(program):
                 FIELDS[item], form.values[item])
             add(tab, questions.item_name(item), value, keys)
     if program.scenario.chosen is not None:
-        out.append(Fact(questions.tab_of("scenario"), T("win.card.scenario"), program.scenario.name))
+        out.append(Fact(questions.tab_of("scenario"), T("win.card.scenario"), program.scenario.name,
+                        locked=program.session.state != "stopped"))
     return out
 
 
@@ -127,6 +128,6 @@ def network_line(program, name):
         parts.append(T("win.sum.loss", percent=number_string(values["loss"])))
     if values["buffer"] > DEFAULT_SETTINGS["buffer"]:
         parts.append(T("win.sum.long_queue"))
-    # an own network may change only something else, and "nothing" would not be true
-    rest = any(values[key] != DEFAULT_SETTINGS[key] for key in values if key not in ("buffer", "asym"))
+    # an own network may change only something else, a shorter queue too, and "nothing" would not be true
+    rest = any(values[key] != DEFAULT_SETTINGS[key] for key in values if key != "asym")
     return " · ".join(parts) or T("win.sum.other" if rest else "win.sum.nothing")

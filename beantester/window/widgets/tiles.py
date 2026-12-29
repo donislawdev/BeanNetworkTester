@@ -69,10 +69,11 @@ class Tile(KeyRing, QPushButton):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         on, hot = self.isChecked(), self.underMouse()
         pen = painter.pen()
-        pen.setColor(theme.color("focus" if self.ring else ("accent" if on else "line")))
+        pen.setColor(theme.color(self.edge(on)))
         pen.setWidthF(2 if on or self.ring else 1)
         painter.setPen(pen)
-        painter.setBrush(theme.color("accent_soft" if on else ("control" if hot else "card_alt")))
+        ground = "control" if hot else "card_alt"
+        painter.setBrush(theme.color("accent_soft" if on else ground))
         rounded(painter, self.rect().adjusted(1, 1, -1, -1), "radius_tile")
         gap, side, top, middle = px("space_m"), px("icon"), px(9), Qt.AlignmentFlag.AlignVCenter
         painter.drawPixmap(gap, top + 1, theme.pixmap(self.icon_name, "accent_text" if on else "text_soft",
@@ -120,7 +121,7 @@ class ThemeTile(KeyRing, QPushButton):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         on, hot, words = self.isChecked(), self.underMouse(), px("mini") - 2
         pen = painter.pen()
-        pen.setColor(theme.color("focus" if self.ring else "accent" if on else "text_muted" if hot else "line"))
+        pen.setColor(theme.color(self.edge(on, hot)))
         pen.setWidthF(2 if on or self.ring else 1)
         painter.setPen(pen)
         painter.setBrush(theme.color("card_alt"))

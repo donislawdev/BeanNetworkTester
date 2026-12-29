@@ -311,3 +311,27 @@ def clock_duration(seconds: Any, round_up: bool = False) -> str:
     if hours:
         return f"{hours}:{minutes:02d}:{secs:02d}"
     return f"{minutes}:{secs:02d}"
+
+
+# A cell a spreadsheet would run instead of showing. Excel and LibreOffice treat a
+# cell starting with one of these as a FORMULA, and this program writes strings it
+# did not choose: a process name comes from the filesystem, and `=cmd.exe` or
+# `=HYPERLINK("http://...")` are legal Windows file names. A CSV and a copied table are
+# made to be shared - they go into bug reports and measurements - so the person who opens
+# them is usually not the person whose machine produced them. CWE-1236.
+_FORMULA_LEAD = ("=", "+", "-", "@", "\t", "\r")
+
+
+def formula_safe(value: Any) -> Any:
+    """One data cell, with a leading apostrophe when a spreadsheet would run it.
+
+    Only strings are touched, which is what keeps the numeric columns numeric: the
+    CSV writers pass ints and floats as ints and floats, so a negative NUMBER
+    never reaches this and never turns into text. Header rows are deliberately not
+    passed through here either - the stats file compares the header it finds on
+    disk against the one it would write, and quoting one side of that comparison
+    would rotate the file on every append.
+    """
+    if isinstance(value, str) and value.startswith(_FORMULA_LEAD):
+        return "'" + value
+    return value

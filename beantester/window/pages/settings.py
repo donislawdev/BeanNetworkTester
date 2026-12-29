@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ...gui.prefs import BOOL, NUMBER
 from ...i18n import T, available_languages, current_language, field_name
+from ...utils import number_string
 from ..core import counters
 from ..core.form import FIELDS
 from ..core.prefs import KNOWN, NORMAL, SCALES
@@ -99,6 +100,7 @@ class GeneralCard(Card):
         line = Setting(name, T(ABOUT[key]) if key in ABOUT else "", control(pref, name), T(pref.tip))
         if pref.kind == NUMBER:
             line.control.textEdited.connect(lambda text: self._typed(key, line, text))
+            line.control.editingFinished.connect(lambda: self._show_kept(key, line))
         return line
 
     # -- by kind -------------------------------------------------------------------------------- #
@@ -116,13 +118,18 @@ class GeneralCard(Card):
 
     def _number(self, pref, name):
         out = Input(T(pref.unit_key) if pref.unit_key else "", "number_width", name=name, tip=T(pref.tip), number=True)
-        out.setText(f"{self.prefs[pref.key]:g}")
+        out.setText(number_string(self.prefs[pref.key]))
         return out
 
     def _typed(self, key, line, text):
         fault = self.prefs.typed(key, text)
         line.control.set_fault(fault)
         line.tell(fault)
+
+    def _show_kept(self, key, line):
+        """Of 500.9 lines 500 are kept, and the field says so. A mistake stays as it was typed."""
+        if not self.prefs.typed(key, line.control.text()):
+            line.control.put(number_string(self.prefs[key]))
 
     def _of_form(self, key):
         """A setting that belongs to a session, and is not a part of the test itself."""

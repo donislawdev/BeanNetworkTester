@@ -6,6 +6,7 @@ reads about them, so a new setting is one line there and shows up in its card by
 from ... import fields
 from ...fields import FIELD_DEFS, SECTION_BY_ID
 from ...i18n import T, field_name
+from ...matchers import split_terms
 from ...presets import PRESETS
 from ...settings import targeting_is_set
 from .form import FIELDS
@@ -89,7 +90,7 @@ def example(key):
 
 # Beside a field: what it does, for a person who does not know its name. The whole story is in its tip.
 SAID = {
-    "target": "win.said.list", "dst_ip": "win.said.list", "block_ip": "win.said.list",
+    **dict.fromkeys(("target", "dst_ip", "block_ip"), "win.said.list"),
     "dst_port": "win.said.ports", "block_port": "win.said.ports",
     "call_checks": "win.said.call_checks", "call_turn_control": "win.said.call_turn_control",
     "call_media": "win.said.call_media", "payload_udp": "win.said.size", "payload_tcp": "win.said.size",
@@ -179,7 +180,7 @@ def few(names, most=3):
 
 def whose(values):
     """Whose traffic these settings touch."""
-    named = [part.strip() for part in str(values["target"]).split(",") if part.strip()]
+    named = split_terms(values["target"])
     if named and all(part.startswith("!") for part in named):
         return T("win.whose.except", names=few(part[1:] for part in named))
     if named:

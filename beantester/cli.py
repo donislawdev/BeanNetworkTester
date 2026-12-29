@@ -928,7 +928,7 @@ def _run_gui(argv, relaunched=False):
         code = linuxenv.ask_for_root(argv)
         if code is not None:
             return code
-    linuxenv.take_desktop()                   # in the copy pkexec started: the person's screen
+    linuxenv.take_desktop(switches=(window.SWITCH,))    # in the copy pkexec started: the person's screen
     if is_frozen():
         winenv.detach_console()               # no black window behind the GUI
     # Arm hard-crash capture for the GUI too, not only for a real capture session

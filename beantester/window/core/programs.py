@@ -12,6 +12,4 @@ def add_programs(text, names, everybody):
     """``text`` of the field with ``names`` added. ``everybody`` = all the names running now: a name that
     is a part of another one is written so that it means only itself."""
     others = [name.lower() for name in everybody]
-    for name in names:
-        text = add_term(text, name_term(name, others))
-    return text
+    return add_term(text, *(name_term(name, others) for name in names))

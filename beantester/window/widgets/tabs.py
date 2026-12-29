@@ -134,8 +134,10 @@ class TabbedPage(QWidget):
         self._ask(self.parts[self.tabs.at], "tick")
 
     def keep(self):
+        """A part nobody opened since the last time still waits for what it had: that is what a person left there,
+        not the beginning it shows now."""
         now = {at: self._ask(part, "keep") for at, part in enumerate(self.parts) if part is not None}
-        return self.tabs.at, {**self.kept, **now}
+        return self.tabs.at, {**now, **self.kept}
 
     def bring(self, kept):
         at, self.kept = kept

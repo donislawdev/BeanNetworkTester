@@ -65,10 +65,10 @@ def cut_words(root):
         if isinstance(widget, ElidedLabel) or not isinstance(widget, (QLabel, QAbstractButton)) or not widget.text():
             continue
         words = isinstance(widget, QLabel)
-        wraps = words and widget.wordWrap()
+        wraps = words and widget.wordWrap() or isinstance(widget, CheckBox)     # its words go on in a second line
         needs = widget.heightForWidth(widget.width()) if wraps else widget.sizeHint().height() if words else 0
-        # a tile shows less of its facts and never less than its name; a check box goes on in a second line
-        narrow = not wraps and not isinstance(widget, (Tile, CheckBox)) and widget.width() < widget.sizeHint().width()
+        # a tile shows less of its facts and never less than its name
+        narrow = not wraps and not isinstance(widget, Tile) and widget.width() < widget.sizeHint().width()
         if widget.height() < needs or narrow:
             out.append(f"{widget.text()[:40]!r} has {widget.width()}x{widget.height()}, needs "
                        f"{widget.sizeHint().width()}x{max(needs, widget.sizeHint().height())}")

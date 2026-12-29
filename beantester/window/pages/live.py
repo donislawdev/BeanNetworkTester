@@ -8,7 +8,7 @@ from ...utils import human_bytes
 from ..core import counters, files
 from ..core.tables import EVENTS, arrangement, keep_arrangement
 from ..widgets.base import Icon, Sentence, label, pairs, px, row
-from ..widgets.boxes import Card, Columns, Grid
+from ..widgets.boxes import Card, Columns, Grid, Together
 from ..widgets.buttons import Button
 from ..widgets.chart import Legend, LineChart
 from ..widgets.figures import Counters, Stat
@@ -18,13 +18,14 @@ from ..widgets.tabs import TabbedPage
 from .covers import Covers
 
 EMPTY = "-"
-# (id, name, icon, since when, the end of its tip's key)
-STATS = (("down", "stats.download", "arrow_down", "win.live.now", "down"),
-         ("up", "stats.upload", "arrow_up", "win.live.now", "up"),
-         ("queue", "win.live.waiting", "queue", "win.live.now", "queue"),
-         ("seen", "stats.packets", "nodes", "win.live.total", "seen"),
-         ("lost", "win.live.lost", "alert", "win.live.total", ""),
-         ("data", "win.live.data", "file", "win.live.total", ""))
+NOW, TOTAL = "win.live.now", "win.live.total"
+# (id, name, icon, since when, its tip or "")
+STATS = (("down", "stats.download", "arrow_down", NOW, "tips.stat_down"),
+         ("up", "stats.upload", "arrow_up", NOW, "tips.stat_up"),
+         ("queue", "win.live.waiting", "queue", NOW, "tips.stat_queue"),
+         ("seen", "stats.packets", "nodes", TOTAL, "tips.stat_seen"),
+         ("lost", "win.live.lost", "alert", TOTAL, "tips.eff_loss"),
+         ("data", "win.live.data", "file", TOTAL, ""))
 
 
 class Overview(QWidget):
@@ -36,8 +37,8 @@ class Overview(QWidget):
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(px("space_m"))
-        self.stats = {name: Stat(T(title), icon, T(since), T(counters.tip(tip)) if tip else T("tips.eff_loss")
-                                 if name == "lost" else "") for name, title, icon, since, tip in STATS}
+        self.stats = {name: Stat(T(title), icon, T(since), T(tip) if tip else "")
+                      for name, title, icon, since, tip in STATS}
         box.addWidget(Grid(self.stats.values(), "stat_width"))
         self.why, self.covers = Sentence(ink="text_soft"), Covers(program)
         said = row(Icon("info", "accent_text", "icon_small"), self.why)
@@ -69,8 +70,8 @@ class Overview(QWidget):
         card.add(Columns([pairs(lines[:half]), pairs(lines[half:])], "facts_width"))
         self.report = Button(T("buttons.save_repro"), "save", tip=T("tips.save_repro"),
                              on_click=lambda: files.save_report(program))
-        card.add(row(self.report, Button(T("buttons.copy_cli"), "code", tip=T("tips.copy_cli"),
-                                         on_click=lambda: files.copy_command(program)), stretch_last=True))
+        card.add(Together(self.report, Button(T("buttons.copy_cli"), "code", tip=T("tips.copy_cli"),
+                                              on_click=lambda: files.copy_command(program)), fill=False))
         return card
 
     def _units(self):
@@ -120,8 +121,8 @@ class EventList(QWidget):
         super().__init__()
         self.program, self.events = program, program.events
         self.search = SearchInput(T("win.find.events"))
-        self.search.setText(self.events.query)
-        self.search.textChanged.connect(self._look_for)
+        self.search.put(self.events.query)
+        self.search.asked.connect(self._look_for)
         self.count = label("", ink="muted")
         self.table = DataTable(EVENTS, program.copy, self._order, "list")
         self.table.set_sort(self.events.sort, self.events.descending)
@@ -147,6 +148,7 @@ class EventList(QWidget):
         self.search.selectAll()
 
     def keep(self):
+        self.search.settle()
         return self.table.keep()
 
     def bring(self, kept):

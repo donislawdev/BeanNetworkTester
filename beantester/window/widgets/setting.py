@@ -14,7 +14,7 @@ class Setting(QWidget):
         super().__init__()
         self.control = control
         words = QVBoxLayout()
-        words.setSpacing(1)
+        words.setSpacing(px("space_line"))
         title = label(name, wrap=mark is None, tip=tip)
         words.addLayout(row(title, mark, stretch_last=True, gap="space_xs") if mark is not None else row(title))
         if about:

@@ -24,9 +24,10 @@ class Log:
         while self._new:
             self.lines.append(self._new.popleft())
             self.count += 1
-        while len(self.lines) > self.keep():
+        extra = len(self.lines) - self.keep()       # above zero also when a person has just asked for fewer
+        for _ in range(extra):
             self.lines.popleft()
-        if self.count != before:
+        if self.count != before or extra > 0:
             self.changed.emit()
 
     def clear(self):

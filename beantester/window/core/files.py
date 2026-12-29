@@ -85,5 +85,9 @@ def use_scenario(program, path):
 
 
 def drop_scenario(program):
+    """Not while a session runs: it plays on, and the page would name none."""
+    if program.session.state != "stopped":
+        program.log.say(f"{T('win.card.scenario')}: {T('fields.locked_running')}")
+        return
     program.scenario.use(None, "")
     program.log.say(T("log.scenario_cleared"))

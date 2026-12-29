@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
 from ...i18n import T
 from ...presets import PRESETS
 from ..core import questions, summary
-from ..core.form import START_ONLY
+from ..core.form import LOCKS
 from ..core.networks import shown_name
 from ..widgets.base import label, px, row
 from ..widgets.boxes import Card, Columns
@@ -58,6 +58,7 @@ class SimulationPage(QWidget):
         outer.addLayout(tab_line(self.tabs))
         self.stack = QStackedWidget()
         self.built = [None] * (len(questions.TABS) + 2)          # + the summary, + what a search found
+        self.left_at = {}               # tab not built yet -> how far down a person left it
         for _ in self.built:
             self.stack.addWidget(QWidget())
         self.aside, self.narrow, self.shown = Aside(self.program, self.tabs.pick), None, 0
@@ -72,7 +73,7 @@ class SimulationPage(QWidget):
         self.form.changed.connect(self._changed)
         self.program.networks.changed.connect(self._networks_changed)
         self.program.scenario.changed.connect(lambda: self._changed(frozenset()))
-        self.program.session.changed.connect(lambda: self._changed(START_ONLY))
+        self.program.session.changed.connect(lambda: self._changed(LOCKS))
         self.program.prefs.changed.connect(self._pref_changed)
         self.tabs.pick(0)
         self._counts()
@@ -111,18 +112,21 @@ class SimulationPage(QWidget):
 
     # -- kept while the window is built again -------------------------------------- #
     def keep(self):
-        return self.shown, self.search.text(), {at: self.stack.widget(at).keep()
-                                                for at, cards in enumerate(self.built) if cards}
+        return self.shown, self.search.text(), {**self.left_at, **{at: self.stack.widget(at).keep()
+                                                for at, cards in enumerate(self.built) if cards and at != FOUND}}
 
     def bring(self, kept):
-        shown, text, scrolled = kept
+        shown, text, self.left_at = kept
         self.tabs.pick(min(shown, SUMMARY - 1) if not self.narrow else shown)
         if text:
             self.search.put(text)
             self._look_for(text)
-        for at, part in scrolled.items():
-            if self.built[at]:
-                self.stack.widget(at).bring(part)
+        self._to_where_it_was(shown)            # the page has opened its first tab by itself, before this
+
+    def _to_where_it_was(self, at):
+        """Not before it is on the screen: a hidden part does not know its length yet."""
+        if self.built[at] and at in self.left_at:
+            self.stack.widget(at).bring(self.left_at.pop(at))
 
     # -- the parts, each built when it is first looked at ---------------------- #
     def _show(self, at):
@@ -136,6 +140,7 @@ class SimulationPage(QWidget):
         if self.built[at] is None and at != SUMMARY:
             self.built[at] = self._column(at, self._cards(questions.TABS[at].sections))
         self.stack.setCurrentIndex(at)
+        self._to_where_it_was(at)
 
     def _cards(self, sections):
         return [SHAPED[one](self.program) if one in SHAPED else SectionCard(self.program, one) for one in sections]
@@ -174,9 +179,8 @@ class SimulationPage(QWidget):
     def _pref_changed(self, key):
         if key == "rate_unit":          # the speeds under the names of the networks and beside the fields
             searching = self.stack.currentIndex() == FOUND
-            for at, cards in enumerate(self.built):
-                if cards:
-                    self.built[at] = None
+            self.left_at = self.keep()[2]
+            self.built = [None] * len(self.built)
             self._look_for(self.search.text()) if searching else self._show(self.shown)
             self._counts()
 

@@ -16,7 +16,7 @@ from .prefs import KNOWN
 
 @dataclass(frozen=True)
 class Fixed:
-    act: str                # what the window does, a name from ``Window.acts``
+    act: str                # the name of what the window does then (``shell/window.py``)
     keys: tuple             # the first one is shown
     does: str = ""          # "" = not shown
 

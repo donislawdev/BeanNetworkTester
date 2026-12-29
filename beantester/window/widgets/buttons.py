@@ -91,7 +91,8 @@ class CheckBox(KeyRing, QCheckBox):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         side, on = px("icon"), self.isChecked()
         top = (self.height() - side) // 2
-        edge = "accent" if on else ("text" if self.underMouse() else "control_edge")
+        free = "text" if self.underMouse() else "control_edge"
+        edge = "accent" if on else free
         if not self.isEnabled():
             edge = "text_disabled"
         painter.setPen(theme.color("focus" if self.ring else edge))
@@ -124,10 +125,10 @@ class Switch(KeyRing, QCheckBox):
             self.clicked.connect(lambda on: on_change(on))      # a "partial" gets no value from PySide
 
     def _slide(self, on):
+        self._move.stop()               # first: a slide still under way would end where it was going
         if theme.calm or not self.isVisible():
             self.knob = float(on)
             return
-        self._move.stop()
         self._move.setEndValue(float(on))
         self._move.start()
 
@@ -148,8 +149,9 @@ class Switch(KeyRing, QCheckBox):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         on, live = self.isChecked(), self.isEnabled()
         track = self.rect().adjusted(1, 1, -1, -1)
-        painter.setPen(theme.color("focus" if self.ring else ("accent" if on else "control_edge")))
-        painter.setBrush(theme.color(("accent" if live else "text_disabled") if on else "input"))
+        edge, filled = "accent" if on else "control_edge", "accent" if live else "text_disabled"
+        painter.setPen(theme.color("focus" if self.ring else edge))
+        painter.setBrush(theme.color(filled if on else "input"))
         pill(painter, track)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(theme.color("on_accent" if on else "text_muted"))

@@ -8,7 +8,7 @@ from ...fields import FIELD_DEFS, UI_ONLY_KEYS
 from ...filters import narrowed_filter, narrowing_port, windivert_for
 from ...matchers import KIND_INT, KIND_IP, PORT_BOUNDS, parse_matcher, port_expression, validate_matcher
 from ...presets import PRESETS, SETTING_TO_PRESET, preset_to_settings
-from ...settings import DEFAULT_SETTINGS, coerce_field, parse_schedule, setting_expression
+from ...settings import DEFAULT_SETTINGS, NARROWED_DESTINATION, coerce_field, parse_schedule, setting_expression
 from .notify import Notifier
 
 # The registry's name of a setting, unless it leans on a card of the old window ("IP:", "Port:").
@@ -25,6 +25,10 @@ NAMES = {
 FIELDS = {field.key: field._replace(label=NAMES.get(field.key, field.label)) for field in FIELD_DEFS}
 FIRST_NETWORK = "presets.perfect"
 START_ONLY = frozenset(field.key for field in FIELD_DEFS if field.start_only)
+# What a running session can keep until its end: these, and the servers when the driver was given them.
+LOCKS = START_ONLY | frozenset(NARROWED_DESTINATION)
+# What ``Form.narrows`` goes by.
+NARROWS = ("narrow_filter", "filter", "dst_ip", "dst_port", "nat_filter", "nat_filter_any_port")
 # Not a part of the test: "Clear all" leaves them, and they are asked for on the Settings page.
 APART = frozenset(key for section in fields.SECTIONS if section.surface != "control" for key in section.fields)
 # A setting that does nothing while another one is off: it is grey until then.
@@ -47,6 +51,7 @@ class Form:
         self.faults = {}                    # key -> what is wrong, in the person's language
         self.typed = {}                     # key -> the text that was wrong, as it was typed
         self.applied = None                 # the values the running session has
+        self.fixed = START_ONLY             # what it keeps until its end, whatever is typed
         self.networks = networks
         self.profile = FIRST_NETWORK
         self.cleared = None                 # what "Clear all" took away, offered back while nothing is set
@@ -81,21 +86,31 @@ class Form:
                 touched |= self._copy_mirrors(key)
         for key in values:
             self.faults.pop(key, None)
-        # a mistake in a field that has just gone to sleep could not be corrected any more
-        for key in [key for key in self.faults if self.asleep(key)[0]]:
-            del self.faults[key]
-            touched.add(key)
+        touched |= self._drop_sleeping_faults()
         if any(key in SETTING_TO_PRESET for key in touched):
             self.profile = self._matching_network()
         self.changed.emit(touched)
 
     def _copy_mirrors(self, switch):
         """Upload set apart from download begins with the same values."""
-        copied = {field.key: self.values[field.mirror_of] for field in FIELD_DEFS
-                  if field.live_when == switch and field.mirror_of}
-        touched = {key for key, value in copied.items() if self.values[key] != value}
+        copied = self._mirrors(switch)
+        touched = {key for key, value in copied.items() if self.values[key] != value or key in self.faults}
         self.values.update(copied)
+        for key in copied:
+            self.faults.pop(key, None)
         return touched
+
+    def _mirrors(self, switch):
+        return {field.key: self.values[field.mirror_of] for field in FIELD_DEFS
+                if field.live_when == switch and field.mirror_of}
+
+    def _drop_sleeping_faults(self):
+        """A mistake in a field that has gone to sleep could not be corrected any more, and it would stop every
+        start. Gives back their keys. One that only waits for the end of the session can be, so it stays."""
+        gone = {key for key in self.faults if self.asleep(key)[0] and not self.locked(key)}
+        for key in gone:
+            del self.faults[key]
+        return gone
 
     def replace(self, values, network=None):
         """Everything ``values`` names, exactly as it is there: a file, a network, a test of an
@@ -108,6 +123,7 @@ class Form:
                 self.values[key] = read(FIELDS[key], value)
             except ValueError as fault:
                 self.faults[key], self.typed[key] = str(fault), str(value)
+        touched |= self._drop_sleeping_faults()
         self.profile = self._matching_network() if network is None else network
         self.changed.emit(touched)
 
@@ -130,7 +146,7 @@ class Form:
         self.replace({key: values[key] for key in self._clearable() if key in values})
 
     def _clearable(self):
-        stay = APART if self.applied is None else APART | START_ONLY
+        stay = APART if self.applied is None else APART | self.fixed
         return [key for key in DEFAULT_SETTINGS if key not in stay]
 
     def recheck_network(self):
@@ -154,13 +170,17 @@ class Form:
         switch = FIELDS[key].live_when
         return bool(switch) and not (self.values if values is None else values)[switch]
 
+    def locked(self, key):
+        """Does the running session keep this one until its end?"""
+        return self.applied is not None and key in self.fixed
+
     def asleep(self, key):
         """(can this not be changed now, the key of the words that say why or "")."""
         field = FIELDS[key]
         other = fields.overriding_field(field)
         if other is not None and fields.is_active(other, self.values[other.key]):
             return True, field.override_note
-        if key in START_ONLY and self.applied is not None:
+        if self.locked(key):
             return True, "fields.locked_running"
         need = NEEDS.get(key)
         return self.dormant(key) or bool(need and not self.values[need]), ""
@@ -173,9 +193,19 @@ class Form:
                 return name
         return ""
 
+    def _effect(self, key, values):
+        """What a setting comes to: one asked apart for upload is the download's while that is off, and
+        another that sleeps is nothing."""
+        if not self.dormant(key, values):
+            return values[key]
+        mirror = FIELDS[key].mirror_of
+        return values[mirror] if mirror else None
+
     def _same(self, values, keys):
-        return not any(self.values[key] != values[key] and not (self.dormant(key) and self.dormant(key, values))
-                       for key in keys)
+        """"Separate upload" alone changes nothing: it is seen in the values it separates. A value asleep on
+        both sides is told by the one it follows."""
+        return all(key == "asym" or self.dormant(key) and self.dormant(key, values)
+                   or self._effect(key, self.values) == self._effect(key, values) for key in keys)
 
     def differs(self, key):
         """Not as in a fresh window. "Separate upload" is seen in the values it separates."""
@@ -208,10 +238,14 @@ class Form:
             return set()
         return {key for key in self.values if key not in UI_ONLY_KEYS and not self._same(self.applied, (key,))}
 
+    def waits(self, keys):
+        """Does one of these settings mean something else in the running session?"""
+        return self.applied is not None and not self._same(self.applied, keys)
+
     def pending(self):
         """Keys of what "Apply changes" would hand to the session."""
-        return self._not_as_applied() - START_ONLY
+        return self._not_as_applied() - self.fixed
 
     def waiting(self):
         """Keys of what only the next session will use."""
-        return self._not_as_applied() & START_ONLY
+        return self._not_as_applied() & self.fixed

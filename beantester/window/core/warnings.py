@@ -7,6 +7,7 @@ from ... import capture_backend, crashlog
 from ...gui import assistant_link, session_repro
 from ...gui.banners import reach_text
 from ...i18n import T
+from ...matchers import split_terms
 from . import questions
 from .notify import Notifier
 
@@ -59,7 +60,7 @@ class Warnings:
         not applied changes nothing yet."""
         session = self.program.session
         targeting = session.engine.targeting()
-        names = questions.few(part.strip() for part in session.target.split(","))
+        names = questions.few(split_terms(session.target if targeting is None else targeting.expression))
         if targeting is None:                   # nothing narrows the session: news only when it was asked to
             yield "wide", "warn", T("win.warn.not_narrow", names=names) if session.target else ""
             return

@@ -56,10 +56,18 @@ class Aside(QWidget):
         file.setMenu(menu)
         return Together(self.save, file)
 
-    def refresh(self):
+    def _title(self):
+        """Whose values these are: of a start, of "Apply changes", of the next start only, of the session."""
         form = self.form
-        self.card.title.setText(T("win.sum.before" if form.applied is None else
-                                  "win.sum.pending" if form.pending() else "win.sum.running"))
+        if form.applied is None:
+            return "win.sum.before"
+        if form.pending():
+            return "win.sum.pending"
+        return "win.sum.next" if form.waiting() else "win.sum.running"
+
+    def refresh(self):
+        form, title = self.form, self._title()
+        self.card.title.setText(T(title))
         self.found = facts(self.program)
         for at, part in enumerate(self.parts):
             part.put([fact for fact in self.found if fact.tab == at], len(self.found) >= MANY)
@@ -68,7 +76,7 @@ class Aside(QWidget):
         self.list.updateGeometry()
         running = form.applied is not None
         self.note.setText(T("win.sum.while_running", button=T("buttons.apply")) if self.found else T("win.sum.empty"))
-        self.note.setVisible(not self.found or running and not form.pending())
+        self.note.setVisible(not self.found or title == "win.sum.running")
         back = bool(form.cleared) and not self.found
         self.clear.dress(text=T("win.sum.unclear" if back else "win.sum.clear"))
         set_tip(self.clear, T("win.sum.unclear_tip" if back else "win.sum.clear_tip"))
@@ -108,7 +116,9 @@ class Part(QWidget):
         for at, line in enumerate(self.lines):
             line.setVisible(at < len(found))
             if at < len(found):
-                line.put(found[at].name, found[at].value, found[at].keys, found[at].waits)
+                fact = found[at]
+                line.put(fact.name, fact.value, fact.keys, fact.waits,
+                         why=T("fields.locked_running") if fact.locked else "")
         self.head.setVisible(headed)
         self.setVisible(bool(found))
         self.box.activate()             # at once, so the list knows its new height in this very step

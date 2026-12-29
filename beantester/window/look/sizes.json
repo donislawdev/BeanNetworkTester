@@ -71,6 +71,8 @@
   "radius_bar": 3,
   "logo": 30,
   "page_top": 20,
+  "card_top": 14,
+  "banner_top": 10,
   "rail_top": 18,
   "rail_mark": 24,
   "rail_mark_width": 3,

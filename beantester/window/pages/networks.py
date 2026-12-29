@@ -1,10 +1,10 @@
 """The networks to choose from: a person's own first, then the ready ones, best to worst."""
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
+from ...fields import FIELD_DEFS
 from ...i18n import T
 from ...settings import non_profile_active
 from ..core import questions
-from ..core.form import FIELDS
 from ..core.networks import shown_name
 from ..core.summary import network_line
 from ..look.theme import theme
@@ -40,7 +40,7 @@ class OwnNetworks:
             drawn = theme.icon(icon, "text_soft", self.owner.devicePixelRatioF(), px("icon_small") + 2)
             return menu.addAction(drawn, T(words), call)
         add("pen", "win.net.rename", lambda: self.rename(name))
-        now = add("save", "win.net.replace", lambda: self._keep(name))
+        now = add("save", "win.net.replace", lambda: self._replace(name))
         now.setEnabled(self.form.profile != name and not self.form.faults)
         menu.addSeparator()
         add("trash", "win.net.delete", lambda: self.delete(name))
@@ -50,9 +50,14 @@ class OwnNetworks:
         self.networks.save(name, self.form.values)
         self.program.choose_network(name)
 
+    def _replace(self, name):
+        if AskFirst(self.owner.window(), T("win.net.replace_title"), T("win.net.replace_about", name=name),
+                    T("win.ask.replace"), "save").answer():
+            self._keep(name)
+
     def save(self):
-        labels = set(non_profile_active(self.form.values))
-        left_out = questions.names_of({field.key for field in FIELDS.values() if field.label in labels})
+        labels = set(non_profile_active(self.form.values))      # the registry's own, not the names of this window
+        left_out = questions.names_of({field.key for field in FIELD_DEFS if field.label in labels})
         name = AskName(self.owner.window(), T("win.net.save_title"), T("win.net.save_about"), "", self._check,
                        left_out and T("win.net.left_out", names=questions.few(left_out, 4))).answer()
         if name:
@@ -69,7 +74,8 @@ class OwnNetworks:
 
     def _check(self, text, old=None):
         fault, there = self.networks.fault(text), self.networks.own(text.strip()) and text.strip() != old
-        said = "win.ask.replace" if there else "win.ask.save" if old is None else "win.ask.rename"
+        new = "win.ask.save" if old is None else "win.ask.rename"
+        said = "win.ask.replace" if there else new
         return fault, T("win.net.taken") if there else "", T(said)
 
     def delete(self, name):
@@ -121,9 +127,8 @@ class NetworksCard(Card):
             box = QVBoxLayout(self.mine_box)
             box.setContentsMargins(0, 0, 0, 0)
             box.setSpacing(px("space_s"))
-            more = [] if len(names) <= MOST_OWN else [Button(
-                T("win.net.fewer") if self.all else T("win.net.show_all", n=len(names)), look="inline",
-                on_click=self._flip)]
+            words = T("win.net.fewer") if self.all else T("win.net.show_all", n=len(names))
+            more = [Button(words, look="inline", on_click=self._flip)] if len(names) > MOST_OWN else []
             self._part(box, Icon("bookmark", "accent_text"), T("win.net.yours"), tiles, *more)
             self.mine.addWidget(self.mine_box)
         self.tiles = {**self.ready, **dict(zip(self.shown, tiles, strict=True))}

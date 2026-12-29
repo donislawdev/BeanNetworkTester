@@ -4,6 +4,7 @@ from ...damage import IMPAIRMENT_DROP_KEYS, impairment_loss_pct
 from ...gui import scope
 from ...i18n import T
 from ...utils import bytes_to_mb, human_duration
+from .form import NARROWS
 from .specs import Chart, Series
 
 THROUGHPUT = Chart("throughput", (Series("down", "stats.download", "chart_down"),
@@ -87,7 +88,8 @@ def can_choose(program):
 def narrowed(program):
     """(is only the traffic of the chosen servers captured, or would it be; the ink of the words)."""
     form, session = program.form, program.session
-    works = session.engine.capture_narrowed() if session.running and form.values["narrow_filter"] else form.narrows()
+    of_session = session.running and form.values["narrow_filter"] and not form.waits(NARROWS)
+    works = session.engine.capture_narrowed() if of_session else form.narrows()
     if works is None:
         return "", "muted"
     return (T("win.set.narrow_works"), "good") if works else (T("win.set.narrow_idle"), "warn")

@@ -23,7 +23,7 @@ class ConnectionsPage(QWidget):
         self.search.asked.connect(self.listed.search)
         self.hold = CheckBox(T("win.conn.freeze"), T("tips.freeze"))
         self.hold.setChecked(self.listed.frozen)
-        self.hold.toggled.connect(self.listed.freeze)
+        self.hold.clicked.connect(self.listed.freeze)       # by a person: the program lets the rows go by itself
         self.count = label("", ink="muted")
         self.spec = connection_table(self.program)
         self.table = DataTable(self.spec, self.program.copy, self._order, "nodes", self._actions)
@@ -46,13 +46,12 @@ class ConnectionsPage(QWidget):
         below.setStretch(1, 1)
         box.addLayout(below)
         self.listed.changed.connect(self._changed)
-        self.program.prefs.changed.connect(lambda key: self.listed.ask() if key == SETTING else None)
+        self.program.prefs.changed.connect(lambda key: self.listed.recount() if key == SETTING else None)
         self.listed.ask()
         self._changed()
 
     def keep(self):
-        if self.search.pause.isActive():        # typed a moment ago: the program does not know it yet
-            self.search.ask()
+        self.search.settle()
         return self.table.keep()
 
     def bring(self, kept):
@@ -74,6 +73,7 @@ class ConnectionsPage(QWidget):
     def _changed(self):
         """The worker decided the rows, or a line of the row's menu wrote a search."""
         listed = self.listed
+        self.hold.setChecked(listed.frozen)
         if listed.query != self.search.text() and not self.search.pause.isActive():
             self.search.put(listed.query)
         self.table.put(listed.rows, self._why_empty())

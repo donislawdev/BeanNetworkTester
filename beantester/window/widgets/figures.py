@@ -16,7 +16,7 @@ class Stat(Card):
         self.add(row(Icon(icon, "text_muted", "icon_small"), label(title, ink="soft"), gap="space_s", stretch_last=True))
         self.add(self.value)
         self.add(label(since, ink="muted", role="caption"))
-        self.body.setSpacing(px(2))
+        self.body.setSpacing(px("space_line"))
 
 
 class Counters(Card):

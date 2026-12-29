@@ -51,8 +51,8 @@ class SessionBar(QFrame):
 
     def _in_words(self, live, idle):
         values = self.form.applied if live and self.form.applied else self.form.values
-        return summary.in_words(self.program, values,
-                                summary.NOT_YET if idle else summary.NOW if live else summary.BEFORE)
+        of_session = summary.NOT_YET if idle else summary.NOW
+        return summary.in_words(self.program, values, of_session if live else summary.BEFORE)
 
     def clock(self):
         """On every tick: only the time."""

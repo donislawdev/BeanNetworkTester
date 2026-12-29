@@ -6,13 +6,12 @@ the scale, the letters or the language changed. Nobody loses anything.
 """
 import ctypes
 import importlib
-import sys
 
 from PySide6.QtCore import QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
-from ... import appinfo, crashlog
+from ... import appinfo, crashlog, winenv
 from ...gui import global_shortcuts
 from ...gui.links import open_page
 from ...i18n import T
@@ -34,6 +33,7 @@ from .session_bar import SessionBar
 HIDDEN_MS = 1000                # minimised: only the history of the speed is kept going
 PLACE = "main_window"
 EDGE = 40                       # dots of a screen a window leaves free
+CAPTION_COLOR = 35              # DWMWA_CAPTION_COLOR: the bar with the title, on Windows 11
 
 
 class Window(QMainWindow):
@@ -102,8 +102,7 @@ class Window(QMainWindow):
 
     def _put_away(self):
         """Before the style changes: afterwards the old views are already as long as the new ones."""
-        focus = self.focusWidget()
-        self.focused = (type(focus), focus.accessibleName()) if focus is not None else None
+        self.focused = self._holder(self.focusWidget())
         for page_id, (view, frame) in self.pages.items():
             self.kept[page_id] = (frame.area.keep(), view.keep() if hasattr(view, "keep") else None)
         program = self.program
@@ -118,7 +117,7 @@ class Window(QMainWindow):
     def _build_again(self):
         """The same window in another size or language: the page, its scroll, the text in a search, the
         order of a table and the control with the keyboard stay where they were."""
-        name = self.focused
+        held = self.focused
         try:
             self._build()
             self._least()
@@ -126,14 +125,38 @@ class Window(QMainWindow):
             self._go()
         finally:
             self.setUpdatesEnabled(True)
-        if name and name[1]:
-            _view, frame = self.pages[self.program.page]
-            same = next((w for w in frame.findChildren(name[0]) if w.accessibleName() == name[1]), None)
-            if same is not None:
-                same.setFocus(Qt.FocusReason.OtherFocusReason)
-                QTimer.singleShot(0, same, lambda: frame.area.ensureWidgetVisible(same))
-                return
-        self.centralWidget().setFocus()
+        same = self._found_again(held)
+        if same is None:
+            self.centralWidget().setFocus()
+            return
+        same.setFocus(Qt.FocusReason.OtherFocusReason)
+        frame = self.pages[self.program.page][1]
+        if frame.isAncestorOf(same):
+            QTimer.singleShot(0, same, lambda: frame.area.ensureWidgetVisible(same))
+
+    def _alike(self, at, kind):
+        """The controls of one kind on the screen, in one part of the window: the open page, or what is around it."""
+        part = (self.pages[self.program.page][1], self.rail, self.bar, self.notices, self.log)[at]
+        return [widget for widget in part.findChildren(kind) if widget.isVisibleTo(part)]
+
+    def _holder(self, widget):
+        """What to know the control with the keyboard by, when everything is new: its name, and its place among
+        the others of its kind, because in another language it has another name."""
+        for at in range(5) if widget is not None else ():
+            alike = self._alike(at, type(widget))
+            if widget in alike:
+                return at, type(widget), widget.accessibleName(), alike.index(widget), len(alike)
+        return None
+
+    def _found_again(self, held):
+        if held is None:
+            return None
+        at, kind, name, place, count = held
+        alike = self._alike(at, kind)
+        same = [number for number, widget in enumerate(alike) if name and widget.accessibleName() == name]
+        if not same and len(alike) == count:
+            same = [place]
+        return alike[min(same, key=lambda number: abs(number - place))] if same else None
 
     def speak_soon(self, code):
         """Asked for by a list of this window: not from inside it, because it is about to be deleted."""
@@ -151,12 +174,15 @@ class Window(QMainWindow):
         """The least size, never larger than this screen: at 150% a Full HD screen is 1280 x 720 to a
         program. A window that grew past the edge of its screen comes back."""
         room = self.screen().availableGeometry()
-        self.setMinimumSize(min(px("window_min_width"), room.width()),
-                            min(px("window_min_height"), room.height() - EDGE))
+        self._no_larger_than(room)
         if self.isVisible() and not self.isMaximized():
             frame = self.frameGeometry()
             self.move(max(room.left(), min(frame.left(), room.right() - frame.width())),
                       max(room.top(), min(frame.top(), room.bottom() - frame.height())))
+
+    def _no_larger_than(self, room):
+        self.setMinimumSize(min(px("window_min_width"), room.width()),
+                            min(px("window_min_height"), room.height() - EDGE))
 
     def _place(self):
         """Where the window was, if that screen is still there. Otherwise the middle, as large as designed."""
@@ -170,6 +196,7 @@ class Window(QMainWindow):
         if screen is None:
             box = QRect(0, 0, min(px("window_width"), room.width() - EDGE), min(px("window_height"), room.height() - EDGE))
             box.moveCenter(room.center())
+        self._no_larger_than(room)              # this can be a smaller screen than the first one
         self.setGeometry(box.intersected(room))
         if screen is not None and saved.get("max") is True:
             self.setWindowState(Qt.WindowState.WindowMaximized)
@@ -322,11 +349,11 @@ class Window(QMainWindow):
     # -- the system's own frame, and the end ------------------------------------------------------------------ #
     def _dress(self):
         """The title bar in the colour of the window (Windows 11; older ones ignore it)."""
-        if sys.platform == "win32" and self.isVisible():
+        dwmapi = winenv.dwmapi()
+        if dwmapi is not None and self.isVisible():
             color = theme.color("nav")
             value = ctypes.c_int(color.red() | color.green() << 8 | color.blue() << 16)
-            ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(int(self.winId())), 35,
-                                                       ctypes.byref(value), 4)
+            dwmapi.DwmSetWindowAttribute(int(self.winId()), CAPTION_COLOR, ctypes.byref(value), ctypes.sizeof(value))
 
     def showEvent(self, event):
         """Also comes when the window is brought back: no waiting for the next tick."""

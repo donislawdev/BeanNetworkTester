@@ -11115,7 +11115,7 @@ MUTATIONS = [
     {
         "label": "gui start: the copy never takes the person's screen",
         "file": "beantester/cli.py",
-        "old": "    linuxenv.take_desktop()                   # in the copy pkexec started: the person's screen\n",
+        "old": "    linuxenv.take_desktop(switches=(window.SWITCH,))    # in the copy pkexec started: the person's screen\n",
         "new": "",
         "test": "test_the_window_waits_for_the_copy_and_opens_here_only_when_it_did_not_run",
     },

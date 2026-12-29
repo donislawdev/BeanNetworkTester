@@ -100,7 +100,7 @@ def ended(monkeypatch, capsys, error):
     monkeypatch.setattr("beantester.window.run", run)
     monkeypatch.setattr(cli.winenv, "is_admin", lambda: True)
     monkeypatch.setattr(cli.linuxenv, "wants_root", lambda: False)
-    monkeypatch.setattr(cli.linuxenv, "take_desktop", lambda: None)
+    monkeypatch.setattr(cli.linuxenv, "take_desktop", lambda **_how: None)
     monkeypatch.setattr(cli.crashlog, "arm_native", lambda *_a, **_k: None)
     return cli._run_gui([]), capsys.readouterr().err
 

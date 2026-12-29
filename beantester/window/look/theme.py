@@ -54,7 +54,9 @@ class Theme(QObject):
 
     def size(self, name):
         """A token by its name, or a detail of a painted component as a number of dots at 100%."""
-        return self.sizes[name] if isinstance(name, str) else max(1, round(name * self.interface)) if name else 0
+        if isinstance(name, str):
+            return self.sizes[name]
+        return max(1, round(name * self.interface)) if name else 0
 
     def words(self, dots):
         """As ``size`` of a number, for room that holds words: it grows with the text too."""
@@ -182,6 +184,8 @@ class Theme(QObject):
             if hints.accessibility().contrastPreference() == Qt.ContrastPreference.HighContrast:
                 theme_id = "contrast_dark"
         theme, before = self.themes[theme_id], self.active
+        if self.chosen != SYSTEM:       # also from "as the system" to the theme it was showing
+            hints.setColorScheme(Qt.ColorScheme.Light if theme["scheme"] == "light" else Qt.ColorScheme.Dark)
         if theme is before:
             return
         letters = bool(before) and before["font"] != theme["font"]
@@ -191,9 +195,6 @@ class Theme(QObject):
         self._fonts.clear()
         self._colors.clear()
         self._pixmaps.clear()
-        if self.chosen != SYSTEM:
-            hints.setColorScheme(Qt.ColorScheme.Light if theme["scheme"] == "light"
-                                 else Qt.ColorScheme.Dark)
         app.setFont(self.font())
         app.setPalette(self._palette())
         app.setStyleSheet(self.sheet())

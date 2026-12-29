@@ -22,10 +22,10 @@ from PySide6.QtCore import QRect, Qt  # noqa: E402
 from PySide6.QtGui import QFontDatabase, QPainter, QStandardItemModel  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QVBoxLayout, QWidget  # noqa: E402
 
-from beantester.i18n import language_codes  # noqa: E402
+from beantester.i18n import T, language_codes  # noqa: E402
 from beantester.window.core.specs import Chart, Column, Series, Table  # noqa: E402
 from beantester.window.look.palette import DEFAULT, read_themes  # noqa: E402
-from beantester.window.look.theme import OWN_SIGNS, theme  # noqa: E402
+from beantester.window.look.theme import OWN_SIGNS, SYSTEM, theme  # noqa: E402
 from beantester.window.widgets import chart as charts  # noqa: E402
 from beantester.window.widgets import table as tables_widget  # noqa: E402
 from beantester.window.widgets.base import (  # noqa: E402
@@ -38,7 +38,7 @@ from beantester.window.widgets.base import (  # noqa: E402
     text_width,
     tip_html,
 )
-from beantester.window.widgets.buttons import Button, CheckBox  # noqa: E402
+from beantester.window.widgets.buttons import Button, CheckBox, Switch  # noqa: E402
 from beantester.window.widgets.inputs import Choice  # noqa: E402
 from beantester.window.widgets.table import Rows, runs  # noqa: E402
 from beantester.window.widgets.tiles import Tile  # noqa: E402
@@ -112,6 +112,23 @@ SIZES = {"setSpacing", "setHorizontalSpacing", "setVerticalSpacing", "setContent
 TEXTS = {"label", "Button", "CheckBox", "Card", "Setting", "Banner", "Empty", "Value", "Sentence", "setText", "setWindowTitle"}
 
 
+# Room around and between things. In the parts too: there one number is seen on every page.
+ROOM = {"setSpacing", "setHorizontalSpacing", "setVerticalSpacing", "setContentsMargins", "addSpacing", "setTextMargins"}
+
+
+def raw_room(source):
+    """Margins and spacings that are a number and no name from ``sizes.json``. A margin of 1 is the line drawn
+    around a box. What a part paints by hand has dots of its own, ``px(6)`` there is a detail of the drawing."""
+    out = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Call) and getattr(node.func, "attr", "") in ROOM:
+            numbers = [one.value for arg in node.args for one in ast.walk(arg)
+                       if isinstance(one, ast.Constant) and type(one.value) in (int, float)]
+            line = {0, 1} if node.func.attr == "setContentsMargins" else {0}
+            out += [f"{node.lineno}: {node.func.attr}({number})" for number in numbers if number not in line]
+    return out
+
+
 def raw_values(source):
     """Numbers of dots, colours and sentences written into a view. 1 is a hairline."""
     out = []
@@ -138,6 +155,23 @@ def test_views_name_no_raw_value():
     found = {os.path.relpath(path, WINDOW): raw for path in files
              if (raw := raw_values(open(path, encoding="utf-8").read()))}
     assert found == {}
+
+
+def test_the_room_between_things_has_names_in_the_parts_too():
+    found = {}
+    for path in glob.glob(os.path.join(WINDOW, "**", "*.py"), recursive=True):
+        with open(path, encoding="utf-8") as handle:
+            raw = raw_room(handle.read())
+        if raw:
+            found[os.path.relpath(path, WINDOW)] = raw
+    assert found == {}
+
+
+@pytest.mark.parametrize("line, count", [("box.setSpacing(px(2))", 1), ("box.setContentsMargins(4, 0, px(3), 0)", 2),
+                                         ("box.setSpacing(1)", 1), ("box.setSpacing(px('space_s'))", 0),
+                                         ("box.setContentsMargins(0, 1, 1, 1)", 0)])
+def test_the_check_of_the_room_can_fail(line, count):
+    assert len(raw_room(line)) == count
 
 
 def test_the_check_of_raw_values_can_fail():
@@ -260,6 +294,15 @@ def test_a_long_chart_does_not_shiver_and_keeps_its_peaks_and_its_gaps():
     assert set(one[2:-2]) <= set(two) and len(one) <= 902
     assert {long[3001], long[5001], long[6001]} <= set(one)
     assert one == sorted(one, key=lambda point: point[0]) and len({at for at, _value in one}) == len(one)
+
+
+def test_a_peak_of_the_lower_line_is_not_hidden_by_the_higher_one():
+    """Download at 500 all the time, and upload that jumped to 200 for half a second."""
+    long = [(at / 2, 500.0 + at % 7, 3.0) for at in range(7200)]
+    long[4001], long[5001] = (*long[4001][:2], 200.0), (long[5001][0], None, 90.0)
+    some = charts.shorten(long, 900, 3600)
+    assert {long[4001], long[5001]} <= set(some) and len(some) <= 903
+    assert some == sorted(set(some), key=lambda point: point[0])
 
 
 # -- the letters ------------------------------------------------------------------------------------------- #
@@ -484,6 +527,7 @@ def lines_read_before_it_opens(box):
 def test_a_closed_list_does_not_read_its_other_lines():
     """One line in another writing loads the fonts of that writing, 40 MB on Windows, for everybody who only
     looked at Settings."""
+    rig.app()
     assert lines_read_before_it_opens(Choice([])) <= {0}
     assert lines_read_before_it_opens(QComboBox()) == {0, 1, 2, 3}, "the check itself sees nothing"
 
@@ -537,6 +581,12 @@ def test_the_rulers_of_words_can_fail(holder):
     assert rulers.cut_numbers(holder) == [long.text]
     long.put("short")
     assert long.height() < 1.5 * one_line, "the room of the longer words stayed"
+    long.hide()
+    box = put(holder, CheckBox("Only the words of this one go on in a second line"), wide=150)
+    box.setFixedHeight(box.heightForWidth(150))
+    assert rulers.cut_words(holder) == []
+    box.setFixedHeight(box.heightForWidth(150) - one_line // 2)
+    assert rulers.cut_words(holder), "half of the second line would look right"
 
 
 def test_the_ruler_of_cells_can_fail(holder):
@@ -598,6 +648,81 @@ def test_the_ruler_of_the_keyboard_can_fail(holder):
     skipped.setFocusPolicy(Qt.FocusPolicy.TabFocus)
     nameless.setText("two")
     assert rulers.walk(holder)[1] == []
+
+
+def test_a_number_gets_the_room_of_its_signs_not_of_their_count(holder):
+    """"11,111" and "88,888" are as long as each other only in some letters."""
+    number = put(holder, Value("iiiiii"))
+    number.put("WWWWWW")
+    assert number.minimumWidth() >= text_width("WWWWWW", number.bold, number.role)
+
+
+def test_a_switch_that_is_hidden_on_its_way_ends_where_it_is_told_to(holder):
+    switch = put(holder, Switch("x"))
+    switch.setChecked(True)
+    assert switch._move.state() == switch._move.State.Running or theme.calm
+    switch.hide()
+    switch.setChecked(False)
+    rulers.wait(400)
+    assert switch.knob == 0.0
+
+
+def test_a_list_filled_by_the_program_stays_silent_for_the_one_who_asked():
+    rig.app()
+    box, told = Choice([("a", "A"), ("b", "B")]), []
+    box.currentIndexChanged.connect(told.append)
+    box.blockSignals(True)
+    box.offer([("b", "B"), ("c", "C")])
+    assert box.signalsBlocked()
+    box.blockSignals(False)
+    box.offer([("c", "C")])
+    assert told == [] and not box.signalsBlocked()
+
+
+def test_a_theme_chosen_while_the_system_showed_it_stops_following_the_system():
+    out = rig.app()
+    asked = []
+    theme.choose(out, SYSTEM)
+    showing = theme.active["id"]
+
+    class Hints:
+        def __getattr__(self, name):
+            return getattr(out.styleHints(), name)
+
+        def setColorScheme(self, scheme):
+            asked.append(scheme)
+
+    theme.choose(SimpleNamespace(styleHints=Hints, setFont=out.setFont, setPalette=out.setPalette,
+                                 setStyleSheet=out.setStyleSheet), showing)
+    assert theme.chosen == showing and len(asked) == 1
+
+
+def test_a_list_that_cannot_be_read_says_so_until_there_is_one(holder):
+    from beantester.window.widgets.pick import PickNames
+
+    def broken():
+        raise OSError("no such list")
+    window = PickNames(holder, "Choose", "About.", broken, "Find")
+    assert window.note.text() == T("win.pick.reading")
+    window.search.setText("a")
+    assert window.note.text() == T("win.pick.reading"), "a search changed what is said"
+    rig.until(lambda: "no such list" in window.note.text(), rulers.wait)
+    window.search.setText("ab")
+    rulers.wait(400)
+    assert window.note.text() == T("win.pick.failed", problem="no such list")
+    window.close()
+    rig.bury(window)
+
+
+def test_a_copied_name_cannot_arrive_as_a_formula(holder):
+    copied = []
+    table = put(holder, tables_widget.DataTable(COLUMNS, lambda text, *_: copied.append(text) or True), wide=500)
+    table.put([{"n": 1, "at": '=HYPERLINK("http://x")', "ms": 1}, {"n": 2, "at": "app.exe", "ms": 1}])
+    table.view.selectAll()
+    table.copy_rows()
+    rig.until(lambda: copied, rulers.wait)
+    lines = [line.split("\t") for line in copied[0].splitlines()]
+    assert "'=HYPERLINK(\"http://x\")" in lines[-2] and "app.exe" in lines[-1]
 
 
 def test_a_stand_in_theme_is_not_left_behind():

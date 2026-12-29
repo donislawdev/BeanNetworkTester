@@ -59,8 +59,17 @@ class Connections:
         """The rows stand still: nothing moves away from under the pointer. They can be searched and
         sorted, always from the rows that were there, so a search taken back brings them all back."""
         self.frozen = on
-        self._held = {"rows": self.rows, "query": self._of, "matched": self.matched, "sums": self.sums} if on else None
+        self._held = {"rows": self.rows, "query": self._of, "matched": self.matched, "sums": self.sums,
+                      "still": len(self.rows) <= STILL} if on else None
         self.ask()                      # also when it was switched on: an older question is answered no more
+
+    def recount(self):
+        """Other connections are wanted: all of them, or only the chosen ones. The rows that stand still are
+        not those, so they are let go."""
+        if self.frozen:
+            self.freeze(False)
+        else:
+            self.ask()
 
     # -- the work ---------------------------------------------------------------------------------- #
     def tick(self):
@@ -106,6 +115,8 @@ class Connections:
         """On the worker."""
         began = time.perf_counter()
         held, total = ask["held"], ask["total"]
+        if held is not None and not held["still"]:      # it was promised, so here copies are worth their cost
+            held["rows"], held["still"] = [dict(row) for row in held["rows"]], True
         if held is None:
             rows = ask["engine"].connections_snapshot(limit=None)
             if ask["targeted"]:
@@ -118,14 +129,15 @@ class Connections:
         if held is not None and ask["query"] == held["query"]:       # more were found than are shown
             matched, sums = held["matched"], held["sums"]
         rows = sort_connections(found, ask["sort"], ask["descending"], now=ask["now"], limit=ask["limit"])
-        return {"sums": sums, "matched": matched, "total": total, "now": ask["now"], "from": ask["from"],
+        return {"held": held, "sums": sums, "matched": matched, "total": total, "now": ask["now"], "from": ask["from"],
                 "query": ask["query"], "rows": _still(rows) if held is None and len(found) > STILL else rows,
                 "targeting": ask["engine"].targeting_active(), "took": time.perf_counter() - began}
 
     def settle(self):
         """Takes what the worker decided. On the window's thread."""
         made = self._model.poll()
-        if made is not None:
+        # an answer to a question from before the freeze, or from before its end, comes too late
+        if made is not None and made["held"] is self._held:
             self.rows, self.total, self.sums, self.now = made["rows"], made["total"], made["sums"], made["now"]
             self.targeting, self._from, self._took = made["targeting"], made["from"], made["took"]
             self.matched, self._of = made["matched"], made["query"]

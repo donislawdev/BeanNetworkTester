@@ -61,7 +61,7 @@ class Hands:
         patch.setattr(globalkeys, "backend", lambda *_a, **_k: None)
         patch.setattr(subprocess, "Popen", _refuse)
         patch.setattr(tcpreset, "reset", lambda *_a: tcpreset.Outcome(tcpreset.GONE))
-        for way_out in ("connect", "connect_ex", "sendto", "sendmsg"):
+        for way_out in ("connect", "connect_ex", "send", "sendall", "sendto", "sendmsg"):
             really = getattr(socket.socket, way_out, None)
             if really is not None:
                 patch.setattr(socket.socket, way_out, self._locked(really, way_out), raising=False)
@@ -228,9 +228,16 @@ class Hands:
 
     def walk(self, steps):
         """What went wrong, or nothing."""
+        try:
+            self._steps(steps)
+        finally:                                            # also when the drawing itself raised: the next test
+            qInstallMessageHandler(self._before)            # must not write into this one
+        return self.found
+
+    def _steps(self, count):
         ways = [getattr(self, name) for name in self.WAYS]
         desk = self.program.desk
-        for at in range(steps):
+        for at in range(count):
             desk.answer = self.dice.random() < 0.7
             self.one(ways)
             self.one([lambda _top: wait()])
@@ -238,6 +245,4 @@ class Hands:
                 self.one([lambda _top: self.window.tick()])
                 self.window.grab()                          # everything on it is painted
             if len(self.found) > 5:
-                break
-        qInstallMessageHandler(self._before)
-        return self.found
+                return

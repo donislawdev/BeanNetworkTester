@@ -55,7 +55,8 @@ class AskName(Small):
         fault, warning, action = self.check(text)
         # an empty field is a beginning, not a mistake: the button waits and nothing turns red
         self.field.set_fault(fault if text.strip() else "")
-        set_ink(self.note, "bad" if fault and text.strip() else "warn" if warning else "muted")
+        calm = "warn" if warning else "muted"
+        set_ink(self.note, "bad" if fault and text.strip() else calm)
         self.note.setText(fault or warning or " ")
         self.yes.dress(text=action)
         self.yes.setEnabled(not fault)
@@ -68,11 +69,11 @@ class AskName(Small):
 class AskFirst(Small):
     """Before something is lost. Enter means Cancel: the loss needs a deliberate press."""
 
-    def __init__(self, parent, title, about, action):
+    def __init__(self, parent, title, about, action, icon="trash"):
         super().__init__(parent, title, about)
         stay = Button(T("buttons.cancel"), on_click=self.reject)
         stay.setDefault(True)
-        self.close_with(stay, Button(action, "trash", "danger", on_click=self.accept))
+        self.close_with(stay, Button(action, icon, "danger", on_click=self.accept))
         stay.setFocus()
 
     def answer(self):

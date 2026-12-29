@@ -165,11 +165,12 @@ class CataloguePage(QWidget):
                         (label(LONG, role="strong", wrap=True), label(LONG, ink="soft", wrap=True))], "space_xl"))
         card.add(ElidedLabel(LONG + ". " + LONG + ". " + LONG + "."))
         card.add(FitScroll(label("Words in room that scrolls when it is low. " + LONG, wrap=True), "facts_least"))
-        lines = [Fact(lambda _keys: None) for _ in range(4)]
-        for line, said in zip(lines, (("Latency", "120 ms", (), False), ("Changed", "9 %", (), True),
-                                      (LONG, "1 ms", (), False), ("Programs", LONG, (), False)), strict=True):
+        for *said, why in (("Latency", "120 ms", (), False, ""), ("Changed", "9 %", (), True, ""),
+                           (LONG, "1 ms", (), False, ""), ("Programs", LONG, (), False, ""),
+                           ("Fixed until Stop", "443", (), False, LONG)):
+            line = Fact(lambda _keys: None)
             line.setFixedWidth(px("aside_width"))
-            line.put(*said)
+            line.put(*said, why=why)
             card.add(line)
 
     def _windows(self, card):

@@ -71,17 +71,18 @@ class PickNames(Modal):
         box.addWidget(self.search)
         box.addWidget(self.view, 1)
         box.addLayout(row(self.note, None, Button(T("buttons.cancel"), on_click=self.reject), self.add))
+        self.why_none = T("win.pick.reading")       # why there is no name to choose at all, "" = there are some
         self._count()
-        self.note.setText(T("win.pick.reading"))
         self.search.setFocus()
         self.read_aside(lambda: sorted(set(read()), key=str.casefold), self._put)
 
     def _put(self, names, fault):
         self.names.all = names or []
         self.names.show_only(self.search.text())
+        self.why_none = "" if names else T("win.pick.nothing")
+        if fault:
+            self.why_none = T("win.pick.failed", problem=fault)
         self._count()
-        if not names:
-            self.note.setText(fault or T("win.pick.nothing"))
 
     def _look_for(self, text):
         self.names.show_only(text)
@@ -94,8 +95,8 @@ class PickNames(Modal):
 
     def _count(self):
         count = len(self.names.chosen)
-        self.note.setText(T("win.pick.chosen", n=count) if count else
-                          "" if self.names.shown else T("win.pick.no_match"))
+        said = self.why_none or ("" if self.names.shown else T("win.pick.no_match"))
+        self.note.setText(T("win.pick.chosen", n=count) if count else said)
         self.add.setEnabled(bool(count))
 
     def picked(self):

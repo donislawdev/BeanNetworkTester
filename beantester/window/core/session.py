@@ -17,7 +17,7 @@ from ...settings import apply_settings, warn_about_late_targeting, warn_at_start
 from ...summary import settings_summary
 from ...utils import clock_duration
 from . import summary
-from .form import START_ONLY
+from .form import LOCKS, START_ONLY
 from .notify import Notifier
 
 AREA = "window.session"
@@ -82,7 +82,7 @@ class Session:
         if not self.running:
             return
         try:
-            settings = {**form.settings(), **{key: form.applied[key] for key in START_ONLY}}
+            settings = {**form.settings(), **{key: form.applied[key] for key in form.fixed}}
         except ValueError as error:
             log.say(f"{T('log.error')}: {error}")
             return
@@ -144,15 +144,19 @@ class Session:
 
     # -- the work ---------------------------------------------------------------------------------- #
     def _set(self, state, applied):
-        self.state, self.program.form.applied = state, applied
+        form = self.program.form
+        self.state, form.applied = state, applied
+        # the driver was given the servers when it opened, and its filter cannot change
+        form.fixed = LOCKS if state == RUNNING and self.engine.capture_narrowed() else START_ONLY
         self.changed.emit()
 
     def _begin(self, state, work, applied):
         def go():
-            error = None
+            error = RuntimeError("the thread was ended")        # until the work says otherwise
             try:
                 work()
-            except BaseException as fault:      # carried to the window's thread, never swallowed
+                error = None
+            except Exception as fault:          # carried to the window's thread, never swallowed
                 error = fault
             finally:
                 self._answers.put((state, error))
@@ -217,7 +221,7 @@ class Session:
     def _ended(self):
         broke = self.engine.stop_reason == "fault"
         if broke:
-            self.fault = f"{T('win.fault.broke')} {self.engine.fault or ''}".strip()
+            self.fault = f"{T('win.fault.broke')} {T('win.fault.again')} {self.engine.fault or ''}".strip()
         self.program.samples.finish()
         self._set(STOPPED, None)
         self._call_back() if broke else self._tone("stop")

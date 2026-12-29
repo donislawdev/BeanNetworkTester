@@ -41,17 +41,21 @@ def figure(value):
 
 
 def shorten(points, room, seconds):
-    """About ``room`` points. Of each bunch two stay: a missing answer or the highest value, and the
-    lowest - neither a spike nor a moment without traffic may vanish because the window is narrow. A
-    bunch is a slice of time, not a count: counted from the moving end, the bunches would differ on
+    """About ``room`` points. Of each bunch stay the highest value of every line, a missing answer and the
+    lowest point - neither a spike of any line nor a moment without traffic may vanish because the window is
+    narrow. A bunch is a slice of time, not a count: counted from the moving end, the bunches would differ on
     every refresh and the whole line would shiver."""
     if len(points) <= room:
         return points
+    lines = range(1, len(points[0]))
+    high = lambda p, at: -math.inf if p[at] is None else p[at]
     weight = lambda p: math.inf if None in p else max(p[1:])
-    slice_s, out = 2 * seconds / max(2, room), []
+    slice_s, out = (len(lines) + 1) * seconds / max(2, room), []
     for _bunch, some in groupby(points, lambda p: int(p[0] / slice_s)):
-        some = sorted(some, key=weight)
-        out += sorted({some[0], some[-1]}, key=itemgetter(0))
+        some = list(some)
+        # ``max`` by weight: a missing answer when there is one, otherwise the highest again
+        stay = {min(some, key=weight), max(some, key=weight), *(max(some, key=lambda p: high(p, at)) for at in lines)}
+        out += sorted(stay, key=itemgetter(0))
     return out
 
 
@@ -122,16 +126,11 @@ class LineChart(QWidget):
         up = lambda v: area.bottom() - v / limit * area.height()
         painter.setClipRect(area.adjusted(0, -px(4), px(4), 1))
         for at, series in reversed(list(enumerate(self.chart.series, 1))):
-            color, run = theme.color(series.color), []
-            for p in [*points, None]:
-                if p is not None and p[at] is not None:
-                    run.append(QPointF(across(p[0]), up(p[at])))
-                    continue
-                if run:                      # no value: the line stops here, it does not guess
-                    self._line(painter, area, run, color)
-                    run = []
-                if p is not None and self.chart.dots:
-                    self._miss(painter, across(p[0]), area.bottom() - 2 * px(MISS))
+            for there, some in groupby(points, lambda p, at=at: p[at] is not None):
+                if there:
+                    self._line(painter, area, [QPointF(across(p[0]), up(p[at])) for p in some], theme.color(series.color))
+                elif self.chart.dots:       # no value: the line stops here, it does not guess
+                    self._misses(painter, area, [across(p[0]) for p in some])
         painter.setClipping(False)
         if self._mouse is not None and area.left() <= self._mouse <= area.right():
             self._reading(painter, area, points, across, up, now)
@@ -152,22 +151,27 @@ class LineChart(QWidget):
             painter.drawText(QRectF(0, y - self.line / 2, area.left() - px(8), self.line),
                              Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
                              f"{said} {self.unit}" if part == last else said)
-        if bare:
-            return
+        if not bare:
+            self._times(painter, area)
+
+    def _times(self, painter, area):
+        """How long ago the beginning and the middle were, and what the end is."""
+        ago, end = ("win.chart.ago", "chart.now") if self.live else ("win.chart.earlier", "win.chart.end")
         for part, side in ((0, Qt.AlignmentFlag.AlignLeft), (0.5, Qt.AlignmentFlag.AlignHCenter),
                            (1, Qt.AlignmentFlag.AlignRight)):
-            text = T("chart.now" if self.live else "win.chart.end") if part == 1 else T(
-                "win.chart.ago" if self.live else "win.chart.earlier", time=span(self.seconds * (1 - part)))
+            text = T(end) if part == 1 else T(ago, time=span(self.seconds * (1 - part)))
             wide = area.width() / 3
             box = QRectF(area.left() + (area.width() - wide) * part, area.bottom() + px(5), wide, self.line)
             painter.drawText(box, side, text)
 
     @staticmethod
-    def _miss(painter, x, y):
+    def _misses(painter, area, places):
         half = px(MISS)
+        y = area.bottom() - 2 * half
         painter.setPen(QPen(theme.color("bad"), px(2), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        painter.drawLine(QPointF(x - half, y - half), QPointF(x + half, y + half))
-        painter.drawLine(QPointF(x - half, y + half), QPointF(x + half, y - half))
+        for x in places:
+            painter.drawLine(QPointF(x - half, y - half), QPointF(x + half, y + half))
+            painter.drawLine(QPointF(x - half, y + half), QPointF(x + half, y - half))
 
     def _path(self, dots):
         path = QPainterPath(dots[0])
@@ -259,10 +263,8 @@ class Legend(QWidget):
 
     def put(self, *values):
         """What stands beside each name, unit included; "" = the name alone."""
-        longer = any(len(new) > len(old) for new, old in zip(values, self.values, strict=True))
         self.values = values
-        if longer:
-            self.refit(self.minimumWidth())
+        self.refit(self.minimumWidth())
         self.update()
 
     def paintEvent(self, _event):

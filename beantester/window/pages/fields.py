@@ -117,7 +117,8 @@ class BoundOneOf:
         blocked = self.widget.blockSignals(True)
         # a file can hold two that exclude each other: both are said, and any choice ends it
         self.widget.setPlaceholderText(questions.chosen(self.item, self.form.values))
-        self.widget.setCurrentIndex(self.widget.findData(on[0] if on else "") if len(on) < 2 else -1)
+        one = on[0] if on else ""
+        self.widget.setCurrentIndex(self.widget.findData(one) if len(on) < 2 else -1)
         self.widget.blockSignals(blocked)
         set_tip(self.widget, T(FIELDS[on[0]].tip) if on else "", self.name if on else "")
 
@@ -197,8 +198,9 @@ class FormGrid(QWidget):
         one = BoundOneOf(self.form, item) if item in questions.ONE_OF else Bound(self.form, item)
         line = self.grid.rowCount()
         named = self._has_name(item)
-        name = caption(one.name, "" if item in questions.ONE_OF else one.tip) if named else QWidget()
+        name = QWidget()
         if named:
+            name = caption(one.name, "" if item in questions.ONE_OF else one.tip)
             name.setBuddy(one.widget)
         self.grid.addWidget(name, line, 0)          # Qt gives no gap beside an empty column
         self.grid.addLayout(self._told(one.widget, item), line, 1)
