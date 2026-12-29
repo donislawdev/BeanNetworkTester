@@ -41,6 +41,10 @@ class Desk:
         """Where to save, or ""."""
         return ""
 
+    def open_folder(self, _path):
+        """Show a folder of the program in the system's own window for files. Did the system take it?"""
+        return False
+
     def open_path(self, _title, _folder=""):
         """Which file to open, or ""."""
         return ""

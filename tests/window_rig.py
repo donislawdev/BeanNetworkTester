@@ -61,7 +61,7 @@ class Told:
     def __init__(self):
         self.answer, self.path, self.clipboard, self.typed = True, "", "", None
         self.asked, self.faults, self.flashes, self.waiting, self.soon = [], [], 0, [], []
-        self.here, self.offers = True, []
+        self.here, self.offers, self.folders, self.takes = True, [], [], True
 
     def wake(self):
         pass
@@ -101,6 +101,10 @@ class Told:
 
     def save_path(self, _title, _folder, _name, _ext):
         return self.path
+
+    def open_folder(self, path):
+        self.folders.append(path)
+        return self.takes
 
     def open_path(self, _title, _folder=""):
         return self.path

@@ -96,7 +96,7 @@ class Window(QMainWindow):
     def _build(self):
         """Everything drawn, new. Pages come when they are opened."""
         program = self.program
-        self.rail = Rail(PLACES, FOOTER, program.go_to_place, self.icons[0],
+        self.rail = Rail(PLACES, FOOTER, program.go_to_place,
                          [(*link, lambda page=link[0]: program.follow(page)) for link in LINKS],
                          program.ui.get(FOLDED_RAIL) is True, self.toggle_rail)
         self.bar, self.notices = SessionBar(program), Notices(program)
@@ -293,9 +293,7 @@ class Window(QMainWindow):
         view, frame = self.pages[page.id]
         self.stack.setCurrentWidget(frame)
         self.rail.mark(place_of(page.id))
-        if self.bar.quiet == page.changes_traffic:
-            self.bar.quiet = not page.changes_traffic
-            self.bar.refresh()
+        self.bar.on_page(page)
         if self.program.card and hasattr(view, "open_card"):
             view.open_card(self.program.card)
         self.program.card = ""

@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QFrame, QVBoxLayout
 from ...i18n import T
 from ..core import questions, summary
 from ..core.keys import chord
+from ..core.pages import LISTED, place_of
 from ..core.session import RUNNING, STARTING, STOPPED, STOPPING
 from ..widgets.base import ElidedLabel, Icon, Value, px, row, set_ink, set_tip, text_width
 from ..widgets.buttons import Button
@@ -24,6 +25,7 @@ class SessionBar(QFrame):
         self.setFixedHeight(px("session_bar"))
         self.program, self.session, self.form = program, program.session, program.form
         self.quiet = False          # a page with a button of its own is open: that one is the loud one
+        self.tools = False          # a page of the tools is open
         self.icon = Icon("dot", "text_muted", "icon")
         self.state = Value("", bold=True, grows=False)
         self.what = ElidedLabel("", ink="muted")
@@ -47,6 +49,13 @@ class SessionBar(QFrame):
         self._measure()                 # at once: a bar made while a session runs is told the time first
         self.name_keys()
         self.refresh()
+
+    def on_page(self, page):
+        """What the page in front changes about the bar."""
+        before = self.quiet, self.tools
+        self.quiet, self.tools = not page.changes_traffic, place_of(page.id) == LISTED
+        if before != (self.quiet, self.tools):
+            self.refresh()
 
     def name_keys(self):
         """The tips say the keys, and a person can change those."""
@@ -81,7 +90,9 @@ class SessionBar(QFrame):
         idle = live and self.program.warnings.idle
         if idle:                # green would say that the test works
             ink, icon = "warn", "alert"
-        text = self._in_words(live, idle, pending)
+        # somebody who came for a tool would take the big button for the one that starts it
+        text = T("win.bar.tools_alone") if self.tools and state == STOPPED and not self.session.fault \
+            else self._in_words(live, idle, pending)
         if faults:
             text = T("win.bar.faults", n=len(faults), first=next(iter(faults.values())))
             title, ink, icon = title if live else T("win.bar.waits"), "bad", "alert"

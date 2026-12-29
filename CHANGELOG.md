@@ -16,13 +16,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **AI assistants see how many connections the traffic you chose has**, so they notice sooner that a
   test reaches nothing.
 
+### Changed
+
+- **The program has a new window.** Its pages stand in a panel on the left, which folds to icons when
+  you want more room. "Simulation" is for choosing the network and says in words what will change for
+  which programs, "Live" has the charts and the counters, and connections and tools have pages of
+  their own. Settings offer seven themes, a size of the interface and a size of the text. F1 explains
+  the page you are on. Your settings and the profiles you saved stay.
+- **Two tools have clearer names.** "Port check" is now "Is a port free?", and "Sockets" is now "Ports
+  in use".
+- **The Linux package starts on older systems**: Ubuntu 22.04, Debian 12 and others with glibc 2.35 or
+  newer. The last version needed glibc 2.38.
+
 ### Fixed
 
 - **Saving a profile no longer takes more memory.** From the first profile you saved until you closed
   the program, it held about 8 MB it did not need.
 - **A raised digit such as ², or a number with thousands of digits, no longer ends in a Python error
   when you type it into a filter.** As a target, a raised digit is a part of a program's name now, and
-  a port filter says what is wrong.
+  a port filter says what is wrong. Ping and "Port scan" say so too when it stands after the `%` of an
+  IPv6 address.
 
 ## [1.3.0] - 2026-12-24
 

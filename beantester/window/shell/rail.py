@@ -2,7 +2,7 @@
 page beside them gets the room."""
 from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QFrame, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QPushButton, QSizePolicy, QVBoxLayout
 
 from ...i18n import T
 from ..look.theme import theme
@@ -78,25 +78,13 @@ class RailItem(KeyRing, QPushButton):
                          painter.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, words.width()))
 
 
-class Logo(QWidget):
-    """The icon of the program, drawn for the screen it is on."""
-
-    def __init__(self, icon):
-        super().__init__()
-        self.icon = icon
-        self.setFixedSize(px("logo"), px("logo"))
-
-    def paintEvent(self, _event):
-        self.icon.paint(QPainter(self), self.rect())
-
-
 class Rail(QFrame):
     """The few places of the program. Tools have a page of their own, so this list stays short however
     many of them there are."""
 
-    def __init__(self, places, footer, on_open, logo, links=(), folded=False, on_fold=None):
+    def __init__(self, places, footer, on_open, links=(), folded=False, on_fold=None):
         """``links``: (web page, icon, role of its colour, what a click does), above the footer. ``on_fold``:
-        the last button was pressed, which folds the panel or opens it again."""
+        the button at the top was pressed, which folds the panel or opens it again."""
         super().__init__()
         self.setObjectName("rail")
         self.items = {}
@@ -104,8 +92,8 @@ class Rail(QFrame):
         gap = self.gap()
         box.setContentsMargins(gap, px("rail_top"), gap, px("space_s"))
         box.setSpacing(px("space_xs"))
-        box.addWidget(Logo(logo), 0, Qt.AlignmentFlag.AlignHCenter)
-        box.addSpacing(px("space_m"))
+        self.folder = RailItem("", "fold", "", on_fold, ink="text_muted", place=False)
+        box.addWidget(self.folder)
         for at, page in enumerate(places, 1):
             box.addWidget(self._item(page, on_open, f"Ctrl+{at}"))
         box.addStretch(1)
@@ -116,8 +104,6 @@ class Rail(QFrame):
         for page in footer:
             box.addWidget(self._item(page, on_open))
         self.wide = self.width_for(item.name for item in (*self.items.values(), *self.links))
-        self.folder = RailItem("", "fold", "", on_fold, ink="text_muted", place=False)
-        box.addWidget(self.folder)
         self.fold(folded)
 
     def fold(self, on):

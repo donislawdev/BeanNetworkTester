@@ -84,6 +84,7 @@ ENETUNREACH, EHOSTUNREACH, EMSGSIZE = 101, 113, 90
 ECHO_REQUEST = {4: 8, 6: 128}
 ECHO_REPLY = {4: 0, 6: 129}
 SEQ = 1                         # one request per socket: the number only tells it apart
+MAX_ZONE = 2 ** 32 - 1          # the number of an interface has 32 bits on the wire
 # SO_TIMESTAMPNS is 35 on the machines that take the kernel's generic numbers; a few
 # (alpha, mips, parisc, sparc) number their options otherwise, and there the option
 # is not asked for - the round trip is then the time read after waking.
@@ -139,6 +140,18 @@ def kind(opener=_open):
             continue
         return each
     return None
+
+
+def zone_number(zone):
+    """The number an IPv6 zone is written as (``12`` of ``fe80::1%12``), None for a name.
+
+    Only plain digits, and only what the 32 bits on the wire hold: ``str.isdigit`` is
+    True for a raised two, which ``int`` refuses, and a longer number would be sent as
+    another one."""
+    if not (zone.isascii() and zone.isdigit() and len(zone) <= len(str(MAX_ZONE))):
+        return None
+    number = int(zone)
+    return number if number <= MAX_ZONE else None
 
 
 def zone_index(name):
@@ -266,7 +279,9 @@ def _target(address):
     zone = address.scope_id or ""
     if not zone:
         return str(address), 0, 0, 0
-    scope = int(zone) if zone.isdigit() else (zone_index(zone) or 0)
+    scope = zone_number(zone)
+    if scope is None:
+        scope = zone_index(zone) or 0
     return str(address).split("%")[0], 0, 0, scope
 
 

@@ -5,6 +5,7 @@ language, so everything that must not be lost lives here and is checked here.
 """
 import inspect
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -693,6 +694,16 @@ def test_a_damaged_settings_file_changes_nothing(program, tmp_path):
         program.desk.faults.clear()
         files.open_settings(program)
         assert len(program.desk.faults) == 1 and program.form.values == before, data[:20]
+
+
+def test_a_folder_the_system_does_not_open_is_named(program):
+    """Then the person needs its path, and a place to copy it from."""
+    files.open_own_folder(program)
+    folder = program.desk.folders[-1]
+    assert os.path.isdir(folder) and not program.desk.faults
+    program.desk.takes = False
+    files.open_own_folder(program)
+    assert len(program.desk.faults) == 1 and folder in program.desk.faults[0][1]
 
 
 def test_settings_saved_to_a_file_come_back(program, tmp_path):

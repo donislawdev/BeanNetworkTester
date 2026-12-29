@@ -9,6 +9,7 @@ from ... import crashlog
 from ...gui import csv_export, session_repro
 from ...gui.advice import config_failure_message
 from ...i18n import T
+from ...paths import user_data_dir
 from ...settings import DEFAULT_SETTINGS, load_config_file, save_config_file
 
 JSON = ".json"
@@ -17,6 +18,13 @@ JSON = ".json"
 def _failed(program, words):
     program.log.say(f"{T('log.error')}: {' '.join(words.split())}")
     program.desk.fault(T("log.error"), words)
+
+
+def open_own_folder(program):
+    """The folder with the person's networks, settings and logs. On Windows it lies where the system hides folders."""
+    path = str(user_data_dir())
+    if not program.desk.open_folder(path):
+        _failed(program, T("win.about.folder_failed", path=path))
 
 
 def open_settings(program):

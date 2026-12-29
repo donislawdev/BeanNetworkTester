@@ -120,7 +120,7 @@ def _one_address(address, typed, refusals=REFUSALS):
             address.version == 4 and address == ipaddress.IPv4Address("255.255.255.255")):
         raise Refused(f"{refusals}not_one", typed=typed)
     scope = getattr(address, "scope_id", None)
-    if scope is not None and not scope.isdigit() and not _interface(scope):
+    if scope is not None and icmpsock.zone_number(scope) is None and not _interface(scope):
         # Windows numbers its zones (fe80::1%12); a name there would be pinged nowhere.
         # Linux names them too (fe80::1%eth0) - taken when an interface has that name.
         raise Refused(f"{refusals}bad_address", typed=typed)

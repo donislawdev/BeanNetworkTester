@@ -3,6 +3,7 @@ keyboard reaches, what stays where it was. Tiles that change their place must no
 """
 import contextlib
 import json
+import os
 import threading
 
 import pytest
@@ -19,8 +20,11 @@ from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 from beantester.i18n import T  # noqa: E402
 from beantester.window.core import networks, questions  # noqa: E402
 from beantester.window.core.events import MARKED  # noqa: E402
+from beantester.window.core.pages import tool_page  # noqa: E402
+from beantester.window.pages import about  # noqa: E402
 from beantester.window.pages.fields import ReadyValues, RecentPrograms  # noqa: E402
 from beantester.window.pages.networks import NetworksCard  # noqa: E402
+from beantester.window.shell import desk  # noqa: E402
 from beantester.window.shell.session_bar import SessionBar  # noqa: E402
 from beantester.window.widgets.base import px, text_width  # noqa: E402
 from beantester.window.widgets.buttons import Button  # noqa: E402
@@ -300,6 +304,43 @@ def test_in_a_narrow_line_the_old_value_goes_first_and_whole(wide):
     assert name == wanted[0] or not before, "the name was cut for a value that is over"
     assert bool(line.toolTip()) == ((name, value, before) != wanted)
     rig.bury(line)
+
+
+def test_the_bar_says_that_a_tool_needs_no_session(tmp_path):
+    """Whoever came for a tool sees the big button above it. While a session runs its own words matter more."""
+    with rig.shown(tmp_path) as window:
+        program, said = window.program, window.bar.what.text
+        for page in ("tools", tool_page("ping")):
+            program.go(page)
+            assert said() == T("win.bar.tools_alone"), page
+        for page in ("settings", "simulation"):
+            program.go(page)
+            assert said() == T("win.bar.would_watch"), page
+        play(window)
+        program.go("tools")
+        assert said() == T("win.bar.watches")
+
+
+def test_the_folder_of_the_person_opens_with_one_press(tmp_path, monkeypatch):
+    """Windows hides the folder it lies in, so its path alone does not lead there. An address that only looks
+    like one of the web stays a place on this computer."""
+    opened = []
+    monkeypatch.setattr(desk.QDesktopServices, "openUrl", lambda url: opened.append(url) or True)
+    own = tmp_path / "a b#c%20d"
+    own.mkdir()
+    with rig.shown(own) as window:
+        window.program.go("about")
+        words = T("win.about.open_folder")
+        press(next(one for one in window.findChildren(Button) if one.text() == words))
+        assert [os.path.normcase(url.toLocalFile()) for url in opened] == [os.path.normcase(own.as_posix())]
+        assert not window.program.desk.open_folder(str(tmp_path / "gone")) and len(opened) == 1
+
+
+def test_root_gets_no_window_for_files_on_the_desktop_of_a_person(tmp_path, monkeypatch):
+    monkeypatch.setattr(about, "running_as_root", lambda: True)
+    with rig.shown(tmp_path) as window:
+        window.program.go("about")
+        assert not [one for one in window.findChildren(Button) if one.text() == T("win.about.open_folder")]
 
 
 def test_the_buttons_of_the_bar_give_way_one_after_another_and_stay_so(tmp_path):

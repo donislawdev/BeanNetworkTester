@@ -412,8 +412,10 @@ def sockaddr(address, port):
     if bare.version == 4:
         return str(bare), port
     zone = str(address).partition("%")[2]
-    scope = int(zone) if zone.isdigit() else (icmpsock.zone_index(zone) or 0) if zone else 0
-    return str(bare), port, 0, scope
+    scope = icmpsock.zone_number(zone)
+    if scope is None and zone:
+        scope = icmpsock.zone_index(zone)
+    return str(bare), port, 0, scope or 0
 
 
 class _Net:
