@@ -1,0 +1,217 @@
+"""The form without a toolkit: values, mistakes, what is applied, what is not.
+
+The rules are the program's own (``settings.coerce_field``, ``matchers.validate_matcher`` - the ones the
+command line uses), so a field says the same thing here, on the command line and in a file.
+"""
+from ... import fields
+from ...fields import FIELD_DEFS, UI_ONLY_KEYS
+from ...filters import narrowed_filter, narrowing_port, windivert_for
+from ...matchers import KIND_INT, KIND_IP, PORT_BOUNDS, parse_matcher, port_expression, validate_matcher
+from ...presets import PRESETS, SETTING_TO_PRESET, preset_to_settings
+from ...settings import DEFAULT_SETTINGS, coerce_field, parse_schedule, setting_expression
+from .notify import Notifier
+
+# The registry's name of a setting, unless it leans on a card of the old window ("IP:", "Port:").
+NAMES = {
+    "target": "win.name.target", "rate_schedule": "win.name.rate_schedule", "filter": "win.name.filter",
+    "asym": "win.name.asym", "dst_ip": "win.name.dst_ip", "dst_port": "win.name.dst_port",
+    "block_ip": "win.name.block_ip", "block_port": "win.name.block_port",
+    "syn_drop": "win.name.syn_drop", "max_size": "win.name.max_size", "nat_timeout": "win.name.nat_timeout",
+    "rst_prob": "win.name.rst_prob", "nat_filter": "win.name.nat_filter",
+    "nat_filter_any_port": "win.name.nat_filter_any_port", "rst_cooldown": "win.name.rst_cooldown", "flap_period": "win.name.flap_period",
+    "narrow_filter": "win.name.narrow_filter", "row_limit": "win.name.row_limit",
+}
+# The program's registry under those names, so a mistake is told about the field a person sees.
+FIELDS = {field.key: field._replace(label=NAMES.get(field.key, field.label)) for field in FIELD_DEFS}
+FIRST_NETWORK = "presets.perfect"
+START_ONLY = frozenset(field.key for field in FIELD_DEFS if field.start_only)
+# Not a part of the test: "Clear all" leaves them, and they are asked for on the Settings page.
+APART = frozenset(key for section in fields.SECTIONS if section.surface != "control" for key in section.fields)
+# A setting that does nothing while another one is off: it is grey until then.
+NEEDS = {"rst_cooldown": "rst_prob", "nat_filter_any_port": "nat_filter"}
+
+
+def read(field, raw):
+    """What a person typed, as the setting it means. ``ValueError`` says what is wrong with it."""
+    value = coerce_field(field, raw, bounded=True)
+    if field.kind == fields.EXPR:
+        validate_matcher(value, field.expr_kind, field.label, field.bounds)
+    elif field.kind == fields.SCHEDULE:
+        parse_schedule(value)
+    return value
+
+
+class Form:
+    def __init__(self, networks):
+        self.values = dict(DEFAULT_SETTINGS)
+        self.faults = {}                    # key -> what is wrong, in the person's language
+        self.typed = {}                     # key -> the text that was wrong, as it was typed
+        self.applied = None                 # the values the running session has
+        self.networks = networks
+        self.profile = FIRST_NETWORK
+        self.cleared = None                 # what "Clear all" took away, offered back while nothing is set
+        self.changed = Notifier()           # (keys)
+
+    # -- filling it in --------------------------------------------------------------------------- #
+    def put(self, key, raw):
+        """What a person typed. A mistake stays on screen with its reason, and the last good value
+        stays in force."""
+        try:
+            value = read(FIELDS[key], raw)
+        except ValueError as fault:
+            self.faults[key], self.typed[key] = str(fault), str(raw)
+            self.changed.emit({key})
+            return
+        had = self.faults.pop(key, None)
+        if value != self.values[key] or had:
+            self._take({key: value}, {key})
+
+    def put_all(self, values):
+        """Several settings that change together: one event, and nothing shows the step between."""
+        touched = {key for key, value in values.items() if self.values[key] != value or key in self.faults}
+        if touched:
+            self._take(values, touched)
+
+    def _take(self, values, touched):
+        touched = set(touched)
+        self.values.update(values)
+        for key in values:
+            field = FIELDS[key]
+            if field.kind == fields.BOOL and self.values[key]:
+                touched |= self._copy_mirrors(key)
+        for key in values:
+            self.faults.pop(key, None)
+        # a mistake in a field that has just gone to sleep could not be corrected any more
+        for key in [key for key in self.faults if self.asleep(key)[0]]:
+            del self.faults[key]
+            touched.add(key)
+        if any(key in SETTING_TO_PRESET for key in touched):
+            self.profile = self._matching_network()
+        self.changed.emit(touched)
+
+    def _copy_mirrors(self, switch):
+        """Upload set apart from download begins with the same values."""
+        copied = {field.key: self.values[field.mirror_of] for field in FIELD_DEFS
+                  if field.live_when == switch and field.mirror_of}
+        touched = {key for key, value in copied.items() if self.values[key] != value}
+        self.values.update(copied)
+        return touched
+
+    def replace(self, values, network=None):
+        """Everything ``values`` names, exactly as it is there: a file, a network, a test of an
+        assistant. No mirrors are copied, the values already say what upload gets. A file edited by
+        hand can hold a number no field takes: it is shown as a mistake, not used."""
+        touched = {key for key, value in values.items() if self.values[key] != value or key in self.faults}
+        for key, value in values.items():
+            self.faults.pop(key, None)
+            try:
+                self.values[key] = read(FIELDS[key], value)
+            except ValueError as fault:
+                self.faults[key], self.typed[key] = str(fault), str(value)
+        self.profile = self._matching_network() if network is None else network
+        self.changed.emit(touched)
+
+    def load_network(self, name):
+        self.replace(preset_to_settings(self.networks.get(name)), name)
+
+    def take_back(self):
+        """Back to what the running session does."""
+        if self.applied is not None:
+            self.replace({**self.applied, **{key: self.values[key] for key in UI_ONLY_KEYS}})
+
+    def clear(self):
+        """Everything back to a network that works normally, as one change."""
+        self.cleared = {key: self.values[key] for key in self._clearable()}
+        self.replace({key: DEFAULT_SETTINGS[key] for key in self.cleared})
+
+    def unclear(self):
+        """The values from before ``clear``, as far as they can be set now."""
+        values, self.cleared = self.cleared, None
+        self.replace({key: values[key] for key in self._clearable() if key in values})
+
+    def _clearable(self):
+        stay = APART if self.applied is None else APART | START_ONLY
+        return [key for key in DEFAULT_SETTINGS if key not in stay]
+
+    def recheck_network(self):
+        """One of the person's own networks is gone: these values may be nobody's now."""
+        self.profile = self._matching_network()
+        self.changed.emit(set())
+
+    # -- what it says ------------------------------------------------------------------------------ #
+    def settings(self):
+        """The whole form, or ``ValueError`` with the first mistake in it."""
+        if self.faults:
+            raise ValueError(next(iter(self.faults.values())))
+        return dict(self.values)
+
+    def raw(self):
+        """As it stands on the screen, mistakes and all."""
+        return {**self.values, **{key: self.typed[key] for key in self.faults}}
+
+    def dormant(self, key, values=None):
+        """Asked only when another setting is on, and that one is off: the value means nothing."""
+        switch = FIELDS[key].live_when
+        return bool(switch) and not (self.values if values is None else values)[switch]
+
+    def asleep(self, key):
+        """(can this not be changed now, the key of the words that say why or "")."""
+        field = FIELDS[key]
+        other = fields.overriding_field(field)
+        if other is not None and fields.is_active(other, self.values[other.key]):
+            return True, field.override_note
+        if key in START_ONLY and self.applied is not None:
+            return True, "fields.locked_running"
+        need = NEEDS.get(key)
+        return self.dormant(key) or bool(need and not self.values[need]), ""
+
+    def _matching_network(self):
+        """The network these values are. The one chosen last wins, then the ready ones."""
+        for name in (self.profile, *PRESETS, *self.networks.names()):
+            stored = self.networks.get(name)
+            if stored and self._same(preset_to_settings(stored), SETTING_TO_PRESET):
+                return name
+        return ""
+
+    def _same(self, values, keys):
+        return not any(self.values[key] != values[key] and not (self.dormant(key) and self.dormant(key, values))
+                       for key in keys)
+
+    def differs(self, key):
+        """Not as in a fresh window. "Separate upload" is seen in the values it separates."""
+        return key != "asym" and not self.dormant(key) and self.values[key] != DEFAULT_SETTINGS[key]
+
+    def anything_set(self):
+        """Does it change anything about the traffic? Choosing WHOSE traffic alone does not."""
+        return any(FIELDS[key].impairs and self.differs(key) for key in self.values)
+
+    def nothing_differs(self):
+        return not any(self.differs(key) for key in self.values if key not in APART)
+
+    def narrows(self):
+        """Can the servers chosen here be captured alone? None = nobody asked for that, or a mistake
+        in them has to be corrected first."""
+        values = self.values
+        if not values["narrow_filter"]:
+            return None
+        try:
+            ip = parse_matcher(setting_expression("dst_ip", values["dst_ip"]), KIND_IP)
+            port = parse_matcher(port_expression(values["dst_port"]), KIND_INT, bounds=PORT_BOUNDS)
+        except ValueError:
+            return None
+        port = narrowing_port(port, values["nat_filter"], values["nat_filter_any_port"])
+        return narrowed_filter(windivert_for(values["filter"]), ip, port)[1]
+
+    # -- against the running session ----------------------------------------------------------------- #
+    def _not_as_applied(self):
+        if self.applied is None:
+            return set()
+        return {key for key in self.values if key not in UI_ONLY_KEYS and not self._same(self.applied, (key,))}
+
+    def pending(self):
+        """Keys of what "Apply changes" would hand to the session."""
+        return self._not_as_applied() - START_ONLY
+
+    def waiting(self):
+        """Keys of what only the next session will use."""
+        return self._not_as_applied() & START_ONLY

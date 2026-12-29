@@ -1,0 +1,557 @@
+"""What stands behind the new window (``beantester/window/core``): no toolkit, no screen, no driver.
+
+The window is thrown away and built again whenever a person changes the size of the letters or the
+language, so everything that must not be lost lives here and is checked here.
+"""
+import inspect
+import json
+import subprocess
+import sys
+import time
+from itertools import pairwise
+
+import pytest
+import window_rig as rig
+
+from beantester import hotkeys
+from beantester.damage import IMPAIRMENT_DROP_KEYS
+from beantester.gui.pages.conns import COLUMNS as OLD_COLUMNS
+from beantester.gui.prefs import PREFS, ui_key
+from beantester.settings import DEFAULT_SETTINGS
+from beantester.window.core import (assistants, connections, counters, desk, files, keys, questions, rows, samples,
+                                    session, summary, tables)
+from beantester.window.core.networks import LONGEST, shown_name
+from beantester.window.core.pages import PAGES
+
+HAND_EDITED = {
+    "empty": b"", "not json": b"{", "a list": b"[1, 2]", "not text": bytes(range(256)),
+    "wrong kinds": json.dumps({
+        **{ui_key(key): value for key, value in {
+            "interface_size": "big", "text_size": [1], "theme": 7, "log_lines": -4, "rate_unit": "parsec",
+            "chart_seconds": "nan"}.items()}, "page": {"a": 1}, "language": 12, "conn_sort": 3,
+        "event_sort": None, "tables": [], "main_window": "x", "profile": ["x"], "overlay.pos": 1e308}).encode(),
+    "wrong inside": json.dumps({
+        "conn_sort": {"col": 9, "reverse": "x"}, "tables": {"window.connections": [1], "window.events": {"order": 5}},
+        "page": "catalogue2", "language": "xx", "profile": "no such network"}).encode(),
+    "huge": json.dumps({"page": "live", "profile": "x" * 3_000_000}).encode(),
+}
+
+
+@pytest.fixture
+def program(tmp_path):
+    with rig.running(tmp_path) as made:
+        yield made
+
+
+def play(program):
+    """A session that has already carried traffic."""
+    program.session.start()
+    program.session.wait()
+    assert program.session.running, program.session.fault
+    rig.until(lambda: any(program.samples.rates() or ()), program.tick)
+
+
+# -- no toolkit -------------------------------------------------------------------------------------------- #
+def test_the_core_loads_no_toolkit():
+    """Asked of a process of its own: this one may have loaded either long ago."""
+    code = ("import importlib, pkgutil, sys, beantester.window.core as core\n"
+            "names = [m.name for m in pkgutil.iter_modules(core.__path__)]\n"
+            "for name in names: importlib.import_module('beantester.window.core.' + name)\n"
+            "print(len(names), [t for t in ('tkinter', 'PySide6') if t in sys.modules])")
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    count, _, loaded = done.stdout.strip().partition(" ")
+    assert done.returncode == 0, done.stderr
+    assert int(count) > 20 and loaded == "[]"
+
+
+def test_a_desk_of_a_test_answers_what_a_desk_is_asked():
+    """The core talks to a window through ``Desk``. A stand-in that lost a method would hide a call."""
+    asked = [name for name in vars(desk.Desk) if not name.startswith("_")]
+    assert len(asked) >= 8
+    for name in asked:
+        ours, theirs = (inspect.signature(getattr(one, name)) for one in (rig.Told, desk.Desk))
+        assert len(ours.parameters) == len(theirs.parameters), name
+
+
+# -- nothing of the program is lost ------------------------------------------------------------------------ #
+def test_every_setting_is_asked_somewhere():
+    assert questions.forgotten() == set()
+
+
+def test_the_check_of_the_settings_can_fail(monkeypatch):
+    monkeypatch.setitem(questions._ITEMS, "destination", ("dst_ip", "family"))
+    assert questions.forgotten() == {"dst_port"}
+
+
+def test_every_column_of_the_old_table_is_in_the_new_one(program):
+    assert set(OLD_COLUMNS) <= {column.key for column in tables.connection_table(program).columns}
+
+
+def test_every_reason_of_a_loss_has_words():
+    """``why_lost`` names each counter that "Not delivered" is made of, and a new one must not be silent."""
+    assert set(IMPAIRMENT_DROP_KEYS) <= set(counters.WHY_LOST)
+    shown = {key for _title, _about, found in counters.groups() for key, _name, _tip in found}
+    assert set(IMPAIRMENT_DROP_KEYS) <= shown
+
+
+# -- a session --------------------------------------------------------------------------------------------- #
+def test_a_whole_session(program):
+    said = []
+    program.session.changed.connect(lambda: said.append(program.session.state))
+    program.form.load_network("presets.cafe")
+    play(program)
+    assert said[:2] == [session.STARTING, session.RUNNING]
+    assert any(program.samples.rates())
+    assert program.session.clock()
+    assert shown_name("presets.cafe") in list(program.log.lines)[-1][-1], "the last line says what runs now"
+    program.session.stop()
+    assert program.session.busy == session.STOPPING
+    program.session.wait()
+    assert program.session.state == session.STOPPED and not program.session.clock()
+    assert program.samples.count("seen"), "the numbers of the last session stay to be read"
+
+
+def test_the_number_the_line_and_the_peak_are_one_speed(program, monkeypatch):
+    """50 KB arrive every half a second, and a page change adds readings in between: still about 100 KB/s."""
+    clock, stamps = [0.0], [at / 2 for at in range(20)] + [3.02, 3.04, 7.01]
+
+    def arrived(at):
+        return int(at / 0.5) * 50 * 1024
+
+    monkeypatch.setattr(samples.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(program.session.engine, "stats_snapshot",
+                        lambda: {"bytes_in": arrived(clock[0]), "bytes_out": 0})
+    assert program.samples.rates() is None, "no speed is known before the first second is over"
+    seen, stamps = [], sorted(stamps)
+    for clock[0] in stamps:
+        program.samples.take()
+        if program.samples.history:
+            assert program.samples.rates() == program.samples.history[-1][1:]
+            seen.append(program.samples.rates()[0])
+    alone = [(arrived(b) - arrived(a)) / 1024 / (b - a) for a, b in pairwise(stamps)]
+    assert min(alone) == 0 and max(alone) > 100, "readings that are even one by one would prove nothing"
+    assert len(seen) > 15 and 90 < min(seen) and max(seen) <= 100.01
+    assert program.samples.peak()[0] == max(seen)
+
+
+@pytest.mark.parametrize("lost, said", [
+    ({}, False), ({"drop_loss": 9, "drop_rate": 8}, False), ({"drop_loss": 8, "drop_rate": 9}, True)])
+def test_the_speed_limit_is_named_only_when_it_lost_the_most(lost, said):
+    assert counters.limit_explains(lost) is said
+
+
+@pytest.mark.parametrize("down, up, said", [
+    ("4 MB/s", "1.25 MB/s", "↓ 4  ↑ 1.25 MB/s"), ("4 MB/s", "512 KB/s", "↓ 4 MB/s  ↑ 512 KB/s"),
+    ("3%", "1%", "↓ 3%  ↑ 1%"), ("no limit", "5 KB/s", "↓ no limit  ↑ 5 KB/s"),
+    ("no limit", "no limit", "↓ no limit  ↑ no limit")])
+def test_a_unit_stands_once_when_both_directions_have_it(down, up, said):
+    assert summary._both_ways(down, up) == said
+
+
+def test_a_change_waits_until_it_is_applied(program):
+    play(program)
+    program.form.put("loss", "20")
+    program.form.put("seed", "5")
+    assert program.form.pending() == {"loss"} and program.form.waiting() == {"seed"}
+    program.session.apply()
+    assert program.form.pending() == set() and program.form.waiting() == {"seed"}
+    program.form.put("loss", "3")
+    program.form.take_back()
+    assert program.form.values["loss"] == 20
+
+
+def test_a_mistake_in_the_form_starts_nothing(program):
+    program.form.put("latency", "abc")
+    program.session.start()
+    assert program.session.state == session.STOPPED
+    assert program.session.fault and program.desk.flashes == 1
+    program.session.heard()
+    assert program.session.fault == ""
+
+
+def test_a_driver_that_does_not_open_is_told(program):
+    def broken():
+        raise OSError(5, "no")
+    program.session.open_divert = broken
+    program.session.start()
+    program.session.wait()
+    program.tick()
+    assert program.session.state == session.STOPPED and program.form.applied is None
+    assert ("fault", "bad") in [found[:2] for found in program.warnings.now]
+
+
+def test_a_session_that_broke_by_itself_calls_the_person_back(program):
+    play(program)
+    program.session.engine.worker_failed(OSError(5, "the driver went away"))
+    program.tick()
+    assert program.session.state == session.STOPPED and program.form.applied is None
+    assert "the driver went away" in program.session.fault and program.desk.flashes == 1
+
+
+def test_a_session_a_person_stopped_calls_nobody(program):
+    play(program)
+    program.session.stop()
+    program.session.wait()
+    assert program.session.state == session.STOPPED and not program.session.fault and not program.desk.flashes
+
+
+def test_a_window_that_closes_does_not_let_a_start_through(program):
+    program.session.start()
+    program.closing()
+    program.session.wait()
+    program.close()
+    assert not program.session.engine.is_running()
+
+
+def test_a_fault_of_the_window_is_told_once_and_the_session_goes_on(program):
+    play(program)
+    for _ in range(3):
+        try:
+            raise RuntimeError("drawn wrong")
+        except RuntimeError as error:
+            program.fault(error)
+    assert program.desk.faults == [], "it broke in the middle of a drawing: no window may open from there"
+    program.desk.turn()
+    assert len(program.desk.faults) == 1
+    assert program.session.running and program.session.engine.is_running()
+
+
+def test_a_broken_tick_does_not_stop_the_ticks(program, monkeypatch):
+    monkeypatch.setattr(program.warnings, "look", lambda: 1 / 0)
+    program.tick()
+    program.desk.turn()
+    assert len(program.desk.faults) == 1
+
+
+# -- what a person must know ------------------------------------------------------------------------------- #
+def test_a_session_that_reaches_nobody_says_so(program):
+    program.form.load_network("presets.cafe")
+    program.form.put("target", "surely-no-such-program.exe")
+    play(program)
+    rig.until(lambda: program.warnings.idle, program.tick)
+    words = next(words for name, _kind, words in program.warnings.now if name == "target")
+    assert "surely-no-such-program.exe" in words
+    assert "reach" not in [name for name, _kind, _words in program.warnings.now]
+
+
+def test_a_session_for_everybody_is_not_idle(program):
+    program.form.load_network("presets.cafe")
+    play(program)
+    assert not program.warnings.idle
+    assert "reach" in [name for name, _kind, _words in program.warnings.now]
+
+
+# -- the list of connections ------------------------------------------------------------------------------- #
+class Counting:
+    """An engine whose rows go on changing after they were handed out, as those of the real one do."""
+
+    def __init__(self, count):
+        self.rows = [{"proto": "TCP", "remote_ip": f"10.0.0.{at}", "remote_port": 1, "local_port": at, "sent_in": at,
+                      "bytes_in": at, "bytes_out": 0, "sent": at, "sent_out": 0, "packets": 1, "first": 0, "last": 1}
+                     for at in range(count)]
+
+    def connections_snapshot(self, limit):
+        return list(self.rows)
+
+    def targeting_active(self):
+        return False
+
+    def count_on(self):
+        for row in self.rows:
+            row["sent_in"] = 1000 - row["sent_in"]
+
+
+def _decided(count):
+    engine = Counting(count)
+    made = connections.Connections._decide({
+        "held": None, "engine": engine, "query": "", "sort": "down", "descending": True, "limit": 4, "names": {},
+        "now": 1.0, "targeted": False, "from": None, "total": 0})
+    engine.count_on()
+    return made["matched"], [row["sent_in"] for row in made["rows"]]
+
+
+@pytest.mark.parametrize("still", [100, 6])
+def test_what_is_shown_is_what_was_sorted(monkeypatch, still):
+    monkeypatch.setattr(connections, "STILL", still)
+    assert _decided(20) == (20, [19, 18, 17, 16])
+
+
+def test_the_check_of_the_sorting_can_fail(monkeypatch):
+    monkeypatch.setattr(connections, "_still", lambda rows: rows)
+    assert _decided(20)[1] == [981, 982, 983, 984]
+
+
+def test_a_frozen_list_stands_still(program):
+    play(program)
+    listed = program.connections
+    listed.ask()
+    rig.until(lambda: listed.rows, program.tick)
+    listed.freeze(True)
+    before = [dict(row) for row in listed.rows]
+    for _ in range(4):
+        program.tick()
+        listed.tick()
+    assert listed.rows == before
+
+
+# -- the form ---------------------------------------------------------------------------------------------- #
+def listed_of(program, rows, limit="0"):
+    """The list with ``rows`` in it, as if the engine had them."""
+    listed = program.connections
+    program.session.engine.connections_snapshot = lambda limit=None: rows
+    program.form.put("row_limit", limit)
+    settle(program, listed.ask)
+    return listed
+
+
+def settle(program, change):
+    """``change()`` asks the worker for something: until its answer is taken in."""
+    answers = []
+    program.connections.changed.connect(lambda: answers.append(1))
+    change()
+    rig.until(lambda: answers, program.settle)
+
+
+def flows(count):
+    return [{"proc": f"app{n % 3}.exe", "remote_ip": f"10.0.0.{n}", "remote_port": 443, "local_port": n,
+             "proto": "TCP", "down": 1000 * n, "up": 0, "scoped": True} for n in range(1, count + 1)]
+
+
+def test_a_search_in_a_frozen_list_can_be_taken_back(program):
+    listed = listed_of(program, flows(30))
+    settle(program, lambda: listed.freeze(True))
+    settle(program, lambda: listed.search("app1"))
+    assert (len(listed.rows), listed.matched, listed.total) == (10, 10, 30)
+    settle(program, lambda: listed.search(""))
+    assert (len(listed.rows), listed.matched, listed.total) == (30, 30, 30)
+
+
+def test_a_frozen_list_keeps_what_it_said_about_the_rows_it_does_not_show(program):
+    listed = listed_of(program, flows(30), limit="10")
+    before = listed.matched, listed.total, listed.sums
+    assert before[:2] == (30, 30) and len(listed.rows) == 10
+    settle(program, lambda: listed.freeze(True))
+    settle(program, lambda: listed.order("remote_ip", False))
+    assert (listed.matched, listed.total, listed.sums) == before and len(listed.rows) == 10
+
+
+def test_the_list_is_read_once_more_when_the_session_is_over(program, monkeypatch):
+    """The last packets are counted at the very end, and nobody ticks after it."""
+    play(program)
+    listed, asked = program.connections, []
+    settle(program, listed.ask)
+    monkeypatch.setattr(listed, "ask", lambda: asked.append(listed._settled()))
+    listed._asked = time.monotonic()
+    listed.tick()
+    assert asked == [], "a second has not gone by"
+    program.session.stop()
+    program.session.wait()
+    listed.tick()
+    assert len(asked) == 1 and asked[0] is not None
+
+
+def test_a_session_is_over_when_its_last_packets_are_counted(program, monkeypatch):
+    play(program)
+    engine = program.session.engine
+    settled = []
+    monkeypatch.setattr(engine, "connections_settled", lambda: bool(settled))
+    engine.stop()
+    program.tick()
+    assert program.session.running, "the engine is still counting"
+    settled.append(1)
+    program.tick()
+    assert program.session.state == "stopped"
+    assert program.samples.stats == engine.stats_snapshot()
+
+
+def test_a_view_that_breaks_keeps_nobody_from_the_news(program):
+    heard = []
+
+    def breaks():
+        raise ValueError("a planted fault")
+    program.session.changed.connect(breaks)
+    program.session.changed.connect(lambda: heard.append(program.session.state))
+    for ask, state in ((program.session.start, "starting"), (program.session.wait, "running"),
+                       (program.session.stop, "stopping"), (program.session.wait, "stopped")):
+        with pytest.raises(ValueError, match="planted"):
+            ask()
+        assert heard[-1] == state
+    assert not program.session.engine.is_running()
+    program.session.changed.forget_views()
+
+
+def test_only_the_name_of_a_program_needs_all_the_connections(program):
+    rows_, read = flows(3), []
+    program.session.engine.connections_snapshot = lambda limit=None: read.append(1) or rows_
+    for column in ("remote_ip", "proto", "scoped", "proc"):
+        read.clear()
+        program.connections.query = ""
+        program.connections.ask = lambda: None
+        rows._narrow(program, rows_[0], column, False)
+        assert program.connections.query and bool(read) == (column == "proc"), column
+
+
+def test_a_mistake_stays_with_its_reason_and_the_good_value_works(program):
+    form = program.form
+    form.put("latency", "120")
+    form.put("latency", "12x")
+    assert form.values["latency"] == 120 and form.raw()["latency"] == "12x" and form.faults["latency"]
+    with pytest.raises(ValueError):
+        form.settings()
+    form.put("latency", "120")
+    assert not form.faults and form.settings()["latency"] == 120
+
+
+def test_a_network_is_known_again_by_its_values(program):
+    form = program.form
+    form.load_network("presets.cafe")
+    was = form.values["loss"]
+    form.put("loss", "77")
+    assert form.profile == ""
+    form.put("loss", str(was))
+    assert form.profile == "presets.cafe"
+
+
+def test_clear_all_can_be_taken_back_and_leaves_the_programs_own_settings(program):
+    form = program.form
+    form.load_network("presets.cafe")
+    form.put("target", "a.exe")
+    form.put("row_limit", "50")
+    before = dict(form.values)
+    form.clear()
+    assert form.nothing_differs() and form.values["row_limit"] == 50
+    form.unclear()
+    assert form.values == before
+
+
+def test_taking_a_clear_back_touches_nothing_it_did_not_clear(program):
+    form = program.form
+    form.load_network("presets.cafe")
+    form.put("seed", "7")
+    form.clear()
+    form.put("row_limit", "50")             # chosen after the clearing
+    play(program)
+    form.unclear()                          # the seed cannot change while a session runs
+    assert form.values["row_limit"] == 50 and form.values["seed"] == DEFAULT_SETTINGS["seed"]
+    assert form.profile == "presets.cafe"
+
+
+def test_a_file_that_holds_nonsense_is_a_mistake_on_the_screen(program):
+    program.form.replace({"loss": 900, "dst_port": "http", "latency": 5})
+    assert set(program.form.faults) == {"loss", "dst_port"}
+    assert program.form.values["latency"] == 5 and program.form.values["loss"] == DEFAULT_SETTINGS["loss"]
+
+
+def test_a_damaged_settings_file_changes_nothing(program, tmp_path):
+    path = tmp_path / "test.json"
+    program.desk.path = str(path)
+    program.form.load_network("presets.cafe")
+    before = dict(program.form.values)
+    for data in (b"", b"{", b"[]", bytes(range(256)), b"9" * 100_000):
+        path.write_bytes(data)
+        program.desk.faults.clear()
+        files.open_settings(program)
+        assert len(program.desk.faults) == 1 and program.form.values == before, data[:20]
+
+
+def test_settings_saved_to_a_file_come_back(program, tmp_path):
+    program.desk.path = str(tmp_path / "test.json")
+    program.form.load_network("presets.cafe")
+    program.form.put("target", "a.exe")
+    before = dict(program.form.values)
+    files.save_settings(program)
+    program.form.clear()
+    files.open_settings(program)
+    assert program.form.values == before and not program.desk.faults
+
+
+def test_the_bar_the_dots_and_the_list_count_the_same(program):
+    form = program.form
+    form.load_network("presets.cafe")
+    form.put_all({"dst_ip": "10.0.0.1", "ipv4_only": True})
+    found = summary.facts(program)
+    assert sum(summary.counts(found)) == len(found)
+    taken_back = {key for fact in found for key in fact.keys}
+    form.put_all({key: DEFAULT_SETTINGS[key] for key in taken_back})
+    assert summary.facts(program) == [] and form.nothing_differs()
+
+
+# -- networks of a person ---------------------------------------------------------------------------------- #
+def test_the_name_of_a_network_is_checked(program):
+    networks = program.networks
+    assert networks.fault("  ") and networks.fault("x" * (LONGEST + 1)) and networks.fault("Cafe (crowded WiFi)")
+    assert networks.fault("Office") == ""
+
+
+def test_a_network_is_saved_renamed_and_deleted(tmp_path):
+    with rig.running(tmp_path) as program:
+        program.form.put("loss", "7")
+        program.networks.save(" Office ", program.form.values)
+        program.networks.rename("Office", "Office ")        # the same name: nothing is lost
+        program.networks.rename("Office", "Home")
+    with rig.running(tmp_path) as program:
+        assert program.networks.names() == ["Home"]
+        program.choose_network("Home")
+        assert program.form.values["loss"] == 7 and program.form.profile == "Home"
+        program.networks.delete("Home")
+        program.form.recheck_network()
+        assert program.networks.names() == [] and program.form.profile == ""
+
+
+# -- the settings of the program --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("name", HAND_EDITED)
+def test_a_file_edited_by_hand_never_stops_the_program(tmp_path, name):
+    data = HAND_EDITED[name]
+    with rig.running(tmp_path, ui=data, profiles=data) as program:
+        program.open()
+        program.tick()
+        assert program.page in PAGES
+        assert program.prefs["interface_size"] == 100 and program.prefs["log_lines"] > 0
+        assert program.connections.sort and program.events.sort
+        for table in (tables.connection_table(program), tables.EVENTS):
+            assert tables.arrangement(program, table)
+        assert not program.desk.faults
+
+
+def test_the_layout_is_forgotten_and_nothing_else(tmp_path):
+    kept = {"tables": {"window.events": {"widths": {"t": 300}}, "sockets": {"widths": {"a": 1}}},
+            "main_window": {"x": 1}, ui_key("rate_unit"): "mb", "language": "en"}
+    with rig.running(tmp_path, ui=json.dumps(kept).encode()) as program:
+        told = []
+        program.unarranged.connect(lambda: told.append(1))
+        program.desk.answer = False
+        program.forget_layout()
+        assert not told and "main_window" in program.ui.data
+        program.desk.answer = True
+        program.forget_layout()
+        assert told == [1] and "main_window" not in program.ui.data
+        assert list(program.ui.get("tables")) == ["sockets"], "the old window has tables of its own"
+        assert program.prefs["rate_unit"] == "mb" and program.ui.get("language") == "en"
+
+
+def test_a_preference_survives_without_a_good_end(tmp_path):
+    with rig.running(tmp_path) as program:
+        program.prefs.put("theme", "sepia")
+        assert json.loads((tmp_path / rig.UI_FILE).read_text(encoding="utf-8"))[ui_key("theme")] == "sepia"
+
+
+def test_an_assistant_that_may_act_may_read(program):
+    read, act = assistants.LEVELS
+    assert assistants.allow(program, read, True) == "" and assistants.allow(program, act, True) == ""
+    assert assistants.allow(program, read, False) == ""
+    assert not program.prefs[act] and not program.prefs[read]
+
+
+# -- shortcuts --------------------------------------------------------------------------------------------- #
+def test_keys_that_are_taken_are_refused(program):
+    save = hotkeys.pref_key("save")
+    for taken in ("Ctrl+F", "Ctrl+1", program.prefs[hotkeys.pref_key("load")]):
+        with pytest.raises(hotkeys.ChordError):
+            keys.check(program, save, hotkeys.parse(taken))
+    keys.check(program, save, hotkeys.parse("Ctrl+Shift+Y"))
+
+
+def test_no_first_key_of_an_action_is_one_the_window_keeps():
+    """Two owners of the same keys: Qt then calls neither."""
+    own = {pref.default for pref in PREFS if pref.key in keys.HERE} - {""}
+    assert len(own) > 5 and not own & set(keys._TAKEN)

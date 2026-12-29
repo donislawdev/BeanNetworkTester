@@ -1,0 +1,89 @@
+"""Everything a person saves to a file or opens from one, and what is said about it.
+
+Every file may be damaged, huge or not ours: reading one either works or ends in a sentence above the
+page. It never changes the form half-way.
+"""
+import os
+
+from ... import crashlog
+from ...gui import csv_export, session_repro
+from ...gui.advice import config_failure_message
+from ...i18n import T
+from ...settings import DEFAULT_SETTINGS, load_config_file, save_config_file
+
+JSON = ".json"
+
+
+def _failed(program, words):
+    program.log.say(f"{T('log.error')}: {' '.join(words.split())}")
+    program.desk.fault(T("log.error"), words)
+
+
+def open_settings(program):
+    path = program.desk.open_path(T("dialogs.load_config"))
+    if path:
+        try:
+            program.form.replace({**DEFAULT_SETTINGS, **load_config_file(path)})
+        except (OSError, ValueError) as error:
+            _failed(program, config_failure_message(error))
+            return
+        program.log.say(f"{T('log.config_loaded_from')} {os.path.basename(path)}")
+        program.say_not_applied()
+
+
+def save_settings(program):
+    try:
+        settings = program.form.settings()
+    except ValueError as error:                 # before the question where: there is nothing to save yet
+        _failed(program, f"{T('dialogs.not_saved')}: {error}")
+        return
+    path = program.desk.save_path(T("dialogs.save_config"), "", "", JSON)
+    if path:
+        try:
+            save_config_file(path, settings)
+        except (OSError, ValueError) as error:
+            _failed(program, f"{T('dialogs.not_saved')}: {error}")
+            return
+        program.log.say(f"{T('log.config_saved_to')} {os.path.basename(path)}")
+
+
+def save_report(program):
+    """The report of the session: what it was told to do, what it did, the command that repeats it."""
+    if program.session.engine.effective_seed() is None:
+        program.log.say(T("log.start_first"))
+        return
+    path = program.desk.save_path(T("dialogs.save_repro"), "", "", JSON)
+    problem = session_repro.write_report(program.app, path) if path else ""
+    if problem:
+        _failed(program, problem)
+
+
+def copy_command(program):
+    session_repro.copy_command(program.app)
+
+
+def save_counters(program):
+    csv_export.export_stats(program.app)
+
+
+def save_connections(program):
+    csv_export.export_connections(program.app)
+
+
+def open_scenario(program):
+    path = program.desk.open_path(T("dialogs.load_scenario"), program.scenario.folder())
+    if path:
+        use_scenario(program, path)
+
+
+def use_scenario(program, path):
+    try:
+        session_repro.adopt_scenario(program.app, path)
+    except Exception as error:
+        crashlog.note(error, "window.files")
+        _failed(program, f"{T('dialogs.scenario_not_loaded')}: {error}")
+
+
+def drop_scenario(program):
+    program.scenario.use(None, "")
+    program.log.say(T("log.scenario_cleared"))

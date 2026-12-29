@@ -1,0 +1,70 @@
+"""The window's answers to what the core asks (``core/desk.py``)."""
+import os
+
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QApplication, QFileDialog
+
+from ...i18n import T
+from ..widgets.ask import AskFirst, Tell
+
+
+class WindowDesk(QObject):
+    _woken = Signal()
+
+    def __init__(self, window, settle):
+        super().__init__(window)
+        self.window, self._settle, self._waits = window, settle, False
+        self._woken.connect(self._work, Qt.ConnectionType.QueuedConnection)
+
+    def wake(self):
+        """Called from any thread. Many calls in a row are one."""
+        if not self._waits:
+            self._waits = True
+            self._woken.emit()
+
+    def _work(self):
+        self._waits = False
+        self._settle()
+
+    def later(self, ms, call):
+        QTimer.singleShot(ms, self, call)
+
+    def copy(self, text):
+        """Read back: Windows lets one program at a time in, and Qt does not say when it was refused."""
+        clipboard = QGuiApplication.clipboard()
+        clipboard.setText(text)
+        return clipboard.text() == text
+
+    def flash(self):
+        QApplication.alert(self.window)
+
+    def fault(self, title, text):
+        Tell(self.window, title, text).show_now()
+
+    def sure(self, title, text, action):
+        return AskFirst(self.window, title, text, action).answer()
+
+    def save_path(self, title, folder, name, ext):
+        dialog = self._files(title, folder, ext)
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.setDefaultSuffix(ext)
+        if name:
+            dialog.selectFile(name)
+        return self._chosen(dialog)
+
+    def open_path(self, title, folder="", ext=".json"):
+        dialog = self._files(title, folder, ext)
+        dialog.setFileMode(QFileDialog.FileMode.ExistingFile)
+        return self._chosen(dialog)
+
+    def _files(self, title, folder, ext):
+        dialog = QFileDialog(self.window, title, folder if os.path.isdir(folder) else "")
+        dialog.setNameFilters([f"{ext[1:].upper()} (*{ext})", f"{T('dialogs.all_files')} (*)"])
+        return dialog
+
+    @staticmethod
+    def _chosen(dialog):
+        path = dialog.selectedFiles()[0] if dialog.exec() else ""
+        dialog.deleteLater()
+        return os.path.normpath(path) if path else ""

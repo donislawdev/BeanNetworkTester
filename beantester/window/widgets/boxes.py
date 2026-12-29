@@ -1,0 +1,244 @@
+"""What holds other parts: cards, banners, grids and columns that follow the width."""
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QPainter
+from PySide6.QtWidgets import QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
+
+from ..look.theme import theme
+from .base import Icon, label, px, rounded, row
+from .buttons import Button
+from .tiles import Tile
+
+
+class Card(QFrame):
+    """A titled section. Everything on a page lives in one."""
+
+    def __init__(self, title="", about="", trailing=None, padded=True):
+        super().__init__()
+        self.setProperty("kind", "card")
+        gap = px("space_l")
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        if title:
+            heading = QVBoxLayout()
+            heading.setSpacing(px("space_line"))
+            self.title = label(title, role="heading")
+            heading.addWidget(self.title)
+            if about:
+                heading.addWidget(label(about, ink="muted", wrap=True))
+            top = row(heading, gap="space_m")
+            top.setStretch(0, 1)
+            if trailing is not None:
+                top.addWidget(trailing, 0, Qt.AlignmentFlag.AlignTop)
+            top.setContentsMargins(gap, px(14), gap, px("space_s"))
+            outer.addLayout(top)
+        self.body = QVBoxLayout()
+        self.body.setSpacing(px("space_s"))
+        if padded:
+            self.body.setContentsMargins(gap, 0 if title else gap, gap, gap)
+        outer.addLayout(self.body, 1)
+
+    def add(self, item, stretch=0):
+        if isinstance(item, QWidget):
+            self.body.addWidget(item, stretch)
+        else:
+            self.body.addLayout(item, stretch)
+        return item
+
+
+BANNER = {"info": ("info", "accent_text", "accent_soft"), "good": ("check", "good", "good_soft"),
+          "warn": ("alert", "warn", "warn_soft"), "bad": ("alert", "bad", "bad_soft")}
+
+
+class Banner(QFrame):
+    """A message that stays until it is no longer true. Colour, icon AND words."""
+
+    def __init__(self, kind="info", text="", action="", on_click=None, below=False):
+        super().__init__()
+        self.kind = kind
+        # one line with a button beside it stands in the middle; a longer text begins beside its icon
+        middle = Qt.AlignmentFlag.AlignVCenter if action and not below else Qt.AlignmentFlag.AlignTop
+        self.icon = Icon(BANNER[kind][0], BANNER[kind][1])
+        self.words = label(text, wrap=True)
+        box = QHBoxLayout(self)
+        box.setContentsMargins(px("space_m"), px(10), px("space_m"), px(10))
+        box.setSpacing(px("space_m"))
+        box.addWidget(self.icon, 0, middle)
+        side = QVBoxLayout()
+        side.setSpacing(0)
+        if middle == Qt.AlignmentFlag.AlignVCenter:
+            side.addStretch(1)
+        side.addWidget(self.words)
+        box.addLayout(side, 1)
+        if action:                                  # below: the box is narrow, the words need its width
+            self.go = Button(action, look="inline", on_click=on_click)
+            (side if below else box).addWidget(self.go, 0, middle | Qt.AlignmentFlag.AlignLeft)
+        side.addStretch(1)
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(theme.color(BANNER[self.kind][2]))
+        rounded(painter, self.rect(), "radius_control")
+
+
+class Empty(QWidget):
+    """What a table or a chart says before there is anything in it: what it is, and what to do."""
+
+    def __init__(self, icon, title, text, action=None):
+        super().__init__()
+        box = QVBoxLayout(self)
+        box.setSpacing(px("space_s"))
+        box.addStretch(1)
+        box.addWidget(Icon(icon, "text_muted", "action_height"), 0, Qt.AlignmentFlag.AlignHCenter)
+        self.title, self.text = label(title, role="heading"), label(text, ink="muted", wrap=True)
+        for line in (self.title, self.text):
+            line.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+            box.addWidget(line)
+        if action is not None:
+            box.addSpacing(px("space_s"))
+            box.addWidget(action, 0, Qt.AlignmentFlag.AlignHCenter)
+        box.addStretch(2)
+
+    def put(self, title, text):
+        if (title, text) != (self.title.text(), self.text.text()):
+            self.title.setText(title)
+            self.text.setText(text)
+
+
+class Together(QWidget):
+    """Buttons beside each other, or one under another where their words need more room than there is:
+    another language or another font is enough for that. The first one takes the room that is left, unless
+    they are to stay as wide as their words (``fill``)."""
+
+    def __init__(self, *widgets, fill=True):
+        super().__init__()
+        self.widgets = widgets
+        self.box = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(px("space_s"))
+        for widget in widgets:
+            self.box.addWidget(widget)
+        if fill:
+            self.box.setStretch(0, 1)
+        else:
+            self.box.addStretch(1)
+
+    def minimumSizeHint(self):
+        return QSize(max(w.sizeHint().width() for w in self.widgets), super().minimumSizeHint().height())
+
+    def resizeEvent(self, event):
+        needed = sum(w.sizeHint().width() for w in self.widgets) + self.box.spacing() * (len(self.widgets) - 1)
+        way = QBoxLayout.Direction
+        self.box.setDirection(way.LeftToRight if needed <= event.size().width() else way.TopToBottom)
+        super().resizeEvent(event)
+
+
+class Grid(QWidget):
+    """Equal boxes in as many columns as fit: the number follows the width, never a constant."""
+
+    def __init__(self, widgets, width, gap="space_m", balance=True, most=0):
+        """``most`` columns, however wide the window: grids under each other share the number, so their
+        boxes line up and fill the page."""
+        super().__init__()
+        self.widgets, self.width_wanted, self.most = list(widgets), px(width), most
+        self.shown = self.widgets       # what a search left; the rest is hidden
+        self.balance = balance          # off when several grids stand under each other
+        self.box = QGridLayout(self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(px(gap))
+        self._columns, self.blank = 0, []
+        self._lay(4)
+
+    def show_only(self, widgets):
+        if widgets != self.shown:
+            self.shown = widgets
+            for widget in self.widgets:
+                self.box.removeWidget(widget)
+                widget.setVisible(widget in widgets)
+            self._lay(self._columns, again=True)
+
+    def _lay(self, columns, again=False):
+        if columns == self._columns and not again:
+            return
+        for old in range(self._columns):
+            self.box.setColumnStretch(old, 0)
+        self._columns = columns
+        for at, widget in enumerate(self.shown):
+            self.box.addWidget(widget, at // columns, at % columns)
+        # Qt gives no gap to an empty column, and grids under each other would not line up
+        while len(self.blank) < columns - len(self.shown):
+            self.blank.append(QWidget(self))
+        for at, widget in enumerate(self.blank):
+            self.box.removeWidget(widget)
+            widget.setVisible(at < columns - len(self.shown))
+            if at < columns - len(self.shown):
+                self.box.addWidget(widget, 0, len(self.shown) + at)
+        for at in range(columns):
+            self.box.setColumnStretch(at, 1)
+
+    def minimumSizeHint(self):
+        return QSize(self.width_wanted, super().minimumSizeHint().height())
+
+    def resizeEvent(self, event):
+        gap = self.box.spacing()
+        least = max([self.width_wanted, *(w.minimumSizeHint().width() for w in self.shown)])
+        fit = max(1, (event.size().width() + gap) // (least + gap))
+        fit = min(fit, self.most or fit)
+        count = len(self.widgets)
+        if self.balance and count <= 12:           # a small set fills its rows: 6 = 3 + 3, never 5 + 1
+            fit = next((n for n in range(min(fit, count), 1, -1) if count % n == 0), fit)
+        self._lay(fit)
+        tall = [w for w in self.widgets if isinstance(w, Tile) and w.lines > 1]
+        if tall:                                    # as high as the longest text needs at this width
+            high = max(w.height_at((event.size().width() + gap) // fit - gap) for w in tall)
+            for widget in tall:
+                widget.setFixedHeight(high)
+        super().resizeEvent(event)
+
+
+class Columns(QWidget):
+    """Blocks of different heights, read down the first column, then the second. One column when
+    the window is narrow, as many as fit when it is wide."""
+
+    def __init__(self, widgets, width, most=2):
+        super().__init__()
+        self.widgets, self.width_wanted, self.most = list(widgets), px(width), most
+        self.box = row(gap="space_m")
+        self.setLayout(self.box)
+        self.parts = []
+        self._lay(1)
+
+    def minimumSizeHint(self):
+        return QSize(self.width_wanted, super().minimumSizeHint().height())
+
+    def _lay(self, columns):
+        if columns == len(self.parts):
+            return
+        for part in self.parts:
+            # not takeAt: the entry it gives back lives on, and while it does, Qt remembers the height
+            # of the widget's next entry for ever (rows on top of each other, 2026-12-28)
+            for widget in self.widgets:
+                part.removeWidget(widget)
+            self.box.removeItem(part)
+        self.parts = []
+        for _ in range(columns):
+            part = QVBoxLayout()
+            part.setSpacing(px("space_m"))
+            self.box.addLayout(part, 1)
+            self.parts.append(part)
+        tall = [w.sizeHint().height() for w in self.widgets]
+        share, seen = sum(tall) / columns, 0
+        for widget, height in zip(self.widgets, tall, strict=True):
+            at = min(columns - 1, int((seen + height / 2) / share)) if share else 0
+            self.parts[at].addWidget(widget)
+            seen += height
+        for part in self.parts:
+            part.addStretch(1)
+
+    def resizeEvent(self, event):
+        gap = self.box.spacing()
+        fit = (event.size().width() + gap) // (self.width_wanted + gap)
+        self._lay(max(1, min(fit, self.most, len(self.widgets))))
+        super().resizeEvent(event)

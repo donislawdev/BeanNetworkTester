@@ -1,0 +1,114 @@
+"""What Start will do, in one glance, whichever tab of the form is open."""
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+from ...i18n import T
+from ...presets import SETTING_TO_PRESET
+from ...settings import DEFAULT_SETTINGS, unbounded_impairment
+from ..core import files, questions
+from ..core.summary import facts
+from ..widgets.base import label, px, set_tip
+from ..widgets.boxes import Banner, Card, Together
+from ..widgets.buttons import Button
+from ..widgets.facts import Fact
+from ..widgets.popup import Menu
+from ..widgets.scroll import FitScroll
+from .networks import OwnNetworks
+
+MANY = 9            # from here on the lines stand under the names of their tabs
+
+
+class Aside(QWidget):
+    """Everything is listed, however much there is, and each line can be taken back. The list scrolls by
+    itself; the warning and the buttons under it stay in sight."""
+
+    def __init__(self, program, open_tab):
+        super().__init__()
+        self.program, self.form, self.found = program, program.form, []
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, px("space_l"))
+        box.setSpacing(px("space_m"))
+        self.clear = Button(T("win.sum.clear"), look="inline", on_click=self._clear)
+        self.card = Card(" ", trailing=self.clear)
+        inside = QWidget()
+        lines = QVBoxLayout(inside)
+        lines.setContentsMargins(0, 0, 0, 0)
+        lines.setSpacing(px("space_line"))
+        self.parts = [Part(self._undo, T(tab.title), lambda at=at: open_tab(at)) for at, tab in enumerate(questions.TABS)]
+        for part in self.parts:
+            lines.addWidget(part)
+        self.list = self.card.add(FitScroll(inside, "facts_least"))
+        self.note = self.card.add(label(T("win.sum.empty"), ink="muted", wrap=True))
+        self.reach = self.card.add(Banner("warn", T("win.sum.everything"), T("win.sum.choose_program"),
+                                          lambda: open_tab(questions.tab_of("target_process")), below=True))
+        box.addWidget(self.card)
+        box.addWidget(self._files())
+        box.addStretch(1)
+        self.refresh()
+
+    def _files(self):
+        self.save = Button(T("win.sum.save"), "bookmark", tip=T("win.sum.save_tip"),
+                           on_click=lambda: OwnNetworks(self.program, self).save())
+        file = Button(T("win.sum.file"), "down", icon_last=True, tip=T("win.sum.file_tip"))
+        menu = Menu(file)
+        menu.addAction(T("win.sum.to_file"), lambda: files.save_settings(self.program))
+        menu.addAction(T("win.sum.from_file"), lambda: files.open_settings(self.program))
+        file.setMenu(menu)
+        return Together(self.save, file)
+
+    def refresh(self):
+        form = self.form
+        self.card.title.setText(T("win.sum.before" if form.applied is None else
+                                  "win.sum.pending" if form.pending() else "win.sum.running"))
+        self.found = facts(self.program)
+        for at, part in enumerate(self.parts):
+            part.put([fact for fact in self.found if fact.tab == at], len(self.found) >= MANY)
+        self.list.setVisible(bool(self.found))
+        self.list.inner.layout().activate()
+        self.list.updateGeometry()
+        running = form.applied is not None
+        self.note.setText(T("win.sum.while_running", button=T("buttons.apply")) if self.found else T("win.sum.empty"))
+        self.note.setVisible(not self.found or running and not form.pending())
+        back = bool(form.cleared) and not self.found
+        self.clear.dress(text=T("win.sum.unclear" if back else "win.sum.clear"))
+        set_tip(self.clear, T("win.sum.unclear_tip" if back else "win.sum.clear_tip"))
+        self.clear.setVisible(len(self.found) > 1 or back)
+        self.save.setEnabled(not form.faults and any(map(form.differs, SETTING_TO_PRESET)))
+        # a session that does it already has the same warning above every page
+        self.reach.setVisible(bool(self.found) and bool(unbounded_impairment(form.values))
+                              and not (running and unbounded_impairment(form.applied)))
+
+    def _undo(self, keys):
+        if keys:
+            self.form.replace({key: DEFAULT_SETTINGS[key] for key in keys})
+        else:
+            files.drop_scenario(self.program)
+
+    def _clear(self):
+        self.form.unclear() if self.form.cleared and self.form.nothing_differs() else self.form.clear()
+
+
+class Part(QWidget):
+    """The lines that come from one tab."""
+
+    def __init__(self, undo, title, open_tab):
+        super().__init__()
+        self.undo, self.lines = undo, []
+        self.box = QVBoxLayout(self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(px("space_line"))
+        self.head = Button(title, "right", "inline", tip=T("win.sum.open_tab"), icon_last=True, on_click=open_tab)
+        # "absolute": Qt turns the side round for a button whose icon stands after the words
+        self.box.addWidget(self.head, 0, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignAbsolute)
+
+    def put(self, found, headed):
+        while len(self.lines) < len(found):         # lines are kept and refilled
+            self.lines.append(Fact(self.undo))
+            self.box.addWidget(self.lines[-1])
+        for at, line in enumerate(self.lines):
+            line.setVisible(at < len(found))
+            if at < len(found):
+                line.put(found[at].name, found[at].value, found[at].keys, found[at].waits)
+        self.head.setVisible(headed)
+        self.setVisible(bool(found))
+        self.box.activate()             # at once, so the list knows its new height in this very step

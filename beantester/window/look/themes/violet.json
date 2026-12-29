@@ -1,0 +1,18 @@
+{
+ "id": "violet",
+ "title": "win.theme.violet",
+ "order": 10,
+ "based_on": "dark",
+ "colors": {
+  "accent": "#A78BFA",
+  "accent_hover": "#B9A2FB",
+  "accent_down": "#9474F5",
+  "accent_text": "#BDA8FF",
+  "accent_soft": "#282040",
+  "on_accent": "#140A2E",
+  "selection": "#30274D",
+  "focus": "#CDBDFF",
+  "nav_on": "#2E2548",
+  "chart_down": "#A78BFA"
+ }
+}

@@ -1268,8 +1268,8 @@ MUTATIONS = [
         # earlier session of leaving nothing at all behind.
         "label": "crash: the GUI entry point stops arming native capture",
         "file": "beantester/cli.py",
-        "old": "    crashlog.arm_native()\n    root = None\n    try:\n        import tkinter as tk",
-        "new": "    root = None\n    try:\n        import tkinter as tk",
+        "old": "    crashlog.arm_native()\n    root = None\n",
+        "new": "    root = None\n",
         "test": "test_the_gui_arms_native_capture_without_ever_starting_a_capture",
     },
     {
@@ -7567,7 +7567,7 @@ MUTATIONS = [
         # P3-40: every failure at the GUI import was "No tkinter".
         "label": "cli: any failure before the window is called a missing tkinter",
         "file": "beantester/cli.py",
-        "old": "    if isinstance(exc, ImportError) and exc.name in _TK_MODULES:\n",
+        "old": "    if toolkit in _TOOLKITS and (missing or isinstance(exc, ModuleNotFoundError)):\n",
         "new": "    if True:\n",
         "test": "test_a_broken_gui_package_is_not_called_a_missing_tkinter",
     },
@@ -7575,7 +7575,7 @@ MUTATIONS = [
         # P3-40: a Python without Tk is not a crash of this program.
         "label": "cli: a missing tkinter is recorded as a crash",
         "file": "beantester/cli.py",
-        "old": "    if isinstance(exc, ImportError) and exc.name in _TK_MODULES:\n",
+        "old": "    if toolkit in _TOOLKITS and (missing or isinstance(exc, ModuleNotFoundError)):\n",
         "new": "    if False:\n",
         "test": "test_a_missing_tkinter_is_not_a_crash",
     },
@@ -7613,7 +7613,7 @@ MUTATIONS = [
                "        # opened (measured by the `linux_pkexec` rig's no_window case). The line names\n"
                "        # no cause on purpose: a Tk that cannot start for any OTHER reason fails the\n"
                "        # same way in the person's process, which then reports it as theirs.\n"
-               "        if root is None and type(exc).__name__ == \"TclError\" and linuxenv.started_by_pkexec():\n"
+               "        if root is None and type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():\n"
                "            print(\"The window could not open as administrator: it opens without \"\n"
                "                  \"administrator rights\", file=sys.stderr)\n"
                "            return linuxenv.NO_WINDOW\n"
@@ -11123,15 +11123,15 @@ MUTATIONS = [
         # Authenticated, and then no window anywhere.
         "label": "gui start: pkexec's copy without a screen does not hand the window back",
         "file": "beantester/cli.py",
-        "old": "        if root is None and type(exc).__name__ == \"TclError\" and linuxenv.started_by_pkexec():\n",
+        "old": "        if root is None and type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():\n",
         "new": "        if False:\n",
         "test": "test_a_copy_that_cannot_reach_the_screen_hands_the_window_back",
     },
     {
         "label": "gui start: a fault in the window itself is handed back as well",
         "file": "beantester/cli.py",
-        "old": "        if root is None and type(exc).__name__ == \"TclError\" and linuxenv.started_by_pkexec():\n",
-        "new": "        if type(exc).__name__ == \"TclError\" and linuxenv.started_by_pkexec():\n",
+        "old": "        if root is None and type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():\n",
+        "new": "        if type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():\n",
         "test": "test_a_copy_that_cannot_reach_the_screen_hands_the_window_back",
     },
     {

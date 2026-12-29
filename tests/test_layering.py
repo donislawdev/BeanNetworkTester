@@ -159,6 +159,81 @@ def test_nettools_never_reaches_up_into_the_window():
           any(v.split(".")[0] == "tkinter" for v in seen), f"({seen})")
 
 
+# The new window. Each layer names what it may import of the window; whatever else of the window it
+# reaches is a fault, lazy or not. ``shell`` knows no page, or a page could never be added by writing
+# one file. The rest of the package is open to them, but for what only ``core`` may start.
+WINDOW_LAYERS = {
+    "core": {"core", "words"},
+    "look": {"look"},
+    "widgets": {"widgets", "look", "words"},
+    "pages": {"pages", "widgets", "look", "core", "words"},
+    "shell": {"shell", "widgets", "look", "core", "words"},
+}
+TOOLKITS = ("PySide6", "tkinter")
+ONLY_CORE_STARTS = {"engine", "driver", "capture_backend", "adapters", "processes", "nettools"}
+
+
+def _window_faults(path, layer):
+    """What one file of the window imports against the rules of its layer."""
+    eager, lazy = _internal_imports(path)
+    faults = []
+    for name in sorted(eager | lazy):
+        parts = name.split("/")
+        if parts[0] == "window":
+            faults += [] if parts[1:2] and parts[1] in WINDOW_LAYERS[layer] else [name]
+        elif parts[0] == "cli" or (layer != "core" and parts[0] in ONLY_CORE_STARTS):
+            faults.append(name)
+    barred = TOOLKITS if layer == "core" else ("tkinter",)
+    return faults + [name for name in _outside_imports(path) if name in barred]
+
+
+def _outside_imports(path):
+    """The top names of every absolute import in a file, wherever it stands."""
+    names = []
+    for node in ast.walk(ast.parse(open(path, encoding="utf-8").read())):
+        if isinstance(node, ast.Import):
+            names += [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            names.append(node.module or "")
+    return sorted({name.split(".")[0] for name in names})
+
+
+def test_the_layers_of_the_new_window_point_one_way():
+    offenders, seen = {}, 0
+    for layer in WINDOW_LAYERS:
+        files = glob.glob(os.path.join(ROOT, "beantester", "window", layer, "*.py"))
+        seen += len(files)
+        offenders.update({os.path.relpath(p, ROOT): f for p in files if (f := _window_faults(p, layer))})
+    check("the layers of the window were found", seen >= 40, f"({seen} files)")
+    check("core has no toolkit, widgets know no core, the shell knows no page", not offenders, f"({offenders})")
+
+
+def test_the_rules_of_the_window_can_fail():
+    """The canary: a file that is right where it stands breaks the rules of another layer."""
+    window = os.path.join(ROOT, "beantester", "window")
+    page, session = (os.path.join(window, *name) for name in (("pages", "live.py"), ("core", "session.py")))
+    check("a page put into core shows its toolkit", "PySide6" in _window_faults(page, "core"))
+    check("a page put among widgets shows what it knows",
+          any(name.startswith("window/core") for name in _window_faults(page, "widgets")))
+    check("a page put into the shell shows its neighbours",
+          any(name.startswith("window/pages") for name in _window_faults(page, "shell")))
+    check("core put into a page shows the engine", "engine" in _window_faults(session, "pages"))
+    check("a file of the old window shows tkinter",
+          "tkinter" in _window_faults(os.path.join(ROOT, "beantester", "gui", "dialogs.py"), "pages"))
+
+
+def test_only_the_window_knows_its_toolkit():
+    """Everything else runs where PySide6 is not installed, so not even a lazy import is allowed."""
+    offenders, window = [], os.path.join("beantester", "window") + os.sep
+    for path in _package_modules().values():
+        name = os.path.relpath(path, ROOT)
+        if not name.startswith(window) and "PySide6" in _outside_imports(path):
+            offenders.append(name)
+    check("PySide6 is imported inside window/ only", not offenders, f"({offenders})")
+    check("the check sees an import of PySide6",
+          "PySide6" in _outside_imports(os.path.join(ROOT, window, "start.py")))
+
+
 def test_tkinter_never_imported_at_module_load_outside_gui():
     offenders = []
     for path in glob.glob(os.path.join(ROOT, "beantester", "**", "*.py"),

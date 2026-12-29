@@ -1,0 +1,76 @@
+"""What stands around a page: its heading, and above it what a person must know whatever they look at."""
+from PySide6.QtWidgets import QBoxLayout, QVBoxLayout, QWidget
+
+from ...i18n import T
+from ..widgets.base import label, px, row
+from ..widgets.boxes import Banner, Together
+from ..widgets.scroll import Scroll
+
+
+class PageFrame(QWidget):
+    """The heading every page has, then the page."""
+
+    def __init__(self, page, body, actions=()):
+        super().__init__()
+        self.setObjectName("page")
+        box = QVBoxLayout(self)
+        gap = px("space_xl")
+        box.setContentsMargins(0, px("page_top"), 0, 0)
+        box.setSpacing(px("space_l"))
+        words = QVBoxLayout()
+        words.setSpacing(px("space_line"))
+        self.title, self.actions = label(T(page.title), role="title"), actions
+        words.addWidget(self.title)
+        self.about = label(T(page.about), ink="muted", wrap=True)
+        words.addWidget(self.about)
+        self.head = row(words, *([Together(*actions, fill=False)] if actions else ()))
+        self.head.setStretch(0, 1)
+        self.head.setContentsMargins(gap, 0, gap, 0)
+        box.addLayout(self.head)
+        # A page that fills the window scrolls too, but only when the window is lower than it can be.
+        self.area = Scroll(body, steady=not getattr(body, "scrolls", False))
+        box.addWidget(self.area, 1)
+
+    def resizeEvent(self, event):
+        """In a low window the room is for the page: what it is for was read the first time. In a narrow one
+        the buttons stand under the title, where they fit with their whole words in every language."""
+        super().resizeEvent(event)
+        self.about.setVisible(self.height() >= px("about_least"))
+        needs = sum(part.sizeHint().width() + px("space_s") for part in (self.title, *self.actions)) - px("space_s")
+        fits = needs <= self.width() - 2 * px("space_xl")
+        self.head.setDirection(QBoxLayout.Direction.LeftToRight if fits else QBoxLayout.Direction.TopToBottom)
+
+
+class Notices(QWidget):
+    """The warnings of ``core/warnings.py``, each until it is no longer true."""
+
+    def __init__(self, program):
+        super().__init__()
+        self.setObjectName("page")
+        self.program, self.shown = program, {}
+        self.box = QVBoxLayout(self)
+        gap = px("space_xl")
+        self.box.setContentsMargins(gap, px("space_m"), gap, 0)
+        self.box.setSpacing(px("space_s"))
+        self.refresh()
+
+    def refresh(self):
+        wanted = {name: (kind, words) for name, kind, words in self.program.warnings.now}
+        for name in [name for name, (said, _banner) in self.shown.items() if wanted.get(name) != said]:
+            _said, banner = self.shown.pop(name)
+            self.box.removeWidget(banner)
+            banner.hide()
+            banner.deleteLater()
+        for at, (name, (kind, words)) in enumerate(wanted.items()):
+            if name not in self.shown:
+                banner = Banner(kind, words, *self._answer(name))
+                self.box.insertWidget(at, banner)
+                self.shown[name] = ((kind, words), banner)
+        self.setVisible(bool(wanted))
+
+    def _answer(self, name):
+        """(the words of its button, what it does). Only a fault is over once it was read: the others go
+        away when their reason does."""
+        program = self.program
+        return {"fault": (T("buttons.close"), program.session.heard),
+                "reach": (T("win.sum.choose_program"), lambda: program.go("simulation", "target_process"))}.get(name, ())

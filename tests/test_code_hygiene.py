@@ -331,6 +331,11 @@ KNOWN_UNUSED = {
                  "decision about that symmetry - B-16",
 }
 
+# Named by Qt, not by us: in the new window each of these is called by the toolkit, like ``paintEvent``.
+WINDOW_TREE = "beantester/window/"
+CALLED_BY_QT = {"closeEvent", "contextMenuEvent", "hasHeightForWidth", "headerData", "heightForWidth", "inputMethodEvent",
+                "leaveEvent", "mousePressEvent", "mouseReleaseEvent", "showEvent", "wheelEvent"}
+
 
 def _package_definitions():
     """Every function and class in the package: name, file, line, end, decorators."""
@@ -413,7 +418,7 @@ def _unreferenced():
             key = (name, rel, line)
             if key in dead or (name.startswith("__") and name.endswith("__")):
                 continue
-            if any(d in REGISTERED_BY for d in decorators):
+            if any(d in REGISTERED_BY for d in decorators) or (name in CALLED_BY_QT and WINDOW_TREE in rel):
                 continue
             # A mention from a dead site is not life, and neither is a function
             # naming itself - recursion keeps nothing alive.
@@ -485,6 +490,8 @@ def test_the_known_unused_list_only_ever_shrinks():
     revived = sorted(name for name in KNOWN_UNUSED if name not in still_dead)
     check("no name on the exception list has quietly gained a caller", not revived,
           f"({revived} - it is used again, so take it out of KNOWN_UNUSED)")
+    gone = CALLED_BY_QT - {name for name, rel, *_ in _package_definitions() if WINDOW_TREE in rel}
+    check("every name Qt calls is still defined in the window", not gone, f"({gone} - take it out)")
 
 
 # -- the same shape, everywhere else: an INVENTORY rather than a rule ----------- #
@@ -526,6 +533,11 @@ SILENT_BROAD_HANDLERS = {
     # a command that cannot be copied is said in the log. Both are the user's
     # answer, not a fault to record.
     "gui/session_repro.py": 2,
+    # The new window's session. Not swallowed: the thread that starts and stops the engine carries
+    # what happened to the window's thread, which says it or records it.
+    "window/core/session.py": 1,
+    # The tick of the new window: handed to ``State.fault``, which records it and tells the person.
+    "window/core/state.py": 1,
     # 12 on 2026-09-06, then seven were dealt with in the same change - the file
     # this inventory was built to look at first, because it is on the targeting
     # path. The five left are per-PID lookups (`_make_native`, the two halves of

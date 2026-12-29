@@ -1,0 +1,107 @@
+/* The look of every standard control, once. Names after a dollar sign are tokens of the theme and of sizes.json. */
+QMainWindow, QDialog, QStackedWidget, QWidget#page { background: $window; }
+QToolTip { background: $tip; color: $tip_text; border: 1px solid $tip_line; padding: ${space_xs}px ${space_s}px; font-size: ${font_tip}px; }
+
+QFrame#rail { background: $nav; border: none; border-right: 1px solid $line_soft; }
+QFrame#session { background: $card; border: none; border-bottom: 1px solid $line_soft; }
+QFrame#status { background: $nav; border: none; border-top: 1px solid $line_soft; }
+QFrame[kind="card"] { background: $card; border: 1px solid $line_soft; border-radius: ${radius_card}px; }
+QFrame[kind="rule"] { background: $line_soft; border: none; max-height: 1px; min-height: 1px; }
+
+QLabel[ink="soft"] { color: $text_soft; }
+QLabel[ink="muted"] { color: $text_muted; }
+QLabel[ink="accent"] { color: $accent_text; }
+QLabel[ink="good"] { color: $good; }
+QLabel[ink="warn"] { color: $warn; }
+QLabel[ink="bad"] { color: $bad; }
+QLabel[role="title"] { font-size: ${font_title}px; font-weight: 600; }
+QLabel[role="heading"] { font-size: ${font_heading}px; font-weight: 600; }
+QLabel[role="strong"] { font-weight: 600; }
+QLabel[role="caption"] { font-size: ${font_caption}px; }
+QLabel[role="figure"] { font-size: ${font_figure}px; font-weight: 600; }
+
+QPushButton[look] { background: $control; color: $text; border: 1px solid $line; border-radius: ${radius_control}px;
+  min-height: ${control_inner}px; padding: 0 ${space_l}px; }
+QPushButton[look]:hover { background: $control_hover; }
+QPushButton[look]:pressed { background: $control_down; }
+QPushButton[look]:focus { border: 1px solid $focus; }
+QPushButton[look="primary"], QPushButton[look="danger"] { font-weight: 600; min-height: ${action_inner}px; padding: 0 ${space_xl}px; }
+QPushButton[look="primary"] { background: $accent; color: $on_accent; border-color: $accent; }
+QPushButton[look="primary"]:hover { background: $accent_hover; border-color: $accent_hover; }
+QPushButton[look="primary"]:pressed { background: $accent_down; border-color: $accent_down; }
+QPushButton[look="danger"] { background: $danger; color: $on_danger; border-color: $danger; }
+QPushButton[look="danger"]:hover { background: $danger_hover; border-color: $danger_hover; }
+QPushButton[look="primary"]:focus, QPushButton[look="danger"]:focus { border: 2px solid $text; }
+QPushButton[look="quiet"] { background: transparent; border-color: transparent; color: $text_soft; padding: 0 ${space_m}px; }
+QPushButton[look="quiet"]:hover { background: $control; color: $text; }
+QPushButton[look="quiet"]:focus { border-color: $focus; }
+QPushButton[look="link"] { background: transparent; border-color: transparent; color: $accent_text; padding: 0 ${space_xs}px; }
+QPushButton[look="link"]:hover { color: $accent_hover; }
+QPushButton[look="link"]:focus { border-color: $focus; }
+QPushButton[look="give"] { color: $give; }
+QPushButton[look="big"] { min-height: ${action_inner}px; }
+QPushButton[look="go"] { background: $accent; color: $on_accent; border-color: $accent; font-weight: 600; }
+QPushButton[look="go"]:hover { background: $accent_hover; border-color: $accent_hover; }
+QPushButton[look="go"]:pressed { background: $accent_down; border-color: $accent_down; }
+QPushButton[look="go"]:focus { border: 2px solid $text; padding: 0 ${space_l_less}px; min-height: ${control_inner_focus}px; }
+QDialog QPushButton[look="danger"] { min-height: ${control_inner}px; padding: 0 ${space_l}px; }
+QDialog QPushButton[look="danger"]:focus { padding: 0 ${space_l_less}px; min-height: ${control_inner_focus}px; }
+QPushButton[look]:disabled, QPushButton[look="primary"]:disabled, QPushButton[look="danger"]:disabled {
+  color: $text_disabled; background: $card_alt; border-color: $line_soft; }
+QPushButton[look="quiet"]:disabled, QPushButton[look="link"]:disabled, QPushButton[look="inline"]:disabled { background: transparent; border-color: transparent; color: $text_disabled; }
+QPushButton[look="inline"] { background: transparent; border-color: transparent; color: $accent_text; padding: 0; min-height: ${mini}px; text-align: left; }
+QPushButton[look="inline"]:hover { text-decoration: underline; }
+QPushButton[look="mini"] { background: transparent; border-color: transparent; min-height: 0; padding: 0; }
+QPushButton[look="mini"]:hover { background: $control_hover; }
+QPushButton::menu-indicator { width: 0; }
+
+QLineEdit, QComboBox { background: $input; color: $text; border: 1px solid $control_edge; border-radius: ${radius_control}px;
+  min-height: ${control_inner}px; padding: 0 ${space_s}px; selection-background-color: $accent; selection-color: $on_accent; }
+QLineEdit:hover, QComboBox:hover { border-color: $text_muted; }
+QLineEdit:focus, QComboBox:focus, QComboBox:on { border: 2px solid $accent; padding: 0 ${space_s_less}px; min-height: ${control_inner_focus}px; }
+QLineEdit:disabled, QComboBox:disabled { color: $text_disabled; background: $card; border-color: $line; }
+QLineEdit[fault="true"] { border: 2px solid $bad; padding: 0 ${space_s_less}px; min-height: ${control_inner_focus}px; }
+QLineEdit[look="search"] { padding-left: ${search_pad}px; }
+QComboBox::drop-down { border: none; width: ${control_height}px; }
+QComboBox::down-arrow { image: none; }
+QComboBox QAbstractItemView { background: $card_alt; color: $text; border: 1px solid $line; outline: none; padding: ${space_xs}px;
+  selection-background-color: $selection; selection-color: $text; }
+QComboBox QAbstractItemView::item { min-height: ${control_height}px; padding: 0 ${space_s}px; border-radius: ${radius_small}px; }
+
+QPlainTextEdit[look="code"] { background: $input; color: $text; border: 1px solid $line; border-radius: ${radius_control}px;
+  padding: ${space_xs}px; selection-background-color: $selection; selection-color: $text; }
+
+QListView { background: $input; color: $text; border: 1px solid $control_edge; border-radius: ${radius_control}px; outline: none;
+  padding: ${space_xs}px; font-size: ${font_body}px; selection-background-color: $selection; selection-color: $text; }
+QListView:focus { border: 1px solid $focus; }
+QListView::item { min-height: ${row_height}px; padding: 0 ${space_xs}px; border-radius: ${radius_small}px; }
+QListView::item:hover { background: $control; }
+QListView::item:selected { background: $selection; }
+
+QMenu { background: $card_alt; color: $text; border: 1px solid $line; padding: ${space_xs}px; }
+QMenu::item { padding: ${space_s}px ${space_xl}px ${space_s}px ${space_m}px; border-radius: ${radius_small}px; }
+QMenu::item:selected { background: $selection; }
+QMenu::item:disabled { color: $text_disabled; }
+QMenu::separator { height: 1px; background: $line; margin: ${space_xs}px ${space_s}px; }
+
+QScrollArea { background: transparent; border: none; }
+QScrollBar:vertical { background: transparent; width: ${scroll}px; margin: 0; }
+QScrollBar:horizontal { background: transparent; height: ${scroll}px; margin: 0; }
+QScrollBar::handle { background: $control_hover; border-radius: ${radius_bar}px; margin: ${scroll_gap}px; }
+QScrollBar::handle:vertical { min-height: ${scroll_least}px; }
+QScrollBar::handle:horizontal { min-width: ${scroll_least}px; }
+QScrollBar::handle:hover { background: $control_edge; }
+QScrollBar::handle:disabled { background: transparent; }
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; border: none; width: 0; height: 0; }
+
+QTableView { background: $card; color: $text; border: none; gridline-color: transparent; outline: none;
+  selection-background-color: $selection; selection-color: $text; }
+QHeaderView { background: $card; border: none; }
+QHeaderView::section { background: $card; color: $text_muted; font-size: ${font_caption}px; font-weight: 600; border: none;
+  border-bottom: 1px solid $line; padding: 0 ${head_pad}px; }
+QHeaderView::section:hover { color: $text; background: $card_alt; }
+QAbstractScrollArea::corner { background: transparent; border: none; }
+QTableCornerButton::section { background: $card; border: none; }
+QPlainTextEdit[look="help"] { background: transparent; color: $text; border: none; padding: 0; }
+QFrame#clock { background: $card; border: 1px solid $line; border-radius: 0; }
+QPlainTextEdit[look="log"] { background: $input; color: $text_soft; border: none; border-top: 1px solid $line; border-radius: 0; padding: ${space_s}px ${space_l}px; }
