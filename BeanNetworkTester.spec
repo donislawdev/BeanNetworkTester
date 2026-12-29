@@ -118,8 +118,7 @@ a = Analysis(
     # call), and `import ssl` needs no `_hashlib` (measured). On Windows the bundle
     # carries Python's own OpenSSL (libssl-3 and libcrypto-3, about 7.3 MB); the Linux
     # bundle takes the system's (tools/linux_bundle.py says why).
-    excludes=["pytest", "_hashlib", *window_bundle.EXCLUDED_MODULES]
-             + ([] if WINDOWS else list(linux_bundle.NOT_NEEDED_MODULES)),
+    excludes=["pytest", "_hashlib", *window_bundle.EXCLUDED_MODULES, *linux_bundle.NOT_NEEDED_MODULES],
     noarchive=False,
 )
 
@@ -127,8 +126,10 @@ a = Analysis(
 # never touch startup or runtime. onedir does NOT unpack at launch, so dropping
 # files does not speed startup - it only makes the folder next to the exe smaller.
 # What the window never uses of its toolkit: tools/window_bundle.py says why.
-a.datas = [d for d in a.datas if not window_bundle.left_out(d[0])]
-a.binaries = [b for b in a.binaries if not window_bundle.left_out(b[0])]
+# On Linux a library is also a link beside the program, and what a link leads to is its
+# second field.
+a.datas = [d for d in a.datas if not (window_bundle.left_out(d[0]) or window_bundle.left_out(d[1]))]
+a.binaries = [b for b in a.binaries if not (window_bundle.left_out(b[0]) or window_bundle.left_out(b[1]))]
 
 if not WINDOWS:
     a.binaries = [b for b in a.binaries if not (linux_bundle.taken_from_system(b[0])

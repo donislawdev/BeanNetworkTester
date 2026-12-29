@@ -1,62 +1,77 @@
-"""What the Linux bundle takes from the system instead of carrying - and the check
-that a built bundle keeps to it.
+"""What the Linux package carries, what it takes from the system instead - and the check that
+a built one keeps to it.
 
-``BeanNetworkTester.spec`` drops ``FROM_SYSTEM`` from what PyInstaller collects on
-Linux, and CI runs ``check`` on the folder it built, so the list is in one place
-and a bundle that drifts from it fails the build instead of a person's desktop.
+``BeanNetworkTester.spec`` drops ``FROM_SYSTEM`` and ``NOT_NEEDED`` from what PyInstaller
+collects on Linux, and CI runs ``check`` on the folder it built, so the list is in one place
+and a package that drifts from it fails the build instead of a person's desktop. The window's
+toolkit has a list of its own in ``tools/window_bundle.py``.
 
-Why these, MEASURED 2026-10-28 with a bundle built on Ubuntu 24.04 and run on
-Ubuntu 26.04, Fedora 44 and Arch:
+``GLIBC`` is the oldest C library the package promises to start with. It is the promise of
+README.md and of the wheel on PyPI, and ``check`` reads out of every library what it asks for.
+MEASURED 2026-12-29 on a package built in Debian 12 (.github/docker/Dockerfile.linux-package):
+Python and Qt ask for 2.35 and 2.34. Only Debian's own libstdc++ asked for 2.36.
 
-* A bundled fontconfig reads the SYSTEM's configuration files, and an older one
-  rejects a newer system's: on Arch (fontconfig 2.18) the window printed 15
-  "Fontconfig warning: ... invalid attribute 'xsi:nil'" lines and dropped those
-  rules. freetype goes with it (a system fontconfig needs its own), and so do what
-  the two read with: expat, libpng, brotli and bzip2 (PyInstaller collects
-  freetype's libraries before the spec drops freetype - measured: libbz2 stayed).
-  Every desktop has all of them.
-* libXft stays: without it in the bundle, a system that does not have it (Fedora
-  44 and Arch as installed, both measured) opened no window at all.
-* libXau and libXdmcp: the system's libxcb - which PyInstaller never bundles -
-  needs both (ldd on Ubuntu 26.04 and Arch), so every system that can show a
-  window has them. libbsd and libmd came only with Ubuntu 24.04's libXdmcp.
-* OpenSSL (libssl, libcrypto), for the NAT and STUN tool's TURN over TLS, measured
-  2026-11-10: the Python CI freezes links Ubuntu 24.04's OpenSSL 3.0, whose
-  certificates directory is /usr/lib/ssl - which Fedora 44 (/etc/pki/tls) and Arch
-  (/etc/ssl) do not have, so a bundled copy would refuse every certificate there.
-  Every system measured has libssl.so.3 (Ubuntu 26.04 3.5.5, Fedora 44 3.5.9, Arch
-  3.6.5), and OpenSSL keeps its ABI within 3.x; the system's copy brings the
-  system's certificates, configuration and security fixes. A system without it
-  loses only the TLS rows ("not checked"). The ``_ssl`` module itself is carried.
+Taken from the system, and why:
 
-``NOT_NEEDED_MODULES`` are standard modules the program never uses - no bz2, lzma
-or zstd anywhere in it - which the standard library only imports when it can
-(``shutil``, ``zipfile``). Left out on Linux, with the libraries they would bring -
-and BLT, a Tk extension Ubuntu's python3-tk installs and PyInstaller then collected
-(measured in an ubuntu:24.04 image); nothing here loads it.
+* **fontconfig and freetype**, with what they read with. A bundled fontconfig reads the
+  SYSTEM's configuration files, and an older one rejects a newer system's (measured
+  2026-10-28: on Arch the window printed 15 "Fontconfig warning" lines and dropped those
+  rules).
+* **The C++ library** (libstdc++, libgcc_s). The system's graphics drivers are written in
+  C++ too, and one process has one copy: an older one that came with the package would be
+  the one they get. Every system with a glibc this new has a newer one than Qt asks for.
+* **GLib and D-Bus**, with what they need. Every desktop runs on them, and a copy of our own
+  would bring ten more libraries for nothing.
+* **libXau and libXdmcp**: the system's libxcb - which PyInstaller never bundles - needs
+  both, so every system that can show a window has them. libbsd and libmd come only with
+  Debian's and Ubuntu's libXdmcp.
+* **OpenSSL**, for the NAT and STUN tool's TURN over TLS (measured 2026-11-10): a bundled one
+  looks for certificates where Fedora and Arch have none. The system's copy brings the
+  system's certificates and its security fixes. A system without it loses only the TLS
+  rows ("not checked"). The ``_ssl`` module itself is carried.
 
-``MUST_CARRY`` are the parts a bundle without them would ship broken: Tk and Xft
-for the window, pydivert's ``libebpfdivert.so`` for any capture, and ``_ssl`` for
-the TLS rows.
+Carried although a desktop may have them (``CARRIED``): the small libraries of X11 that only
+Qt programs ask for, and libxkbcommon, whose two halves only work in the same version.
+
+``NOT_NEEDED_MODULES`` are standard modules the program never uses, which the standard
+library only imports when it can (``shutil``, ``zipfile``, ``uuid``).
+
+``MUST_CARRY`` are the parts a package without them would ship broken: pydivert's
+``libebpfdivert.so`` for any capture, and ``_ssl`` for the TLS rows.
 
     python tools/linux_bundle.py check dist/BeanNetworkTester
 """
 import os
+import re
 import sys
+
+GLIBC = (2, 35)
+ELF = b"\x7fELF"                          # how a program and a library of Linux begin
 
 FROM_SYSTEM = ("libfontconfig.so", "libfreetype.so", "libexpat.so", "libpng16.so",
                "libbrotlicommon.so", "libbrotlidec.so", "libbz2.so",
+               "libstdc++.so", "libgcc_s.so",
+               "libglib-2.0.so", "libgthread-2.0.so", "libgobject-2.0.so", "libgmodule-2.0.so",
+               "libgio-2.0.so", "libpcre2-8.so", "libmount.so", "libblkid.so", "libselinux.so",
+               "libdbus-1.so", "libsystemd.so", "libcap.so", "libgcrypt.so", "libgpg-error.so",
+               "liblz4.so",
                "libXau.so", "libXdmcp.so", "libbsd.so", "libmd.so",
                "libssl.so", "libcrypto.so")
 
-NOT_NEEDED_MODULES = ("_bz2", "_lzma", "_zstd")
-NOT_NEEDED_LIBRARIES = ("liblzma.so", "libzstd.so", "libBLT")
+NOT_NEEDED_MODULES = ("_bz2", "_lzma", "_zstd", "_uuid")
+# libgbm and libdrm draw on a screen without a desktop, libxcb-glx is for OpenGL.
+NOT_NEEDED_LIBRARIES = ("liblzma.so", "libuuid.so", "libgbm.so", "libdrm.so", "libxcb-glx.so")
 
-MUST_CARRY = ("libtk", "libXft.so", "libebpfdivert.so", "_ssl.")
+# Every library of a system that lies beside the program, by the start of its name, and the
+# component of beantester/legal.py it belongs to. One that is not here has no licence text.
+CARRIED = {"libpython3": "Python", "libffi.so": "libffi", "libz.so": "zlib", "libzstd.so": "Zstandard",
+           "libX11": "X.Org libraries", "libxcb-": "X.Org libraries", "libxkbcommon": "X.Org libraries"}
+
+MUST_CARRY = ("libebpfdivert.so", "_ssl.")
 
 
 def taken_from_system(name):
-    """True for a library file the bundle must not carry (by its file name)."""
+    """True for a library file the package must not carry (by its file name)."""
     return os.path.basename(name).startswith(FROM_SYSTEM)
 
 
@@ -68,22 +83,56 @@ def not_needed(name):
 
 
 def libraries(folder):
-    """The file names of every shared library under ``folder``."""
+    """The places of every shared library under ``folder``, relative to it."""
     found = []
-    for _base, _dirs, files in os.walk(folder):
-        found.extend(name for name in files if ".so" in name)
+    for base, _dirs, files in os.walk(folder):
+        found.extend(os.path.relpath(os.path.join(base, name), folder) for name in files if ".so" in name)
     return sorted(found)
 
 
+def glibc_of(data):
+    """The newest glibc the bytes of a program or library ask for, as (2, 35), or None."""
+    asked = [tuple(int(part) for part in one.split(b".")) for one in re.findall(rb"\0GLIBC_(\d+(?:\.\d+)+)(?=\0)", data)]
+    # compact relocations, which the loader knows since 2.36
+    asked += [(2, 36)] if b"\0GLIBC_ABI_DT_RELR\0" in data else []
+    return max(asked, default=None)
+
+
+def _too_new(folder):
+    for base, _dirs, files in os.walk(folder):
+        for name in files:
+            path = os.path.join(base, name)
+            if os.path.islink(path):
+                continue
+            with open(path, "rb") as handle:
+                asks = glibc_of(handle.read()) if handle.read(len(ELF)) == ELF else None
+            if asks and asks > GLIBC:
+                yield f"{name} asks for glibc {'.'.join(map(str, asks))}, and the package promises {'.'.join(map(str, GLIBC))}"
+
+
+def _strangers(folder, places):
+    """Libraries beside the program that no list of licences knows."""
+    for place in places:
+        inside = place.replace("\\", "/").split("/")
+        if len(inside) == 2 and not os.path.islink(os.path.join(folder, place)) and not (
+                taken_from_system(place) or not_needed(place) or inside[-1].startswith(tuple(CARRIED))):
+            yield f"carries {inside[-1]}, which CARRIED does not name, so its licence is missing too"
+
+
 def problems(folder):
-    """What is wrong with the bundle in ``folder``: an empty list when nothing is."""
+    """What is wrong with the package in ``folder``: an empty list when nothing is."""
     if not os.path.isdir(folder):
         return [f"{folder}: no such folder"]
-    names = libraries(folder)
+    places = libraries(folder)
+    names = [os.path.basename(place) for place in places]
     wrong = [f"carries {name}, which must come from the system"
              for name in names if taken_from_system(name)]
     wrong += [f"carries {name}, which the program never uses"
               for name in names if not_needed(name)]
+    wrong += [f"has a link {place} to a file that is not there"
+              for place in places if not os.path.exists(os.path.join(folder, place))]
+    wrong += _strangers(folder, places)
+    wrong += _too_new(folder)
     missing = [f"does not carry {part}" for part in MUST_CARRY
                if not any(name.startswith(part) for name in names)]
     return wrong + missing
@@ -98,8 +147,8 @@ def main(argv=None):
     for line in found:
         print(f"linux bundle: {line}", file=sys.stderr)
     if not found:
-        print(f"linux bundle: {len(libraries(argv[1]))} libraries, none of them the "
-              f"system's own, Tk, Xft, libebpfdivert and _ssl present")
+        print(f"linux bundle: {len(libraries(argv[1]))} libraries, none of them the system's own, "
+              f"libebpfdivert and _ssl present, starts with glibc {'.'.join(map(str, GLIBC))} or newer")
     return 1 if found else 0
 
 

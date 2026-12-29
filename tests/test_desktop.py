@@ -96,6 +96,7 @@ def test_the_entry_starts_the_program_itself_and_names_the_windows_class():
     check("its icon", f"Icon={ICON}" in lines)
     check("the window's class, so the dock shows the entry's name and icon",
           f"StartupWMClass={desktop.WINDOW_CLASS}" in lines)
+    check("the version of the specification is one Ubuntu 22.04 and Debian 12 know", "Version=1.0" in lines)
     check("no terminal", "Terminal=false" in lines)
     check("named as the window is", f"Name={appinfo.APP_NAME}" in lines)
 

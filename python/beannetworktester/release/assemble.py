@@ -38,9 +38,9 @@ SOURCE = PACKAGE / "src" / "beannetworktester"
 # The program's folder in both archives, and its executable in each.
 TOP = "BeanNetworkTester"
 PROGRAMS = {"win_amd64": f"{TOP}/BeanNetworkTester.exe", "linux": f"{TOP}/BeanNetworkTester"}
-# The Linux package is built on Ubuntu 24.04 (release.yml), whose C library is glibc
-# 2.39, so the wheel says it needs at least that. A guard holds this to release.yml.
-LINUX_TAG = "manylinux_2_39_x86_64"
+# The oldest C library the Linux package starts with: tools/linux_bundle.py promises it
+# and checks it on every build. A guard holds the two together.
+LINUX_TAG = "manylinux_2_35_x86_64"
 INSIDE = "beannetworktester/program/"
 
 # The program inside a platform wheel is a separate work under its own licence: the

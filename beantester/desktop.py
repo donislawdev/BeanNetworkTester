@@ -88,11 +88,15 @@ def string_value(text):
 
 
 def entry_text(program, icon):
-    """The whole Desktop Entry file for ``program`` with ``icon``."""
+    """The whole Desktop Entry file for ``program`` with ``icon``.
+
+    ``Version`` is the version of the SPECIFICATION the file keeps to. Every key here is
+    as old as 1.0, and a newer number is an error to the tools of an older system:
+    MEASURED 2026-12-29, Ubuntu 22.04 and Debian 12 do not know 1.5."""
     return "\n".join((
         "[Desktop Entry]",
         "Type=Application",
-        "Version=1.5",
+        "Version=1.0",
         f"Name={appinfo.APP_NAME}",
         f"Comment={COMMENT}",
         f"Exec={exec_value(program)}",

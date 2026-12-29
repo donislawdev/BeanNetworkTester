@@ -57,13 +57,19 @@ EXTRACTED = {
         "under Microsoft's redistributable-code terms for Visual Studio. "
         "Microsoft publishes the terms rather than a licence text to bundle: "
         "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files",
-    # Five libraries, five permission notices of the MIT and X11 kind, each with its
-    # own wording and holders: one reference with the texts beside it, rather than
-    # an SPDX expression nobody read the files to choose.
+    # Permission notices of the MIT and X11 kind, each with its own wording and
+    # holders: one reference with the texts beside it, rather than an SPDX expression
+    # nobody read the files to choose.
     "LicenseRef-X.Org-libraries":
-        "libX11, libXext, libXft, libXrender and libXss as Ubuntu 24.04 ships them, "
-        "under the MIT and X11-style permission notices in their copyright files; "
-        "the Linux package carries the full texts in licenses/X.Org-libraries.txt.",
+        "libX11, the extensions and helper libraries of libxcb and libxkbcommon as "
+        "Debian 12 ships them, under the MIT and X11-style permission notices in their "
+        "copyright files; the Linux package carries the full texts in "
+        "licenses/X.Org-libraries.txt.",
+    # Some forty parts, each with its licence named by Qt itself.
+    "LicenseRef-Qt-third-party":
+        "The code of others inside Qt (FreeType, HarfBuzz, PCRE2, libpng and more), each "
+        "part under its own permissive licence. Every part, its owners and its full text "
+        "are in licenses/Qt-third-party.txt, which both packages carry.",
 }
 
 
@@ -168,23 +174,21 @@ def build(namespace_seed=None, platform=None):
 # the registry has a hole - which is exactly how zlib, libffi and the Microsoft
 # runtime were found.
 BUNDLE_PATTERNS = (
-    (r"^api-ms-win-|^ucrtbase|^vcruntime140|c runtime|apiset stub", "Microsoft C Runtime"),
+    (r"^api-ms-win-|^ucrtbase|^vcruntime140|^msvcp140|c runtime|c\+\+ runtime|apiset stub", "Microsoft C Runtime"),
     (r"^python$|^python3", "Python"),
-    (r"^tcl|^tk\b|^tk ", "Tcl/Tk"),
+    (r"pyside6|shiboken6", "Qt for Python (PySide6, Shiboken6)"),
+    (r"^qt6?\b|qt6[a-z]|^qt[a-z]", "Qt"),
     (r"windivert", "WinDivert"),
     (r"^zlib", "zlib"),
     (r"libffi", "libffi"),
-    # Arrives with Tcl 9 (bignum support), not with any requirement of ours. The
-    # scan named it `\_internal\libtommath`, hence a substring match rather than
-    # an anchored one - `re.search`, so the path prefix does not matter.
-    (r"libtommath", "libtommath"),
     # The NAT and STUN tool's TLS (2026-11-10): in the Windows zip only - a Linux scan
     # that finds it means the bundle carries the OpenSSL it must take from the system.
     (r"openssl|libssl|libcrypto", "OpenSSL"),
     (r"^pydivert", "PyDivert"),
     # The Linux .tar.gz.
     (r"ebpfdivert", "eBPFDivert"),
-    (r"libx11|libxext|libxft|libxrender|libxss|x\.org", "X.Org libraries"),
+    (r"libx11|libxcb|xkbcommon|x\.org", "X.Org libraries"),
+    (r"^icu|libicu", "ICU"),
     (r"libbpf", "libbpf"),
     (r"elfutils|libelf", "elfutils (libelf)"),
     (r"zstd|zstandard", "Zstandard"),
@@ -199,8 +203,10 @@ def audit_bundle(scan_json, platform=None):
     with open(scan_json, encoding="utf-8") as handle:
         scan = json.load(handle)
     known = {name for name, *_ in legal.components(platform)}
+    if not scan.get("artifacts"):       # every build carries Python: this one was not looked at
+        return ["the scan names nothing at all, so it says nothing about the build"]
     unaccounted = []
-    for artifact in scan.get("artifacts", []):
+    for artifact in scan["artifacts"]:
         name = str(artifact.get("name", "")).strip()
         low = name.lower()
         for pattern, entry in BUNDLE_PATTERNS:

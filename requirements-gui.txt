@@ -1,8 +1,9 @@
-# The toolkit of the window that replaces the tkinter one (beantester/window/).
+# The toolkit of the program's window (beantester/window/).
 #
-# A file of its own: the command line, the MCP server, the PyPI and npm packages and the
-# Docker image have no window and must not carry 80 MB of Qt. `PySide6-Essentials` and not
-# `PySide6`, because the second one adds a whole web browser nothing here opens.
+# A file of its own, because the command line and the MCP server run without it: on a
+# server or in a container nobody has to install 80 MB of Qt for a window that cannot open
+# there. `PySide6-Essentials` and not `PySide6`, because the second one adds a whole web
+# browser nothing here opens.
 #
 # PINNED AND HASHED like requirements.txt, for the same reason. Both packages come from one
 # release of Qt for Python and have to stay on the same version. Raise them together:

@@ -1,0 +1,22 @@
+# What the Linux package is built from, and nothing else of the folder: a file that is not
+# named here cannot end up in a build made by hand.
+*
+!requirements.txt
+!requirements-build.txt
+!requirements-gui.txt
+!BeanNetworkTester.spec
+!bean_network_tester.py
+!bean.png
+!bean.ico
+!VERSION.txt
+!LICENSE
+!THIRD-PARTY-NOTICES.md
+!beantester
+!data
+!lang
+!licenses
+!scenarios
+!tools/linux_bundle.py
+!tools/sbom.py
+!tools/window_bundle.py
+**/__pycache__

@@ -29,7 +29,7 @@ npm install --save-dev @playwright/test beannetworktester
 npx playwright install chromium
 ```
 
-Windows x64 or Linux x64 (glibc 2.39 or newer, such as Ubuntu 24.04), Node 20 or newer. npm
+Windows x64 or Linux x64 (glibc 2.35 or newer, such as Ubuntu 22.04 or Debian 12), Node 20 or newer. npm
 installs the program for your system as an optional dependency, so do not leave optional
 dependencies out (`--omit=optional`).
 

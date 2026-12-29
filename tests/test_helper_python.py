@@ -646,7 +646,7 @@ def test_the_release_makes_three_wheels_with_the_program_inside(tmp_path):
     wheels = assemble.build("v1.1.0", win, tgz, tmp_path / "out")
     names = [w.name for w in wheels]
     check("three wheels", names == ["beannetworktester-1.1.0-py3-none-win_amd64.whl",
-                                    "beannetworktester-1.1.0-py3-none-manylinux_2_39_x86_64.whl",
+                                    "beannetworktester-1.1.0-py3-none-manylinux_2_35_x86_64.whl",
                                     "beannetworktester-1.1.0-py3-none-any.whl"], f"({names})")
     for wheel in wheels:
         with zipfile.ZipFile(wheel) as z:
@@ -712,17 +712,13 @@ def test_the_release_refuses_what_it_cannot_ship(tmp_path):
             assemble.build("1.1.0", win, tgz, tmp_path / f"out3{n}")
 
 
-def test_the_linux_wheel_names_the_c_library_of_the_machine_that_builds_it():
-    """glibc of each Ubuntu runner the release could build on, and the tag that follows."""
-    glibc = {"ubuntu-22.04": "2_35", "ubuntu-24.04": "2_39", "ubuntu-26.04": "2_43"}
-    release = (Path(ROOT) / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    jobs = re.split(r"\n  (?=[a-z][\w-]*:\n)", release)
-    linux = [job for job in jobs if " -czf " in job and "runs-on:" in job]
-    check("one job builds the Linux package", len(linux) == 1, f"({len(linux)})")
-    runner = re.search(r"runs-on:\s*(\S+)", linux[0]).group(1)
-    check("the release builds it on a known Ubuntu", runner in glibc, f"({runner})")
+def test_the_linux_wheel_names_the_c_library_the_package_starts_with():
+    """``tools/linux_bundle.py`` reads out of every library what it asks for, and fails the
+    build when that is more than it promises. The wheel must not promise anything else."""
+    promised = re.search(r"^GLIBC = \((\d+), (\d+)\)$", (Path(ROOT) / "tools" / "linux_bundle.py").read_text(encoding="utf-8"), re.M)
+    check("the promise is in one place", promised is not None)
     check("the wheel's tag follows it",
-          assemble.LINUX_TAG == f"manylinux_{glibc[runner]}_x86_64", f"({assemble.LINUX_TAG})")
+          assemble.LINUX_TAG == "manylinux_{}_{}_x86_64".format(*promised.groups()), f"({assemble.LINUX_TAG})")
 
 
 # --- the package README ----------------------------------------------------------- #

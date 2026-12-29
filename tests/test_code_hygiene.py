@@ -564,7 +564,7 @@ SILENT_BROAD_HANDLERS = {
     # record of that would be noise the dialog explains.
     "portowner.py": 1,
     "gui/tooltip.py": 4,
-    "legal.py": 4,
+    "legal.py": 3,
     "winenv.py": 4,
     "gui/scrollable.py": 3,
     "gui/windows.py": 3,

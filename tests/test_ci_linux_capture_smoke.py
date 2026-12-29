@@ -13,6 +13,7 @@ import threading
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 
+import pytest                                              # noqa: E402
 import ci_linux_capture_smoke as smoke                    # noqa: E402
 from fakes import check                                    # noqa: E402
 
@@ -276,6 +277,24 @@ def test_a_machine_that_cannot_run_it_skips_and_ci_turns_that_into_a_failure(cap
     check("not root", "root" in smoke.skip_reason("linux", 1000, True))
     check("no library", "libebpfdivert" in smoke.skip_reason("linux", 0, False))
     check("a ready machine runs it", smoke.skip_reason("linux", 0, True) is None)
+
+
+def test_a_package_is_asked_for_its_own_library(monkeypatch, capsys):
+    """The job that builds the package installs no pydivert, and must not skip or fail for that."""
+    class Reached(Exception):
+        pass
+
+    def build():
+        raise Reached
+    monkeypatch.setattr(smoke, "PROGRAM", None)
+    monkeypatch.setattr(smoke, "_library_loaded", lambda: False)
+    monkeypatch.setattr(smoke, "build_namespace", build)
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(smoke.os, "geteuid", lambda: 0, raising=False)
+    with pytest.raises(Reached):
+        smoke.main(["--require", "--program", "BeanNetworkTester"])
+    check("the source tree needs one", smoke.main(["--require"]) == 1
+          and "libebpfdivert" in capsys.readouterr().out)
     check("a skip exits 0", smoke.main([], environment=("linux", 1000, True)) == 0)
     check("and says SKIP out loud", "SKIP" in capsys.readouterr().out)
     check("--require: the same machine is a failure",

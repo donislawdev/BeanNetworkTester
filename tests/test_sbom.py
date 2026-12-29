@@ -72,16 +72,15 @@ def test_the_declared_licences_are_real_spdx_and_match_the_registry():
     it looks authoritative to a tool that cannot check it."""
     # Hand-curated on purpose: the point is to catch an INVENTED identifier, and a
     # list fetched at test time would need the network. Each entry was read off the
-    # official SPDX list before being added here - "Unlicense" (full name "The
-    # Unlicense", active, OSI-approved) checked at spdx.org/licenses on 2026-08-17
-    # when Tcl 9 brought libtommath into the bundle; "LGPL-2.1-only" and
+    # official SPDX list before being added here - "LGPL-2.1-only" and
     # "BSD-2-Clause" (libbpf, the Linux package) on 2026-10-28, neither deprecated;
+    # "Unicode-DFS-2016" (ICU, the Linux package) on 2026-12-29;
     # "Apache-2.0" (OpenSSL, the Windows zip; full name "Apache License 2.0", not
     # deprecated, OSI-approved) on 2026-11-10.
     known_ids = {
         "GPL-3.0-only", "LGPL-3.0-only", "GPL-2.0-only", "LGPL-3.0-or-later",
-        "GPL-2.0-or-later", "BSD-3-Clause", "PSF-2.0", "TCL", "Zlib", "MIT",
-        "Unlicense", "LGPL-2.1-only", "BSD-2-Clause", "Apache-2.0",
+        "GPL-2.0-or-later", "BSD-3-Clause", "PSF-2.0", "Zlib", "MIT",
+        "LGPL-2.1-only", "BSD-2-Clause", "Apache-2.0", "Unicode-DFS-2016",
     }
     known_exceptions = {"Bootloader-exception"}
 
@@ -147,6 +146,11 @@ def test_the_bundle_guard_notices_a_component_the_registry_lacks(tmp_path):
           f"({sbom.audit_bundle(str(clean), 'win32')})")
     check("the Windows runtime is not the Linux package's",
           any("WinDivert" in line for line in sbom.audit_bundle(str(clean), "linux")))
+
+    empty = tmp_path / "empty.json"
+    for scan in ({"artifacts": []}, {}):
+        empty.write_text(json.dumps(scan), encoding="utf-8")
+        check("a scan of an empty folder is not a pass", len(sbom.audit_bundle(str(empty), "win32")) == 1)
 
     dirty = tmp_path / "dirty.json"
     dirty.write_text(json.dumps({"artifacts": [

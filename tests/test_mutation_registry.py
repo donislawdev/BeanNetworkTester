@@ -2090,7 +2090,7 @@ MUTATIONS = [
         # the same commit built a working exe there and a crashing one here.
         "label": "release: a workflow installs the freezer unpinned again",
         "file": ".github/workflows/ci.yml",
-        "old": "          pip install --require-hashes -r requirements.txt -r requirements-build.txt",
+        "old": "          pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt",
         "new": "          pip install -r requirements.txt pyinstaller",
         "test": "test_both_workflows_install_the_same_pinned_builder",
     },
@@ -2119,9 +2119,9 @@ MUTATIONS = [
         # here, so extending the linter install again cannot break it.
         "label": "supply chain: a workflow upgrades pip from the index again",
         "file": ".github/workflows/ci.yml",
-        "old": "          pip install --require-hashes -r requirements.txt -r requirements-build.txt",
+        "old": "          pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt",
         "new": "          python -m pip install --upgrade pip\n"
-               "          pip install --require-hashes -r requirements.txt -r requirements-build.txt",
+               "          pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt",
         "test": "test_no_workflow_bootstraps_pip_from_the_index",
     },
     {
@@ -2264,7 +2264,7 @@ MUTATIONS = [
     {
         "label": "release: the Linux package ships without a real capture",
         "file": ".github/workflows/release.yml",
-        "old": "          sudo \"$(command -v python)\" tools/ci_linux_capture_smoke.py --require \\\n",
+        "old": "          sudo python3 tools/ci_linux_capture_smoke.py --require \\\n",
         "new": "          true \\\n",
         "test": "test_the_linux_package_is_checked_and_in_the_draft_before_signing_is_asked",
     },
@@ -9795,8 +9795,8 @@ MUTATIONS = [
     {
         "label": "ping on Linux: a zone typed as an interface name is refused",
         "file": "beantester/nettools/ping.py",
-        "old": "    if scope is not None and not scope.isdigit() and not _interface(scope):\n",
-        "new": "    if scope is not None and not scope.isdigit():\n",
+        "old": "    if scope is not None and icmpsock.zone_number(scope) is None and not _interface(scope):\n",
+        "new": "    if scope is not None and icmpsock.zone_number(scope) is None:\n",
         "test": "test_a_named_zone_is_an_interface_on_linux_and_nowhere_on_windows",
     },
     {
@@ -10778,21 +10778,14 @@ MUTATIONS = [
         "file": "tools/linux_bundle.py",
         "old": "FROM_SYSTEM = (\"libfontconfig.so\", ",
         "new": "FROM_SYSTEM = (",
-        "test": "test_a_bundle_carrying_the_systems_font_stack_fails",
-    },
-    {
-        "label": "linux bundle: a bundle without Xft passes",
-        "file": "tools/linux_bundle.py",
-        "old": "MUST_CARRY = (\"libtk\", \"libXft.so\", ",
-        "new": "MUST_CARRY = (\"libtk\", ",
-        "test": "test_a_bundle_missing_what_it_must_carry_fails",
+        "test": "test_what_the_system_has_is_not_carried",
     },
     {
         "label": "linux bundle: the check never fails the build",
         "file": "tools/linux_bundle.py",
         "old": "    return 1 if found else 0\n",
         "new": "    return 0\n",
-        "test": "test_a_bundle_carrying_the_systems_font_stack_fails",
+        "test": "test_what_the_system_has_is_not_carried",
     },
     {
         "label": "package smoke: a simulation under sudo passes",
@@ -12336,7 +12329,7 @@ MUTATIONS = [
         "file": "tools/linux_bundle.py",
         "old": "\"libssl.so\", \"libcrypto.so\")\n",
         "new": ")\n",
-        "test": "test_the_systems_openssl_is_not_carried",
+        "test": "test_what_the_system_has_is_not_carried",
     },
     {
         "label": "linux bundle: a bundle without _ssl passes",

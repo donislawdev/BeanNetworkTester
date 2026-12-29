@@ -1,0 +1,39 @@
+# The Linux package (.tar.gz), built the same way by ci.yml, by release.yml and by hand:
+#
+#     docker build -f .github/docker/Dockerfile.linux-package --output dist .
+#
+# leaves dist/BeanNetworkTester. In a container because a frozen program starts only on
+# a system whose C library is as new as its libraries ask for, whatever system GitHub's
+# runners have by then. Built in Debian 12 the package starts with glibc 2.35 (Ubuntu
+# 22.04, Debian 12 and everything newer), and tools/linux_bundle.py fails the build when
+# a library asks for more. Python is the image's own, with its shared library, which
+# PyInstaller needs. The image is pinned by digest, which Dependabot moves
+# (.github/dependabot.yml).
+FROM python:3.15-slim-bookworm@sha256:d774b04182cb28e408cc2857045ca7de23fcd4e813e901ea7c7038c0f43c8017 AS build
+
+# binutils: PyInstaller reads and strips libraries with it. The rest is what the window's
+# toolkit loads and its wheel does not bring: PyInstaller puts the libraries it finds
+# here into the package, and tools/linux_bundle.py says which ones it must leave to the
+# system instead.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        binutils libdbus-1-3 libegl1 libfontconfig1 libgl1 libglib2.0-0 \
+        libwayland-client0 libwayland-cursor0 libwayland-egl1 \
+        libx11-xcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+        libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-shm0 libxcb-sync1 \
+        libxcb-xfixes0 libxcb-xkb1 libxkbcommon-x11-0 libxkbcommon0 \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+COPY requirements.txt requirements-build.txt requirements-gui.txt ./
+RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore \
+        --require-hashes -r requirements.txt -r requirements-build.txt -r requirements-gui.txt
+
+# Only what .dockerignore of this file lets in.
+COPY . .
+RUN pyinstaller --noconfirm BeanNetworkTester.spec \
+ && python tools/linux_bundle.py check dist/BeanNetworkTester \
+ && python tools/window_bundle.py check dist/BeanNetworkTester
+
+FROM scratch
+COPY --from=build /src/dist/BeanNetworkTester /BeanNetworkTester

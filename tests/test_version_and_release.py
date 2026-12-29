@@ -391,6 +391,10 @@ def test_release_notes_extract_every_released_version():
           f"(rc={missing.returncode}, stdout={missing.stdout[:80]!r})")
 
 
+# How ci.yml, release.yml and a person by hand build the Linux package.
+LINUX_RECIPE = os.path.join(".github", "docker", "Dockerfile.linux-package")
+
+
 def test_ci_and_release_freeze_the_same_python():
     """PyInstaller bakes the interpreter into the bundle, so `ci.yml`'s build job
     and `release.yml` must use the SAME one - otherwise CI smoke-tests one
@@ -425,6 +429,10 @@ def test_ci_and_release_freeze_the_same_python():
     check("release.yml freezes exactly one Python", len(release) == 1, f"({release})")
     check("ci.yml's build job and release.yml freeze the SAME Python",
           release == build, f"(release={release} ci-build={build})")
+    # The Linux package takes its Python from the image it is built in.
+    image = re.findall(r"^FROM python:([0-9.]+)-\S+@sha256:[0-9a-f]{64} AS build$",
+                       _read_text(os.path.join(ROOT, LINUX_RECIPE)), re.M)
+    check("and so does the recipe of the Linux package", image == sorted(release), f"({image})")
 
 
 def _workflow_steps(text):
@@ -502,7 +510,7 @@ def test_every_workflow_takes_the_newest_python_patch():
         steps += found
         check(f"{os.path.relpath(path, ROOT)}: every setup-python takes the newest patch",
               not missing, f"({missing})")
-    check("the scan found the setup-python steps at all", steps >= 17, f"({steps})")
+    check("the scan found the setup-python steps at all", steps >= 15, f"({steps})")
 
 
 def test_both_workflows_install_the_same_pinned_builder():
@@ -549,6 +557,12 @@ def test_both_workflows_install_the_same_pinned_builder():
                  and pin_file not in ln]
         check(f"{path}: never installs pyinstaller unpinned", not loose,
               f"({loose} - put the version in {pin_file}, not on the command line)")
+
+    recipe = _read_text(os.path.join(ROOT, LINUX_RECIPE)).replace("\\\n", " ")
+    installs = [" ".join(ln.split()) for ln in recipe.splitlines() if "pip install" in ln]
+    check("the recipe of the Linux package installs the three pinned files, hashes checked",
+          len(installs) == 1 and "--require-hashes -r requirements.txt "
+          "-r requirements-build.txt -r requirements-gui.txt" in installs[0], f"({installs})")
 
 
 def test_the_downloads_tool_refuses_anything_that_is_not_owner_slash_name():
@@ -1507,7 +1521,8 @@ def test_the_release_audits_its_pins_before_it_builds():
     check("audited by path, not from the requirement files (7 of 9 packages)",
           "--path audit-env" in text)
     check("the audited set is installed with its hashes checked",
-          "--require-hashes -r requirements.txt -r requirements-build.txt" in text)
+          "--require-hashes -r requirements.txt -r requirements-gui.txt "
+          "-r requirements-build.txt" in audit)
 
 
 def _workflow(name):
@@ -1596,10 +1611,18 @@ def test_the_linux_package_is_checked_and_in_the_draft_before_signing_is_asked()
     code = "\n".join(ln.split("#", 1)[0] for ln in linux.splitlines())
     packed = code.find("- name: Package (tar.gz)")
     check("the package is packed by that job", packed >= 0)
-    for step in ("tools/linux_bundle.py check", "tools/ci_linux_package_smoke.py",
+    for step in ("docker build -f .github/docker/Dockerfile.linux-package --output dist .",
+                 "tools/ci_linux_package_smoke.py",
                  "tools/ci_linux_capture_smoke.py --require", "tools/sbom.py --audit-bundle"):
         at = code.find(step)
         check(f"checked before it is packed: {step}", 0 <= at < packed, f"({at}, {packed})")
+    recipe = _read_text(os.path.join(ROOT, LINUX_RECIPE))
+    frozen = recipe.find("RUN pyinstaller ")
+    for tool in ("tools/linux_bundle.py check", "tools/window_bundle.py check"):
+        check(f"the recipe itself ends with {tool}",
+              0 <= frozen < recipe.find(f" && python {tool} dist/BeanNetworkTester") < recipe.find("FROM scratch"))
+    check("and ci.yml builds it by the same recipe",
+          "docker build -f .github/docker/Dockerfile.linux-package --output dist ." in _job(_workflow("ci.yml"), "build-linux"))
     check("its provenance is attested over the archive itself",
           "actions/attest-build-provenance@" in code
           and "subject-path: ${{ env.LINUX_ARCHIVE }}" in code)

@@ -19,10 +19,10 @@ PERSON = {"uid": 1001, "gid": 118, "display": ":99",
 def good(keep=True):
     return {"euid": 0, "pkexec_uid": "1001", "sudo_uid": None, "display_before": None,
             "cwd_before": "/w/repo" if keep else "/root", "root_home": "/root",
-            "tk_before": "TclError: no display name and no $DISPLAY environment variable",
+            "window_before": "NoScreen: no screen answers here",
             "taken": ["DISPLAY", "XAUTHORITY", "cwd"], "display_after": ":99",
             "xauthority_after": "/tmp/xvfb-run.Ab/Xauthority", "cwd_after": "/w/repo",
-            "tk_after": "ok", "invoking_user": [1001, 118]}
+            "window_after": "ok", "invoking_user": [1001, 118]}
 
 
 def test_a_copy_that_did_its_job_passes():
@@ -31,9 +31,9 @@ def test_a_copy_that_did_its_job_passes():
 
 
 def test_every_broken_copy_is_named():
-    cases = {"euid": 1001, "pkexec_uid": "0", "display_before": ":99", "tk_before": "ok",
+    cases = {"euid": 1001, "pkexec_uid": "0", "display_before": ":99", "window_before": "ok",
              "display_after": None, "xauthority_after": None,
-             "tk_after": "TclError: couldn't connect to display", "cwd_after": "/root",
+             "window_after": "NoScreen: no screen answers here", "cwd_after": "/root",
              "invoking_user": None}
     for field, value in cases.items():
         failures = smoke.judge_child("G", 0, dict(good(), **{field: value}), PERSON, True)

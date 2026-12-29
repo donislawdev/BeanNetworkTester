@@ -31,13 +31,13 @@ KEPT_PLUGINS = {
     "platformthemes": ("libqxdgdesktopportal",),
     # what a window on a Wayland desktop needs to have an edge and a surface
     "wayland-decoration-client": ("",),
-    "wayland-shell-integration": ("",),
+    "wayland-shell-integration": ("libxdg-shell",),
     # the icon of the program is an .ico
     "imageformats": ("qico", "libqico"),
 }
 # Libraries of the toolkit nothing of the above asks for. Beginnings of file names, without "lib".
-LEFT_OUT = ("Qt6Network", "Qt6Qml", "Qt6Quick", "Qt6Pdf", "Qt6VirtualKeyboard", "Qt6OpenGL", "opengl32sw", "QtNetwork",
-            "QtQml", "QtQuick", "QtOpenGL")
+LEFT_OUT = ("Qt6Network", "Qt6Qml", "Qt6Quick", "Qt6Pdf", "Qt6VirtualKeyboard", "Qt6OpenGL", "Qt6EglF",
+            "Qt6WlShellIntegration", "opengl32sw", "QtNetwork", "QtQml", "QtQuick", "QtOpenGL")
 # Modules of Python only the old window used.
 EXCLUDED_MODULES = ("tkinter", "_tkinter", "PySide6.QtNetwork", "PySide6.QtQml", "PySide6.QtQuick",
                     "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets")

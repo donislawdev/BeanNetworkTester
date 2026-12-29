@@ -23,7 +23,7 @@ and runs it for the length of a test. On Windows it is the same signed program a
 pip install beannetworktester
 ```
 
-Windows x64 or Linux x64 (glibc 2.39 or newer, such as Ubuntu 24.04), Python 3.10 or newer.
+Windows x64 or Linux x64 (glibc 2.35 or newer, such as Ubuntu 22.04 or Debian 12), Python 3.10 or newer.
 
 **2. Get the rights.** Changing the network needs **administrator rights on Windows** and
 **root on Linux**:
