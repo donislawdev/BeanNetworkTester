@@ -2,13 +2,13 @@
 
 It is there for a person who plays or tests in another window, so it never takes the keyboard.
 """
-from PySide6.QtCore import QPoint, Qt, QTimer
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QPoint, QRect, Qt, QTimer
 from PySide6.QtWidgets import QFrame
 
 from ...i18n import T
 from ..widgets.base import Icon, Value, px, row
 from ..widgets.buttons import Button
+from .screens import inside, main_room, room_at
 
 PLACE = "overlay.pos"
 MARKED_MS = 1500                # how long the button says that it was done
@@ -55,12 +55,16 @@ class ClockWindow(QFrame):
             spot = QPoint(int(saved[0]), int(saved[1]))
         except (TypeError, ValueError, IndexError, KeyError, OverflowError):
             spot = None
-        screen = QGuiApplication.screenAt(spot) if spot else None
-        room = (screen or QGuiApplication.primaryScreen()).availableGeometry()
-        if screen is None:
+        there = room_at(spot) if spot else None
+        room = there or main_room()
+        if there is None:
             spot = QPoint(room.center().x() - self.width() // 2, room.top() + px("space_l"))
-        return QPoint(max(room.left(), min(spot.x(), room.right() - self.width())),
-                      max(room.top(), min(spot.y(), room.bottom() - self.height())))
+        return inside(QRect(spot, self.size()), room).topLeft()
+
+    def come_back(self):
+        """The screen it was on may be gone."""
+        if room_at(self.geometry().center()) is None:
+            self.move(self._place())
 
     def mousePressEvent(self, event):
         self.grip = event.globalPosition().toPoint() - self.pos()

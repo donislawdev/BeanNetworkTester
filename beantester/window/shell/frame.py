@@ -3,14 +3,21 @@ from PySide6.QtWidgets import QBoxLayout, QVBoxLayout, QWidget
 
 from ...i18n import T
 from ..widgets.base import label, px, row
-from ..widgets.boxes import Banner, Together
+from ..widgets.boxes import Banner, Flow
+from ..widgets.buttons import Button
 from ..widgets.scroll import Scroll
 
 
-class PageFrame(QWidget):
-    """The heading every page has, then the page."""
+def _wide(parts):
+    """A line of widgets, as ``row`` sets them."""
+    return sum(part.sizeHint().width() for part in parts) + (len(parts) - 1) * px("space_s")
 
-    def __init__(self, page, body, actions=()):
+
+class PageFrame(QWidget):
+    """The heading every page has, then the page. ``back``: (words, what it does) of the way to the page
+    this one was opened from. ``marks`` stand right behind the title."""
+
+    def __init__(self, page, body, actions=(), back=None, marks=()):
         super().__init__()
         self.setObjectName("page")
         box = QVBoxLayout(self)
@@ -20,10 +27,14 @@ class PageFrame(QWidget):
         words = QVBoxLayout()
         words.setSpacing(px("space_line"))
         self.title, self.actions = label(T(page.title), role="title"), actions
-        words.addWidget(self.title)
+        self.whole = [(self.title, *marks)]     # the lines that are read whole, whatever stands beside them
+        if back:
+            self.whole.append((Button(back[0], "left", "back", on_click=back[1]),))
+            words.addLayout(row(*self.whole[-1], stretch_last=True))
+        words.addLayout(row(*self.whole[0], stretch_last=True))
         self.about = label(T(page.about), ink="muted", wrap=True)
         words.addWidget(self.about)
-        self.head = row(words, *([Together(*actions, fill=False)] if actions else ()))
+        self.head = row(words, *([Flow(*actions, gap="space_s")] if actions else ()))
         self.head.setStretch(0, 1)
         self.head.setContentsMargins(gap, 0, gap, 0)
         box.addLayout(self.head)
@@ -33,10 +44,10 @@ class PageFrame(QWidget):
 
     def resizeEvent(self, event):
         """In a low window the room is for the page: what it is for was read the first time. In a narrow one
-        the buttons stand under the title, where they fit with their whole words in every language."""
+        the buttons stand under the title, in as many lines as their words need in this language."""
         super().resizeEvent(event)
         self.about.setVisible(self.height() >= px("about_least"))
-        needs = sum(part.sizeHint().width() + px("space_s") for part in (self.title, *self.actions)) - px("space_s")
+        needs = max(map(_wide, self.whole)) + sum(px("space_s") + part.sizeHint().width() for part in self.actions)
         fits = needs <= self.width() - 2 * px("space_xl")
         self.head.setDirection(QBoxLayout.Direction.LeftToRight if fits else QBoxLayout.Direction.TopToBottom)
 

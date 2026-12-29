@@ -24,6 +24,8 @@ DEFAULTS = {
     "recent_targets": [],     # programs of the last sessions, the newest first (window/core/last_programs.py)
     "favourite_networks": [], # names, own and ready ones (window/core/networks.py)
     "folded_networks": [],    # groups of networks a person folded away
+    "favourite_tools": [],    # ids of tools (window/core/toolbox)
+    "folded_tools": [],       # groups of tools a person folded away
 }
 
 

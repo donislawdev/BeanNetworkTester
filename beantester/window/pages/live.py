@@ -8,7 +8,7 @@ from ...utils import human_bytes
 from ..core import counters, files
 from ..core.tables import EVENTS, arrangement, keep_arrangement
 from ..widgets.base import Icon, Sentence, label, pairs, px, row
-from ..widgets.boxes import Card, Columns, Grid, Together
+from ..widgets.boxes import Card, Columns, Flow, Grid
 from ..widgets.buttons import Button
 from ..widgets.chart import Legend, LineChart
 from ..widgets.figures import Counters, Stat
@@ -71,8 +71,8 @@ class Overview(QWidget):
         card.add(Columns([pairs(lines[:half]), pairs(lines[half:])], "facts_width"))
         self.report = Button(T("buttons.save_repro"), "save", tip=T("tips.save_repro"),
                              on_click=lambda: files.save_report(program))
-        card.add(Together(self.report, Button(T("buttons.copy_cli"), "code", tip=T("tips.copy_cli"),
-                                              on_click=lambda: files.copy_command(program)), fill=False))
+        card.add(Flow(self.report, Button(T("buttons.copy_cli"), "code", tip=T("tips.copy_cli"),
+                                              on_click=lambda: files.copy_command(program)), gap="space_s"))
         return card
 
     def _units(self):

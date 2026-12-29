@@ -17,6 +17,7 @@ SUPPORT_URL = "https://donislawdev.com/support/"   # voluntary support for the p
 # site/site.json, which the website and the package manifests are built from -
 # tests/test_release_fixes.py holds the two together.
 REPO_URL = "https://github.com/donislawdev/BeanNetworkTester"
+SITE_URL = "https://beannetworktester.donislawdev.com"      # the guides that the help of the window (F1) leads to
 TOOL_ID = "BeanNetworkTester"        # machine-readable id used in reports
 LAUNCHER = "bean_network_tester.py"  # entry script name (running from sources)
 EXE_NAME = "BeanNetworkTester.exe"   # the shipped executable - CLI *and* GUI

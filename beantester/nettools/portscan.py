@@ -50,7 +50,7 @@ import time
 from typing import NamedTuple
 
 from .. import crashlog, icmpsock, winenv
-from ..matchers import KIND_INT, PORT_BOUNDS, parse_matcher
+from ..matchers import KIND_INT, PORT_BOUNDS, parse_matcher, whole
 from . import Refused, adapters, order, ping, portcheck
 
 AREA = "nettools.portscan"
@@ -201,7 +201,7 @@ def listed_count(text):
         # does the scan's own parser.
         if not low.isdecimal() or (dash and not high.isdecimal()):
             return None
-        first, last = int(low), int(high) if dash else int(low)
+        first, last = whole(low), whole(high if dash else low)
         if first > last or last > PORT_BOUNDS[1]:
             return None
         spans.append((max(first, 1), last))

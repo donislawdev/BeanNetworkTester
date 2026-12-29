@@ -5,9 +5,13 @@ shown a planted fault.
 import ast
 import dataclasses
 import glob
+import contextlib
+import ctypes
 import inspect
 import os
 import random
+import sys
+import threading
 from importlib import import_module
 from types import SimpleNamespace
 
@@ -19,7 +23,7 @@ rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
 from PySide6.QtCore import QRect, Qt  # noqa: E402
-from PySide6.QtGui import QFontDatabase, QPainter, QStandardItemModel  # noqa: E402
+from PySide6.QtGui import QColor, QFontDatabase, QImage, QPainter, QStandardItemModel  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QVBoxLayout, QWidget  # noqa: E402
 
 from beantester.i18n import T, language_codes  # noqa: E402
@@ -181,7 +185,7 @@ def test_the_check_of_raw_values_can_fail():
 # -- the catalogue ----------------------------------------------------------------------------------------- #
 # Not on the page: a base that is not drawn by itself, or a part of one that is there.
 PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "Explain",
-         "TabbedPage", "Star"}
+         "TabbedPage", "Star", "Line", "Trouble", "Number", "Ready"}
 
 
 def components():
@@ -376,6 +380,23 @@ def test_a_cell_says_the_same_until_the_next_refresh():
     for one in rows:
         one["n"] += 100
     assert [model.data(model.index(at, 0)) for at in range(3)] == before == ["3", "2", "1"]
+
+
+def test_a_row_that_moves_is_not_a_choice_of_a_person(holder):
+    """Told as one, the row from before takes the place of the one the program has just asked for."""
+    def rows(*numbers):
+        return [{"n": n, "at": "a", "ms": 1} for n in numbers]
+    told = []
+    table = put(holder, tables_widget.DataTable(COLUMNS, print, on_choose=told.append), wide=500)
+    table.put(rows(5, 4))
+    table.choose(4)
+    table.put(rows(9, 5, 4))
+    table.put(rows(4))
+    assert told == [] and table.chosen_keys() == {4}
+    table.bring({"chosen": {4}, "row": 0})
+    table.put(rows(9, 5, 4))
+    table.view.selectRow(1)
+    assert told == [5], "and what a person chooses is told"
 
 
 # -- a table of thousands of rows, all of them chosen ------------------------------------------------------ #
@@ -718,6 +739,97 @@ def test_a_list_that_cannot_be_read_says_so_until_there_is_one(holder):
     assert window.note.text() == T("win.pick.failed", problem="no such list")
     window.close()
     rig.bury(window)
+
+
+def test_the_list_says_what_no_choice_means(holder):
+    from beantester.window.widgets.pick import PickNames
+    window = PickNames(holder, "Choose", "About.", lambda: ["a.exe", "b.exe"], "Find", chosen=lambda _names: ["a.exe"],
+                       none="All of them.")
+    rig.until(lambda: window.names.all, rulers.wait)
+    assert window.note.text() == T("win.pick.chosen", n=1)
+    window._flip(window.names.index(0))
+    assert window.note.text() == "All of them." and window.use.isEnabled(), "taking the last one away is a choice too"
+    window._flip(window.names.index(1))
+    window.search.setText("nobody")
+    rig.until(lambda: not window.names.shown, rulers.wait)
+    assert window.note.text() == T("win.pick.no_match"), "an empty list with no word about it"
+    window.close()
+    rig.bury(window)
+
+
+def test_the_list_is_there_before_what_is_known_about_its_names(holder, monkeypatch):
+    from beantester.window.look import program_icons
+    from beantester.window.widgets.pick import PickNames
+    go, asked = threading.Event(), []
+    picture = QImage(16, 16, QImage.Format.Format_ARGB32)
+    picture.fill(QColor("#ff0000"))
+
+    def read(path, _side):
+        asked.append(path)
+        return picture if path == "a" else None
+    monkeypatch.setattr(program_icons, "read", read)
+
+    def more(names):
+        go.wait(120)
+        return {name: ("about it", name[0], "one.exe, two.exe" if name == "a.exe" else "") for name in names if name != "gone"}
+    names = ["a.exe", "b.exe", "gone", *(f"p{at:02}.exe" for at in range(40))]
+    window = PickNames(holder, "Choose", "About.", lambda: names, "Find", more=more)
+    window.show()
+    rig.until(lambda: window.names.all, rulers.wait)
+    window.view.grab()
+    assert not window.names.notes and not window.names.icons
+    go.set()
+    rig.until(lambda: len(window.names.icons) == len(names) - 1, rulers.wait)
+    first = window.names.index(0)
+    assert window.names.icons["a.exe"] is not None and window.names.icons["b.exe"] is None and "gone" not in asked
+    assert "about it" in window.names.data(first, Qt.ItemDataRole.AccessibleTextRole)
+    tips = [window.names.data(window.names.index(at), Qt.ItemDataRole.ToolTipRole) for at in range(2)]
+    assert "one.exe, two.exe" in tips[0] and tips[1] is None
+    drawn = window.view.grab(window.view.visualRect(first)).toImage()
+    assert any(drawn.pixelColor(x, drawn.height() // 2) == QColor("#ff0000") for x in range(drawn.width() // 4))
+    window.close()
+    rig.bury(window)
+
+
+def test_the_icon_of_a_program_comes_from_its_file():
+    from beantester.window.look import program_icons
+    picture = program_icons.read(sys.executable, 24)
+    assert (picture is not None and picture.width() == 24) == sys.platform.startswith("win")
+    for path in ("", "C:/no such file.exe", __file__, "\\\\server\\share\\a.exe"):
+        assert program_icons.read(path, 24) is None
+    for name in ("", "../../x", "a/b", "[System Process]", "no-such-icon-anywhere"):
+        assert program_icons.finished(name, None, 24, 1.0) is None
+
+
+def test_a_file_on_another_computer_is_not_asked_for_an_icon(monkeypatch):
+    from beantester.window.look import program_icons
+
+    def ask(path, *_more):
+        raise AssertionError(path)
+    monkeypatch.setattr(program_icons, "user32", lambda: SimpleNamespace(PrivateExtractIconsW=ask))
+    monkeypatch.setattr(program_icons.crashlog, "quiet", lambda _area: contextlib.nullcontext())
+    assert program_icons.read("\\\\server\\share\\a.exe", 24) is None
+    with pytest.raises(AssertionError):                     # the stand-in does notice a question
+        program_icons.read("C:/a.exe", 24)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the icons of files are read so on Windows only")
+def test_a_windows_that_reads_no_icons_keeps_its_windows(monkeypatch):
+    """Microsoft does not promise this function to a later Windows."""
+    from beantester import winenv
+    from beantester.window.look import program_icons
+
+    class Later(ctypes.WinDLL):
+        def __getattr__(self, name):
+            if name == "PrivateExtractIconsW":
+                raise AttributeError(name)
+            return super().__getattr__(name)
+    noted = []
+    monkeypatch.setattr(ctypes, "WinDLL", Later)
+    monkeypatch.setattr(winenv, "_USER32", [None])
+    monkeypatch.setattr(winenv.crashlog, "note", lambda *said, **_more: noted.append(said))
+    assert winenv.user32() is not None and winenv.user32().MessageBoxW.argtypes
+    assert program_icons.read(sys.executable, 24) is None and noted == []
 
 
 def test_a_copied_name_cannot_arrive_as_a_formula(holder):

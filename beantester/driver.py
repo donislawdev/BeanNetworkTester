@@ -849,6 +849,9 @@ def _platform_check(note):
 
 
 _DRIVER_ROW = "windivert driver"
+# Why "driver queue" has no numbers here. A name, because the window says it in its own words.
+QUEUE_LATER = ("read at session start (log line + repro report 'session.driver_queue'); needs an open "
+               "handle, so --doctor does not load the driver just to look")
 
 
 def _driver_check(drivers):
@@ -899,10 +902,7 @@ def _windows_checks():
     # "windivert driver" line printed two checks above, in the same report. A
     # session reads them at START and puts them in its log and its repro
     # report, where they cost nothing extra.
-    checks.append(("driver queue", "ok",
-                   "read at session start (log line + repro report "
-                   "'session.driver_queue'); needs an open handle, so --doctor "
-                   "does not load the driver just to look"))
+    checks.append(("driver queue", "ok", QUEUE_LATER))
     return checks
 
 

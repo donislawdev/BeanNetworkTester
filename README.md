@@ -2321,6 +2321,7 @@ beantester/              the implementation package
   appinfo.py             app identity and version reader (one source: VERSION.txt)
   hotkeys.py             keyboard shortcuts: the written form, the rules, the actions (pure)
   globalkeys/            shortcuts that work while another program is in front, per system
+  tool_registry.py       which network tools there are, in which order, and what each one needs
   tones.py               the start, stop and failure tones, made in memory as WAV (pure)
   person_helper.py       Linux: the helper that runs as you beside the root window - the
                          desktop's shortcuts (portal or X11), the tones, the menu entry
@@ -2336,10 +2337,22 @@ beantester/              the implementation package
   window/                the next interface, in PySide6: being built, not switched on yet
     core/                everything behind the window, with no toolkit: the form, the session,
                          the samples, the list of connections, the settings, the networks
+      shelf.py           how a person arranged a long list: favourites and folded groups
+      help.py            the help of a page (F1), the shortcuts and the guide on the website
+      guide_paths.py     the addresses of those guides, written by tools/window_guides.py
+      support.py         the window that asks for support: when it comes, and only once
+      toolbox/           what each tool asks, does and says, one file per tool
     look/                the themes, the sizes and the icons - the only place with raw values
+      program_icons.py   the icon of a program, read off the window's thread
     widgets/             the parts every page is built of
+      asks.py            what a tool asks before it starts, with its button
+      checks.py          a list of what was looked at and how it is
+      reading.py         words to read: paragraphs, columns and shortcuts, never markup
     pages/               the pages, and a hidden one that shows every part in every state
+      tools.py           the list of the tools: search, groups, favourites
+      toolbox/           the page of a tool: one for all of them, and the few that differ
     shell/               the frame around a page: the menu, the session bar, the log, shortcuts
+      screens.py         where a window may stand, and what to do when a screen is unplugged
   gui/                   the tkinter interface
     app.py               window composition, state, start/stop, dirty-state
     logview.py           the log box: its queue, its line buffer and its widget
@@ -2363,7 +2376,8 @@ beantester/              the implementation package
     overlay.py           the small always-on-top window: state, time left, STOP
     sound.py             plays the tones off the window's thread (Linux: via person_helper)
     pages/               page registry: control, stats (3 sub-tabs), conns, toolbox (Tools)
-    toolbox/             the Tools tab: its registry of tools and one panel per tool
+    toolbox/             the Tools tab: one panel per tool of tool_registry.py
+    tool_job.py          a tool's work off the window's thread, and what it came to
     field_actions.py     filling a Control-page field from elsewhere (table row menus, Tools tab)
     clipboard.py         copying a whole text, confirmed by reading the clipboard back
     links.py             the Donate and GitHub buttons - the only code that opens a web page

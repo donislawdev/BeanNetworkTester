@@ -21,7 +21,8 @@ class Fixed:
     does: str = ""          # "" = not shown
 
 
-FIXED = (Fixed("find", ("Ctrl+F",), "win.key.find"),
+FIXED = (Fixed("help", ("F1",), "win.key.help"),
+         Fixed("find", ("Ctrl+F",), "win.key.find"),
          Fixed("log", ("Ctrl+L",), "win.key.log"),
          Fixed("bigger", ("Ctrl++", "Ctrl+="), "win.key.bigger"),
          Fixed("smaller", ("Ctrl+-",), "win.key.smaller"),

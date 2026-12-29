@@ -10,11 +10,12 @@ import json
 import re
 
 import pytest
-from hypothesis import given
+from hypothesis import example, given
 from hypothesis import strategies as st
 
 from beantester import matchers, views
 from beantester.gui.widgets import columns
+from beantester.window.core import programs
 from fuzzing import finds, inputs, json_values
 
 pytestmark = pytest.mark.hypothesis         # what the weekly run selects its tests by
@@ -169,6 +170,7 @@ def test_a_name_searched_for_as_it_stands_is_noticed(monkeypatch):
 
 # -- the target made from a row ------------------------------------------------------------------- #
 # What a system calls its programs, and what the target field reads as something else.
+RAISED = "\N{SUPERSCRIPT TWO}"
 PROGRAMS = st.one_of(
     st.sampled_from(["host.exe", "svchost.exe", "code.exe", "vscode.exe", "1234", "10-20", ">5", "re:.*", "!x.exe",
                      "render,worker", "render", "a[1].exe", "what?.exe", "Web Content", "(sd-pam)", "kworker/0:1",
@@ -198,14 +200,65 @@ def a_target_means_the_program_it_was_taken_from(name, others, typed):
 
 @inputs(400)
 @given(name=PROGRAMS, others=st.lists(PROGRAMS, max_size=6), typed=st.sampled_from(["", "re:^.{1,40}$", "!zoom.exe"]))
+@example(name=RAISED, others=[], typed="")              # the weekly run found it, 2026-12-28
 def test_a_target_taken_from_a_row_means_that_program_only(name, others, typed):
     a_target_means_the_program_it_was_taken_from(name, others, typed)
+
+
+@pytest.mark.parametrize("text", ["{}", ">{}", "1-{}", "{}-3", "!{}", "80,{}", "8{}"])
+@pytest.mark.parametrize("kind", [matchers.KIND_INT, matchers.KIND_PROCESS])
+def test_a_digit_that_is_no_number_is_a_name_or_a_mistake(kind, text):
+    """A raised two is a digit to Python, and ``int`` does not take it."""
+    try:
+        found = matchers.parse_matcher(text.format(RAISED), kind)
+    except ValueError as error:
+        assert RAISED in str(error) and "int()" not in str(error)
+    else:
+        assert kind == matchers.KIND_PROCESS and found is not None
 
 
 def test_a_target_written_as_the_bare_name_is_noticed(monkeypatch):
     monkeypatch.setattr(matchers, "name_term", lambda name, others=(), spaces=True: name)
     finds(a_target_means_the_program_it_was_taken_from, name=PROGRAMS, others=st.lists(PROGRAMS, max_size=6),
           typed=st.just(""))
+
+
+def the_list_and_the_field_say_the_same(everybody, picks, typed):
+    """What is ticked on the list of running programs is what the field names, and the other way round."""
+    wanted = {everybody[at % len(everybody)] for at in picks}
+    by_hand = [name.upper() for name in everybody[:2] if matchers.name_term(name) == name]
+    text = matchers.add_term(typed, *by_hand)
+    field = programs.choose_programs(text, wanted, everybody)
+    assert set(programs.named_in(field, everybody)) == wanted, (text, field)
+    assert programs.choose_programs(field, wanted, everybody) == field, "nothing was changed on the list"
+    chosen = {term for terms in programs.named_in(typed, everybody).values() for term in terms}
+    kept = [term for term in matchers.split_terms(typed) if term not in chosen]
+    assert [term for term in matchers.split_terms(field) if term in kept] == kept, "it took more than the programs"
+    if wanted:
+        target = matchers.parse_matcher(programs.choose_programs("", wanted, everybody), matchers.KIND_PROCESS)
+        assert {name for name in everybody if target.matches(7, name)} == wanted
+        if not typed:
+            named = matchers.parse_matcher(field, matchers.KIND_PROCESS)
+            assert {name for name in everybody if named.matches(7, name)} == wanted, "a name typed before reaches further"
+    assert not programs.named_in(programs.choose_programs(field, set(), everybody), everybody)
+
+
+RUNNING = st.lists(PROGRAMS, min_size=1, max_size=6, unique_by=str.lower)
+PICKS = st.lists(st.integers(0, 5), max_size=4)
+
+
+@inputs(400)
+@given(everybody=RUNNING, picks=PICKS,
+       typed=st.sampled_from(["", "!zoom.exe", "re:^.{1,40}$,1234", "chrome, msedge", "a.exe,A.EXE,!a.exe"]))
+@example(everybody=["chrome"], picks=[], typed="chrome, msedge")
+@example(everybody=["host.exe", "svchost.exe", "other.exe"], picks=[0, 2], typed="")
+def test_the_list_of_programs_and_the_field_say_the_same(everybody, picks, typed):
+    the_list_and_the_field_say_the_same(everybody, picks, typed)
+
+
+def test_a_list_that_only_ever_adds_is_noticed(monkeypatch):
+    monkeypatch.setattr(programs, "drop_terms", lambda text, *_terms: text)
+    finds(the_list_and_the_field_say_the_same, everybody=RUNNING, picks=PICKS, typed=st.just(""))
 
 
 # -- where an address leads ------------------------------------------------------------------------ #

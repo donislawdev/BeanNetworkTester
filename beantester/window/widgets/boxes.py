@@ -1,12 +1,12 @@
 """What holds other parts: cards, banners, grids and columns that follow the width."""
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from ...i18n import T
 from ..look.theme import theme
-from .base import ElidedLabel, Icon, label, px, rounded, row, set_tip
-from .buttons import Button
+from .base import ElidedLabel, Icon, label, px, rounded, row
+from .buttons import Button, Fold, Sign
 from .tiles import Tile
 
 
@@ -77,8 +77,7 @@ class Banner(QFrame):
             (side if below else box).addWidget(self.go, 0, middle | Qt.AlignmentFlag.AlignLeft)
         side.addStretch(1)
         if on_close:
-            self.cross = Button("", "cross", "mini", close_tip or T("buttons.close"), on_close)
-            self.cross.setFixedSize(px("mini"), px("mini"))
+            self.cross = Sign("cross", close_tip or T("buttons.close"), on_close)
             box.addWidget(self.cross, 0, middle)
 
     def paintEvent(self, _event):
@@ -87,6 +86,55 @@ class Banner(QFrame):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(theme.color(BANNER[self.kind][2]))
         rounded(painter, self.rect(), "radius_control")
+
+
+class Banners(QWidget):
+    """The messages that are true now. One that stays true is not drawn again, so a screen reader does not
+    read it a second time."""
+
+    def __init__(self):
+        super().__init__()
+        self.shown = {}                 # (kind, words) -> its banner
+        self.box = QVBoxLayout(self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(px("space_s"))
+        self.hide()
+
+    def put(self, messages):
+        """[(kind, words)]"""
+        for gone in [message for message in self.shown if message not in messages]:
+            banner = self.shown.pop(gone)
+            self.box.removeWidget(banner)
+            banner.hide()
+            banner.deleteLater()
+        for at, message in enumerate(messages):
+            if message not in self.shown:
+                self.shown[message] = Banner(*message)
+                self.box.insertWidget(at, self.shown[message])
+        self.setVisible(bool(messages))
+
+
+class Beside(QWidget):
+    """Two parts beside each other, or one under another where the page is too narrow for both."""
+
+    def __init__(self, first, second, shares=(3, 2)):
+        super().__init__()
+        self.box = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(px("space_m"))
+        for part, share in zip((first, second), shares, strict=True):
+            self.box.addWidget(part, share)
+
+    def minimumSizeHint(self):
+        """As narrow as the wider of the two: Qt would keep the page as wide as both."""
+        return QSize(max(self.box.itemAt(at).minimumSize().width() for at in range(2)),
+                     super().minimumSizeHint().height())
+
+    def resizeEvent(self, event):
+        way = QBoxLayout.Direction
+        self.box.setDirection(way.LeftToRight if event.size().width() >= px("main_least") + px("text_width")
+                              else way.TopToBottom)
+        super().resizeEvent(event)
 
 
 class Empty(QWidget):
@@ -115,10 +163,9 @@ class Empty(QWidget):
 
 class Together(QWidget):
     """Buttons beside each other, or one under another where their words need more room than there is:
-    another language or another font is enough for that. The first one takes the room that is left, unless
-    they are to stay as wide as their words (``fill``)."""
+    another language or another font is enough for that. The first one takes the room that is left."""
 
-    def __init__(self, *widgets, fill=True):
+    def __init__(self, *widgets):
         super().__init__()
         self.widgets = widgets
         self.box = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
@@ -126,10 +173,7 @@ class Together(QWidget):
         self.box.setSpacing(px("space_s"))
         for widget in widgets:
             self.box.addWidget(widget)
-        if fill:
-            self.box.setStretch(0, 1)
-        else:
-            self.box.addStretch(1)
+        self.box.setStretch(0, 1)
 
     def minimumSizeHint(self):
         return QSize(max(w.sizeHint().width() for w in self.widgets), super().minimumSizeHint().height())
@@ -139,6 +183,64 @@ class Together(QWidget):
         way = QBoxLayout.Direction
         self.box.setDirection(way.LeftToRight if needed <= event.size().width() else way.TopToBottom)
         super().resizeEvent(event)
+
+
+class Flow(QWidget):
+    """Widgets beside each other, going on in the next line where the width ends. As high as its lines."""
+
+    def __init__(self, *widgets, gap="space_m", low=False):
+        """``low``: they stand on the bottom of their line, not in the middle of it."""
+        super().__init__()
+        self.widgets, self.gap, self.low = widgets, px(gap), low
+        for widget in widgets:
+            widget.setParent(self)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.refit()
+
+    def _shown(self):
+        return [widget for widget in self.widgets if not widget.isHidden()]
+
+    @staticmethod
+    def _size(widget):
+        """A button knows how wide its words are, and somebody may have asked for more."""
+        return widget.sizeHint().expandedTo(widget.minimumSize())
+
+    def sizeHint(self):
+        shown = self._shown()
+        wide = sum(self._size(widget).width() for widget in shown) + self.gap * (len(shown) - 1)
+        return QSize(max(0, wide), self.height())
+
+    def minimumSizeHint(self):
+        return QSize(max((widget.minimumSizeHint().width() for widget in self._shown()), default=0), self.height())
+
+    def _lines(self):
+        """[[(widget, where it begins, its size)]], line by line."""
+        lines, at = [[]], 0
+        for widget in self._shown():
+            size = self._size(widget)
+            wide = min(size.width(), self.width())
+            if lines[-1] and at + wide > self.width():
+                lines.append([])
+                at = 0
+            lines[-1].append((widget, at, QSize(wide, size.height())))
+            at += wide + self.gap
+        return lines
+
+    def refit(self):
+        for widget in self.findChildren(QWidget):
+            widget.ensurePolished()         # before that it does not know its letters
+        top = 0
+        for line in self._lines():
+            high = max((size.height() for _widget, _at, size in line), default=0)
+            for widget, at, size in line:
+                air = high - size.height()
+                widget.setGeometry(at, top + (air if self.low else air // 2), size.width(), size.height())
+            top += high + px("space_s")
+        self.setFixedHeight(max(0, top - px("space_s")))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.refit()
 
 
 class Grid(QWidget):
@@ -207,13 +309,14 @@ class Grid(QWidget):
 class Group(QWidget):
     """Tiles under a heading that folds them away. Folded, the heading says what is chosen inside."""
 
-    def __init__(self, mark, title, tiles, folded=False, on_fold=None, more=()):
-        """``on_fold(folded)``: a person pressed the heading. ``more``: what stands after it."""
+    def __init__(self, mark, title, tiles, folded=False, on_fold=None, more=(), width="tile_width", most=0):
+        """``on_fold(folded)``: a person pressed the heading. ``more``: what stands after it. ``width`` and
+        ``most`` are those of its ``Grid``."""
         super().__init__()
         self.on_fold, self.more, self.chosen = on_fold, more, ""
-        self.head = Button(title, "down", "fold", icon_last=True, on_click=self._press)
+        self.head = Fold(title, (T("win.group.fold"), T("win.group.unfold")), self._pressed)
         self.inside = ElidedLabel("", ink="accent")         # a person's own name can be long
-        self.grid = Grid(tiles, "tile_width", gap="space_s", balance=False)
+        self.grid = Grid(tiles, width, gap="space_s", balance=False, most=most)
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(px("space_xs"))
@@ -223,14 +326,16 @@ class Group(QWidget):
         box.addWidget(self.grid)
         self.fold(folded)
 
-    def _press(self):
-        self.fold(not self.folded)
-        self.on_fold(self.folded)
+    @property
+    def folded(self):
+        return self.head.folded
+
+    def _pressed(self, folded):
+        self.fold(folded)
+        self.on_fold(folded)
 
     def fold(self, folded):
-        self.folded = folded
-        self.head.dress(icon="right" if folded else "down")
-        set_tip(self.head, T("win.net.unfold" if folded else "win.net.fold"))
+        self.head.put(folded)
         for part in (self.grid, *self.more):
             part.setVisible(not folded)
         self.say_chosen(self.chosen)

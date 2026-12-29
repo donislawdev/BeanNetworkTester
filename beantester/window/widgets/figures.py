@@ -1,8 +1,41 @@
 """Numbers that change while a session runs: one large, or a list of them with their names."""
-from PySide6.QtWidgets import QGridLayout
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QPainter
+from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
 
-from .base import Icon, Value, label, px, row, set_ink, set_tip
-from .boxes import Card
+from ...i18n import T
+from ..look.theme import theme
+from .base import Icon, Value, label, pill, px, row, set_ink, set_tip
+from .boxes import Card, Flow
+
+
+class Share(QWidget):
+    """How much of the work is done: a line that fills. The words beside it say the number."""
+
+    def __init__(self):
+        super().__init__()
+        self.done = 0.0
+        self.setFixedHeight(px("space_xs"))
+
+    def put(self, done):
+        """From 0 to 1."""
+        done = max(0.0, min(1.0, done))
+        if done != self.done:
+            self.done = done
+            self.setAccessibleName(f"{round(done * 100)}%")
+            self.update()
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        whole = QRectF(self.rect())
+        painter.setBrush(theme.color("control_hover"))
+        pill(painter, whole)
+        if self.done:                   # never shorter than it is high: less would not be a line
+            whole.setWidth(max(whole.height(), whole.width() * self.done))
+            painter.setBrush(theme.color("accent"))
+            pill(painter, whole)
 
 
 class Stat(Card):
@@ -17,6 +50,55 @@ class Stat(Card):
         self.add(self.value)
         self.add(label(since, ink="muted", role="caption"))
         self.body.setSpacing(px("space_line"))
+
+
+class Number(QWidget):
+    """A number of an answer: its name above it, and below it what it was before something changed."""
+
+    def __init__(self):
+        super().__init__()
+        self.name, self.value = Value(role="font_caption", ink="text_muted"), Value(role="font_heading", bold=True)
+        self.was = Value(role="font_caption", ink="text_muted")
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(px("space_line"))
+        for part in (self.name, self.value, self.was):
+            box.addWidget(part)
+
+    def put(self, name, value, was, tip):
+        said = T("win.figure.before", value=was) if was else ""
+        self.name.put(name)
+        self.value.put(value)
+        self.was.put(said)
+        self.setAccessibleName(f"{name}: {value}" + (f". {said}" if said else ""))
+        set_tip(self, tip, name if tip else "")
+
+
+class Figures(Flow):
+    """The few numbers a person came for, beside each other. They change while the work goes on, so a place
+    that is there stays: only a longer number moves the ones after it."""
+
+    def __init__(self):
+        super().__init__(gap="space_xl")
+        self.drawn = ()
+
+    def put(self, figures):
+        """[(name, value, what it was before or "", tip)]"""
+        figures = tuple(figures)
+        if figures == self.drawn:
+            return
+        self.drawn = figures
+        while len(self.widgets) < len(figures):
+            one = Number()
+            one.setParent(self)
+            self.widgets = (*self.widgets, one)
+        compared = any(was for _name, _value, was, _tip in figures)
+        for at, one in enumerate(self.widgets):
+            one.setVisible(at < len(figures))
+            one.was.setVisible(compared)        # in all of them, or the numbers would not stand in one line
+        for one, figure in zip(self.widgets, figures, strict=False):
+            one.put(*figure)
+        self.refit()
 
 
 class Counters(Card):

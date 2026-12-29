@@ -822,7 +822,7 @@ def test_the_report_is_english_and_carries_every_row():
     assert "STUN server: stun.test (192.0.2.1)" in text
     assert "Public address: 203.0.113.7 - This computer is 192.0.2.20." in text
     assert "TURN, TCP 80: Answers - " in text
-    assert "Conclusion: Devices behind this router reach each other" in text
+    assert "Conclusion: Devices behind other routers can usually connect to this computer directly. Devices behind this" in text
     assert len(text.splitlines()) == 3 + len(run.rows) + 1
 
 

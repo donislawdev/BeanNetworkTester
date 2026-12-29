@@ -1,8 +1,10 @@
-"""What can be done with one connection of the list."""
+"""What can be done with a row: the lines of its menu, for the connections and for the tools."""
 from ...gui import field_actions
 from ...i18n import T
+from ...nettools import Refused
 from ...views import term_for, with_term
 from ..words import short
+from .pages import tool_page
 from .tables import NO_NAME, port_text, program_name
 
 
@@ -32,6 +34,57 @@ def limit_to(program, row):
     program.say_not_applied()
 
 
+def address_lines(program, address):
+    """What the tools can find out about an address."""
+    from ...nettools import ping        # with the first menu, not with the first window
+
+    def can_be_pinged():
+        try:
+            return bool(address and ping.parse(address).address) and program.tools.missing("ping") is None
+        except Refused:
+            return False
+    return [(T("menu.ping_address"),
+             (lambda: program.tools.open_with("ping", start=True, address=address)) if can_be_pinged() else None),
+            (T("tools.devices.menu.ports"),
+             (lambda: program.tools.open_with("portscan", address=address)) if address else None)]
+
+
+def server_lines(program, ip, port):
+    """Affect only this server from now on, or cut it off. ``port`` = "" means all of it."""
+    app, row = program.app, {"remote_ip": ip, "remote_port": port or None}
+    return [(T("win.row.only_server"), (lambda: limit_to(program, row)) if ip and not program.form.locked("dst_ip") else None),
+            (T("menu.block_ip"), (lambda: field_actions.block_ip_address(app, ip)) if ip else None)]
+
+
+def health_line(program, proto, ip, state, request):
+    """What the TCP stack measures for this connection. ``request()`` says which one it is."""
+    from ...nettools import tcphealth       # like the ping below
+    offered = tcphealth.watchable(proto, ip, state) and program.tools.missing("tcphealth") is None
+    return (T("menu.show_tcp_health"), (lambda: _watch(program, request())) if offered else None)
+
+
+def _watch(program, request):
+    program.tools.state("tcphealth").ask(request)
+    program.go(tool_page("tcphealth"))
+
+
+def _logged(row):
+    """A connection of the log. It names no address of this computer: the tool finds it by the rest."""
+    from ...nettools.tcphealth import Request
+    from ...tcpreset import Target
+    return Request(str(row.get("proc") or ""), row.get("pid") or None,
+                   target=Target(int(row["local_port"]), str(row["remote_ip"]), int(row["remote_port"])))
+
+
+def program_lines(program, name):
+    """Affect this program only, or everything but this one. ``name`` = "" when nobody knows it."""
+    app = program.app
+    return [(T("win.row.only_program", name=short(name)) if name else T("menu.target_process"),
+             (lambda: field_actions.target_process(app, name)) if name else None),
+            (T("win.row.not_program", name=short(name)) if name else T("menu.leave_process_alone"),
+             (lambda: field_actions.leave_process_alone(app, name)) if name else None)]
+
+
 def actions(program, row, column, title, said):
     """[(words, what it does)], ``None`` = a line between them, ``(words, None)`` = not possible here.
 
@@ -57,12 +110,11 @@ def actions(program, row, column, title, said):
          able(searchable, lambda: _narrow(program, row, column, False))),
         (words("menu.hide_this", "menu.hide_these"), able(searchable, lambda: _narrow(program, row, column, True))),
         None,
-        (T("win.row.only_program", name=short(name)) if named else T("menu.target_process"),
-         able(named, lambda: field_actions.target_process(app, name))),
-        (T("win.row.not_program", name=short(name)) if named else T("menu.leave_process_alone"),
-         able(named, lambda: field_actions.leave_process_alone(app, name))),
-        (T("win.row.only_server"), able(ip and not program.form.locked("dst_ip"), lambda: limit_to(program, row))),
-        (T("menu.block_ip"), able(ip, lambda: field_actions.block_ip_address(app, ip))),
+        *program_lines(program, name if named else ""),
+        *server_lines(program, ip, port_text(row, "remote_port")),
         (T("menu.reset_connection"),
          able(field_actions.can_reset(row), lambda: field_actions.reset_connection(app, row))),
+        None,
+        health_line(program, row.get("proto"), ip, "", lambda: _logged(row)),
+        *address_lines(program, ip),
     ]

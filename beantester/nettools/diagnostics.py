@@ -54,7 +54,8 @@ DETAIL_WORDS = {"yes": "tools.diagnostics.detail.yes", "no": "tools.diagnostics.
                 "not loaded": "tools.diagnostics.detail.not_loaded",
                 "none": "tools.diagnostics.detail.none",
                 "present": "tools.diagnostics.detail.present",
-                "root": "tools.diagnostics.detail.root"}       # Linux, run as root
+                "root": "tools.diagnostics.detail.root",       # Linux, run as root
+                driver.QUEUE_LATER: "tools.diagnostics.detail.queue_later"}
 CLOCK_STEPS, CLOCK_UNIT = ", steps of ", " ms"           # driver._clock_check's ok row
 LIBRARY_PREFIX = "importable, eBPFDivert "               # capture_backend._pydivert_row
 

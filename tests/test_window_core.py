@@ -20,10 +20,11 @@ from beantester.damage import IMPAIRMENT_DROP_KEYS
 from beantester.gui import assistant_link
 from beantester.gui.pages.conns import COLUMNS as OLD_COLUMNS
 from beantester.gui.prefs import PREFS, ui_key
-from beantester.i18n import set_language
+from beantester.i18n import T, set_language
 from beantester.settings import DEFAULT_SETTINGS
 from beantester.synthetic import SyntheticDivert
-from beantester.window.core import (assistants, connections, counters, desk, files, keys, questions, rows, samples,
+from beantester.window.core import (assistants, connections, counters, desk, files, keys, programs,
+                                    questions, rows, samples,
                                     session, summary, tables)
 from beantester.window.core.networks import LONGEST, shown_name
 from beantester.window.core.pages import PAGES
@@ -54,6 +55,7 @@ def play(program):
     program.session.wait()
     assert program.session.running, program.session.fault
     rig.until(lambda: any(program.samples.rates() or ()), program.tick)
+    program.settle()
 
 
 # -- no toolkit -------------------------------------------------------------------------------------------- #
@@ -407,7 +409,7 @@ def test_a_frozen_list_stands_still(program):
     play(program)
     listed = program.connections
     listed.ask()
-    rig.until(lambda: listed.rows, program.tick)
+    rig.until(lambda: listed.rows, program.settle)
     listed.freeze(True)
     before = [dict(row) for row in listed.rows]
     for _ in range(4):
@@ -861,3 +863,96 @@ def test_no_first_key_of_an_action_is_one_the_window_keeps():
     """Two owners of the same keys: Qt then calls neither."""
     own = {pref.default for pref in PREFS if pref.key in keys.HERE} - {""}
     assert len(own) > 5 and not own & set(keys._TAKEN)
+
+
+# -- the list of running programs --------------------------------------------------------------------------- #
+class Machine:
+    """A made-up computer: number of a process -> (its name, who started it)."""
+    TREE = {4: ("System", 0), 10: ("explorer.exe", 1), 20: ("steam.exe", 10), 21: ("steamwebhelper.exe", 20),
+            22: ("SteamWebHelper.exe", 21), 30: ("chrome.exe", 10), 31: ("chrome.exe", 30), 32: ("crash.exe", 31),
+            33: ("notify.exe", 32), 40: ("conhost.exe", 20), 41: ("conhost.exe", 30), 50: ("orphan.exe", 999),
+            **{100 + at: (f"app{at:02}.exe", 10) for at in range(programs.MOST_PARTS)}}
+
+    def ancestors(self, pid):
+        out, at = [], self.TREE[pid][1]
+        while at in self.TREE:
+            out.append((at, self.TREE[at][0]))
+            at = self.TREE[at][1]
+        return out
+
+
+@pytest.fixture
+def machine(monkeypatch):
+    set_language("en")
+    made = Machine()
+    names = {pid: name for pid, (name, _by) in made.TREE.items()}
+    monkeypatch.setattr(programs, "process_names", lambda: {0: "[System Process]", 60: "", **names})
+    monkeypatch.setattr(programs, "process_table", lambda: {pid: (*one, None) for pid, one in made.TREE.items()})
+    monkeypatch.setattr(programs, "PortTable", lambda: made)
+    monkeypatch.setattr(programs, "program_path", lambda pid: "" if pid == 30 else f"C:/{pid}")
+    return made
+
+
+def test_a_part_of_another_program_says_whose_it_is(machine):
+    names = programs.running()
+    assert len(names) == len({name.lower() for name in names}) and not any(name.startswith("[") for name in names)
+    known = programs.told(names)
+    told = {name.lower(): one.words for name, one in known.items()}
+    helper = next(name for name in names if name.lower() == "steamwebhelper.exe")
+    assert told[helper.lower()] == T("win.pick.part_of", name="steam.exe")
+    assert told["crash.exe"] == T("win.pick.part_of", name="chrome.exe")
+    assert told["notify.exe"] == T("win.pick.part_of", name="crash.exe")
+    assert told["steam.exe"] == T("win.pick.with_parts", n=2), "its helper and a console"
+    assert told["chrome.exe"] == T("win.pick.with_parts", n=3)
+    assert told["conhost.exe"] == "", "two programs started it, so it is a part of neither"
+    assert told["app00.exe"] == "", "Explorer opens what a person asks for"
+    assert told["orphan.exe"] == "" and told["system"] == ""
+    assert known["chrome.exe"].path == "C:/31", "the first process that says its file"
+    assert known["chrome.exe"].parts == T("win.pick.with_part", name="conhost.exe, crash.exe, notify.exe")
+    assert not [name for name, one in known.items() if bool(one.parts) != ("programs it started" in one.words)], (
+        "the names are there where the words only count them")
+
+
+def test_a_bare_name_that_reaches_further_is_written_exactly():
+    """``host.exe`` stands in ``svchost.exe`` as well. The list shows one tick, so the field must mean one program."""
+    names = ["host.exe", "svchost.exe", "other.exe"]
+    assert set(programs.named_in("HOST.exe", names)) == {"host.exe"}
+    field = programs.choose_programs("HOST.exe,!x.exe", {"host.exe", "other.exe"}, names)
+    target = matchers.parse_matcher(field, matchers.KIND_PROCESS)
+    assert [name for name in names if target.matches(7, name)] == ["host.exe", "other.exe"] and "!x.exe" in field
+    alone = programs.choose_programs(field, {"host.exe"}, ["host.exe"])
+    assert matchers.exact_name("host.exe") in alone, "what is exact already stays as it is"
+
+
+def test_a_long_list_of_programs_is_compared_only_where_it_must_be(monkeypatch):
+    """Every name against every other one took a second for 4000 of them, on the thread of the window."""
+    compared, really = [], programs.name_term
+
+    def counted(name, others=(), spaces=True):
+        compared.extend([name] if others else [])
+        return really(name, others, spaces)
+    monkeypatch.setattr(programs, "name_term", counted)
+    names = [f"app{at:04}.exe" for at in range(4000)]
+    assert programs.choose_programs(names[5], {names[5], names[7]}, names) == f"{names[5]},{names[7]}"
+    assert len(compared) <= 2
+
+
+def test_the_list_says_what_the_engine_does_with_a_family(machine):
+    """What a row promises is what targeting does: a process is hit when one of those who started it is named."""
+    names = programs.running()
+    for name, (words, _path, _parts) in programs.told(names).items():
+        target = matchers.parse_matcher(programs.choose_programs("", {name}, names), matchers.KIND_PROCESS)
+        hit = {one.lower() for pid, (one, _by) in machine.TREE.items()
+               if target.matches(pid, one) or any(target.matches(*up) for up in machine.ancestors(pid))}
+        others = hit - {name.lower()}
+        if len(others) == 1 and "started by" not in words:
+            assert words.lower() == T("win.pick.with_part", name=others.pop()).lower()
+        elif others and "started by" not in words:
+            assert words == T("win.pick.with_parts", n=len(others)), name
+        elif not others:
+            assert "affects" not in words, name
+
+
+def test_a_program_that_ended_between_two_looks_is_only_left_out(machine):
+    assert "gone.exe" not in programs.told([*programs.running(), "gone.exe"])
+    assert programs.told([]) == {}

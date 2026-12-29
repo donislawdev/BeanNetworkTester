@@ -263,19 +263,19 @@ def test_favourites_keep_their_order_their_new_name_and_the_next_start(tmp_path)
         assert nets.favourites() == ["Office", "presets.good_wifi", "presets.lte"]
         nets.rename("Office", "Home")
         nets.star("presets.lte", False)
-        nets.fold("level_1", True)
+        nets.shelf.fold("level_1", True)
         with open(program.ui.path, encoding="utf-8") as file:
             kept = json.load(file)
         assert (kept[networks.FAVOURITES], kept[networks.FOLDED]) == (["presets.good_wifi", "Home"], ["level_1"]), \
             "at once, not when the program closes: it may never get to that"
     with rig.running(tmp_path) as program:
         nets = program.networks
-        assert nets.favourites() == ["Home", "presets.good_wifi"] and nets.is_folded("level_1")
+        assert nets.favourites() == ["Home", "presets.good_wifi"] and nets.shelf.is_folded("level_1")
         nets.delete("Home")
         nets.save("Home", program.form.values)
         assert nets.favourites() == ["presets.good_wifi"], "another network of an old name is another network"
         program.forget_layout()
-        assert not nets.is_folded("level_1") and nets.favourites() == ["presets.good_wifi"]
+        assert not nets.shelf.is_folded("level_1") and nets.favourites() == ["presets.good_wifi"]
 
 
 ODD = [None, 7, "", {"a": 1}, ["x"], "no such network", "x" * 10_000, "presets.cafe", "presets.cafe", "a.exe\nb"]
@@ -288,20 +288,22 @@ def test_lists_edited_by_hand_are_read_as_far_as_they_make_sense(tmp_path):
         assert program.last_programs.targets == ["no such network", "presets.cafe", "presets.cafe", "a.exe\nb"]
         program.last_programs.note("b.exe")
         program.networks.star("presets.cafe", False)
-        program.networks.fold("yours", True)
-        assert program.networks.favourites() == [] and program.networks.is_folded("yours")
+        program.networks.shelf.fold("yours", True)
+        assert program.networks.favourites() == [] and program.networks.shelf.is_folded("yours")
 
 
 @pytest.mark.parametrize("change", [
-    lambda program: program.networks.star("presets.cafe", True), lambda program: program.networks.fold("level_1", True),
-    lambda program: program.last_programs.note("a.exe")], ids=["favourite", "folded", "last program"])
+    lambda program: program.networks.star("presets.cafe", True), lambda program: program.networks.shelf.fold("level_1", True),
+    lambda program: program.tools.shelf.star("ping", True),
+    lambda program: program.last_programs.note("a.exe")], ids=["favourite", "folded", "favourite tool", "last program"])
 def test_what_could_not_be_saved_is_said_and_kept_until_the_end(program, monkeypatch, change):
     monkeypatch.setattr(program.ui, "persist", lambda: "the disk is full")
     change(program)
     program.settle()
     assert program.log.tail(1)[0].endswith(f"{T('dialogs.not_saved')}: the disk is full")
-    assert [bool(program.networks.favourites()), program.networks.is_folded("level_1"),
-            bool(program.last_programs.targets)].count(True) == 1, "it holds while the program is open"
+    assert [bool(program.networks.favourites()), program.networks.shelf.is_folded("level_1"),
+            bool(program.tools.favourites()), bool(program.last_programs.targets)].count(True) == 1, (
+        "it holds while the program is open")
 
 
 def test_every_ready_network_can_be_a_favourite(program):

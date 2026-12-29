@@ -5,23 +5,24 @@ the person sees only that nothing happened, so here each one is kept, with the s
 complaint of Qt itself counts as well: it is the first sign of a widget used after its end.
 
 Kept out on purpose: links, sounds, shortcuts of the whole system, other programs, the network, the
-driver. Sessions run on made-up traffic.
+driver (``closed_world.py``). Sessions run on made-up traffic, and a tool whose button a hand finds asks a
+network where nobody answers.
 """
 import os
 import random
-import socket
 import subprocess
 import sys
 import traceback
 import webbrowser
 
+from closed_world import ClosedWorld
 from PySide6.QtCore import QPoint, Qt, QtMsgType, qInstallMessageHandler
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QDialog, QLineEdit, QScrollArea,
                                QTableView)
 from window_rulers import wait
 
-from beantester import globalkeys, netlink, tcpreset
+from beantester import globalkeys
 from beantester.gui import sound
 from beantester.window.core.pages import PAGES
 from beantester.window.widgets.popup import Menu
@@ -60,21 +61,7 @@ class Hands:
         patch.setattr(sound, "play", lambda *_a, **_k: None)
         patch.setattr(globalkeys, "backend", lambda *_a, **_k: None)
         patch.setattr(subprocess, "Popen", _refuse)
-        patch.setattr(tcpreset, "reset", lambda *_a: tcpreset.Outcome(tcpreset.GONE))
-        for way_out in ("connect", "connect_ex", "send", "sendall", "sendto", "sendmsg"):
-            really = getattr(socket.socket, way_out, None)
-            if really is not None:
-                patch.setattr(socket.socket, way_out, self._locked(really, way_out), raising=False)
-
-    def _locked(self, really, way_out):
-        """What Linux is asked about itself goes through a socket too, to its kernel and no further. And
-        connecting a UDP socket sends nothing: that is how the program learns its own address."""
-        def send(sock, *args, **kwargs):
-            if sock.family == netlink.AF_NETLINK or (way_out == "connect" and sock.type == socket.SOCK_DGRAM):
-                return really(sock, *args, **kwargs)
-            self._add("something in the window tried to send to the network", traceback.extract_stack())
-            raise OSError("a test window sends nothing")
-        return send
+        self.world = ClosedWorld(patch)
 
     # -- what went wrong ------------------------------------------------------------------------------- #
     def _add(self, words, stack):
@@ -244,5 +231,7 @@ class Hands:
             if at % 5 == 0:
                 self.one([lambda _top: self.window.tick()])
                 self.window.grab()                          # everything on it is painted
+            while self.world.found:
+                self.found.append(f"{self.world.found.pop(0)} after: {'; '.join(self.steps[-6:])}")
             if len(self.found) > 5:
                 return

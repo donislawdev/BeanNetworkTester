@@ -117,9 +117,7 @@ class LineChart(QWidget):
         nothing = len(points) < 2
         self._axes(painter, area, labels, bare=nothing)
         if nothing:
-            painter.setFont(theme.font())
-            painter.setPen(theme.color("text_muted"))
-            painter.drawText(area, Qt.AlignmentFlag.AlignCenter, self.waiting)
+            self._say_waiting(painter, area)
             return
         points = shorten(points, int(area.width()) // DENSE, self.seconds)
         across = lambda t: area.right() - (now - t) / self.seconds * area.width()
@@ -134,6 +132,15 @@ class LineChart(QWidget):
         painter.setClipping(False)
         if self._mouse is not None and area.left() <= self._mouse <= area.right():
             self._reading(painter, area, points, across, up, now)
+
+    def _say_waiting(self, painter, area):
+        """In the middle, with a gap in the line that would go through the words."""
+        painter.setFont(theme.font())
+        way = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
+        room = painter.boundingRect(area, way, self.waiting)
+        painter.fillRect(room.adjusted(-px("space_s"), 0, px("space_s"), 0), theme.color("card"))
+        painter.setPen(theme.color("text_muted"))
+        painter.drawText(area, way, self.waiting)
 
     def _axes(self, painter, area, labels, bare=False):
         """``bare``: without the numbers and the times. While there is no line they would be invented."""

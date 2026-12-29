@@ -16,7 +16,7 @@ from ..look.theme import theme
 from ..widgets.ask import HelpButton
 from ..widgets.base import ElidedLabel, Icon, label, px, row, set_tip, text_width, tip_html
 from ..widgets.boxes import Columns
-from ..widgets.buttons import Button, CheckBox, Switch
+from ..widgets.buttons import Button, CheckBox, Sign, Switch
 from ..widgets.chips import Chips
 from ..widgets.inputs import Choice, Input
 from ..widgets.pick import PickNames
@@ -131,7 +131,7 @@ class BoundOneOf:
 
 
 class PickPrograms:
-    """Adds what a person ticks on a list to what stands in the field already."""
+    """A list to tick instead of typing. What the field names already is ticked when it opens."""
     keys: frozenset = frozenset()
 
     def __init__(self, program, key):
@@ -139,11 +139,13 @@ class PickPrograms:
         self.widget = Button(T("win.pick.open"), "list", "inline", on_click=self._pick)
 
     def _pick(self):
+        text = self.form.raw()[self.key]
         window = PickNames(self.widget.window(), T("win.pick.programs"), T("win.pick.programs_about"),
-                           programs.running, T("win.pick.find_program"))
+                           programs.running, T("win.pick.find_program"), lambda names: programs.named_in(text, names),
+                           programs.told, T("win.pick.none"))
         picked = window.picked()
-        if picked:
-            self.form.put(self.key, programs.add_programs(self.form.raw()[self.key], picked, window.names.all))
+        if picked is not None:
+            self.form.put(self.key, programs.choose_programs(text, picked, window.names.all))
 
     def refresh(self):
         """A button that opens a list: nothing in the form changes what it shows."""
@@ -175,8 +177,7 @@ class RecentPrograms:
 
     def __init__(self, program, key):
         self.last, self.form, self.key, self.keys = program.last_programs, program.form, key, {key}
-        forget = Button("", "cross", "mini", T("win.lately.forget"), self.last.forget)
-        forget.setFixedWidth(px("mini"))
+        forget = Sign("cross", T("win.lately.forget"), self.last.forget)
         self.widget = Chips(lambda text: self.form.put(key, text), T("win.lately.title"), forget)
         self.refresh()
 

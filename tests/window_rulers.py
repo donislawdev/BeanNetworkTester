@@ -30,10 +30,15 @@ def wait(ms=0):
     loop.exec()
 
 
+def turn():
+    """The loop of the toolkit gets its turn, timers too: between two looks at something that is awaited."""
+    wait(5)
+
+
 def alive(window):
     """One tick, and the loop of the toolkit gets its turn, as in a window that is looked at."""
     window.tick()
-    wait(5)
+    turn()
 
 
 class Look:

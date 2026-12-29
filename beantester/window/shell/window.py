@@ -7,33 +7,40 @@ the scale, the letters or the language changed. Nobody loses anything.
 import ctypes
 import importlib
 
-from PySide6.QtCore import QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QRect, Qt, QTimer
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
 from ... import appinfo, crashlog, winenv
 from ...gui import global_shortcuts
-from ...gui.links import open_page
 from ...i18n import T
 from ..core import files
 from ..core.desk import Desk
-from ..core.pages import FOOTER, LINKS, PAGES, PLACES
+from ..core.help import opened as help_of
+from ..core.pages import FOOTER, LINKS, LISTED, PAGES, PLACES, place_of
 from ..core.prefs import NORMAL, SCALES
 from ..core.state import CLOCK_WINDOW, TICK_MS
 from ..look.theme import theme
+from ..widgets.ask import Explain
 from ..widgets.base import px
+from ..widgets.buttons import Sign
 from .clock import ClockWindow
 from .desk import WindowDesk
 from .frame import Notices, PageFrame
 from .keymap import Keymap
 from .log_panel import LogPanel
 from .rail import Rail
+from .screens import Screens, inside, main_room, room_at
 from .session_bar import SessionBar
 
 HIDDEN_MS = 1000                # minimised: only the history of the speed is kept going
 PLACE = "main_window"
 EDGE = 40                       # dots of a screen a window leaves free
 CAPTION_COLOR = 35              # DWMWA_CAPTION_COLOR: the bar with the title, on Windows 11
+
+
+def under_title(room):
+    """Where the inside of a window can stand on a screen: the system puts the title above it."""
+    return room.adjusted(0, EDGE, 0, 0)
 
 
 class Window(QMainWindow):
@@ -51,6 +58,7 @@ class Window(QMainWindow):
                              (program.warnings.changed, self._warned),
                              (program.log.changed, lambda: self.log.refresh()),
                              (program.moved, self._go), (program.unarranged, self._as_at_first),
+                             (program.tools.changed, self._tools_changed),
                              (program.prefs.changed, self._pref_changed)):
             source.connect(call, stays=True)
         theme.changed.connect(self._dress)
@@ -58,9 +66,13 @@ class Window(QMainWindow):
         theme.room_changed.connect(self._build_again)
         self._build()
         self.keymap = Keymap(self, self._acts())
+        self.screens = Screens(self)
+        self.screens.changed.connect(self._screens_changed)
         program.settle()                     # what was said before there was a window
         self._least()
         self._place()
+        self.winId()                         # before that it has no handle, which is what knows its screen
+        self.windowHandle().screenChanged.connect(self._other_screen)
         self._go()
         self._session_changed()
         self.centralWidget().setFocus()      # no ring on anything before a key is pressed
@@ -75,17 +87,16 @@ class Window(QMainWindow):
                 "save": lambda: files.save_settings(program), "load": lambda: files.open_settings(program),
                 "next_tab": lambda: self._step(1), "prev_tab": lambda: self._step(-1),
                 "settings": lambda: program.go("settings"), "countdown_window": program.toggle_clock,
-                "clear_log": program.log.clear, "find": self.to_search, "log": self.toggle_log,
+                "clear_log": program.log.clear, "help": self.help, "find": self.to_search, "log": self.toggle_log,
                 "bigger": lambda: self.zoom(1), "smaller": lambda: self.zoom(-1), "normal": lambda: self.zoom(0),
                 "catalogue": lambda: program.go("catalogue")}
 
     # -- built, put away, built again --------------------------------------------------------------- #
     def _build(self):
         """Everything drawn, new. Pages come when they are opened."""
-        program, side = self.program, px("logo")
-        logo = self.icons[0].pixmap(QSize(side, side), self.devicePixelRatioF())
-        self.rail = Rail(PLACES, FOOTER, program.go, logo,
-                         [(*link, lambda page=link[0]: open_page(page, program.log.say)) for link in LINKS])
+        program = self.program
+        self.rail = Rail(PLACES, FOOTER, program.go_to_place, self.icons[0],
+                         [(*link, lambda page=link[0]: program.follow(page)) for link in LINKS])
         self.bar, self.notices = SessionBar(program), Notices(program)
         self.stack, self.log = QStackedWidget(), LogPanel(program.log, self.log_open, self.toggle_log)
         right = QVBoxLayout()
@@ -111,6 +122,7 @@ class Window(QMainWindow):
                        program.scenario.changed, program.samples.taken,
                        program.session.changed, program.connections.changed, program.prefs.changed, program.host.changed):
             source.forget_views()
+        program.tools.forget_views()
         self.setUpdatesEnabled(False)
         self._put_clock_away()
         self.pages = {}
@@ -178,13 +190,24 @@ class Window(QMainWindow):
         room = self.screen().availableGeometry()
         self._no_larger_than(room)
         if self.isVisible() and not self.isMaximized():
-            frame = self.frameGeometry()
-            self.move(max(room.left(), min(frame.left(), room.right() - frame.width())),
-                      max(room.top(), min(frame.top(), room.bottom() - frame.height())))
+            self.move(inside(self.frameGeometry(), room).topLeft())
 
     def _no_larger_than(self, room):
         self.setMinimumSize(min(px("window_min_width"), room.width()),
                             min(px("window_min_height"), room.height() - EDGE))
+
+    def _other_screen(self, screen):
+        """Moved by a person to a smaller screen, the window must be able to get as small as that one."""
+        self._no_larger_than(screen.availableGeometry())
+
+    def _screens_changed(self):
+        """One is gone, or another size now. What stood on it comes to where it can be reached."""
+        room = self.screen().availableGeometry()
+        self._no_larger_than(room)
+        if room_at(self.frameGeometry().center()) is None and not self.isMaximized():
+            self.setGeometry(inside(self.geometry(), under_title(room)))
+        if self.small is not None:
+            self.small.come_back()
 
     def _place(self):
         """Where the window was, if that screen is still there. Otherwise the middle, as large as designed."""
@@ -193,14 +216,15 @@ class Window(QMainWindow):
             box = QRect(*(int(saved[side]) for side in ("x", "y", "w", "h")))
         except (TypeError, ValueError, KeyError, OverflowError):
             box = None
-        screen = QGuiApplication.screenAt(box.center()) if box is not None and box.isValid() else None
-        room = (screen or QGuiApplication.primaryScreen()).availableGeometry()
-        if screen is None:
-            box = QRect(0, 0, min(px("window_width"), room.width() - EDGE), min(px("window_height"), room.height() - EDGE))
-            box.moveCenter(room.center())
+        there = room_at(box.center()) if box is not None and box.isValid() else None
+        room = there or main_room()
         self._no_larger_than(room)              # this can be a smaller screen than the first one
-        self.setGeometry(box.intersected(room))
-        if screen is not None and saved.get("max") is True:
+        room = under_title(room)
+        if there is None:
+            box = QRect(0, 0, min(px("window_width"), room.width() - EDGE), min(px("window_height"), room.height()))
+            box.moveCenter(room.center())
+        self.setGeometry(inside(box, room))
+        if there is not None and saved.get("max") is True:
             self.setWindowState(Qt.WindowState.WindowMaximized)
 
     def _as_at_first(self):
@@ -259,13 +283,14 @@ class Window(QMainWindow):
         if page.id not in self.pages:
             module, name = page.view.split(":")
             view = getattr(importlib.import_module(f"..pages.{module}", __package__), name)(self)
-            frame = PageFrame(page, view, getattr(view, "head_actions", ()))
+            marks = (Sign("question", T("win.help.tip"), self.help), *getattr(view, "title_marks", ()))
+            frame = PageFrame(page, view, getattr(view, "head_actions", ()), self._way_back(page), marks)
             self.stack.addWidget(frame)
             self.pages[page.id] = (view, frame)
             self._bring(page.id)
         view, frame = self.pages[page.id]
         self.stack.setCurrentWidget(frame)
-        self.rail.mark(page.id)
+        self.rail.mark(place_of(page.id))
         if self.bar.quiet == page.changes_traffic:
             self.bar.quiet = not page.changes_traffic
             self.bar.refresh()
@@ -273,6 +298,11 @@ class Window(QMainWindow):
             view.open_card(self.program.card)
         self.program.card = ""
         self._refresh(view)
+        self._pace()                        # a page that goes on by itself needs the clock, the last one no longer
+
+    def _way_back(self, page):
+        """(what it says, what it does), for a page that was opened from another one."""
+        return (T(PAGES[page.under].back), lambda: self.program.go(page.under)) if page.under else None
 
     def _bring(self, page_id):
         """What the page showed before the views were built again."""
@@ -285,8 +315,14 @@ class Window(QMainWindow):
 
     def _step(self, by):
         places = [page.id for page in (*PLACES, *FOOTER)]
-        at = places.index(self.program.page) if self.program.page in places else 0
-        self.program.go(places[(at + by) % len(places)])
+        here = place_of(self.program.page)
+        at = places.index(here) if here in places else 0
+        self.program.go_to_place(places[(at + by) % len(places)])
+
+    def help(self):
+        """About the page on screen."""
+        title, what = help_of(self.program, self.program.page)
+        Explain(self, title, **what).exec()
 
     def to_search(self):
         view = self.pages[self.program.page][0]
@@ -301,8 +337,7 @@ class Window(QMainWindow):
     def _session_changed(self):
         running = self.program.session.running
         self.bar.refresh()
-        for page in PLACES:
-            self.rail.items[page.id].set_live(running and page.shows_session)
+        self._light()
         self.setWindowIcon(self.icons[running])
         self.setWindowTitle(f"{appinfo.APP_NAME}  {T('app.title.running')}" if running else appinfo.APP_NAME)
         self.program.warnings.look()
@@ -310,6 +345,16 @@ class Window(QMainWindow):
         self._pace()
         if self.program.page in self.pages:
             self._refresh(self.pages[self.program.page][0])
+
+    def _light(self):
+        """A dot in the rail beside a place where something is going on."""
+        for page in PLACES:
+            self.rail.items[page.id].set_live(self.program.session.running and page.shows_session)
+        self.rail.items[LISTED].set_live(bool(self.program.tools.working))
+
+    def _tools_changed(self):
+        self._light()
+        self._pace()
 
     def _small_clock(self):
         wanted = self.program.session.running and self.program.prefs[CLOCK_WINDOW]
@@ -331,7 +376,7 @@ class Window(QMainWindow):
 
     def _pace(self):
         """No clock while nothing changes by itself: an idle window does not wake the processor."""
-        if self.program.session.state == "stopped":
+        if self.program.session.state == "stopped" and not self.program.tools.beats:
             self.timer.stop()
             return
         wanted = HIDDEN_MS if self.isMinimized() else TICK_MS

@@ -36,13 +36,18 @@ UI_STATE_NAME = "bean_network_tester_ui.json"
 # beside the window state, never in it - that one gets pasted into bug reports.
 DEVICES_NAME = "bean_network_tester_devices.json"
 DEVICES_CSV_NAME = "bean_network_tester_devices.csv"
+# How much the program was used, until it has asked for support, and that it has
+# (window/core/support.py). Not in the window state either: that one is reset, and
+# two open windows write it over each other.
+USAGE_NAME = "bean_network_tester_usage.json"
+SUPPORT_ASKED_NAME = "bean_network_tester_support_asked.txt"
 
 # What migration carries. Derived from the names above rather than repeated: a new
 # user file that is added below and forgotten here would simply never be adopted,
 # and nothing would say so.
 USER_FILE_NAMES = (PROFILE_NAME, STATS_CSV_NAME, CONNECTIONS_CSV_NAME, SOCKETS_CSV_NAME,
                    PORTS_CSV_NAME, PORT_SCAN_CSV_NAME, UI_STATE_NAME, DEVICES_NAME,
-                   DEVICES_CSV_NAME)
+                   DEVICES_CSV_NAME, USAGE_NAME, SUPPORT_ASKED_NAME)
 
 
 def is_frozen():
@@ -393,6 +398,22 @@ def write_atomically(path, write, newline=None, binary=False):
             with crashlog.quiet("paths.write_atomically"):
                 os.remove(made[0])
         raise
+
+
+def create_once(path, text):
+    """Create ``path`` with ``text`` in it. False when something has that name already.
+
+    Of two programs that call this at one moment one gets True (``O_EXCL``), and a link
+    planted under that name is something that has it, so it is never followed. Raises what
+    the filesystem raises, a missing directory included.
+    """
+    try:
+        with open(path, "x", encoding="utf-8", newline="") as f:
+            f.write(text)
+    except FileExistsError:
+        return False
+    hand_back(path)
+    return True
 
 
 def _same_directory(a, b):
