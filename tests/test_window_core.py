@@ -245,6 +245,34 @@ def test_a_driver_that_does_not_open_is_told(program):
     assert ("fault", "bad") in [found[:2] for found in program.warnings.now]
 
 
+@pytest.mark.parametrize("fault, said", [(SystemExit("the driver gave up"), "the driver gave up"),
+                                         (OSError(5, "no"), "no"), (MemoryError(), "MemoryError")])
+def test_the_person_reads_what_really_stopped_a_start(program, fault, said):
+    """Also a fault that is no ``Exception``, and one that brings no words with it."""
+    def broken():
+        raise fault
+    program.session.open_divert = broken
+    program.session.start()
+    program.session.wait()
+    assert program.session.state == session.STOPPED
+    assert said in program.session.fault, program.session.fault
+
+
+def test_a_fault_while_stopping_ends_the_session_and_is_noted(program, monkeypatch):
+    noted, fault = [], SystemExit("the driver gave up")
+    play(program)
+    really = program.session.engine.stop
+
+    def broken():
+        really()
+        raise fault
+    monkeypatch.setattr(program.session.engine, "stop", broken)
+    monkeypatch.setattr(session.crashlog, "note", lambda error, area: noted.append(error))
+    program.session.stop()
+    program.session.wait()
+    assert program.session.state == session.STOPPED and noted == [fault]
+
+
 def test_a_session_that_broke_by_itself_calls_the_person_back(program):
     play(program)
     program.session.engine.worker_failed(OSError(5, "the driver went away"))

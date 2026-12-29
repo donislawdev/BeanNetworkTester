@@ -152,11 +152,10 @@ class Session:
 
     def _begin(self, state, work, applied):
         def go():
-            error = RuntimeError("the thread was ended")        # until the work says otherwise
+            error = None
             try:
                 work()
-                error = None
-            except Exception as fault:          # carried to the window's thread, never swallowed
+            except BaseException as fault:      # NOSONAR: carried to the window's thread, never swallowed
                 error = fault
             finally:
                 self._answers.put((state, error))
@@ -198,7 +197,7 @@ class Session:
         if error is not None:
             self._set(STOPPED, None)
             if not assistant_link.start_failed(program.app, error):
-                self.refused(start_failure_message(error, program.may_capture))
+                self.refused(start_failure_message(error, program.may_capture) or repr(error))
             return
         if self.closing:
             return
