@@ -1861,7 +1861,7 @@ def test_a_copy_started_for_elevation_never_asks_again(monkeypatch):
     # exit handler at the user's own crash folder - main() calls it first thing.
     monkeypatch.setattr(crashlog, "install", lambda native=True: None)
     monkeypatch.setattr(crashlog, "arm_native", lambda: None)   # no crashes/ folder here
-    monkeypatch.setitem(sys.modules, "tkinter", None)           # the window stops at "No tkinter"
+    monkeypatch.setattr(cli.window, "run", lambda: exitcodes.RUNTIME)      # no window here
 
     for argv in ([winenv.UAC_RELAUNCH], ["--gui", winenv.UAC_RELAUNCH]):
         asked.clear()

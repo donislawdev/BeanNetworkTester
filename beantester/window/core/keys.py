@@ -24,6 +24,7 @@ class Fixed:
 FIXED = (Fixed("help", ("F1",), "win.key.help"),
          Fixed("find", ("Ctrl+F",), "win.key.find"),
          Fixed("log", ("Ctrl+L",), "win.key.log"),
+         Fixed("rail", ("Ctrl+B",), "win.key.rail"),
          Fixed("bigger", ("Ctrl++", "Ctrl+="), "win.key.bigger"),
          Fixed("smaller", ("Ctrl+-",), "win.key.smaller"),
          Fixed("normal", ("Ctrl+0",), "win.key.normal"),

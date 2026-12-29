@@ -20,6 +20,8 @@ STROKE = {
     "back": '<path d="M8.500 5 4 9.500 8.500 14"/><path d="M4 9.500h10.500a5 5 0 0 1 0 10H10"/>',
     "down": '<path d="m6 9 6 6 6-6"/>',
     "right": '<path d="m9 6 6 6-6 6"/>',
+    "fold": '<path d="m11 6-6 6 6 6M18 6l-6 6 6 6"/>',
+    "unfold": '<path d="m13 6 6 6-6 6M6 6l6 6-6 6"/>',
     "up": '<path d="m6 15 6-6 6 6"/>',
     "arrow_down": '<path d="M12 4v15M6 13l6 6 6-6"/>',
     "arrow_up": '<path d="M12 20V5M6 11l6-6 6 6"/>',

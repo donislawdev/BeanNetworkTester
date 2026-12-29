@@ -697,30 +697,34 @@ def test_cleanup_keeps_a_non_empty_native_file(isolated):
 
 
 # -- 9) the GUI arms too, and leaves a breadcrumb the C stack cannot carry ---- #
+def _without_the_toolkit(monkeypatch):
+    """A Python without PySide6, whatever this process has loaded already."""
+    monkeypatch.setitem(sys.modules, "PySide6", None)
+    monkeypatch.delitem(sys.modules, "beantester.window.start", raising=False)
+
+
 def test_the_gui_arms_native_capture_without_ever_starting_a_capture(isolated, monkeypatch):
-    """The reported crash: ``access violation`` in ``tkinter mainloop``, no Python
+    """The reported crash: an ``access violation`` in the loop of the window, no Python
     frame above it, no session running.
 
     It was recorded ONLY because that process had started a capture earlier in its
     life (arm_native never disarms). A GUI that never starts a session would have
     left nothing at all, which is the hole this closes.
 
-    Driven with tkinter made un-importable on purpose, so the test asserts the same
-    thing on the Linux runner as on this machine - see the comment in cli._run_gui.
-    Reaching a real Tk root here would make it a Windows-only guard pretending to
-    be a general one.
+    Driven without the toolkit on purpose: arming comes before it is loaded, and the
+    test needs no screen (see the comment in cli._run_gui).
     """
     from beantester import cli, exitcodes, linuxenv, winenv
 
     monkeypatch.setattr(winenv, "is_windows", lambda: False)   # skip the elevation dance
     monkeypatch.setattr(linuxenv, "wants_root", lambda: False)  # and pkexec's on Linux
     monkeypatch.setattr(cli, "is_frozen", lambda: False)
-    monkeypatch.setitem(sys.modules, "tkinter", None)          # import tkinter -> ImportError
+    _without_the_toolkit(monkeypatch)
     crashlog._arm_wanted[0] = True                             # what install(native=True) records
 
     try:
         code = cli._run_gui([])
-        assert code == exitcodes.RUNTIME, "a GUI with no tkinter still reports RUNTIME"
+        assert code == exitcodes.RUNTIME, "a GUI with no toolkit still reports RUNTIME"
         assert crashlog._armed[0], (
             "the GUI entry point must arm native capture; without this a hard crash "
             "in a process that never ran a capture is recorded NOWHERE")
@@ -1165,19 +1169,10 @@ def test_a_breadcrumb_no_parser_can_read_does_not_stop_the_exit_cleanup(isolated
 
 
 # -- 11) a window that does not open says why (external review, P3-40) ------- #
-class _BrokenGui(types.ModuleType):
-    """``beantester.gui`` with a bug in it: any name looked up raises."""
-
-    def __getattr__(self, name):
-        raise NameError(f"name 'undefined_helper' is not defined (while loading {name})")
-
-
-def _gui_start(monkeypatch, frozen=False, gui=None, tkinter=None):
-    """Drive cli._run_gui to the point the window would open, with nothing real.
-
-    The real tkinter is replaced either way, so the test asserts the same thing
-    on a runner without Tk as on this machine. ``detach_console`` is ALWAYS
-    replaced: the real one would cut this test process off its console.
+def _gui_start(monkeypatch, frozen=False, fails=None):
+    """Drive cli._run_gui to the point the window would open, with nothing real: the
+    window ``fails`` instead. ``detach_console`` is ALWAYS replaced: the real one would
+    cut this test process off its console.
     """
     from beantester import cli, linuxenv, winenv
 
@@ -1187,9 +1182,10 @@ def _gui_start(monkeypatch, frozen=False, gui=None, tkinter=None):
     monkeypatch.setattr(winenv, "detach_console", lambda: True)
     monkeypatch.setattr(winenv, "show_error", lambda title, text: shown.append((title, text)))
     monkeypatch.setattr(cli, "is_frozen", lambda: frozen)
-    monkeypatch.setitem(sys.modules, "tkinter", tkinter)
-    if gui is not None:
-        monkeypatch.setitem(sys.modules, "beantester.gui", gui)
+    if fails is not None:
+        def opens():
+            raise fails
+        monkeypatch.setattr(cli.window, "run", opens)
     return cli, shown
 
 
@@ -1197,13 +1193,19 @@ def _sources(entries):
     return [e["source"] for e in entries]
 
 
-def test_a_broken_gui_package_is_not_called_a_missing_tkinter(isolated, monkeypatch, capsys):
-    """Any exception at the import used to read "No tkinter" and reach no crash
-    log - a bug in the GUI package looked like a Python without Tk."""
+@pytest.mark.parametrize("fault", [
+    NameError("name 'undefined_helper' is not defined"),
+    RuntimeError("the window broke"),
+    ImportError("cannot import name 'Row'", name="beantester.window.widgets.table"),
+    ModuleNotFoundError("No module named 'psutil'", name="psutil"),
+    ImportError("cannot import name 'QNothing' from 'PySide6.QtGui'", name="PySide6.QtGui"),
+], ids=["name", "runtime", "our import", "another module", "a name Qt has not"])
+def test_a_bug_in_the_window_is_not_called_a_missing_toolkit(isolated, monkeypatch, capsys, fault):
+    """Any exception at the start used to read like a Python without the toolkit, and
+    reached no crash log."""
     from beantester import exitcodes
 
-    cli, shown = _gui_start(monkeypatch, tkinter=types.ModuleType("tkinter"),
-                            gui=_BrokenGui("beantester.gui"))
+    cli, shown = _gui_start(monkeypatch, fails=fault)
     try:
         code = cli._run_gui([])
     finally:
@@ -1211,34 +1213,11 @@ def test_a_broken_gui_package_is_not_called_a_missing_tkinter(isolated, monkeypa
     err = capsys.readouterr().err
 
     assert code == exitcodes.RUNTIME
-    assert "No tkinter" not in err, f"a bug was called a missing tkinter: {err!r}"
-    assert "could not open" in err and "NameError" in err, err
+    assert "not installed" not in err, f"a bug was called a missing toolkit: {err!r}"
+    assert "could not open" in err and type(fault).__name__ in err, err
     assert _sources(_entries(isolated)) == ["gui-start"], (
         f"the bug must be in the crash log (got {_entries(isolated)})")
     assert shown == [], "a run from sources has a console - no box"
-
-
-def test_a_tk_that_cannot_start_is_said_and_recorded(isolated, monkeypatch, capsys):
-    """The root window is the same kind of failure as the import: no window. It
-    left a traceback on a stderr the frozen build had already thrown away."""
-    from beantester import exitcodes
-
-    def no_display(**_options):
-        raise RuntimeError("no display name and no $DISPLAY environment variable")
-
-    fake_tk = types.ModuleType("tkinter")
-    fake_tk.Tk = no_display                     # type: ignore[attr-defined]
-    fake_gui = types.ModuleType("beantester.gui")
-    fake_gui.App = lambda root: None            # type: ignore[attr-defined]
-    cli, _ = _gui_start(monkeypatch, tkinter=fake_tk, gui=fake_gui)
-    try:
-        code = cli._run_gui([])
-    finally:
-        crashlog._cleanup_native()
-
-    assert code == exitcodes.RUNTIME
-    assert "RuntimeError" in capsys.readouterr().err
-    assert _sources(_entries(isolated)) == ["gui-start"]
 
 
 def test_the_frozen_build_shows_why_its_window_did_not_open(isolated, monkeypatch, capsys):
@@ -1246,8 +1225,7 @@ def test_the_frozen_build_shows_why_its_window_did_not_open(isolated, monkeypatc
     stderr reached a null sink and a double-clicked exe vanished with exit 1."""
     from beantester import appinfo
 
-    cli, shown = _gui_start(monkeypatch, frozen=True, tkinter=types.ModuleType("tkinter"),
-                            gui=_BrokenGui("beantester.gui"))
+    cli, shown = _gui_start(monkeypatch, frozen=True, fails=NameError("name 'undefined_helper' is not defined"))
     try:
         cli._run_gui([])
     finally:
@@ -1282,33 +1260,52 @@ def test_the_error_box_carries_the_text_under_the_program_name(monkeypatch):
     assert winenv.show_error("t", "x") is False
 
 
-def test_a_missing_tkinter_is_not_a_crash(isolated, monkeypatch, capsys):
-    """The one failure that IS "No tkinter": a Python without Tk is the machine's
-    business, not a bug to record - and the frozen build still shows it."""
-    cli, shown = _gui_start(monkeypatch, frozen=True, tkinter=None)
+def test_a_missing_toolkit_is_not_a_crash(isolated, monkeypatch, capsys):
+    """A Python without PySide6 is the machine's business, not a bug to record - and the
+    frozen build still shows it. The real import, stopped where such a Python stops."""
+    cli, shown = _gui_start(monkeypatch, frozen=True)
+    _without_the_toolkit(monkeypatch)
     try:
         cli._run_gui([])
     finally:
         crashlog._cleanup_native()
 
-    assert "No tkinter" in capsys.readouterr().err
-    assert _entries(isolated) == [], "a missing tkinter was recorded as a crash"
-    assert len(shown) == 1 and "No tkinter" in shown[0][1], shown
-
-
-def test_a_library_of_the_system_tk_cannot_load_is_named(isolated, monkeypatch, capsys):
-    """Measured 2026-10-28: the Linux package on a system without libXft said "No
-    tkinter" - tkinter was there, a library of the system was not. The line names it,
-    and still offers the command line; it is the machine's business, not a crash."""
-    cli, shown = _gui_start(monkeypatch, frozen=True)
-    missing = ImportError("libXft.so.2: cannot open shared object file: No such file or "
-                          "directory", name="_tkinter")
-    cli._window_did_not_open(missing)
     err = capsys.readouterr().err
-    assert "libXft.so.2" in err and "No tkinter" not in err, err
+    assert "The window needs PySide6, and it is not installed" in err and "--simulate" in err, err
+    assert _entries(isolated) == [], "a missing toolkit was recorded as a crash"
+    assert len(shown) == 1 and "PySide6" in shown[0][1], shown
+
+
+def test_a_computer_without_a_screen_is_not_a_crash(isolated, monkeypatch, capsys):
+    """Over ssh or in a container nothing broke: there is only no screen."""
+    from beantester.window.screen import NoScreen
+
+    cli, shown = _gui_start(monkeypatch, fails=NoScreen("no screen answers here"))
+    try:
+        cli._run_gui([])
+    finally:
+        crashlog._cleanup_native()
+    err = capsys.readouterr().err
+    assert "There is no screen here" in err and "--simulate" in err and "could not open" not in err, err
+    assert _entries(isolated) == [] and shown == []
+
+
+def test_a_library_of_the_system_the_toolkit_cannot_load_is_named(isolated, monkeypatch, capsys):
+    """The toolkit is there and a library of the system is not: a clean Ubuntu has no
+    libxcb-cursor (measured 2026-12-29). The line names it, and still offers the command
+    line; it is the machine's business, not a crash."""
+    missing = ImportError("libxcb-cursor.so.0: cannot open shared object file: No such file or directory",
+                          name="PySide6")
+    cli, shown = _gui_start(monkeypatch, frozen=True, fails=missing)
+    try:
+        cli._run_gui([])
+    finally:
+        crashlog._cleanup_native()
+    err = capsys.readouterr().err
+    assert "libxcb-cursor.so.0" in err and "needs PySide6" not in err, err
     assert "--simulate" in err, err
     assert _entries(isolated) == [], "a missing library was recorded as a crash"
-    assert len(shown) == 1 and "libXft.so.2" in shown[0][1], shown
+    assert len(shown) == 1 and "libxcb-cursor.so.0" in shown[0][1], shown
 
 
 # -- what a repeat and a first record cost (performance review 2026-09-26) ----- #

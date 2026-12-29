@@ -29,13 +29,15 @@ import tempfile
 import time
 
 WINDOW_TITLE = "Bean Network Tester"
-WINDOW_CLASS = "Beannetworktester"            # beantester/desktop.py WINDOW_CLASS (Tk's form)
+WINDOW_CLASS = "Bean Network Tester"          # beantester/desktop.py WINDOW_CLASS
 ENTRY_FILE = "com.donislawdev.BeanNetworkTester.desktop"
 WINDOW_WAIT_S = 30
 CONFIG_ERROR = 3
 
 # What a clean start must never print (each was seen: tools/linux_bundle.py, cli.py).
-NOISE = ("Fontconfig", "Traceback", "symbol lookup error", "No tkinter", "could not open")
+# The last ones are how Qt begins a warning of its own.
+NOISE = ("Fontconfig", "Traceback", "symbol lookup error", "The window needs", "There is no screen", "could not open",
+         "qt.", "QObject", "QPainter", "QFont", "QWidget", "QXcb")
 
 
 def judge_codes(version, simulated, bad):
@@ -131,9 +133,8 @@ def window_line(title=WINDOW_TITLE):
     """The line ``xwininfo -root -tree`` gives the program's main window (it carries
     the window's class): of the windows of that title, the one of the program's
     class, else the first, so that ``judge_window`` names a wrong class; None
-    without one. A tooltip is a top-level window of the same title, and Xvfb's
-    pointer starts in the middle of the screen, where it can rest on a field that
-    has one - the tooltip is then listed before the main window."""
+    without one. Qt keeps a window of one pixel with the same title and no class, and
+    lists it before the main one (measured 2026-12-29)."""
     tree = subprocess.run(["xwininfo", "-root", "-tree"], capture_output=True,
                           text=True, timeout=10, check=False).stdout
     titled = [line for line in tree.splitlines() if f'"{title}": (' in line]

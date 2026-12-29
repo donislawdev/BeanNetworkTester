@@ -12,16 +12,14 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import ci_linux_package_smoke as smoke                       # noqa: E402
 
-# xwininfo -root -tree lines of the window: ours, and Tk's default class (measured).
-WINDOW = '     0x2004b0 "Bean Network Tester": ("beannetworktester" "Beannetworktester")  1000x810+140+30'
-TK_DEFAULT = '     0x2004b0 "Bean Network Tester": ("tk" "Tk")  1000x810+140+30  +140+30'
-# A tooltip is a top-level window of the program's title too. Xvfb's pointer starts in the
-# middle of the screen and rested on a field with one: the tooltip was listed before the
-# main window (WSL Ubuntu, 3 starts of 3, 2026-11-12).
-TOOLTIP = '     0x200665 "Bean Network Tester": ("!toplevel" "Toplevel")  366x140+493+427  +493+427'
-OTHER_TITLE = '     0x300010 "Settings": ("beannetworktester" "Beannetworktester")  400x300+0+0  +0+0'
+# xwininfo -root -tree lines (measured 2026-12-29): the window, and the one of one pixel that
+# Qt lists before it, with the same title and no class. The third is a class no entry names.
+WINDOW = '     0x200007 "Bean Network Tester": ("BeanNetworkTester" "Bean Network Tester")  1360x860+120+90'
+OF_QT = '     0x200009 "Bean Network Tester": ()  1x1+0+0  +0+0'
+OTHER_CLASS = '     0x200007 "Bean Network Tester": ("BeanNetworkTester" "Python3")  1360x860+120+90  +120+90'
+OTHER_TITLE = '     0x300010 "Settings": ("BeanNetworkTester" "Bean Network Tester")  400x300+0+0  +0+0'
 PROGRAM = "/t/BeanNetworkTester/BeanNetworkTester"
-ENTRY = f'[Desktop Entry]\nExec="{PROGRAM}"\nStartupWMClass=Beannetworktester\n'
+ENTRY = f'[Desktop Entry]\nExec="{PROGRAM}"\nStartupWMClass=Bean Network Tester\n'
 GOOD_REPRO ="[bean] Reproduce: ~/work/BeanNetworkTester/BeanNetworkTester --duration 2 --seed 42 --simulate\n"
 
 
@@ -60,10 +58,11 @@ def test_a_data_folder_elsewhere_is_named():
 
 def test_a_window_that_did_not_open_or_spoke_is_named():
     check("no window", "no window" in " ".join(smoke.judge_window(None, "")))
-    check("Tk's default class", "class" in " ".join(smoke.judge_window(TK_DEFAULT, "")))
+    check("another class", "class" in " ".join(smoke.judge_window(OTHER_CLASS, "")))
     for line in ('Fontconfig warning: "/etc/fonts/conf.d/48-guessfamily.conf", line 19',
                  "fc-match: symbol lookup error: fc-match: undefined symbol",
-                 "No tkinter. Use CLI mode", "Traceback (most recent call last):"):
+                 "The window needs PySide6, and it is not installed.", "Traceback (most recent call last):",
+                 "qt.qpa.plugin: Could not load the Qt platform plugin", "QPainter::begin: Paint device returned"):
         found = smoke.judge_window(WINDOW, line + "\n")
         check(f"{line[:30]!r} is caught", len(found) == 1 and "printed 1 line" in found[0], f"({found})")
 
@@ -76,15 +75,15 @@ def _window_among(monkeypatch, *lines):
     return smoke.window_line()
 
 
-def test_the_main_window_is_judged_behind_a_tooltip(monkeypatch):
-    """A tooltip of the same title listed first must not stand in for the main window,
-    and a main window of the wrong class is still named."""
-    found = _window_among(monkeypatch, TOOLTIP, WINDOW)
-    check("the main window, not the tooltip", found == WINDOW, f"({found!r})")
+def test_the_main_window_is_judged_behind_another_of_its_title(monkeypatch):
+    """The small window Qt keeps must not stand in for the main one, and a main window
+    of the wrong class is still named."""
+    found = _window_among(monkeypatch, OF_QT, WINDOW)
+    check("the main window, not Qt's own", found == WINDOW, f"({found!r})")
     check("so the judge passes it", smoke.judge_window(found, "") == [])
-    for lines, why in (((TOOLTIP, TK_DEFAULT), "a tooltip and Tk's default class"),
-                       ((TK_DEFAULT,), "only Tk's default class"),
-                       ((TOOLTIP, OTHER_TITLE), "the program's class under another title")):
+    for lines, why in (((OF_QT, OTHER_CLASS), "Qt's own and another class"),
+                       ((OTHER_CLASS,), "only another class"),
+                       ((OF_QT, OTHER_TITLE), "the program's class under another title")):
         named = smoke.judge_window(_window_among(monkeypatch, *lines), "")
         check(f"{why}: the class is named", any("class" in f for f in named), f"({named})")
     check("no window of that title", _window_among(monkeypatch, OTHER_TITLE) is None)
@@ -93,7 +92,7 @@ def test_the_main_window_is_judged_behind_a_tooltip(monkeypatch):
 def test_every_wrong_menu_entry_is_named():
     for case, word in (((5, None, "", PROGRAM, True), "answered 5"),
                        ((0, ENTRY.replace(PROGRAM, "/elsewhere/B"), "", PROGRAM, True), "this program"),
-                       ((0, ENTRY.replace("StartupWMClass=Beannetworktester", ""), "", PROGRAM, True),
+                       ((0, ENTRY.replace("StartupWMClass=Bean Network Tester", ""), "", PROGRAM, True),
                         "class"),
                        ((0, ENTRY, "x.desktop: error: value is not quoted\n", PROGRAM, True),
                         "desktop-file-validate"),

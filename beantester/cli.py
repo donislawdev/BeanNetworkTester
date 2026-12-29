@@ -18,7 +18,7 @@ import re
 import sys
 import time
 
-from . import appinfo, capture_backend, clilog, desktop, driver, exitcodes, linuxenv, winenv
+from . import appinfo, capture_backend, clilog, driver, exitcodes, linuxenv, winenv
 from .appinfo import command_name
 from .cliargs import CliError, build_arg_parser, config_from_args, fail
 from .clilog import CliLog
@@ -915,7 +915,7 @@ def run_cli(argv=None, sleep=time.sleep, clock=time.monotonic, engine=None,
 def _run_gui(argv, relaunched=False):
     """GUI mode from the same (console-subsystem) binary - see winenv.py."""
     if winenv.is_windows() and not winenv.is_admin() and not relaunched:
-        # capture needs an elevated token; ask for it before Tk exists. If the
+        # capture needs an elevated token; ask for it before the window exists. If the
         # user says no we keep going: the GUI still opens (and explains why a
         # session cannot start), it just cannot capture. The copy started by
         # elevate_self never asks again, admin or not (see winenv.UAC_RELAUNCH).
@@ -928,59 +928,41 @@ def _run_gui(argv, relaunched=False):
         code = linuxenv.ask_for_root(argv)
         if code is not None:
             return code
-    linuxenv.take_desktop(switches=(window.SWITCH,))    # in the copy pkexec started: the person's screen
+    linuxenv.take_desktop()                  # in the copy pkexec started: the person's screen
     if is_frozen():
         winenv.detach_console()               # no black window behind the GUI
     # Arm hard-crash capture for the GUI too, not only for a real capture session
-    # (engine.start does that). A Tk process can die at the C level without any
-    # Python frame - measured: an access violation inside `tkinter mainloop` with
-    # nothing above it - and until this line such a crash was recorded NOWHERE
-    # unless the same process happened to have started a session earlier. See
-    # crashlog.arm_native for what this costs.
+    # (engine.start does that). A window can die at the C level without any Python
+    # frame, and without this line such a crash is recorded NOWHERE unless the same
+    # process happened to have started a session earlier. See crashlog.arm_native for
+    # what this costs.
     #
-    # BEFORE the import, not after: importing Tk is itself a native surface, and a
-    # machine without tkinter simply exits cleanly below, at which point the atexit
-    # `_cleanup_native` removes the empty file and the directory again. Arming after
-    # the import would also make the guard for this line untestable anywhere Tk is
-    # missing, i.e. green here and vacuous on the Linux runner.
+    # BEFORE the toolkit is loaded, not after: loading it is itself a native surface,
+    # and a machine without it simply exits cleanly below, at which point the atexit
+    # `_cleanup_native` removes the empty file and the directory again.
     crashlog.arm_native()
-    root = None
     try:
-        if window.wanted():
-            return window.run()
-        import tkinter as tk
-
-        from .gui import App
-        winenv.set_dpi_awareness()            # before the Tk root exists
-        # The class the Linux menu entry names (StartupWMClass): Tk's default "Tk"
-        # matches no entry, and GNOME shows such a window as a program of its own.
-        root = tk.Tk(className=desktop.WINDOW_CLASS)
-        App(root)
+        return window.run()
     except Exception as exc:
-        # A copy pkexec started whose Tk cannot start (the person's display out of its
+        # A copy pkexec started that finds no screen (the person's display out of its
         # reach) answers NO_WINDOW: the person's process then opens the window. Not a
         # failure, so no crash report: until 2026-11-04 this went through
         # _window_did_not_open first, which said "The window could not open" and left
         # a crash report in the person's data folder a moment before the window
-        # opened (measured by the `linux_pkexec` rig's no_window case). The line names
-        # no cause on purpose: a Tk that cannot start for any OTHER reason fails the
-        # same way in the person's process, which then reports it as theirs.
-        if root is None and type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():
+        # opened (measured by the `linux_pkexec` rig's no_window case).
+        if type(exc).__name__ == _NO_SCREEN and linuxenv.started_by_pkexec():
             print("The window could not open as administrator: it opens without "
                   "administrator rights", file=sys.stderr)
             return linuxenv.NO_WINDOW
         return _window_did_not_open(exc)
-    root.mainloop()
-    return exitcodes.OK
 
 
-# What the two toolkits raise when there is no screen to open a window on.
-_NO_SCREEN = ("TclError", "NoScreen")
+# ``window.screen.NoScreen``, by its name: importing it here would load the window's
+# package for every command.
+_NO_SCREEN = "NoScreen"
 
 # The modules whose absence means "this Python has no toolkit", not "this program broke".
-_NO_TK = "No tkinter. Use CLI mode"
-_NO_QT = "The window needs PySide6, and it is not installed. The command line works without it"
-_TOOLKITS = {"tkinter": _NO_TK, "_tkinter": _NO_TK, "PySide6": _NO_QT, "shiboken6": _NO_QT}
+_TOOLKIT = ("PySide6", "shiboken6")
 
 # The loader's words for a library it could not find (glibc's dlopen error).
 _MISSING_LIBRARY = re.compile(r"(\S+\.so[.0-9]*): cannot open shared object file")
@@ -989,26 +971,26 @@ _MISSING_LIBRARY = re.compile(r"(\S+\.so[.0-9]*): cannot open shared object file
 def _window_did_not_open(exc):
     """GUI mode ended before its window could be used: say why, where it is seen.
 
-    Only a missing Tk is "No tkinter". Anything else - a bug in the GUI package, a
-    Tk that cannot start - used to be called that as well and recorded nowhere.
-    And in the frozen build the line went to the null sink ``detach_console`` put
-    in place of stderr, so a double-clicked exe just vanished with exit code 1.
+    Only a toolkit that is not there is said to be missing. Anything else is a fault of
+    ours, and is recorded. In the frozen build the line also comes in a window of the
+    system: ``detach_console`` put a null sink in place of stderr, and a double-clicked
+    exe would just vanish with exit code 1.
 
-    A Tk that is there but cannot load a library of the system is not "No
-    tkinter" either. MEASURED 2026-10-28: the Linux package on a system without
-    libXft said exactly that - the library is named instead (the system's package
-    for it has a different name on every distribution, so none is guessed).
+    A toolkit that is there but cannot load a library of the system is something else
+    again: that library is named (the system's package for it has a different name on
+    every distribution, so none is guessed).
     """
     toolkit = (exc.name or "").split(".")[0] if isinstance(exc, ImportError) else ""
     missing = _MISSING_LIBRARY.search(str(exc))
     example = f"{command_name(simulate=True)} --simulate --loss 5"
-    if toolkit in _TOOLKITS and (missing or isinstance(exc, ModuleNotFoundError)):
+    if toolkit in _TOOLKIT and (missing or isinstance(exc, ModuleNotFoundError)):
         if missing:
             text = (f"The window needs {missing.group(1)} from the system, and it is not "
                     f"installed. The command line works without it, e.g.:  {example}")
         else:
-            text = f"{_TOOLKITS[toolkit]}, e.g.:  {example}"
-    elif type(exc).__name__ == "NoScreen":        # over ssh, in a container: nothing broke
+            text = ("The window needs PySide6, and it is not installed. The command line works without it, "
+                    f"e.g.:  {example}")
+    elif type(exc).__name__ == _NO_SCREEN:        # over ssh, in a container: nothing broke
         text = f"There is no screen here to open a window on. The command line works without it, e.g.:  {example}"
     else:
         text = f"The window could not open: {type(exc).__name__}: {exc}"

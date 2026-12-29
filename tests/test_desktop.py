@@ -10,11 +10,10 @@ import os
 import shutil
 import subprocess
 import sys
-import types
 
 import pytest
 
-from beantester import appinfo, cli, desktop, exitcodes, linuxenv, paths, winenv
+from beantester import appinfo, cli, desktop, exitcodes, paths
 from fakes import check
 
 PROGRAM = "/u/ana/BeanNetworkTester/BeanNetworkTester"
@@ -214,29 +213,8 @@ def test_install_and_remove_together_is_a_usage_error(capsys):
     capsys.readouterr()
 
 
-def test_the_class_is_written_the_way_tk_gives_it():
-    """Tk title-cases the class it is given (measured: "BeanNetworkTester" became
-    "Beannetworktester"), so a class in any other form is one no window has - and
-    it is the program's own, not Tk's default "Tk", which every Tk program shares
-    and GNOME matches to no entry."""
-    check("the class measured on the package's window",
-          desktop.WINDOW_CLASS == "Beannetworktester", f"({desktop.WINDOW_CLASS})")
-
-
-def test_the_window_carries_the_class_the_entry_names(monkeypatch):
-    """Tk's default class is "Tk" (measured with xwininfo on the package); the
-    window's root is made with the class StartupWMClass names."""
-    made = []
-    fake_tk = types.ModuleType("tkinter")
-    fake_tk.Tk = lambda **options: made.append(options) or types.SimpleNamespace(  # type: ignore[attr-defined]
-        mainloop=lambda: None)
-    fake_gui = types.ModuleType("beantester.gui")
-    fake_gui.App = lambda root: None                        # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "tkinter", fake_tk)
-    monkeypatch.setitem(sys.modules, "beantester.gui", fake_gui)
-    monkeypatch.setattr(winenv, "is_windows", lambda: False)
-    monkeypatch.setattr(linuxenv, "wants_root", lambda: False)
-    monkeypatch.setattr(linuxenv, "take_desktop", lambda **_how: [])
-    monkeypatch.setattr(cli.crashlog, "arm_native", lambda: None)
-    check("opened", cli._run_gui([]) == exitcodes.OK)
-    check("with the entry's class", made == [{"className": desktop.WINDOW_CLASS}], f"({made})")
+def test_the_class_is_the_one_the_window_has():
+    """Measured with xprop on the real window. ``test_window_pages.py`` checks the window's side of it, and
+    ``tools/ci_linux_package_smoke.py`` the built package."""
+    check("the class of the window", desktop.WINDOW_CLASS == "Bean Network Tester", f"({desktop.WINDOW_CLASS})")
+    check("the name an entry of an older version is found by", desktop.ENTRY_ID == "com.donislawdev.BeanNetworkTester")

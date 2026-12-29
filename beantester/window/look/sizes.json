@@ -56,7 +56,10 @@
   "switch_height": 22,
   "dot": 8,
   "big_button": 148,
-  "rail_item_least": 46,
+  "rail_item_least": 44,
+  "rail_width_folded": 56,
+  "rail_item_folded": 44,
+  "rail_fold": 24,
   "aside_least": 400,
   "about_least": 430
  },

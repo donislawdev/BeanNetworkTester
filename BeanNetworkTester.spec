@@ -54,6 +54,7 @@ from beantester.appinfo import (APP_NAME, AUTHOR, COPYRIGHT, EXE_NAME,
 # Off the search path again at once: the analysis below must not find tools/ there.
 sys.path.insert(0, os.path.abspath("tools"))
 import linux_bundle
+import window_bundle
 sys.path.remove(os.path.abspath("tools"))
 
 if __version__ == "0.0.0":
@@ -95,6 +96,7 @@ for icon in ("bean.png", "bean.ico"):
 
 # WinDivert.dll / WinDivert64.sys live inside the pydivert package
 datas += collect_data_files("pydivert")
+datas += window_bundle.data_files()
 binaries = collect_dynamic_libs("pydivert")
 
 a = Analysis(
@@ -104,7 +106,8 @@ a = Analysis(
     datas=datas,
     # jeepney (Linux): imported only inside functions of the helper's portal route
     # (beantester/globalkeys/portal.py), so it is named rather than left to the scan.
-    hiddenimports=["pydivert", "psutil"] + ([] if WINDOWS else ["jeepney.io.threading"]),
+    # The window's pages and tools: loaded by name when a person opens them.
+    hiddenimports=["pydivert", "psutil", *window_bundle.modules()] + ([] if WINDOWS else ["jeepney.io.threading"]),
     hookspath=[],
     runtime_hooks=[],
     # The app's only hashing is crashlog's sha1 fingerprint, which `hashlib` computes
@@ -115,7 +118,7 @@ a = Analysis(
     # call), and `import ssl` needs no `_hashlib` (measured). On Windows the bundle
     # carries Python's own OpenSSL (libssl-3 and libcrypto-3, about 7.3 MB); the Linux
     # bundle takes the system's (tools/linux_bundle.py says why).
-    excludes=["pytest", "_hashlib"]
+    excludes=["pytest", "_hashlib", *window_bundle.EXCLUDED_MODULES]
              + ([] if WINDOWS else list(linux_bundle.NOT_NEEDED_MODULES)),
     noarchive=False,
 )
@@ -123,26 +126,9 @@ a = Analysis(
 # Performance > size (PROJECT_NOTES): a trim may only shrink the release footprint,
 # never touch startup or runtime. onedir does NOT unpack at launch, so dropping
 # files does not speed startup - it only makes the folder next to the exe smaller.
-# A Tcl 8.6 build bundles the full IANA timezone database (_tcl_data/tzdata) and its
-# own msgcat message catalogs (_tcl_data/msgs, _tk_data/msgs). This tool uses
-# Python's time (never Tcl's [clock]) and its own i18n (lang/*.json), so those files
-# are dead weight. Encodings are KEPT (Tk needs them), and so is OpenSSL, for the
-# NAT and STUN tool's TLS - see the note at the Analysis `excludes` above.
-#
-# 🔴 On Tcl 9 this filter is a NO-OP, and the sentence above used to claim it saved
-# "~750 files" unconditionally. MEASURED 2026-08-17 (Python 3.14.7, Tcl 9.0.4,
-# PyInstaller 6.22.1): Tcl 9 keeps its library scripts in a zip archive embedded in
-# tcl90.dll, so `tcltk_info.data_files` is 0, there is no _tcl_data/ or _tk_data/ in
-# the bundle at all, and this comprehension drops NOTHING. The built _internal/
-# carries exactly two Tcl files, tcl90.dll and tcl9tk90.dll.
-# The filter stays because `requires-python = ">=3.10"` (see the ADR on the tested vs
-# supported split) still permits an interpreter that ships Tcl 8.6, and there it does
-# bite - NOT re-measured here, so treat the size saving as true for 8.6 and zero for 9.
-# Nothing guards this comment. If a future Python moves the Tcl data again, the number
-# to re-read is `len(tcltk_info.data_files)`, not this paragraph.
-_TCL_CRUFT = ("_tcl_data/tzdata/", "_tcl_data/msgs/", "_tk_data/msgs/")
-a.datas = [d for d in a.datas
-           if not any(part in d[0].replace("\\", "/") for part in _TCL_CRUFT)]
+# What the window never uses of its toolkit: tools/window_bundle.py says why.
+a.datas = [d for d in a.datas if not window_bundle.left_out(d[0])]
+a.binaries = [b for b in a.binaries if not window_bundle.left_out(b[0])]
 
 if not WINDOWS:
     a.binaries = [b for b in a.binaries if not (linux_bundle.taken_from_system(b[0])
