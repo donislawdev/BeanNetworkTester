@@ -994,11 +994,13 @@ MUTATIONS = [
         "file": ".github/workflows/osv-scanner.yml",
         "old": "      scan-args: |-\n        --no-resolve\n        --lockfile=requirements.txt:./requirements.txt\n"
                "        --lockfile=requirements.txt:./requirements-build.txt\n"
+               "        --lockfile=requirements.txt:./requirements-gui.txt\n"
                "        --lockfile=requirements.txt:./requirements-lint.txt\n"
                "        --lockfile=requirements.txt:./requirements-scan.txt\n"
                "      fail-on-vuln: true\n",
         "new": "      scan-args: |-\n        --lockfile=requirements.txt:./requirements.txt\n"
                "        --lockfile=requirements.txt:./requirements-build.txt\n"
+               "        --lockfile=requirements.txt:./requirements-gui.txt\n"
                "        --lockfile=requirements.txt:./requirements-lint.txt\n"
                "        --lockfile=requirements.txt:./requirements-scan.txt\n"
                "      fail-on-vuln: true\n",
@@ -1817,8 +1819,8 @@ MUTATIONS = [
     },
     {
         "label": "driver: a start failure goes back to blaming the user's rights",
-        "file": "beantester/gui/dialogs.py",
-        "old": "    key = current().open_failure_hint(err, elevated)",
+        "file": "beantester/gui/advice.py",
+        "old": "    key = capture_backend.current().open_failure_hint(err, elevated)",
         "new": "    key = \"dialogs.run_as_admin\"",
         "test": "test_the_start_failure_advice_fits_the_failure_not_every_failure",
     },

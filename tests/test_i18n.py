@@ -156,6 +156,23 @@ def test_the_list_of_languages_costs_no_reading_and_a_language_one(tmp_path, rea
     check("two files read, once each, and not the third", reads == ["de.json", "en.json"], f"({reads})")
 
 
+def test_a_few_texts_in_every_language_keep_no_language_in_memory(tmp_path, reads):
+    """Saving a network asks what the ready ones are called in all of them. Kept, the files are 8 MB."""
+    (tmp_path / "fr.json").write_text('{"_meta": {"code": "fr", "name": "fr"}, "k.hello": ', encoding="utf-8")
+    (tmp_path / "it.json").write_text('{"_meta": {"code": "it", "name": "it"}, "k.other": "x"}', encoding="utf-8")
+    _languages_in(tmp_path, "en", "de", "pl")
+    i18n.set_language("de")
+    said = i18n.said_everywhere(["k.hello", "k.nowhere"])
+    check("every language answers, a broken or silent file in English, an unknown key as itself",
+          sorted(said) == sorted([("k.hello", f"hello in {code}") for code in ("de", "en", "en", "en", "pl")]
+                                 + [("k.nowhere", "k.nowhere")] * 5), f"({said})")
+    seen = len(reads)
+    check("asked again it reads nothing", i18n.said_everywhere(["k.hello", "k.nowhere"]) == said and len(reads) == seen)
+    check("the language in use stays", i18n.T("k.hello") == "hello in de" and len(reads) == seen, f"({reads})")
+    check("another one was let go, so its first text reads the file",
+          i18n.translate("k.hello", "pl") == "hello in pl" and reads[seen:] == ["pl.json"], f"({reads[seen:]})")
+
+
 @pytest.mark.parametrize("head", [
     '{"_meta": {"code": "de", "name": "Deutsch"}, "k.hello": ',         # cut in the middle
     '{"_meta": {"code": "de", "name": "Deutsch"}, "k.hello": NaN}',

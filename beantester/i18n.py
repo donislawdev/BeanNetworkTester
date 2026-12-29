@@ -48,6 +48,7 @@ class _Catalogue:
         self.names = {}                 # code -> the language's own name
         self._waiting = {}              # code -> path of a file not read yet
         self._texts = {}                # code -> {key: text}
+        self._everywhere = {}           # keys somebody asked for in every language -> the answer
         self._lock = threading.Lock()   # one reading of a file, however many threads ask
         try:
             files = sorted(os.listdir(directory))
@@ -113,6 +114,22 @@ class _Catalogue:
                     self._texts[code] = texts
         return self._texts.get(code) or {}
 
+    def everywhere(self, keys):
+        """``((key, text), ...)``: what each of ``keys`` is called in every language, English where one is silent.
+
+        Only the answer is kept. The files read for it are let go: all of them together are 8 MB, and
+        saving a network under a new name asks this (measured 2026-12-29).
+        """
+        keys = tuple(keys)
+        if keys not in self._everywhere:
+            english = self.texts(FALLBACK_LANGUAGE)
+            with self._lock:
+                spoken = [self._texts.get(code) or self._waiting.get(code) or {} for code in self.names]
+            spoken = [(_read_language(one) or {}) if isinstance(one, str) else one for one in spoken]
+            self._everywhere[keys] = tuple(
+                (key, texts.get(key, english.get(key, key))) for key in keys for texts in spoken)
+        return self._everywhere[keys]
+
 
 def _read_language(path):
     """The whole of one language file, or None for one that cannot be used."""
@@ -168,6 +185,11 @@ def _languages():
 def language_codes():
     """The codes of every language there is, whether its texts were read yet or not."""
     return list(_languages().names)
+
+
+def said_everywhere(keys):
+    """``((key, text), ...)`` of a few texts in every language, without keeping the languages in memory."""
+    return _languages().everywhere(keys)
 
 
 def available_languages():

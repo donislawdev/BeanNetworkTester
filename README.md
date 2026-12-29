@@ -2369,6 +2369,7 @@ beantester/              the implementation package
     model_worker.py      rebuilds a table's model on a worker thread (UI never blocks)
     windows.py           base class and registry for secondary windows
     dialogs.py           dark, in-app replacements for messagebox/simpledialog
+    advice.py            what a person can do about a session or a file that did not open
     ladder_dialog.py     the "Path ladder" window and what it fills in
     rates.py             throughput averaging and the peak of each view (pure, testable)
     scope.py             what the numbers on screen cover (one pure verdict)

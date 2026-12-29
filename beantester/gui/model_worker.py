@@ -65,8 +65,11 @@ class AsyncModel:
     on screen, which is the right thing to show a user mid-session).
     """
 
-    def __init__(self, build, name="model-worker"):
+    def __init__(self, build, name="model-worker", done=None):
+        """``done()`` is called on the WORKER once a result waits: a window that can be woken
+        needs no timer to ask for it."""
         self._build = build
+        self._done = done
         self._name = name
         self._results = queue.Queue()
         self._tokens = itertools.count(1)
@@ -150,3 +153,5 @@ class AsyncModel:
             # a bad trade in a tool whose STOP button must keep working.
             return
         self._results.put((token, rows))
+        if self._done is not None:
+            self._done()

@@ -44,7 +44,7 @@ import sys
 from typing import NamedTuple
 
 from . import crashlog, paths, rtnetlink
-from .utils import INTERNET_PROBES   # where "the internet" is, shared with host_identity
+from .utils import INTERNET_PROBES, canonical_ip   # where "the internet" is, shared with host_identity
 
 # Address families as Windows numbers them (AF_INET6 is 23 there, not POSIX 10).
 AF_UNSPEC, AF_INET, AF_INET6 = 0, 2, 23
@@ -670,3 +670,11 @@ def read(native=None):
             crashlog.note(exc, "adapters.route")
             internet[version] = 0
     return Reading(rows, internet)
+
+
+def gateways():
+    """This computer's routers (default gateways) as canonical addresses. Reads the system."""
+    if not supported():
+        return frozenset()
+    every = (str(gateway).split("%", 1)[0] for adapter in read().adapters for gateway in adapter.gateways)
+    return frozenset(filter(None, map(canonical_ip, every)))

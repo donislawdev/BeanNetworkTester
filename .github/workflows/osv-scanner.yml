@@ -78,6 +78,7 @@ jobs:
         --no-resolve
         --lockfile=requirements.txt:./requirements.txt
         --lockfile=requirements.txt:./requirements-build.txt
+        --lockfile=requirements.txt:./requirements-gui.txt
         --lockfile=requirements.txt:./requirements-lint.txt
         --lockfile=requirements.txt:./requirements-scan.txt
       fail-on-vuln: true
@@ -138,6 +139,7 @@ jobs:
         --no-resolve
         --lockfile=requirements.txt:./requirements.txt
         --lockfile=requirements.txt:./requirements-build.txt
+        --lockfile=requirements.txt:./requirements-gui.txt
         --lockfile=requirements.txt:./requirements-lint.txt
         --lockfile=requirements.txt:./requirements-scan.txt
       # 🔴 No SARIF from a pull request. The upload needs a token that can write

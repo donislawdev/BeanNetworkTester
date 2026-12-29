@@ -35,6 +35,12 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    groups:
+      # One release of Qt for Python: the two do not work with each other's versions.
+      qt:
+        patterns:
+          - "PySide6*"
+          - "shiboken6"
 
   # The container image's base (.github/docker/Dockerfile, pinned by digest).
   # Ubuntu republishes 24.04 with security fixes under the same tag, so the digest

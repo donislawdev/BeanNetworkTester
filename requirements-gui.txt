@@ -1,0 +1,22 @@
+# The toolkit of the window that replaces the tkinter one (beantester/window/).
+#
+# A file of its own: the command line, the MCP server, the PyPI and npm packages and the
+# Docker image have no window and must not carry 80 MB of Qt. `PySide6-Essentials` and not
+# `PySide6`, because the second one adds a whole web browser nothing here opens.
+#
+# PINNED AND HASHED like requirements.txt, for the same reason. Both packages come from one
+# release of Qt for Python and have to stay on the same version. Raise them together:
+#
+#     python tools/pin_hashes.py requirements-gui.txt
+PySide6-Essentials==6.12.1 \
+    --hash=sha256:4974e608791e40f5280a5f6f001151705be0a3f5624c789b953a54ca56939b55 \
+    --hash=sha256:57145211a3d42fef0e03053e2e95558e9f46e719a7144533b04d50820666c66c \
+    --hash=sha256:5a7896a4778b44305181a25770edd324d6177ca89a984ec8d2327285b8e2cbcd \
+    --hash=sha256:a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2 \
+    --hash=sha256:b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea
+shiboken6==6.12.1 \
+    --hash=sha256:2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff \
+    --hash=sha256:65674daaf4722d392c7d01859bf26a38e878a7a7d9d49ae2a8eba49ff70df084 \
+    --hash=sha256:91d3cc78364fb9c0c493d1d1bf5ea7815d74ddeac7241f714538006c9ff911d0 \
+    --hash=sha256:d03e14ac31e1c14929ac3962120000165a14d87ffef518c6b06457786c1b6f03 \
+    --hash=sha256:dfaa78c84515c0ca6c960092e0482e92792073020afaa986e6ac5d4e35fb4cab

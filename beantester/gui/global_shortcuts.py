@@ -24,10 +24,12 @@ What a press does:
 * ``profile_1..3`` - the profile chosen for that slot, applied at once when a
   session runs (as picking it and pressing "Apply changes").
 """
+import functools
+
 from .. import crashlog, globalkeys, hotkeys
 from ..globalkeys.common import UNAVAILABLE
 from ..i18n import T
-from . import profile_actions, session_feedback
+from ..presets import PRESETS
 
 POLL_MS = 100            # a press shows within a tenth of a second
 ENABLED = "global_enabled"
@@ -53,6 +55,11 @@ def _state(app):
     return state
 
 
+def known(app, key):
+    """Does ``key`` name a network: a ready one or one of the person's own?"""
+    return bool(key) and bool(PRESETS.get(key) or app.profiles.get(key))
+
+
 def wanted(app):
     """``[(action id, chord text)]`` the preferences ask for now ([] when off).
 
@@ -65,7 +72,7 @@ def wanted(app):
         text = app.pref(hotkeys.global_pref_key(action.id))
         if not text:
             continue
-        if action.id in hotkeys.PROFILE_SLOTS and not profile_actions.exists(
+        if action.id in hotkeys.PROFILE_SLOTS and not known(
                 app, app.pref(hotkeys.profile_pref_key(action.id))):
             continue
         table.append((action.id, text))
@@ -119,7 +126,7 @@ def _poll(app):
         if action not in bound:
             continue      # pressed just before it was let go (turned off, or changed)
         with crashlog.quiet("gui.global_shortcuts"):
-            fire(app, action)
+            (getattr(app, "fire_global", None) or functools.partial(fire, app))(action)
     take_entry = getattr(state.backend, "take_entry", None)
     written = take_entry() if callable(take_entry) else None
     if written:
@@ -132,6 +139,7 @@ def _poll(app):
 
 def fire(app, action):
     """Do what the global chord of ``action`` was pressed for."""
+    from . import profile_actions, session_feedback
     if action == "start_stop":
         if not app.running:
             try:
@@ -145,7 +153,7 @@ def fire(app, action):
         session_feedback.toggle_window(app)
     elif action in hotkeys.PROFILE_SLOTS:
         key = app.pref(hotkeys.profile_pref_key(action))
-        if profile_actions.exists(app, key):
+        if known(app, key):
             profile_actions.select(app, key, apply=True)
         else:
             app.log(T("log.global_profile_missing", slot=action.rsplit("_", 1)[1]))

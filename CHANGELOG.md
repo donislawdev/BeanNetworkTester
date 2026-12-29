@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ## [Unreleased]
 
+### Fixed
+
+- **Saving a profile no longer takes more memory.** From the first profile you saved until you closed
+  the program, it held about 8 MB it did not need.
+
 ## [1.3.0] - 2026-12-24
 
 ### Added

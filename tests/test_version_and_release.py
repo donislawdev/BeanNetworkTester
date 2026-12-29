@@ -932,6 +932,19 @@ def test_the_analysis_tools_carry_their_artefact_hashes_too():
     _check_every_requirement_carries_hashes("requirements-lint.txt")
 
 
+def test_the_toolkit_of_the_window_is_pinned_as_one_release():
+    """Hashes like the other runtime file, and one version for both packages.
+
+    PySide6 and shiboken6 are built together: a pull request that raises only one of
+    them installs, and the window then fails to start.
+    """
+    _check_every_requirement_carries_hashes("requirements-gui.txt")
+    with open(os.path.join(ROOT, "requirements-gui.txt"), encoding="utf-8") as handle:
+        versions = dict(re.findall(r"^([A-Za-z0-9._-]+)==([^ ]+)", handle.read(), re.M))
+    check("both packages are there", set(versions) == {"PySide6-Essentials", "shiboken6"}, f"({versions})")
+    check("and on one version", len(set(versions.values())) == 1, f"({versions})")
+
+
 def test_the_scanners_are_pinned_by_version_at_least():
     """The file we chose NOT to hash still has to pin.
 
@@ -1015,7 +1028,8 @@ def test_every_install_of_a_hashed_file_asks_pip_to_check_the_hashes():
     the flag is the ONLY thing that makes a pip command count as pinned).
     """
     import re
-    hashed = ("requirements.txt", "requirements-build.txt", "requirements-lint.txt")
+    hashed = ("requirements.txt", "requirements-build.txt", "requirements-lint.txt",
+              "requirements-gui.txt")
     seen, bare = 0, []
     for path in _workflow_paths():
         with open(path, encoding="utf-8") as handle:
