@@ -36,7 +36,7 @@ from ..widgets.checks import Checks
 from ..widgets.chips import Chips
 from ..widgets.chords import KeyBox
 from ..widgets.facts import Fact
-from ..widgets.figures import Counters, Share, Stat
+from ..widgets.figures import Counters, Figures, Share, Stat
 from ..widgets.inputs import Choice, Input, SearchInput
 from ..widgets.pick import PickNames
 from ..widgets.popup import Menu
@@ -100,6 +100,7 @@ class CataloguePage(QWidget):
         folded.put(True)
         card.add(row(Sign("question", "Help"), _off(Sign("cross", "Disabled")), Favourite("Not one", False, lambda: None),
                      Favourite("A favourite", True, lambda: None), Fold("Shown", tips, lambda _folded: None), folded,
+                     Fold("A few more words", tips, lambda _folded: None, quiet=True),
                      stretch_last=True))
 
     @staticmethod
@@ -228,6 +229,11 @@ class CataloguePage(QWidget):
         stats[0].put("1,234,567 KB/s")
         stats[2].put("99,999,999.99 MB/s")
         card.add(Grid(stats, "stat_width"))
+        for before in ("", "7 of 30 (23.3%)"):
+            figures = Figures()
+            card.add(figures)
+            figures.put([("Lost", "9 of 30 (30.0%)", before, "What it is"), ("Average", "-", "", ""),
+                         (LONG, LONG, before and LONG, ""), ("The next one", "2 ms", "", "")])
         counted = Counters("Counters", LONG, [("some", "Some", ""), ("none", "None", ""), ("many", LONG, LONG)])
         counted.put({"some": 7, "many": 123_456_789_012})
         card.add(counted)
@@ -268,10 +274,11 @@ class CataloguePage(QWidget):
 
     def _windows(self, card):
         def show(read, more=None):
-            return lambda: PickNames(self.window(), "Choose programs", LONG + ".", read, "Find", more=more).picked()
+            return lambda: PickNames(self.window(), "Choose programs", LONG + ".", read, "Find", more=more,
+                                     none="None: every program.").picked()
 
         def notes(names):
-            return {name: ("5 processes" if at % 2 else LONG, "") for at, name in enumerate(names)}
+            return {name: ("5 processes" if at % 2 else LONG, "", LONG if at else "") for at, name in enumerate(names)}
 
         def broken():
             raise OSError("The list could not be read.")

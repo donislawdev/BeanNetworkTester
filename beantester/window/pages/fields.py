@@ -142,7 +142,7 @@ class PickPrograms:
         text = self.form.raw()[self.key]
         window = PickNames(self.widget.window(), T("win.pick.programs"), T("win.pick.programs_about"),
                            programs.running, T("win.pick.find_program"), lambda names: programs.named_in(text, names),
-                           programs.told)
+                           programs.told, T("win.pick.none"))
         picked = window.picked()
         if picked is not None:
             self.form.put(self.key, programs.choose_programs(text, picked, window.names.all))

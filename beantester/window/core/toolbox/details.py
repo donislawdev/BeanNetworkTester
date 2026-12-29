@@ -13,6 +13,12 @@ def say(part):
     return "" if part is None else str(part)
 
 
+def tables_in_words(tables):
+    """"TCP IPv6, UDP IPv4": which lists of the system, from [(protocol, 4 or 6)]."""
+    return ", ".join(T("tools.portcheck.table_name", proto=proto.upper(), family=f"IPv{version}")
+                     for proto, version in tables)
+
+
 def details_table(tool_id, table_id, empty_text, ink):
     """A table of ``nettools.adapters.Detail``. In the order they come: they are read like a page."""
     return Table(

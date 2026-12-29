@@ -1,5 +1,5 @@
 """What a tool asks before it starts, drawn from its list of questions (``core/specs.Ask``)."""
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ...i18n import T
@@ -29,6 +29,17 @@ class Named(QWidget):
             self.setLayout(row(self.name, field))
 
 
+class Ready(Button):
+    """A chip that fills a field with an answer many people need, lit while it stands there."""
+
+    def __init__(self, words, tip, on_click):
+        super().__init__(words, look="chip", tip=tip, on_click=on_click)
+        self.setCheckable(True)
+
+    def sizeHint(self):
+        return QSize(super().sizeHint().width(), px("mini"))
+
+
 class Asks(QWidget):
     """The main questions with the button that starts the work right after them, and the smaller ones, which
     have a good answer already, in a line below."""
@@ -47,12 +58,14 @@ class Asks(QWidget):
         if not go:                      # never "show" here: with no parent yet it would open as a window
             self.button.hide()
         self.named = {ask.key: self._named(ask, not ask.extra) for ask in asks}
-        self.ready = [self._ready(ask, *one) for ask in asks for one in ask.ready]
+        self.ready = [(self._ready(ask, title, tip, answer), ask.key, answer)
+                      for ask in asks for title, tip, answer in ask.ready]
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(px("space_m"))
         self.lines = [Flow(*(self.named[ask.key] for ask in asks if not ask.extra), self.button, *more, low=True)]
-        below = [*self.ready, *(self.named[ask.key] for ask in asks if ask.extra)]
+        chips = [Flow(*(chip for chip, *_answer in self.ready), gap="space_row")] if self.ready else []
+        below = [*chips, *(self.named[ask.key] for ask in asks if ask.extra)]
         if below:
             self.lines.append(Flow(*below, gap="space_l"))
         for line in self.lines:
@@ -75,14 +88,17 @@ class Asks(QWidget):
         return field
 
     def _ready(self, ask, title, tip, answer):
-        """A button that fills the field with an answer many people need. It can be changed there."""
         def fill():
             self._show(self.fields[ask.key], answer)
             self.answered.emit(ask.key, answer)
             self._say_back(ask, answer)
-        return Button(T(title), tip=T(tip), on_click=fill)
+        return Ready(T(title), T(tip), fill)
 
     def _say_back(self, ask, answer):
+        """What the program makes of the answer that stands in the field now, whoever put it there."""
+        for chip, key, ready in self.ready:
+            if key == ask.key:
+                chip.setChecked(ready == answer)
         if ask.echo:
             self.named[ask.key].echo.setText(ask.echo(answer))
 
@@ -110,8 +126,8 @@ class Asks(QWidget):
                 field.set_fault(faults.get(ask.key, ""))
             field.setEnabled(ask.view or not working)
             self.named[ask.key].setVisible(ask.key not in hidden)
-        for button in self.ready:
-            button.setEnabled(not working)
+        for chip, *_answer in self.ready:
+            chip.setEnabled(not working)
         ends = working and self.stop
         self.button.dress(look="" if ends else "go", icon="stop" if ends else "", text=self.stop if ends else self.go)
         self.button.setEnabled(not working or bool(self.stop) and not stopping)

@@ -322,6 +322,10 @@ class ToolState:
         """Of the tool: the same, when the question was right and the work went well."""
         return None
 
+    def figures(self):
+        """[``Figure``]: the few numbers a person came for, each with its name."""
+        return ()
+
     def says(self):
         """What else to know about the results, a sentence each."""
         return ()

@@ -1,4 +1,6 @@
 """The programs running now, and how one of them is written into an expression."""
+from typing import NamedTuple
+
 from ...i18n import T
 from ...matchers import add_term, drop_terms, name_term, split_terms
 from ...portmap import PortTable, process_names, process_table, program_path
@@ -6,6 +8,13 @@ from ...portmap import PortTable, process_names, process_table, program_path
 # Whoever started more programs than this opens what a person asks for (Explorer, systemd). It is not the
 # program they are a part of.
 MOST_PARTS = 12
+
+
+class Told(NamedTuple):
+    """What a person may want to know about a program before choosing it."""
+    words: str                      # whose part it is, or what it started
+    path: str                       # the file it runs from
+    parts: str = ""                 # the names, where the words only count them
 
 
 def running():
@@ -16,9 +25,9 @@ def running():
 
 
 def told(names):
-    """{name: (words about it, the file it runs from)} for the ``names`` of ``running``. A session that
-    affects a program affects what it started too, so a part of another program says whose it is. It opens
-    every process: call it off the window's thread."""
+    """{name: ``Told``} for the ``names`` of ``running``. A session that affects a program affects what it
+    started too, so a part of another program says whose it is. It opens every process: call it off the
+    window's thread."""
     names, table, ports = {name.lower(): name for name in names}, process_table(), PortTable()
     pids, started_by, starts = {}, {}, {}
     for pid, (name, *_more) in table.items():
@@ -30,20 +39,23 @@ def told(names):
         started_by.setdefault(small, set()).add(others[0] if others else "")
         for one in others:
             starts.setdefault(one, set()).add(small)
-    return {names[small]: (_family(small, started_by[small], starts, names),
-                           next(filter(None, map(program_path, those)), ""))
-            for small, those in pids.items()}
+    out = {}
+    for small, those in pids.items():
+        words, parts = _family(small, started_by[small], starts, names)
+        out[names[small]] = Told(words, next(filter(None, map(program_path, those)), ""), parts)
+    return out
 
 
 def _family(name, started_by, starts, names):
-    """``started_by``: who started its processes, "" = nobody that is still here."""
+    """(words, the names they only count). ``started_by``: who started its processes, "" = nobody that is
+    still here."""
     whose = next(iter(started_by)) if len(started_by) == 1 else ""
     if whose in names and len(starts[whose]) <= MOST_PARTS:
-        return T("win.pick.part_of", name=names[whose])
-    parts = sorted(starts.get(name, ()))
+        return T("win.pick.part_of", name=names[whose]), ""
+    parts = [names[part] for part in sorted(starts.get(name, ()))]
     if len(parts) > 1:
-        return T("win.pick.with_parts", n=len(parts))
-    return T("win.pick.with_part", name=names[parts[0]]) if parts else ""
+        return T("win.pick.with_parts", n=len(parts)), T("win.pick.with_part", name=", ".join(parts))
+    return (T("win.pick.with_part", name=parts[0]) if parts else ""), ""
 
 
 def named_in(text, names):

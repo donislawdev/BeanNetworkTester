@@ -78,10 +78,12 @@ class Sign(Button):
 
 class Fold(Button):
     """A word that shows and hides what stands below it. ``tips``: what a press does while that is shown, and
-    while it is hidden. ``on_fold(folded)``: a person pressed it."""
+    while it is hidden. ``on_fold(folded)``: a person pressed it. ``quiet``: no heading of a part, only a way
+    to a few more words."""
 
-    def __init__(self, title, tips, on_fold):
-        super().__init__(title, "down", "fold", icon_last=True, on_click=self._press)
+    def __init__(self, title, tips, on_fold, quiet=False):
+        super().__init__(title, "down", "inline" if quiet else "fold", icon_last=True, on_click=self._press)
+        self.signs = ("up", "down") if quiet else ("down", "right")     # while it is shown, while it is hidden
         self.tips, self.on_fold, self.folded = tips, on_fold, False
         self.put(False)
 
@@ -91,7 +93,7 @@ class Fold(Button):
 
     def put(self, folded):
         self.folded = folded
-        self.dress(icon="right" if folded else "down")
+        self.dress(icon=self.signs[folded])
         set_tip(self, self.tips[folded])
 
 

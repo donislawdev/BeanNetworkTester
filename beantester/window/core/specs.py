@@ -4,7 +4,7 @@ One entry = one page, table or chart. Nothing else has to be touched to add one,
 built before a person opens it. Every name and sentence is a key of ``lang/``.
 """
 from dataclasses import dataclass
-from typing import Any, Callable, Optional, Tuple
+from typing import Any, Callable, NamedTuple, Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -49,6 +49,14 @@ class Table:
     most: int = 0                   # it never has more rows: as high as they are, whatever room there is
     icon: str = ""                  # shown while it is empty, "" = the one of its page
     sorts: bool = True              # off: its rows are read in the order they come in, like steps on a way
+
+
+class Figure(NamedTuple):
+    """One number of an answer, in words that are ready to be shown."""
+    name: str
+    value: str
+    was: str = ""                   # the same number before something changed
+    tip: str = ""
 
 
 @dataclass(frozen=True)

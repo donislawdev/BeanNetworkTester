@@ -51,8 +51,8 @@ class State(JobState):
         super().__init__(program, tool)
         self.tables = (Table(
             TABLE, tool.title, (
-                column(tool.id, "port", portscan.port_text, 110, True, says=PORTS),
-                column(tool.id, "proto", lambda row: row.proto, 90, title="conns.proto"),
+                column(tool.id, "port", portscan.port_text, 110, says=PORTS),
+                column(tool.id, "proto", lambda row: row.proto, 90, title="win.col.proto"),
                 column(tool.id, "state", lambda row: T(f"tools.portscan.state.{row.state}"), 150,
                        ink=lambda row: INKS.get(row.state, ""),
                        says=tuple(f"tools.portscan.state.{state}" for state in portscan.STATES)),

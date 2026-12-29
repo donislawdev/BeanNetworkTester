@@ -10,7 +10,8 @@ from typing import NamedTuple
 from .... import crashlog
 from ....i18n import T
 from ....nettools import Refused, ping
-from ..specs import Ask, Chart, Column, Series, Table
+from ....nettools.ping import Stats
+from ..specs import Ask, Chart, Column, Figure, Series, Table
 from .base import AREA, Stream, ToolState, clock, why
 from .details import say
 
@@ -38,48 +39,29 @@ def _counts():
             for count in ping.COUNTS]
 
 
-def _numbers(head, stats, short=False):
-    """``head``, the longest run of losses (one lost ping is no run), the times, and what came back changed.
-    ``short`` leaves the lowest and the highest time to the copied results."""
-    words = [head]
-    if stats.longest_loss >= 2:
-        words.append(T("tools.ping.summary_streak", n=stats.longest_loss))
-    trips = stats.round_trips()
-    if trips:
-        low, avg, high = (ping.rtt_number(value) for value in trips)
-        jitter = stats.jitter()
-        said = {"avg": avg, "jitter": "-" if jitter is None else ping.rtt_number(jitter),
-                "p95": ping.rtt_number(stats.p95())}
-        words.append(T("tools.ping.part.rtt", **said) if short
-                     else T("tools.ping.summary_rtt", low=low, high=high, **said))
-    if stats.changed:
-        words.append(T("tools.ping.summary_changed", n=stats.changed))
-    return " ".join(words)
+def _ms(value):
+    return "" if value is None else f"{ping.rtt_number(round(value))} ms"
 
 
-def _against(now, before):
-    """How the time since the session changed differs from the time before. "" = nothing to compare yet."""
-    if not now.stats.sent or not before.stats.sent:
-        return ""
-    said = {"what": T(f"tools.ping.part.{before.kind}"),
-            "d_loss": f"{now.stats.lost_pct() - before.stats.lost_pct():+.1f}"}
-    averages = now.stats.average(), before.stats.average()
-    if None in averages:
-        return T("tools.ping.part.against_loss", **said)
-    return T("tools.ping.part.against", d_rtt=f"{round(averages[0] - averages[1]):+d}", **said)
+def _lost(stats):
+    """"-" while the part has no answer yet, because its first ping is still out."""
+    return T("win.ping.lost_of", lost=stats.lost, sent=stats.sent, pct=f"{stats.lost_pct():.1f}") if stats.sent else "-"
 
 
-def numbers(run):
-    """The numbers of a run; of its last part once the session changed, because an average across the
-    change says nothing about either side of it."""
-    if len(run.parts) < 2:
-        total = run.total
-        return _numbers(T("tools.ping.summary", sent=total.sent, replies=total.replies, lost=total.lost,
-                          pct=f"{total.lost_pct():.1f}"), total)
-    now, before = run.parts[-1], run.parts[-2]
-    head = T("tools.ping.part.now", time=clock(now.started), what=T(f"tools.ping.part.{now.kind}"),
-             sent=now.stats.sent, lost=now.stats.lost, pct=f"{now.stats.lost_pct():.1f}")
-    return f"{_numbers(head, now.stats, short=True)} {_against(now, before)}".rstrip()
+def figures(now, before=None):
+    """The numbers of ``now`` (``ping.Stats``), each with what it was in the part ``before`` it."""
+    was = before if before is not None and before.sent else None
+    said = [Figure(T("win.ping.lost"), _lost(now), _lost(was) if was else "", T("tips.tools_loadlag_col_lost"))]
+    for title, number, tip in (("average", Stats.average, "tools_compare_col_average"),
+                               ("jitter", Stats.jitter, "tools_compare_col_jumps"),
+                               ("p95", Stats.p95, "tools_loadlag_col_worst")):
+        said.append(Figure(T(f"win.ping.{title}"), _ms(number(now)) or "-", _ms(number(was)) if was else "",
+                           T(f"tips.{tip}")))
+    if now.longest_loss >= 2:           # one lost ping is no run of them
+        said.append(Figure(T("win.ping.in_a_row"), str(now.longest_loss)))
+    if now.changed:
+        said.append(Figure(T("win.ping.changed"), str(now.changed)))
+    return said
 
 
 class Answered(NamedTuple):
@@ -222,13 +204,24 @@ class State(ToolState):
             return "good", T("tools.ping.verdict.all", **said)
         return ("warn", T("tools.ping.verdict.some", **said)) if run.replies else ("bad", T("tools.ping.verdict.none", **said))
 
+    def _parts(self):
+        """The part of the run that goes on and the one before it. Once the session changed, an average across
+        the change would say nothing about either side of it."""
+        parts = self.run.parts if self.run else ()
+        return (parts[-1], parts[-2]) if len(parts) > 1 else (None, None)
+
+    def figures(self):
+        if not self.done:
+            return ()
+        now, before = self._parts()
+        return figures(now.stats, before.stats) if now else figures(self.run.total)
+
     def status(self):
-        run = self.run
-        if run is None:
-            return ""
-        if run.sent:
-            return numbers(run)
-        if not self.working:
+        run, (now, before) = self.run, self._parts()
+        if now is not None:                 # what the numbers are of, and what "Before" is
+            return T("win.ping.since", time=clock(now.started), now=T(f"tools.ping.part.{now.kind}"),
+                     before=T(f"tools.ping.part.{before.kind}"))
+        if run is None or not self.working:
             return ""
         return (T("tools.ping.status_running", target=self.named(), every=pace(run.every_s), time=clock(run.started))
                 if run.target.address else T("tools.ping.status_lookup", name=run.target.typed))

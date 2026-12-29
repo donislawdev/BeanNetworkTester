@@ -11,6 +11,7 @@ from ....nettools import portcheck, portscan
 from ..rows import program_lines
 from ..specs import Ask, Table
 from .base import PORTS, JobState, column
+from .details import tables_in_words
 from .portscan import counted
 
 TABLE = "port_check"
@@ -63,8 +64,8 @@ class State(JobState):
         super().__init__(program, tool)
         self.tables = (Table(
             TABLE, tool.title, (
-                column(tool.id, "port", portscan.port_text, 110, True, says=PORTS),
-                column(tool.id, "proto", lambda row: row.proto, 80, title="conns.proto"),
+                column(tool.id, "port", portscan.port_text, 110, says=PORTS),
+                column(tool.id, "proto", lambda row: row.proto, 90, title="win.col.proto"),
                 column(tool.id, "family", lambda row: T(FAMILIES[row.family]), 80),
                 column(tool.id, "verdict", _verdict, 170, ink=lambda row: INKS.get(row.verdict, ""),
                        says=(*(f"tools.portcheck.verdict.{one}" for one in INKS if one != portcheck.FAILED), _failed)),
@@ -161,9 +162,7 @@ class State(JobState):
         if found.unavailable:
             said.append(T("tools.portcheck.note_unavailable", families=_versions(found.unavailable)))
         if found.unread:
-            tables = ", ".join(T("tools.portcheck.table_name", proto=T(PROTOCOLS[proto]), family=T(FAMILIES[family]))
-                               for proto, family in found.unread)
-            said.append(T("tools.portcheck.note_unread", tables=tables,
+            said.append(T("tools.portcheck.note_unread", tables=tables_in_words(found.unread),
                           verdict=T(f"tools.portcheck.verdict.{portcheck.UNREAD}")))
         return said
 

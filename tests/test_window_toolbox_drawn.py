@@ -229,9 +229,41 @@ def test_a_wrong_answer_is_said_at_its_field_and_the_keyboard_goes_there(window)
     QTest.keyClicks(field, "1")
     assert field.property("fault") != "true" and not view.answer.isVisible()
     ports = view.asks.fields["ports"]
-    ready = next(button for button in view.asks.ready if button.text() == T("tools.portscan.well_known"))
+
+    def lit():
+        return [chip.text() for chip, *_answer in view.asks.ready if chip.isChecked()]
+    assert lit() == [T("tools.portscan.common")]
+    ready = next(chip for chip, *_answer in view.asks.ready if chip.text() == T("tools.portscan.well_known"))
     ready.click()
-    assert ports.text() == view.state.asked["ports"] == "1-1024"
+    assert ports.text() == view.state.asked["ports"] == "1-1024" and lit() == [ready.text()]
+    ready.click()
+    assert lit() == [ready.text()], "a second press changes nothing in the field"
+    QTest.keyClicks(ports, "5")
+    assert lit() == [], "a person typed other ports"
+
+
+def test_a_short_table_is_as_high_as_its_rows(window):
+    """What stands below it gets the rest of the page."""
+    view = open_tool(window, "trouble", "line")
+    steps, rows = view.tables["trouble_steps"], len(view.state.rows("trouble_steps"))
+    last = steps.view.visualRect(steps.model.index(rows - 1, 0)).bottom()
+    left = steps.view.viewport().height() - last
+    assert rows == 5 and 0 <= left <= theme.size("scroll_bar") + 2, left
+    empty = open_tool(window, "loadlag").tables["loadlag"]
+    assert empty.height() >= empty.empty.minimumSizeHint().height(), "the words of an empty one have room"
+
+
+def test_the_numbers_of_an_answer_stay_where_they_are(window):
+    """A run of pings changes them every second: what a person reads must not jump."""
+    figures = open_tool(window, "ping", "patchy").figures
+    places = [one.x() for one in figures.widgets]
+    drawn = figures.drawn
+    figures.put([one._replace(value="1") for one in drawn])
+    assert [one.x() for one in figures.widgets] == places
+    figures.put(drawn[:2])
+    assert [one.isVisible() for one in figures.widgets] == [True, True, False, False, False]
+    figures.put([one._replace(was="") for one in drawn])
+    assert not any(one.was.isVisible() for one in figures.widgets) and len({one.y() for one in figures.widgets}) == 1
 
 
 def test_search_goes_to_the_rows_of_a_list_or_to_the_first_question(window):

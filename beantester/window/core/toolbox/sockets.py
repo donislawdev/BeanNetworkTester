@@ -20,6 +20,7 @@ from ....views import day_or_time
 from ..rows import address_lines, health_line, program_lines, server_lines
 from ..specs import Ask, Move, Table
 from .base import A_PID, AN_IPV4, ToolState, clock, column, failure
+from .details import tables_in_words
 
 READ, MARK, VIEW = "read", "mark", "view"
 TABLE = "sockets"
@@ -89,16 +90,16 @@ class State(ToolState):
         self.typed = 0                  # which letter of the search it was
         self.tables = (Table(
             TABLE, tool.title, (
-                column(tool.id, "proc", _process, 190, title="conns.process"),
+                column(tool.id, "proc", _process, 190, title="win.col.program"),
                 column(tool.id, "pid", lambda one: _said(one.pid), 64, True, title="conns.pid", says=A_PID),
-                column(tool.id, "proto", lambda one: one.proto, 64, title="conns.proto"),
+                column(tool.id, "proto", lambda one: one.proto, 84, title="win.col.proto"),
                 column(tool.id, "local_ip", lambda one: one.local_ip, 130, says=AN_IPV4),
-                column(tool.id, "local_port", lambda one: str(one.local_port), 90, True, title="conns.local_port"),
+                column(tool.id, "local_port", lambda one: str(one.local_port), 90, True, title="win.col.local_port"),
                 column(tool.id, "state", lambda one: one.state, 110, says=(_longest_state,)),
                 column(tool.id, "opened", _opened, 110, falls=True, says=(_long_ago,)),
                 column(tool.id, "change", _change, 110, falls=True, says=("tools.sockets.new", _closed)),
-                column(tool.id, "remote_ip", lambda one: one.remote_ip, 150, title="conns.remote_ip", says=AN_IPV4),
-                column(tool.id, "remote_port", lambda one: _said(one.remote_port), 90, True, title="conns.remote_port")),
+                column(tool.id, "remote_ip", lambda one: one.remote_ip, 150, title="win.col.remote_ip", says=AN_IPV4),
+                column(tool.id, "remote_port", lambda one: _said(one.remote_port), 90, True, title="win.col.remote_port")),
             row_key=lambda one: one.key, sort=sockets.DEFAULT_SORT[0], descending=sockets.DEFAULT_SORT[1],
             ink=lambda one: INKS.get(one.change, ""), fills="proc",
             empty_title="win.tool.nothing", empty_text="tools.sockets.empty"),)
@@ -276,8 +277,8 @@ class State(ToolState):
         return said
 
     def notes(self):
-        failed = self.latest.snapshot.failed if self.latest else ()
-        return [("warn", T("tools.sockets.note_failed", tables=", ".join(failed)))] if failed else []
+        failed = [name.split("/v") for name in (self.latest.snapshot.failed if self.latest else ())]
+        return [("warn", T("win.sockets.missing", tables=tables_in_words(failed)))] if failed else []
 
     # -- the menu of a row ------------------------------------------------------------------------------------------------ #
     def actions(self, _table_id, one):

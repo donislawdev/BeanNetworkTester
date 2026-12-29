@@ -387,10 +387,18 @@ class DataTable(QWidget):
         self.order_put = order
         self.model.put(rows, first, first + self.view.viewport().height() // px("row_height") + 1)
         self.layers.setCurrentIndex(1 if rows else 0)
+        if self.table.most:
+            self._be_as_high_as(len(rows))
         if chosen:
             self._choose(chosen)
         if held:
             self._hold(*held)
+
+    def _be_as_high_as(self, rows):
+        """No strip with nothing in it: it would take the room of what stands below. Never too low for the words
+        of an empty one."""
+        high = px("header_height") + min(rows, self.table.most) * px("row_height") + px("scroll_bar")
+        self.setFixedHeight(max(high if rows else 0, self.layers.minimumSize().height()))
 
     def _hold(self, key, rest):
         at = next(self._where({key}), None)

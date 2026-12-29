@@ -185,7 +185,7 @@ def test_the_check_of_raw_values_can_fail():
 # -- the catalogue ----------------------------------------------------------------------------------------- #
 # Not on the page: a base that is not drawn by itself, or a part of one that is there.
 PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "Explain",
-         "TabbedPage", "Star", "Line", "Trouble"}
+         "TabbedPage", "Star", "Line", "Trouble", "Number", "Ready"}
 
 
 def components():
@@ -724,6 +724,22 @@ def test_a_list_that_cannot_be_read_says_so_until_there_is_one(holder):
     rig.bury(window)
 
 
+def test_the_list_says_what_no_choice_means(holder):
+    from beantester.window.widgets.pick import PickNames
+    window = PickNames(holder, "Choose", "About.", lambda: ["a.exe", "b.exe"], "Find", chosen=lambda _names: ["a.exe"],
+                       none="All of them.")
+    rig.until(lambda: window.names.all, rulers.wait)
+    assert window.note.text() == T("win.pick.chosen", n=1)
+    window._flip(window.names.index(0))
+    assert window.note.text() == "All of them." and window.use.isEnabled(), "taking the last one away is a choice too"
+    window._flip(window.names.index(1))
+    window.search.setText("nobody")
+    rig.until(lambda: not window.names.shown, rulers.wait)
+    assert window.note.text() == T("win.pick.no_match"), "an empty list with no word about it"
+    window.close()
+    rig.bury(window)
+
+
 def test_the_list_is_there_before_what_is_known_about_its_names(holder, monkeypatch):
     from beantester.window.look import program_icons
     from beantester.window.widgets.pick import PickNames
@@ -738,7 +754,7 @@ def test_the_list_is_there_before_what_is_known_about_its_names(holder, monkeypa
 
     def more(names):
         go.wait(120)
-        return {name: ("about it", name[0]) for name in names if name != "gone"}
+        return {name: ("about it", name[0], "one.exe, two.exe" if name == "a.exe" else "") for name in names if name != "gone"}
     names = ["a.exe", "b.exe", "gone", *(f"p{at:02}.exe" for at in range(40))]
     window = PickNames(holder, "Choose", "About.", lambda: names, "Find", more=more)
     window.show()
@@ -750,6 +766,8 @@ def test_the_list_is_there_before_what_is_known_about_its_names(holder, monkeypa
     first = window.names.index(0)
     assert window.names.icons["a.exe"] is not None and window.names.icons["b.exe"] is None and "gone" not in asked
     assert "about it" in window.names.data(first, Qt.ItemDataRole.AccessibleTextRole)
+    tips = [window.names.data(window.names.index(at), Qt.ItemDataRole.ToolTipRole) for at in range(2)]
+    assert "one.exe, two.exe" in tips[0] and tips[1] is None
     drawn = window.view.grab(window.view.visualRect(first)).toImage()
     assert any(drawn.pixelColor(x, drawn.height() // 2) == QColor("#ff0000") for x in range(drawn.width() // 4))
     window.close()

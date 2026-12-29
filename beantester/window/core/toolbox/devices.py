@@ -60,7 +60,8 @@ class State(JobState):
         self.trouble = None             # ``Said``: the memory could not be read or saved
         self.tables = (Table(
             TABLE, tool.title, (
-                column(tool.id, "name", lambda entry: entry.name, 200),
+                column(tool.id, "name", lambda entry: entry.name or T("win.tool.no_name"), 200,
+                       ink=lambda entry: "" if entry.name else "text_muted"),
                 column(tool.id, "address", lambda entry: entry.device.address, 140, says=AN_IPV4),
                 column(tool.id, "state", _state, 220, ink=lambda entry: INKS.get(entry.state, ""), says=(_gone,)),
                 column(tool.id, "maker", _maker, 220),

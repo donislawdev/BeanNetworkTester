@@ -895,7 +895,8 @@ def machine(monkeypatch):
 def test_a_part_of_another_program_says_whose_it_is(machine):
     names = programs.running()
     assert len(names) == len({name.lower() for name in names}) and not any(name.startswith("[") for name in names)
-    told = {name.lower(): words for name, (words, _path) in programs.told(names).items()}
+    known = programs.told(names)
+    told = {name.lower(): one.words for name, one in known.items()}
     helper = next(name for name in names if name.lower() == "steamwebhelper.exe")
     assert told[helper.lower()] == T("win.pick.part_of", name="steam.exe")
     assert told["crash.exe"] == T("win.pick.part_of", name="chrome.exe")
@@ -905,13 +906,16 @@ def test_a_part_of_another_program_says_whose_it_is(machine):
     assert told["conhost.exe"] == "", "two programs started it, so it is a part of neither"
     assert told["app00.exe"] == "", "Explorer opens what a person asks for"
     assert told["orphan.exe"] == "" and told["system"] == ""
-    assert programs.told(names)["chrome.exe"][1] == "C:/31", "the first process that says its file"
+    assert known["chrome.exe"].path == "C:/31", "the first process that says its file"
+    assert known["chrome.exe"].parts == T("win.pick.with_part", name="conhost.exe, crash.exe, notify.exe")
+    assert not [name for name, one in known.items() if bool(one.parts) != ("programs it started" in one.words)], (
+        "the names are there where the words only count them")
 
 
 def test_the_list_says_what_the_engine_does_with_a_family(machine):
     """What a row promises is what targeting does: a process is hit when one of those who started it is named."""
     names = programs.running()
-    for name, (words, _path) in programs.told(names).items():
+    for name, (words, _path, _parts) in programs.told(names).items():
         target = matchers.parse_matcher(programs.choose_programs("", {name}, names), matchers.KIND_PROCESS)
         hit = {one.lower() for pid, (one, _by) in machine.TREE.items()
                if target.matches(pid, one) or any(target.matches(*up) for up in machine.ancestors(pid))}

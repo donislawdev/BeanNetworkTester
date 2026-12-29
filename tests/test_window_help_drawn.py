@@ -163,6 +163,19 @@ def test_what_stands_further_to_the_right_in_a_text_stands_there_on_the_screen()
     assert [one.horizontalAdvance("iii") == one.horizontalAdvance("mmm") for one in letters] == [False, False, False, True]
 
 
+def test_the_number_of_a_step_stands_alone_at_the_left():
+    rig.app()
+    view = Reading("1. " + "a long step " * 20 + "\n12. another\n3.5 of them\n    2. inside")
+    how = [line.blockFormat() for line in blocks(view)]
+    assert [one.leftMargin() + one.textIndent() for one in how] == [0, 0, 0, theme.size("space_l")]
+    assert how[0].leftMargin() < how[1].leftMargin() and how[2].leftMargin() == 0, "3.5 is no step"
+    view.resize(300, 300)
+    view.show()
+    rulers.wait()
+    first = blocks(view)[0].layout()
+    assert first.lineCount() > 1 and first.lineAt(1).x() > first.lineAt(0).x()
+
+
 def test_the_shortcuts_stand_in_two_columns():
     rig.app()
     view = Reading()

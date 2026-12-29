@@ -493,8 +493,30 @@ def test_lacking_rights_are_said_with_what_to_do(program):
 
 def test_sockets_that_could_not_be_read_are_said_above_the_rows(program):
     state = put(program, "sockets", "changed")
-    kinds = [kind for kind, words in state.notes() if "tcp/v6" in words]
-    assert kinds == ["warn"] and not [one for one in state.says() if "tcp/v6" in one]
+    kinds = [kind for kind, words in state.notes() if "TCP IPv6" in words]
+    assert kinds == ["warn"] and not [one for one in state.says() if "IPv6" in one]
+
+
+def test_a_device_without_a_name_says_so(program):
+    state = put(program, "devices", "home")
+    name = next(column for column in state.tables[0].columns if column.key == "name")
+    said = {name.text(row): name.ink(row) for row in state.rows("devices") if not row.name}
+    assert said == {T("win.tool.no_name"): "text_muted"}
+
+
+def test_the_numbers_of_a_ping_stand_beside_those_before_the_session_changed(program):
+    state = put(program, "ping", "patchy")
+    said = {one.name: (one.value, one.was) for one in state.figures()}
+    now, before = state.run.parts[-1].stats, state.run.parts[-2].stats
+    assert said[T("win.ping.lost")] == tuple(
+        T("win.ping.lost_of", lost=one.lost, sent=30, pct=f"{one.lost / 30 * 100:.1f}") for one in (now, before))
+    assert said[T("win.ping.average")] == (f"{round(now.average())} ms", f"{round(before.average())} ms")
+    assert T("tools.ping.part.none") in state.status() and T("tools.ping.part.start") in state.status()
+    state.run.add(tool_answers.NOW + 60, state.run.results[-1].echo, (2, "STOP", ""), (3, "START", ""))
+    assert state.figures()[0].value == "-", "the only ping of this part went before a change and came back after it"
+    steady = put(program, "ping", "all").figures()
+    assert len(steady) == 4 and not any(one.was for one in steady) and all(one.tip for one in steady)
+    assert put(program, "ping", "none").figures()[1].value == "-", "no answer, so there is no average"
 
 
 @pytest.mark.parametrize("tool, scenario", EVERY_ANSWER)
@@ -556,7 +578,8 @@ def test_a_ping_counts_to_its_number_and_ends(program, monkeypatch):
     assert "192.0.2.10" in state.named() and "example.com" in state.named()
     assert [ms for _at, ms in state.line] == [20, None, 24, 22]
     assert [one.seq for one in state.rows("ping")] == [4, 3, 2, 1], "the newest on top"
-    assert "min" in state.status() or "20" in state.status()
+    assert [one.value for one in state.figures()][:2] == [T("win.ping.lost_of", lost=1, sent=4, pct="25.0"), "22 ms"]
+    assert state.status() == "", "the run is over, and the numbers say what came of it"
 
 
 def test_stop_ends_a_ping_at_once_and_a_new_one_begins_from_nothing(program, monkeypatch):

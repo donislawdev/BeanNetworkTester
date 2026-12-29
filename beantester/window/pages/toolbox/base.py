@@ -15,7 +15,7 @@ from ...widgets.base import Icon, Sentence, label, px, row
 from ...widgets.boxes import BANNER, Banners, Card, Empty
 from ...widgets.buttons import Button, Fold
 from ...widgets.chart import Legend, LineChart
-from ...widgets.figures import Share
+from ...widgets.figures import Figures, Share
 from ...widgets.popup import Menu
 from ...widgets.scroll import beside
 from ...widgets.table import DataTable, table_card
@@ -119,18 +119,22 @@ class ToolPage(QWidget):
         card = Card()
         card.add(self.asks)
         self.sign, self.verdict = Icon("info", "accent_text"), Sentence()
+        self.verdict.bold = True        # the answer: the first thing to read on the page
+        self.figures = Figures()
         self.answer = QWidget()
         said = row(self.sign, self.verdict)
         said.setStretch(1, 1)
         self.answer.setLayout(said)
         self.more, self.status, self.share = Sentence(ink="text_soft"), Sentence(ink="text_muted"), Share()
-        self.fold = Fold(T("win.tool.details"), (T("win.tool.details_hide"), T("win.tool.details_show")), self._fold)
+        self.fold = Fold(T("win.tool.details"), (T("win.tool.details_hide"), T("win.tool.details_show")), self._fold,
+                         quiet=True)
         self.details = Sentence(ink="text_muted")
         self.sends = label(T(self.tool.sending) if self.tool.sends else "", role="caption", ink="muted", wrap=True)
-        said = row(self.status, self.fold)
-        said.setStretch(0, 1)
+        said = row(self.fold, self.status, None, gap="space_m")     # the details open right under their button
+        said.setStretch(1, 1)
+        said.setStretch(2, 0)           # the room is the status's; without one the button keeps its own width
         card.body.setSpacing(px("space_m"))
-        for part in (self.answer, self.more, said, self.details, self.share, self.sends):
+        for part in (self.answer, self.figures, self.more, said, self.details, self.share, self.sends):
             card.add(part)
         return card
 
@@ -155,9 +159,6 @@ class ToolPage(QWidget):
                           (lambda key: state.choose(spec.id, key)) if chosen else None)
         table.set_sort(*state.order_of(spec.id))
         table.arrange(arrangement(program, spec), lambda layout: keep_arrangement(program, spec, layout))
-        if spec.most:
-            rows = px("header_height") + spec.most * px("row_height") + px("scroll_bar")
-            table.setFixedHeight(max(rows, table.minimumSizeHint().height()))   # room for the words of an empty one
         self.tables[spec.id] = table
         return table_card(table)
 
@@ -189,6 +190,9 @@ class ToolPage(QWidget):
             icon, role = BANNER[ink][:2]
             self.sign.show_icon(icon, role)
             self.verdict.put(words)
+        figures = state.figures()
+        self.figures.setVisible(bool(figures))
+        self.figures.put(figures)
         # What the tool sends is read before the first press. From then on the room is for what it found.
         begun = state.done or state.working
         self.sends.setVisible(self.tool.sends and not begun)

@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QListView, QStyle, QStyledItemDelegate, QStyleOpti
 from ...i18n import T
 from ..look import program_icons
 from ..look.theme import theme
-from .base import label, px, row
+from .base import label, px, row, tip_html
 from .buttons import Button
 from .inputs import SearchInput
 from .popup import Modal
@@ -22,6 +22,7 @@ class Names(QAbstractListModel):
         super().__init__()
         self.all, self.shown, self.chosen = [], [], set()
         self.notes, self.icons = {}, {}         # name -> what else to know about it, its icon
+        self.tips = {}                          # name -> the whole of what its note only counts
 
     def rowCount(self, parent=None):
         return 0 if parent is not None and parent.isValid() else len(self.shown)
@@ -33,6 +34,8 @@ class Names(QAbstractListModel):
         if role == Qt.ItemDataRole.AccessibleTextRole:
             said = T("win.pick.is_chosen", name=name) if name in self.chosen else name
             return f"{said}. {self.notes[name]}" if self.notes.get(name) else said
+        if role == Qt.ItemDataRole.ToolTipRole:
+            return tip_html(self.tips[name], name) if self.tips.get(name) else None
         return None
 
     def show_only(self, words):
@@ -79,11 +82,12 @@ class PickNames(Modal):
     """``read()`` gives the names and may take its time: it runs in a thread of its own.
     ``find`` stands in the empty search field. ``chosen(names)``: the ones that are chosen already. They come
     first, or a person would have to look for them. ``more(names)`` -> {name: (words about it, the file its
-    icon is in)} may take longer still: the list is there without it."""
+    icon is in, a longer text for who points at it)} may take longer still: the list is there without it.
+    ``none``: what it means when nothing is chosen."""
 
-    def __init__(self, parent, title, about, read, find, chosen=lambda names: (), more=None):
+    def __init__(self, parent, title, about, read, find, chosen=lambda names: (), more=None, none=""):
         super().__init__(parent, title)
-        self.more = more
+        self.more, self.none = more, none
         self.before = set()             # what was chosen when the list opened
         self.setFixedSize(px("pick_width"), px("dialog_height"))
         self.names = Names()
@@ -132,7 +136,8 @@ class PickNames(Modal):
     def _put_more(self, told, _fault):
         """Without it the names can be chosen as well, so a fault is only in the notes of the program."""
         if told:
-            self.names.notes = {name: words for name, (words, _path) in told.items() if words}
+            self.names.notes = {name: words for name, (words, _path, _tip) in told.items() if words}
+            self.names.tips = {name: tip for name, (_words, _path, tip) in told.items() if tip}
             self.view.viewport().update()
             self._read_icons([(name, told[name][1]) for name in self.names.all if name in told])
 
@@ -160,7 +165,7 @@ class PickNames(Modal):
     def _count(self):
         count = len(self.names.chosen)
         said = self.why_none or ("" if self.names.shown else T("win.pick.no_match"))
-        self.note.setText(T("win.pick.chosen", n=count) if count or self.before else said)
+        self.note.setText(said or (T("win.pick.chosen", n=count) if count else self.none))
         self.use.setEnabled(self.names.chosen != self.before)
 
     def picked(self):
