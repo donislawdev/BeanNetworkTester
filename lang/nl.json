@@ -2267,7 +2267,7 @@
   "win.tile.running": "Actief",
   "win.time.minutes": "{n} min",
   "win.time.seconds": "{n} s",
-  "win.tip.affected": "Verbindingen met sinds het begin van de sessie minstens één pakket in het gekozen verkeer. Het getal wordt alleen groter. Op de pagina Verbindingen staat bij deze verbindingen \"ja\" of een percentage in de kolom \"Beïnvloed\". Een \"-\" betekent hier dat de sessie het verkeer alleen bekijkt.",
+  "win.tip.affected": "Verbindingen met minstens één pakket in het gekozen verkeer sinds de sessie het verandert. Het getal wordt alleen groter. Op de pagina Verbindingen staat bij deze verbindingen \"ja\" of een percentage in de kolom \"Beïnvloed\". Een \"-\" betekent hier dat de sessie het verkeer alleen bekijkt.",
   "win.warn.everything": "Deze sessie beïnvloedt elk programma op deze computer en gaat door tot je haar stopt.",
   "win.warn.hide": "Verbergen tot de sessie eindigt",
   "win.warn.no_part": "Er wordt nog niets beïnvloed: de aangevinkte delen van een gesprek zijn nog niet verschenen. Zodra dat gebeurt, neemt de sessie ze vanzelf mee.",

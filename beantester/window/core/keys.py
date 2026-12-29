@@ -37,6 +37,7 @@ _NAMES = {"start_stop": "win.keys.start_stop", "save": "win.keys.save", "load": 
 # What a person can change: the names of the preferences that hold the keys.
 HERE = tuple(hotkeys.pref_key(action.id) for action in hotkeys.WINDOW_ACTIONS)
 EVERYWHERE = {hotkeys.global_pref_key(action.id): action.id for action in hotkeys.GLOBAL_ACTIONS}
+_GLOBAL = {action.id: action for action in hotkeys.GLOBAL_ACTIONS}
 
 
 def chord(program, action):
@@ -106,6 +107,10 @@ def standing(program, action):
     result = global_shortcuts.results(program.app).get(action)
     if result is None:
         prefs = program.prefs
+        other = global_shortcuts.gives_way(program.app, _GLOBAL[action]) if prefs[global_shortcuts.ENABLED] else None
+        if other:
+            pref = hotkeys.global_pref_key(other.id)
+            return T("shortcuts.err_taken_by", chord=prefs[pref], action=name(pref)), "warn"
         waits = prefs[global_shortcuts.ENABLED] and action in hotkeys.PROFILE_SLOTS and \
             prefs[hotkeys.global_pref_key(action)]
         return (T("shortcuts.status_needs_profile"), "warn") if waits else ("", "muted")

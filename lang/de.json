@@ -2267,7 +2267,7 @@
   "win.tile.running": "Läuft",
   "win.time.minutes": "{n} min",
   "win.time.seconds": "{n} s",
-  "win.tip.affected": "Verbindungen, von denen seit Beginn der Sitzung mindestens ein Paket zum gewählten Datenverkehr gehörte. Die Zahl wächst nur. Auf der Seite Verbindungen steht bei ihnen in der Spalte „Betroffen“ ein „ja“ oder ein Prozentwert. Ein „-“ bedeutet hier, dass die Sitzung den Datenverkehr nur beobachtet.",
+  "win.tip.affected": "Verbindungen, von denen mindestens ein Paket zum gewählten Datenverkehr gehörte, seit die Sitzung ihn verändert. Die Zahl wächst nur. Auf der Seite Verbindungen steht bei ihnen in der Spalte „Betroffen“ ein „ja“ oder ein Prozentwert. Ein „-“ bedeutet hier, dass die Sitzung den Datenverkehr nur beobachtet.",
   "win.warn.everything": "Diese Sitzung betrifft jedes Programm auf diesem Computer und läuft, bis du sie beendest.",
   "win.warn.hide": "Bis zum Ende der Sitzung ausblenden",
   "win.warn.no_part": "Noch ist nichts betroffen: Die angekreuzten Teile eines Anrufs sind nicht aufgetaucht. Sobald sie es tun, nimmt die Sitzung sie von selbst auf.",

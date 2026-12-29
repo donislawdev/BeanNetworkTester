@@ -2267,7 +2267,7 @@
   "win.tile.running": "Çalışıyor",
   "win.time.minutes": "{n} dk",
   "win.time.seconds": "{n} sn",
-  "win.tip.affected": "Oturum başladığından beri seçilen trafikte en az bir paketi olan bağlantılar. Bu sayı yalnızca artar. Bağlantılar sayfasındaki \"Etkilenen\" sütununda bunlar için \"evet\" ya da bir yüzde yazar. Burada \"-\", oturumun trafiği yalnızca izlediği anlamına gelir.",
+  "win.tip.affected": "Oturum trafiği değiştirmeye başladığından beri seçilen trafikte en az bir paketi olan bağlantılar. Bu sayı yalnızca artar. Bağlantılar sayfasındaki \"Etkilenen\" sütununda bunlar için \"evet\" ya da bir yüzde yazar. Burada \"-\", oturumun trafiği yalnızca izlediği anlamına gelir.",
   "win.warn.everything": "Bu oturum bu bilgisayardaki her programı etkiler ve siz durdurana kadar sürer.",
   "win.warn.hide": "Oturum bitene kadar gizle",
   "win.warn.no_part": "Henüz hiçbir şey etkilenmiyor: işaretlediğiniz arama bölümleri görünmedi. Göründüklerinde oturum onları kendiliğinden kapsar.",

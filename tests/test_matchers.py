@@ -234,6 +234,13 @@ def test_process_pids_ranges_and_comparisons():
           m.matches(1, "chrome.exe") and m.matches(2500, "firefox.exe"))
 
 
+def test_a_target_of_nothing_but_numbers_names_no_program():
+    for text in ("", "1234", "!77", "1000-2000", ">1000", "<=9, 12, ! 5-6"):
+        check(f"{text!r} names none", not _proc(text).names_programs)
+    for text in ("chrome", "!chrome.exe", ">1000, slack", "12*", "re:^12$", "7zip.exe", "1000-a"):
+        check(f"{text!r} names one", _proc(text).names_programs)
+
+
 def test_a_pid_written_as_a_bare_number_names_a_process():
     """`1234` names the process the user saw; `1000-2000` and `>1000` are about
     numbers. Targeting keeps the two apart (review P2-9), so the matcher has to

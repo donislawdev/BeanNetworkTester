@@ -2267,7 +2267,7 @@
   "win.tile.running": "Đang chạy",
   "win.time.minutes": "{n} phút",
   "win.time.seconds": "{n} giây",
-  "win.tip.affected": "Các kết nối có ít nhất một gói tin thuộc lưu lượng bạn chọn kể từ khi phiên bắt đầu. Con số này chỉ tăng. Trên trang Kết nối, cột \"Bị tác động\" của chúng ghi \"có\" hoặc một tỷ lệ phần trăm. Ở đây \"-\" nghĩa là phiên chỉ theo dõi lưu lượng.",
+  "win.tip.affected": "Các kết nối có ít nhất một gói tin thuộc lưu lượng bạn chọn kể từ khi phiên bắt đầu thay đổi lưu lượng đó. Con số này chỉ tăng. Trên trang Kết nối, cột \"Bị tác động\" của chúng ghi \"có\" hoặc một tỷ lệ phần trăm. Ở đây \"-\" nghĩa là phiên chỉ theo dõi lưu lượng.",
   "win.warn.everything": "Phiên này tác động đến mọi chương trình trên máy này và tiếp tục cho đến khi bạn dừng.",
   "win.warn.hide": "Ẩn cho đến khi phiên kết thúc",
   "win.warn.no_part": "Chưa có gì bị tác động: các phần cuộc gọi bạn đánh dấu chưa xuất hiện. Phiên sẽ tự đưa chúng vào khi chúng xuất hiện.",

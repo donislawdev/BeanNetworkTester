@@ -32,6 +32,7 @@ class FakeWindow:
         self.settings = {}
         self.asked = []
         self.conns = []
+        self.notes = []
 
     def connect(self, timeout=2.0):
         conn = FakeConn(self)
@@ -96,7 +97,8 @@ class FakeWindow:
         self._mine(conn)
         rows = [[1, "0 s START: started"], [2, "1 s CHANGE: loss 10 %"]]
         rows = [row for row in rows if row[0] > message.get("since", 0)]
-        return {"events": rows, "newest": 2}
+        return {"events": rows, "newest": 2,
+                "notes": [row for row in self.notes if row[0] > message.get("notes_since", 0)]}
 
     def _report(self, conn, _message):
         self._mine(conn)
@@ -262,6 +264,29 @@ def test_a_window_session_answers_every_session_tool(win):
     check("for the window's reason", "the assistant stopped it" in out.get("ended_because", ""),
           f"({out})")
     check("with the window's counters", out["result"]["packets"] == 12, f"({out})")
+
+
+def test_a_note_a_person_writes_later_reaches_the_session_once(win):
+    out, _result = _start(win)
+    session = win.registry.get(out["session"])
+
+    def lines(words):
+        return [line for _n, line in session.events_since(0, 50)[0] if words in line]
+    check("the log is there", wait_until(lambda: lines("loss 10 %"), 5.0))
+    win.window.notes = [[1, "1 s CHANGE: the photo did not load"]]
+    for _poll in range(3):
+        session.refresh()
+    check("its words, once, said to be a note", lines("did not load") == [
+        "1 s CHANGE: the photo did not load (a person's note, added later)"], f"({lines('did not load')})")
+
+
+def test_a_note_that_came_with_its_event_is_not_said_twice(win):
+    win.window.notes = [[1, "1 s CHANGE: loss 10 %"]]
+    out, _result = _start(win)
+    session = win.registry.get(out["session"])
+    session.refresh()
+    said = [line for _n, line in session.events_since(0, 50)[0] if "loss 10 %" in line]
+    check("once", said == ["1 s CHANGE: loss 10 %"], f"({said})")
 
 
 def test_the_connection_ending_ends_the_session(win):

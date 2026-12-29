@@ -43,6 +43,18 @@ def test_a_note_lands_on_its_own_event_among_twins():
     assert log.snapshot() == [again, second] and log.after(0, 9)[1] == 2, "no event was added"
 
 
+def test_the_words_of_a_note_reach_a_reader_who_has_the_event_already():
+    log, events = filled(2)
+    assert log.noted_after(0) == []
+    noted = log.annotate(events[0], "the photo did not load")
+    assert log.after(2, 9)[0] == [], "the event keeps its number, so it does not come again"
+    assert log.noted_after(0) == [(1, noted)] and log.noted_after(1) == []
+    again = log.annotate(noted, "it came late")
+    assert log.noted_after(1) == [(2, again)]
+    log.clear()
+    assert log.noted_after(0) == []
+
+
 def test_a_note_written_slowly_does_not_land_in_the_next_session():
     log, events = filled(3)
     log.clear()

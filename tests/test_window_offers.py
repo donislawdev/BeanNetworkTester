@@ -208,7 +208,7 @@ def test_it_comes_back_after_the_session_was_narrow_for_a_while(program):
 # -- the programs of the last sessions --------------------------------------------------------------------------- #
 def test_the_programs_of_the_last_sessions(tmp_path):
     with rig.running(tmp_path) as program:
-        for target in ("chrome.exe", "1234", "msedge.exe, slack.exe", "", "CHROME.exe"):
+        for target in ("chrome.exe", "1234", "msedge.exe, slack.exe", "", "1000-2000", ">4, 77", "CHROME.exe"):
             play(program, target=target)
             end(program)
         assert program.last_programs.targets == ["CHROME.exe", "msedge.exe, slack.exe"], "no number of a process, no twins"
@@ -228,6 +228,20 @@ def test_the_programs_of_the_last_sessions(tmp_path):
         assert told == [1]
     with rig.running(tmp_path) as program:
         assert program.last_programs.targets == []
+
+
+def test_a_view_that_breaks_on_the_news_leaves_a_session_that_can_be_stopped(program):
+    """The driver holds the network by then: the way back must work whatever breaks on the screen."""
+    def breaks():
+        raise RuntimeError("a card")
+    program.last_programs.changed.connect(breaks)
+    program.form.put("target", "chrome.exe")
+    program.session.start()
+    with pytest.raises(RuntimeError):
+        program.session.wait()
+    assert program.session.running
+    end(program)
+    assert program.session.state == session.STOPPED and not program.session.engine.is_running()
 
 
 def test_what_an_assistant_tests_is_not_remembered(program, monkeypatch):
@@ -339,17 +353,53 @@ def test_the_affected_connections_are_counted_only_when_something_is_changed(alo
         flow(program, 2)
     flow(program, 3, scoped=False)
     tick(program)
-    assert affected(program) == "2"
+    assert affected(program) == "1", "the first one was only watched"
     program.form.put("loss", "0")
     program.session.apply()
+    flow(program, 4)
     tick(program)
-    assert affected(program) == "2", "it did change them"
+    assert affected(program) == "1", "it did change that one, and nothing since"
     end(program)
-    assert affected(program) == "2", "and it says so after the end"
+    assert affected(program) == "1", "and it says so after the end"
     program.form.put("loss", "3")
     play(program)
     tick(program)
     assert affected(program) == "0"
+
+
+def test_what_was_only_watched_is_not_said_to_be_affected(alone):
+    """Every connection is in scope while nothing is chosen, and none of them is changed."""
+    program = alone
+    play(program)
+    for port in range(300):
+        flow(program, port)
+    program.form.put("loss", "10")
+    program.session.apply()
+    flow(program, 1)
+    tick(program)
+    assert affected(program) == "1"
+
+
+def test_the_last_number_is_the_one_of_the_end(alone):
+    """Between the last tick and the end there may be a second, and a session can end before its first one."""
+    program = alone
+    play(program, loss="3")
+    flow(program, 1)
+    end(program)
+    assert affected(program) == "1"
+    program.form.put("loss", "0")
+    play(program)
+    flow(program, 1)
+    end(program)
+    assert affected(program) == "-"
+
+
+def test_a_scenario_of_the_session_before_is_not_named_again(alone):
+    program = alone
+    play(program, loss="3")
+    program.scenario.playing = "Train ride"         # as when it was started with one
+    end(program)
+    assert program.scenario.playing == ""
 
 
 def test_chosen_traffic_that_does_not_come_is_said_after_a_while(alone, monkeypatch):

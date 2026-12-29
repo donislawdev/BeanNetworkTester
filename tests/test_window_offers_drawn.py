@@ -3,6 +3,7 @@ keyboard reaches, what stays where it was. Tiles that change their place must no
 """
 import contextlib
 import json
+import threading
 
 import pytest
 import window_rig as rig
@@ -304,6 +305,27 @@ def test_a_ready_time_is_one_press_and_a_second_one_takes_it_back(tmp_path):
         assert [chip.isChecked() for chip in chips.chips] == [False, True, False, False], "whoever wrote it"
         form.put("duration", "15x")
         assert not any(chip.isChecked() for chip in chips.chips), "what stands in the field is none of them"
+        press(chips.chips[1])
+        assert form.values["duration"] == questions.READY["duration"][1], "none was lit, so none is taken back"
+        assert not form.faults and chips.chips[1].isChecked()
+
+
+def test_while_the_driver_opens_the_bar_offers_no_apply(tmp_path):
+    with rig.shown(tmp_path) as window:
+        program, bar, opens = window.program, window.bar, threading.Event()
+        start = program.session.engine.start
+        program.session.engine.start = lambda *args, **named: opens.wait(120) and start(*args, **named)
+        program.choose_network("presets.cafe")
+        program.session.start()
+        program.form.put("latency", "222")
+        try:
+            assert program.session.state == "starting" and program.form.pending()
+            assert bar.apply.isHidden() and bar.back.isHidden(), "nothing could take them yet"
+            assert T("win.bar.imitates_waits", what="", names="").split(":")[0] not in bar.what.text()
+        finally:
+            opens.set()
+        program.session.wait()
+        assert not bar.apply.isHidden(), "and now they wait for it"
 
 
 def test_a_last_program_is_one_press_and_the_same_one_again_changes_nothing(tmp_path):

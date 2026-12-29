@@ -433,17 +433,19 @@ class Link:
     def _record(self, why, ran):
         """What the assistant can still read of its test once it has ended."""
         if not ran:
-            return {"why": why, "summary": None, "report": None, "events": [], "newest": 0}
+            return {"why": why, "summary": None, "report": None, "events": [], "newest": 0,
+                    "notes": []}
         engine = self.app.engine
         settings = session_repro.settings_of(self.app) or {}
         counters = engine.stats_snapshot()
-        events, newest = engine.events_after(0, KEPT_EVENTS)
+        events, newest = engine.events.after(0, KEPT_EVENTS)
         return {"why": why,
                 "summary": {"packets": counters.get("seen", 0), "counters": counters,
                             "fault": engine.fault, "stop_reason": engine.stop_reason,
                             "repro_command": session_command(engine, settings)},
                 "report": build_repro_report(engine, settings),
-                "events": [[n, _line(event)] for n, event in events], "newest": newest}
+                "events": [[n, _line(event)] for n, event in events], "newest": newest,
+                "notes": [[n, _line(event)] for n, event in engine.events.noted_after(0)]}
 
     def show_banner(self):
         label = getattr(self.app, "assistant_warning", None)
@@ -565,17 +567,21 @@ def _connections(link, conn, message):
 
 def _events(link, conn, message):
     since, limit = message.get("since", 0), message.get("limit", EVENTS_LIMIT)
-    for name, value, low, high in (("since", since, 0, None), ("limit", limit, 1, EVENTS_LIMIT)):
+    notes = message.get("notes_since", 0)
+    for name, value, low, high in (("since", since, 0, None), ("limit", limit, 1, EVENTS_LIMIT),
+                                   ("notes_since", notes, 0, None)):
         if not isinstance(value, int) or isinstance(value, bool) or value < low \
                 or (high is not None and value > high):
             raise Refused(f"{name} must be a whole number of at least {low}"
                           + (f" and at most {high}" if high else ""))
     end = link.mine(conn)
     if end is None:
-        events, newest = link.app.engine.events_after(since, limit)
-        return {"events": [[n, _line(event)] for n, event in events], "newest": newest}
+        log = link.app.engine.events
+        events, newest = log.after(since, limit)
+        return {"events": [[n, _line(event)] for n, event in events], "newest": newest,
+                "notes": [[n, _line(event)] for n, event in log.noted_after(notes)]}
     return {"events": [row for row in end["events"] if row[0] > since][:limit],
-            "newest": end["newest"]}
+            "newest": end["newest"], "notes": [row for row in end["notes"] if row[0] > notes]}
 
 
 def _report(link, conn, _message):

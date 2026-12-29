@@ -1,5 +1,5 @@
 """The programs of the last sessions: a person who tests the same three all day types none of them again."""
-from ...matchers import split_terms
+from ...matchers import KIND_PROCESS, parse_matcher
 from .notify import Notifier
 
 KEY = "recent_targets"
@@ -21,8 +21,7 @@ class LastPrograms:
     def note(self, target):
         """A session touches these programs. The number of a process means something else tomorrow, so a
         target of nothing but numbers is not kept."""
-        named = any(not term.strip("! ").isdigit() for term in split_terms(target))
-        if named and len(target) <= LONGEST:
+        if len(target) <= LONGEST and parse_matcher(target, KIND_PROCESS).names_programs:
             self._keep([target, *(old for old in self.targets if old.casefold() != target.casefold())][:MOST])
 
     def forget(self):

@@ -2267,7 +2267,7 @@
   "win.tile.running": "Berjalan",
   "win.time.minutes": "{n} mnt",
   "win.time.seconds": "{n} dtk",
-  "win.tip.affected": "Koneksi yang sejak sesi dimulai memiliki setidaknya satu paket dalam lalu lintas yang Anda pilih. Angkanya hanya bertambah. Di halaman Koneksi, kolom \"Terpengaruh\" untuk koneksi ini berisi \"ya\" atau persentase. Di sini \"-\" berarti sesi hanya mengamati lalu lintas.",
+  "win.tip.affected": "Koneksi yang memiliki setidaknya satu paket dalam lalu lintas yang Anda pilih sejak sesi mulai mengubahnya. Angkanya hanya bertambah. Di halaman Koneksi, kolom \"Terpengaruh\" untuk koneksi ini berisi \"ya\" atau persentase. Di sini \"-\" berarti sesi hanya mengamati lalu lintas.",
   "win.warn.everything": "Sesi ini memengaruhi setiap program di komputer ini dan terus berjalan sampai Anda menghentikannya.",
   "win.warn.hide": "Sembunyikan sampai sesi berakhir",
   "win.warn.no_part": "Belum ada yang terpengaruh: bagian panggilan yang Anda centang belum muncul. Sesi akan menyertakannya sendiri begitu muncul.",

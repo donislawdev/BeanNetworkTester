@@ -153,6 +153,24 @@ def test_nothing_is_registered_until_the_person_turns_it_on():
     """)
 
 
+def test_the_first_keys_of_an_action_give_way_to_the_same_ones_a_person_chose():
+    """A new version brought "Mark" with Alt+Shift+M. Whoever had given those keys to a profile keeps them."""
+    run_gui(FAKE + """
+        from beantester.gui import keymap
+        keys = app.pref("global.mark_bug")
+        app.set_pref("global_enabled", True)
+        app.set_pref("global.profile_1", keys)
+        app.set_pref("global.profile_1.profile", "presets.perfect")
+        keymap.bind(app)
+        assert ("profile_1", keys) in fake.tables[-1], fake.tables[-1]
+        assert "mark_bug" not in dict(fake.tables[-1]), "it would be the first to ask for them"
+
+        app.set_pref("global.profile_1", "Alt+Shift+F1")
+        keymap.bind(app)
+        assert ("mark_bug", keys) in fake.tables[-1], "free again"
+    """)
+
+
 def test_a_press_from_another_program_starts_stops_and_switches():
     run_gui(FAKE + """
         from beantester.gui import keymap, session_feedback

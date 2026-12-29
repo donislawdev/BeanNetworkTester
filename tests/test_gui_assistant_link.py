@@ -418,13 +418,32 @@ def test_events_are_numbered_from_start_and_bounded():
         out = ask(conn, "events", since=out["newest"] - 1)
         assert len(out["events"]) == 1 and "line 2" in out["events"][0][1], out
         for bad in ({"since": -1}, {"limit": 0}, {"limit": 501}, {"limit": True},
-                    {"since": "1"}):
+                    {"since": "1"}, {"notes_since": -1}, {"notes_since": "1"}):
             out = ask(conn, "events", **bad)
             assert not out["ok"], (bad, out)
         assert ask(conn, "stop")["ok"]
         settle()
         out = ask(conn, "events", since=0)
         assert any("line 2" in line for _n, line in out["events"]), "kept after the end"
+    """)
+
+
+def test_the_words_a_person_put_beside_an_event_come_after_it():
+    _run("""
+        conn = connect()
+        assert ask(conn, "start", settings=AIM)["ok"]
+        settle()
+        marked = app.engine.log_event("BUG", "events.bug_marker")
+        newest = ask(conn, "events")["newest"]
+        app.engine.events.annotate(marked, "the photo did not load")
+        out = ask(conn, "events", since=newest)
+        assert out["events"] == [], out
+        assert [n for n, _line in out["notes"]] == [1] and "did not load" in out["notes"][0][1], out
+        assert ask(conn, "events", since=newest, notes_since=1)["notes"] == []
+        assert ask(conn, "stop")["ok"]
+        settle()
+        assert "did not load" in ask(conn, "events")["notes"][0][1], "kept after the end"
+        assert ask(conn, "events", notes_since=1)["notes"] == []
     """)
 
 

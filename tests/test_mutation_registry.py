@@ -11847,9 +11847,9 @@ MUTATIONS = [
     {
         "label": "connlog: a row never counts its packets in scope",
         "file": "beantester/connlog.py",
-        "old": "                c[\"scoped\"] = True\n"
-               "                c[\"scoped_packets\"] += 1\n",
-        "new": "                c[\"scoped\"] = True\n",
+        "old": "                c[\"scoped_packets\"] += 1\n"
+               "            c[\"last\"] = now\n",
+        "new": "            c[\"last\"] = now\n",
         "test": "test_a_split_call_counts_in_scope_only_the_packets_that_were",
     },
     {

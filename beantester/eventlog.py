@@ -22,12 +22,13 @@ class EventLog:
         self._rows = []
         self._cut = 0               # events cut off the front: what numbers each one from START
         self._mark = None           # (number, kind, text) of the last event of MARK_KINDS
+        self._noted = []            # events with a person's words, in the order those were written
         self.version = 0            # moves with every change, so a reader can tell that there is one
 
     def clear(self):
         """A new session. The mark goes on counting: a reader compares it across sessions."""
         with self._lock:
-            self._rows, self._cut = [], 0
+            self._rows, self._cut, self._noted = [], 0, []
             self.version += 1
 
     def add(self, elapsed, kind, text):
@@ -57,6 +58,7 @@ class EventLog:
             for at in range(len(self._rows) - 1, -1, -1):
                 if self._rows[at] is event:
                     self._rows[at] = (*event[:3], said)
+                    self._noted.append(self._rows[at])
                     self.version += 1
                     return self._rows[at]
         return None
@@ -78,6 +80,12 @@ class EventLog:
             skip = max(0, since + 1 - first)
             return ([(first + i, event) for i, event in enumerate(self._rows[skip:skip + limit], skip)],
                     self._cut + len(self._rows))
+
+    def noted_after(self, since):
+        """``[(number, event)]``: the words written beside events after note number ``since``. An event
+        keeps its number, so for whoever has read it already ``after`` never brings them."""
+        with self._lock:
+            return list(enumerate(self._noted[since:], since + 1))
 
     def mark(self):
         """``(number, kind, text)`` of the last event that changed what the session does

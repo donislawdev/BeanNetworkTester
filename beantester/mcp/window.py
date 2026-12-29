@@ -107,6 +107,7 @@ class WindowSession(Tracked):
         super().__init__(sid, WINDOW, settings, scenario, False, log, clock)
         self._client = client
         self._seen = 0              # the newest of the window's event numbers kept here
+        self._noted = 0             # the same for the words a person put beside its events
         self._asking = threading.Lock()
 
     def begin(self) -> None:
@@ -188,11 +189,18 @@ class WindowSession(Tracked):
                 self.event("running", server=True)
 
     def _pull_events(self) -> None:
-        answer = self._ask("events", since=self._seen, limit=EVENTS_PER_ASK)
-        for number, line in answer.get("events") or []:
+        answer = self._ask("events", since=self._seen, notes_since=self._noted, limit=EVENTS_PER_ASK)
+        lines = answer.get("events") or []
+        for number, line in lines:
             if isinstance(number, int) and number > self._seen:
                 self._seen = number
                 self.event(str(line))
+        told = {str(line) for _number, line in lines}
+        for number, line in answer.get("notes") or []:
+            if isinstance(number, int) and number > self._noted:
+                self._noted = number
+                if str(line) not in told:       # else the event came with its words already
+                    self.event(f"{line} (a person's note, added later)")
 
     def _finish(self, status: dict) -> None:
         self.summary = status.get("summary")

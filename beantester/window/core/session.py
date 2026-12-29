@@ -40,6 +40,7 @@ class Session:
         self.given = None               # the settings of the start under way, then of the session
         self.changed = Notifier()       # ()
         self.marked = Notifier()        # (), after every bug moment
+        self.touched = False            # has it changed any traffic so far, or did it only watch?
         self._target = ""
         self._aimed = (0.0, 0)          # when the traffic was chosen, and the packets of it counted till then
         self._answers = queue.Queue()   # (what was under way, the error or None)
@@ -67,6 +68,7 @@ class Session:
             self.refused(str(error))
             return
         self.fault, self.given = "", settings
+        self.touched = self._count(settings, self.program.scenario.chosen)
         self.engine.set_seed(settings["seed"])
         self.program.log.say(T("log.starting"))
 
@@ -93,6 +95,7 @@ class Session:
             log.say(f"{T('log.error')}: {error}")
             return
         session_repro.apply(self.program.app, settings)
+        self.touched |= self._count(settings, self.program.scenario.playing)
         if any(settings[key] != form.applied[key] for key in NARROWING_KEYS):
             self._aim()
         target = str(settings["target"]).strip()
@@ -123,6 +126,12 @@ class Session:
         self._tone("mark")
         self.marked.emit()
         return event
+
+    def _count(self, settings, scenario):
+        """Tells the engine whether the connections it sees from now on are changed or only watched."""
+        changes = bool(scenario) or self.program.form.anything_set(settings)
+        self.engine.count_affected(changes)
+        return changes
 
     def _aim(self):
         self._aimed = time.monotonic(), self.engine.stats_snapshot()["scoped_seen"]
@@ -252,16 +261,17 @@ class Session:
             program.log.say(T(note))
         self._target = str(settings["target"]).strip()
         self._aim()
-        self._remember_target()
         self._tone("start")
-        self._set(RUNNING, settings)
+        self._set(RUNNING, settings)        # from here Stop works, so what a view may break on comes later
         program.log.say(f"{T('win.log.started')} {summary.in_words(program, settings, summary.NOW)}")
+        self._remember_target()
 
     def _ended(self):
         broke = self.engine.stop_reason == "fault"
         if broke:
             self.fault = f"{T('win.fault.broke')} {T('win.fault.again')} {self.engine.fault or ''}".strip()
         self.program.samples.finish()
+        self.program.scenario.playing = ""
         self._set(STOPPED, None)
         self._call_back() if broke else self._tone("stop")
 

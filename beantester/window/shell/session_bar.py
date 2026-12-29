@@ -70,8 +70,9 @@ class SessionBar(QFrame):
 
     def refresh(self):
         """After a change of the form or of the session, never on the clock."""
-        state, faults, pending = self.session.state, self.form.faults, self.form.pending()
+        state, faults = self.session.state, self.form.faults
         live = state in (RUNNING, STOPPING)
+        pending = self.form.pending() if live else ()       # while it opens there is nothing to hand it to
         title, ink, icon = _STATES[state]
         title = T(title)
         if state == STOPPED and self.session.fault:

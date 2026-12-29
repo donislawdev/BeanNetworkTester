@@ -80,9 +80,15 @@ class ConnectionLog:
         self._process_for = process_for
         self._pid_for = pid_for
         self._ice = IceWatch()
-        # Rows that were ever in impairment scope, since clear(). One that was trimmed stays
-        # counted, and counts again if its flow comes back as a new row.
-        self.affected = 0
+        # Rows that were ever in impairment scope, since clear(), and those of them that had a
+        # packet there while the session changed traffic. One that was trimmed stays counted,
+        # and counts again if its flow comes back as a new row.
+        self.in_scope = self.affected = 0
+        # Off while the session only watches: with nothing chosen every flow is in scope.
+        self.changing = True
+        # Keys of the rows in scope that are not in ``affected`` yet. Beside the rows, because
+        # one more key would double each of them (see ``log``).
+        self._only_seen = set()
         # What time of day a row's ``first`` and ``last`` were. Noted where a session
         # begins (clear) and on every tick of the upkeep (trim), never per packet.
         self.clock = WallClock()
@@ -95,7 +101,8 @@ class ConnectionLog:
         with self._lock:
             self.rows.clear()
             self._ice.clear()
-            self.affected = 0
+            self._only_seen.clear()
+            self.in_scope = self.affected = 0
 
     def ice_tick(self, now):
         """The event log's line when the ICE path with the data changed, or ``None``
@@ -211,6 +218,7 @@ class ConnectionLog:
             row = self.rows.get(key)
             if row is not None and row["last"] <= cutoff:
                 del self.rows[key]
+                self._only_seen.discard(key)
                 gone.append(key)
         return gone
 
@@ -291,8 +299,11 @@ class ConnectionLog:
             # media all passed. Both come from this packet's own verdict.
             if scoped:
                 if not c["scoped"]:
+                    c["scoped"] = True
+                    self._enters_scope(key)
+                elif self._only_seen and self.changing and key in self._only_seen:
+                    self._only_seen.discard(key)
                     self.affected += 1
-                c["scoped"] = True
                 c["scoped_packets"] += 1
             c["last"] = now
             c["dir"] = "out" if is_out else "in"
@@ -306,6 +317,14 @@ class ConnectionLog:
                     c["ice_n"] = 0
                     from . import crashlog
                     crashlog.once("connlog.ice", _exc)
+
+    def _enters_scope(self, key):
+        """The first packet of a row in scope. The caller holds the lock."""
+        self.in_scope += 1
+        if self.changing:
+            self.affected += 1
+        else:
+            self._only_seen.add(key)
 
     def credit_delivered(self, key, size, is_out):
         """Credit bytes that actually went back on the wire to their flow's row.

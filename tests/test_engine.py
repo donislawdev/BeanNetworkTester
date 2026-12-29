@@ -442,6 +442,38 @@ def test_scoped_is_a_sticky_session_record():
     check("a new session begins at none", affected() == 0, f"({affected()})")
 
 
+def test_connections_only_seen_are_not_affected():
+    """With nothing chosen every flow is in scope, also while the session only watches."""
+    eng = BeanEngine()
+
+    def flow(port, scoped=True):
+        eng._conns_log.log((port, "1.1.1.1", 443), "1.1.1.1", 443, port, True, 100, 1.0, "TCP", scoped=scoped)
+
+    def counts():
+        info = eng.session_info()
+        return info["connections_in_scope"], info["connections_affected"]
+    eng.count_affected(False)
+    for port in (1, 2, 3, 1):
+        flow(port)
+    check("watched: in scope, not affected", counts() == (3, 0), f"({counts()})")
+    eng.count_affected(True)
+    check("the change alone affects nobody", counts() == (3, 0), f"({counts()})")
+    flow(2, scoped=False)
+    check("nor does a packet out of scope", counts() == (3, 0), f"({counts()})")
+    for port in (2, 2, 4):
+        flow(port)
+    check("an old one with its next packet, a new one with its first, each once", counts() == (4, 2), f"({counts()})")
+    eng.count_affected(False)
+    flow(5)
+    flow(3)
+    check("watching again", counts() == (5, 2), f"({counts()})")
+    eng._conns_log._drop_idle([(port, "1.1.1.1", 443) for port in (1, 3)], 2.0)
+    check("a row that left is not kept beside the log", eng._conns_log._only_seen == {(5, "1.1.1.1", 443)},
+          f"({eng._conns_log._only_seen})")
+    eng._conns_log.clear()
+    check("a new session begins at none", counts() == (0, 0) and not eng._conns_log._only_seen)
+
+
 def test_set_seed_variants():
     sh = BeanEngine()
     for v in (None, "", -1):

@@ -61,17 +61,28 @@ def known(app, key):
     return bool(key) and bool(PRESETS.get(key) or app.profiles.get(key))
 
 
+def gives_way(app, action):
+    """The other action a person gave the first keys of ``action`` to, or None. A new version brings actions
+    with keys of their own, and those may be in use already."""
+    text = app.pref(hotkeys.global_pref_key(action.id))
+    if not text or text != action.default():
+        return None
+    return next((other for other in hotkeys.GLOBAL_ACTIONS if other is not action and other.default() != text
+                 and app.pref(hotkeys.global_pref_key(other.id)) == text), None)
+
+
 def wanted(app):
     """``[(action id, chord text)]`` the preferences ask for now ([] when off).
 
     A profile slot without a profile is left out: a chord taken from every program
-    for a press that can only say "choose a profile" is a chord taken for nothing."""
+    for a press that can only say "choose a profile" is a chord taken for nothing.
+    So is one that ``gives_way``."""
     if not app.pref(ENABLED):
         return []
     table = []
     for action in hotkeys.GLOBAL_ACTIONS:
         text = app.pref(hotkeys.global_pref_key(action.id))
-        if not text:
+        if not text or gives_way(app, action):
             continue
         if action.id in hotkeys.PROFILE_SLOTS and not known(
                 app, app.pref(hotkeys.profile_pref_key(action.id))):

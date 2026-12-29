@@ -73,8 +73,9 @@ def seconds_from(value: object) -> Optional[float]:
     units = _UNITS.fullmatch(text)
     if units is None:
         return None
-    return sum((finite_number(amount) or 0.0) * size
-               for amount, size in zip(units.groups(), (3600, 60, 1), strict=True))
+    seconds = sum(float((amount or "0").replace(",", ".")) * size
+                  for amount, size in zip(units.groups(), (3600, 60, 1), strict=True))
+    return seconds if math.isfinite(seconds) else None      # 0 would mean "no limit"
 
 
 def parse_length(value, field_key=None, bounds=None, lang=None):

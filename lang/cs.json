@@ -2267,7 +2267,7 @@
   "win.tile.running": "Běží",
   "win.time.minutes": "{n} min",
   "win.time.seconds": "{n} s",
-  "win.tip.affected": "Spojení, která měla od začátku relace aspoň jeden paket ve vybraném provozu. Číslo jen roste. Na stránce Spojení mají ve sloupci „Ovlivněno“ slovo „ano“ nebo procenta. Znak „-“ zde znamená, že relace provoz jen sleduje.",
+  "win.tip.affected": "Spojení, která měla aspoň jeden paket ve vybraném provozu od chvíle, kdy ho relace začala měnit. Číslo jen roste. Na stránce Spojení mají ve sloupci „Ovlivněno“ slovo „ano“ nebo procenta. Znak „-“ zde znamená, že relace provoz jen sleduje.",
   "win.warn.everything": "Tato relace ovlivňuje všechny programy na tomto počítači a běží, dokud ji nezastavíte.",
   "win.warn.hide": "Skrýt do konce relace",
   "win.warn.no_part": "Zatím se nic neovlivňuje: zaškrtnuté části hovoru se neobjevily. Až se objeví, relace je sama zahrne.",

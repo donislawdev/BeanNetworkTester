@@ -2267,7 +2267,7 @@
   "win.tile.running": "În curs",
   "win.time.minutes": "{n} min",
   "win.time.seconds": "{n} s",
-  "win.tip.affected": "Conexiuni care au avut, de la începutul sesiunii, cel puțin un pachet în traficul ales. Numărul doar crește. Pe pagina Conexiuni, ele au „da” sau un procent în coloana „Afectată”. Aici „-” înseamnă că sesiunea doar urmărește traficul.",
+  "win.tip.affected": "Conexiuni care au avut cel puțin un pachet în traficul ales de când sesiunea a început să îl modifice. Numărul doar crește. Pe pagina Conexiuni, ele au „da” sau un procent în coloana „Afectată”. Aici „-” înseamnă că sesiunea doar urmărește traficul.",
   "win.warn.everything": "Această sesiune afectează toate programele de pe acest computer și continuă până o oprești.",
   "win.warn.hide": "Ascunde până la sfârșitul sesiunii",
   "win.warn.no_part": "Încă nu este afectat nimic: părțile bifate ale unui apel nu au apărut. Când apar, sesiunea le include singură.",

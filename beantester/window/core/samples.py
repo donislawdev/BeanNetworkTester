@@ -31,10 +31,7 @@ class Samples:
         self.stats, self.affected = {}, None
 
     def take(self):
-        session = self.program.session
-        now, stats = time.monotonic(), session.engine.stats_snapshot()
-        if self.affected is not None or session.works:
-            self.affected = session.engine.session_info()["connections_affected"]
+        now, stats = time.monotonic(), self._read()
         totals = {view: tuple(stats.get(TARGETED[key] if view else key, 0) for key in _BYTES)
                   for view in self._history}
         # one speed for the large number, the end of the line and the peak: the last second, whatever the
@@ -46,8 +43,14 @@ class Samples:
 
     def finish(self):
         """What the session ended with."""
-        self.stats = self.program.session.engine.stats_snapshot()
+        self.stats = self._read()
         self.taken.emit()
+
+    def _read(self):
+        session = self.program.session
+        if session.touched:
+            self.affected = session.engine.session_info()["connections_affected"]
+        return session.engine.stats_snapshot()
 
     # -- read ---------------------------------------------------------------------------------------- #
     @property

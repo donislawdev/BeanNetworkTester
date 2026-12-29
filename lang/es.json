@@ -2267,7 +2267,7 @@
   "win.tile.running": "En marcha",
   "win.time.minutes": "{n} min",
   "win.time.seconds": "{n} s",
-  "win.tip.affected": "Conexiones con al menos un paquete del tráfico elegido desde que empezó la sesión. El número solo crece. En la página Conexiones tienen \"sí\" o un porcentaje en la columna \"Afectada\". Aquí \"-\" significa que la sesión solo observa el tráfico.",
+  "win.tip.affected": "Conexiones con al menos un paquete del tráfico elegido desde que la sesión empezó a modificarlo. El número solo crece. En la página Conexiones tienen \"sí\" o un porcentaje en la columna \"Afectada\". Aquí \"-\" significa que la sesión solo observa el tráfico.",
   "win.warn.everything": "Esta sesión afecta a todos los programas de este equipo y sigue hasta que la detengas.",
   "win.warn.hide": "Ocultar hasta que termine la sesión",
   "win.warn.no_part": "Todavía no afecta a nada: las partes de la llamada que marcaste no han aparecido. Cuando aparezcan, la sesión las incluirá por sí sola.",

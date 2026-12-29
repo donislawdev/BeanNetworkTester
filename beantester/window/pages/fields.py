@@ -153,11 +153,15 @@ class ReadyValues:
         self.widget.put([(value, shown(FIELDS[key], value)) for value in questions.READY[key]])
         self.refresh()
 
+    def _now(self):
+        """None while the field holds a mistake: the form keeps the last good value then."""
+        return None if self.key in self.form.faults else self.form.values[self.key]
+
     def _pick(self, value):
-        self.form.put(self.key, DEFAULT_SETTINGS[self.key] if self.form.values[self.key] == value else value)
+        self.form.put(self.key, DEFAULT_SETTINGS[self.key] if self._now() == value else value)
 
     def refresh(self):
-        self.widget.light(None if self.key in self.form.faults else self.form.values[self.key])
+        self.widget.light(self._now())
         self.widget.setEnabled(not self.form.asleep(self.key)[0])
 
 

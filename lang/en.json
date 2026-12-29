@@ -2267,7 +2267,7 @@
   "win.tile.running": "Running",
   "win.time.minutes": "{n} min",
   "win.time.seconds": "{n} s",
-  "win.tip.affected": "Connections with at least one packet in the traffic you chose, since the session started. The number only grows. On the Connections page they have \"yes\" or a percentage in the column \"Affected\". Here \"-\" means that the session only watches the traffic.",
+  "win.tip.affected": "Connections with at least one packet in the traffic you chose, since the session began to change it. The number only grows. On the Connections page they have \"yes\" or a percentage in the column \"Affected\". Here \"-\" means that the session only watches the traffic.",
   "win.warn.everything": "This session affects every program on this computer, and it goes on until you stop it.",
   "win.warn.hide": "Hide until the session ends",
   "win.warn.no_part": "Nothing is affected yet: the parts of a call you ticked have not shown up. The session takes them in by itself when they do.",

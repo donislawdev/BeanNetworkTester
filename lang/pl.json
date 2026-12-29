@@ -2267,7 +2267,7 @@
   "win.tile.running": "Działa",
   "win.time.minutes": "{n} min",
   "win.time.seconds": "{n} s",
-  "win.tip.affected": "Połączenia, które od początku sesji miały co najmniej jeden pakiet w wybranym ruchu. Ta liczba tylko rośnie. Na stronie Połączenia mają w kolumnie „Objęte” słowo „tak” albo procent. Znak „-” oznacza tutaj, że sesja tylko obserwuje ruch.",
+  "win.tip.affected": "Połączenia, które miały co najmniej jeden pakiet w wybranym ruchu, odkąd sesja zaczęła go zmieniać. Ta liczba tylko rośnie. Na stronie Połączenia mają w kolumnie „Objęte” słowo „tak” albo procent. Znak „-” oznacza tutaj, że sesja tylko obserwuje ruch.",
   "win.warn.everything": "Ta sesja wpływa na wszystkie programy na tym komputerze i trwa, dopóki jej nie zatrzymasz.",
   "win.warn.hide": "Ukryj do końca sesji",
   "win.warn.no_part": "Na razie sesja na nic nie wpływa: zaznaczone części rozmowy jeszcze się nie pojawiły. Gdy się pojawią, sesja sama je obejmie.",

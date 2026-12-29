@@ -2267,7 +2267,7 @@
   "win.tile.running": "En cours",
   "win.time.minutes": "{n} min",
   "win.time.seconds": "{n} s",
-  "win.tip.affected": "Connexions dont au moins un paquet faisait partie du trafic choisi depuis le début de la session. Ce nombre ne fait qu'augmenter. Sur la page Connexions, elles portent « oui » ou un pourcentage dans la colonne « Concernée ». Ici, « - » signifie que la session ne fait qu'observer le trafic.",
+  "win.tip.affected": "Connexions dont au moins un paquet faisait partie du trafic choisi depuis que la session le modifie. Ce nombre ne fait qu'augmenter. Sur la page Connexions, elles portent « oui » ou un pourcentage dans la colonne « Concernée ». Ici, « - » signifie que la session ne fait qu'observer le trafic.",
   "win.warn.everything": "Cette session agit sur tous les programmes de cet ordinateur et continue jusqu'à ce que vous l'arrêtiez.",
   "win.warn.hide": "Masquer jusqu'à la fin de la session",
   "win.warn.no_part": "Rien n'est encore touché : les parties d'appel cochées ne sont pas apparues. La session les prendra en compte d'elle-même dès qu'elles apparaîtront.",

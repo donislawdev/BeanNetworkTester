@@ -321,10 +321,6 @@ class BeanEngine:
     def events_snapshot(self):
         return self.events.snapshot()
 
-    def events_after(self, since, limit):
-        """See ``eventlog.EventLog.after``."""
-        return self.events.after(since, limit)
-
     def session_mark(self):
         """See ``eventlog.EventLog.mark``."""
         return self.events.mark()
@@ -360,8 +356,15 @@ class BeanEngine:
                     # settings do not carry (see __init__). Additive keys.
                     simulated=self._simulated, scenario=self._scenario_file,
                     scenario_loop=self._scenario_loop,
-                    # connections with a packet in impairment scope since START
+                    # connections with a packet in impairment scope since START, and
+                    # with one there while the session changed traffic
+                    connections_in_scope=self._conns_log.in_scope,
                     connections_affected=self._conns_log.affected)
+
+    def count_affected(self, on):
+        """Does the session change traffic from now on, or only watch it? Holds until it is
+        said again, so it can be said before START."""
+        self._conns_log.changing = bool(on)
 
     def capture_narrowed(self):
         """Did this session's driver filter get the destination folded into it?

@@ -29,7 +29,8 @@ READS = {
 }
 REFUSED = ("", "  ", "abc", "m", "h m s", "30x", "30m 1h", "1h 1h", "1:5", "1:60", "1:60:00", "1:00:60", ":30", "1:", "1::00",
            "1:2:3:4", "1h:30", "-30m", "- 5 s", "+1:30", "1h 30", "30 m s", "nan", "inf", "٣٠m", "9" * 60 + "h",
-           "1" + " " * 60 + "h", None, [], {}, True)
+           "1" + " " * 60 + "h", None, [], {}, True,
+           "1e999s", "1e400 m", "1e308h", "1h 1e999s")      # too long for a number: 0 would mean "no limit"
 
 
 @pytest.mark.parametrize("text", READS)
@@ -48,6 +49,15 @@ def test_the_window_writes_what_it_reads():
 
 
 # -- every door ------------------------------------------------------------------------------------------- #
+def test_a_limit_too_long_for_a_number_is_refused_and_never_means_no_limit(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"duration": "1e999s"}), encoding="utf-8")
+    with pytest.raises(ValueError):
+        settings_module.load_config_file(str(path))
+    with pytest.raises(SystemExit):
+        build_arg_parser().parse_args(["--simulate", "--duration", "1e999s"])
+
+
 @pytest.mark.parametrize("text, seconds", [("30m", 1800.0), ("1:30:00", 5400.0), ("90", 90.0)])
 def test_every_door_takes_it_and_keeps_seconds(tmp_path, text, seconds):
     path = tmp_path / "settings.json"
