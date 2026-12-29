@@ -1,5 +1,5 @@
 """What a person presses: a button, a check box, a switch."""
-from PySide6.QtCore import Property, QPropertyAnimation, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import Property, QEvent, QPropertyAnimation, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QIcon, QPainter
 from PySide6.QtWidgets import QCheckBox, QPushButton, QSizePolicy
 
@@ -8,7 +8,10 @@ from .base import KeyRing, pill, px, rounded, set_tip
 
 
 ICON_INK = {"give": "give", "primary": "on_accent", "go": "on_accent", "danger": "on_danger",
-            "link": "accent_text", "inline": "accent_text", "star": "accent_text"}
+            "link": "accent_text", "back": "accent_text", "inline": "accent_text", "star": "accent_text"}
+# A button is made before it stands in a window, so with the density of the main screen. The one it is shown
+# on, or moved to, can have another, and its icon would be a small picture made larger.
+OTHER_SCREEN = (QEvent.Type.Show, QEvent.Type.DevicePixelRatioChange)
 
 
 class Button(QPushButton):
@@ -34,6 +37,11 @@ class Button(QPushButton):
             self.clicked.connect(lambda _checked=False: on_click())
         theme.changed.connect(self._draw_icon)
         self._draw_icon()
+
+    def event(self, event):
+        if event.type() in OTHER_SCREEN:
+            self._draw_icon()
+        return super().event(event)
 
     def _make_room(self):
         """Between the icon and the words, when there are any."""

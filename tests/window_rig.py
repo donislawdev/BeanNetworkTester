@@ -56,10 +56,10 @@ def data_folder(folder):
 
 class Told:
     """A ``Desk`` that writes down what the program asks of it. ``answer`` = what the person says to a
-    question, ``path`` = the file they choose."""
+    question, ``path`` = the file they choose, ``typed`` = the name they give (None = they changed their mind)."""
 
     def __init__(self):
-        self.answer, self.path, self.clipboard = True, "", ""
+        self.answer, self.path, self.clipboard, self.typed = True, "", "", None
         self.asked, self.faults, self.flashes, self.waiting, self.soon = [], [], 0, [], []
 
     def wake(self):
@@ -84,9 +84,13 @@ class Told:
     def fault(self, title, text):
         self.faults.append((title, text))
 
-    def sure(self, title, _text, _action):
+    def sure(self, title, _text, _action, _loses=True):
         self.asked.append(title)
         return self.answer
+
+    def name(self, title, _text, _now):
+        self.asked.append(title)
+        return self.typed
 
     def save_path(self, _title, _folder, _name, _ext):
         return self.path
@@ -164,7 +168,8 @@ def bury(widget):
 
 @contextlib.contextmanager
 def shown(folder, size=(1360, 860), language="en", **files):
-    """The window of a program in ``folder``, on a screen in memory. Closed at the end."""
+    """The window of a program in ``folder``, on a screen in memory. Closed at the end. Without ``size`` it
+    stands where the program puts it."""
     from PySide6.QtGui import QIcon
 
     from beantester.i18n import set_language
@@ -177,7 +182,8 @@ def shown(folder, size=(1360, 860), language="en", **files):
         icon = QIcon(str(paths.resource_path("bean.ico")))
         window = Window(made, icon, start.running_icon(icon))
         desk = made.desk = asked_desk(window)
-        window.resize(*size)
+        if size:
+            window.resize(*size)
         window.show()
         out.processEvents()
         try:
@@ -195,8 +201,9 @@ def asked_desk(window):
     from beantester.window.shell.desk import WindowDesk
 
     class Asked(WindowDesk):
-        answer, path = True, ""
-        sure, save_path, open_path, fault = Told.sure, Told.save_path, Told.open_path, Told.fault
+        answer, path, typed = True, "", None
+        sure, name, fault = Told.sure, Told.name, Told.fault
+        save_path, open_path = Told.save_path, Told.open_path
 
     out = Asked(window, window.program.settle)
     out.asked, out.faults = [], []

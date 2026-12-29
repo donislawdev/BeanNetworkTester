@@ -1,6 +1,7 @@
 """The new window itself, drawn into memory by its real toolkit: every page in every size a person can choose,
 the keyboard, a change of size or language in the middle of work, a session from START to the end.
 """
+import json
 import re
 import subprocess
 import sys
@@ -10,11 +11,14 @@ import time
 import pytest
 import window_rig as rig
 from fakes import ROOT
+from fuzzing import finds, inputs
+from hypothesis import given
+from hypothesis import strategies as st
 
 rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
-from PySide6.QtCore import QRect, Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QEvent, QRect, QSize, Qt, QTimer  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
@@ -33,20 +37,22 @@ from beantester.gui.global_shortcuts import ENABLED  # noqa: E402
 from beantester.i18n import T, current_language, language_codes, translate  # noqa: E402
 from beantester.presets import PRESETS  # noqa: E402
 from beantester.window import start  # noqa: E402
-from beantester.window.core import assistants, counters, keys, prefs, questions  # noqa: E402
+from beantester.window.core import assistants, counters, keys, prefs, programs, questions  # noqa: E402
 from beantester.window.core.notify import Notifier  # noqa: E402
 from beantester.window.core.pages import FOOTER, HIDDEN, PLACES  # noqa: E402
 from beantester.window.core.state import CLOCK_WINDOW  # noqa: E402
 from beantester.window.core.prefs import KNOWN  # noqa: E402
 from beantester.window.look.theme import theme  # noqa: E402
+from beantester.window.pages import fields  # noqa: E402
 from beantester.window.pages import settings as settings_page  # noqa: E402
 from beantester.window.pages import simulation as simulation_page  # noqa: E402
 from beantester.window.pages.fields import LinkBlock  # noqa: E402
 from beantester.window.pages.simulation import SimulationPage  # noqa: E402
+from beantester.window.shell.screens import SETTLE_MS, inside, room_at  # noqa: E402
 from beantester.window.shell.window import Window  # noqa: E402
 from beantester.window.widgets.ask import AskFirst, AskName, Explain  # noqa: E402
 from beantester.window.widgets.base import ElidedLabel, text_width  # noqa: E402
-from beantester.window.widgets.buttons import Switch  # noqa: E402
+from beantester.window.widgets.buttons import Button, Switch  # noqa: E402
 from beantester.window.widgets.chords import sequences  # noqa: E402
 from beantester.window.widgets.inputs import Choice, Input  # noqa: E402
 from beantester.window.widgets.pick import PickNames  # noqa: E402
@@ -56,6 +62,7 @@ from beantester.window.widgets.tiles import ThemeTile  # noqa: E402
 OPEN = [page.id for page in (*PLACES, *FOOTER)]
 EVERY = [*OPEN, *(page.id for page in HIDDEN)]
 SMALLEST, DESIGNED = (800, 480), (1360, 860)
+LEFT, MAIN, FRAME = "Small, on the left", "Full HD", 2     # window_screen.json, and the frame of a window there
 
 
 def open_page(window, page):
@@ -120,7 +127,7 @@ def test_every_page_fits_in_every_language_with_a_session_to_tell_about(tmp_path
         assert wrong == {}
 
 
-def test_buttons_with_no_room_beside_each_other_stand_one_under_another(tmp_path):
+def test_buttons_with_no_room_beside_each_other_go_on_in_the_next_line(tmp_path):
     """Found on Linux, where French with the font of that system is wider than here."""
     with rig.shown(tmp_path, SMALLEST) as window:
         open_page(window, "live")
@@ -134,7 +141,8 @@ def test_buttons_with_no_room_beside_each_other_stand_one_under_another(tmp_path
             assert rulers.faults(window) == []
             return len({button.x() for button in frame.actions}), len({button.y() for button in frame.actions})
         many = len(frame.actions)
-        assert places("Short") == (many, 1) and places("Words of a language that says it at length") == (1, many)
+        assert places("Short") == (many, 1)
+        assert places("Words of a language that says it at length, longer than half of this window")[1] == many
         window.pages["live"][0].parts[0].report.setText("What a language that says things at length calls a report")
         window.resize(window.width() + 1, window.height())
         rulers.wait(100)
@@ -782,13 +790,108 @@ def test_the_keyboard_on_the_bar_of_the_session_stays_there(tmp_path):
         assert window.focusWidget() is window.bar.main
 
 
-def test_a_window_opens_on_the_smaller_screen_it_was_left_on(tmp_path):
-    """The least size is that of the screen it goes to, not of the one it is made on."""
+def test_a_screen_of_another_density_gets_icons_of_its_own(tmp_path, monkeypatch):
+    """The window goes from a screen of 100% to a 4K one of 200%, where a small picture made larger is blurred.
+    A screen in memory does not tell about a move, so the test says what the system would."""
+    def blurred():
+        return [button.text() for button in window.findChildren(Button) if button.isVisible() and button._icon
+                and button.icon().pixmap(QSize(500, 500), 1.0).height() < 2 * button.iconSize().height()]
     with rig.shown(tmp_path) as window:
-        room = QRect(0, 0, 700, 400)
-        window._no_larger_than(room)
-        window.setGeometry(room)
-        assert (window.width(), window.height()) == (700, 400)
+        assert blurred(), "the ruler sees nothing"
+        monkeypatch.setattr(Button, "devicePixelRatioF", lambda button: 2.0 if button.window() is window else 1.0)
+        QApplication.sendEvent(window.windowHandle(), QEvent(QEvent.Type.DevicePixelRatioChange))
+        rulers.wait()
+        assert blurred() == [], "moved to the other screen"
+        open_page(window, "connections")
+        assert blurred() == [], "a page made on the other screen"
+
+
+def left_at(x, y, w, h, **more):
+    return json.dumps({"main_window": {"x": x, "y": y, "w": w, "h": h, **more}}).encode()
+
+
+@pytest.mark.parametrize("saved, opened, screen", [
+    (left_at(-1200, 300, 900, 500), (-1200, 300, 900, 500), LEFT),
+    (left_at(-400, 300, 900, 500), (0, 300, 900, 500), MAIN),               # its middle decides, and it is whole
+    (left_at(-1270, 160, 1900, 1000), (-1280, 240, 1280, 680), LEFT),       # larger than the small screen
+    (left_at(200, -10, 900, 500), (200, 40, 900, 500), MAIN),               # the title would be above the edge
+    (left_at(5000, 300, 900, 500), None, MAIN),                             # that screen is gone
+    (left_at(-1200, -900, 900, 500), None, MAIN),
+])
+def test_a_window_opens_on_the_screen_it_was_left_on_and_whole(tmp_path, saved, opened, screen):
+    with rig.shown(tmp_path, size=None, ui=saved) as window:
+        assert window.screen().name() == screen
+        box, room = window.geometry(), window.screen().availableGeometry()
+        assert room.adjusted(0, 40, FRAME, FRAME).contains(box)
+        if opened:
+            assert all(0 <= now - then <= FRAME for now, then in zip(box.getRect(), opened, strict=True))
+        else:
+            assert abs(box.center().x() - room.center().x()) <= 1
+
+
+def test_a_window_left_maximized_on_the_second_screen_is_maximized_there(tmp_path):
+    with rig.shown(tmp_path, size=None, ui=left_at(-1200, 300, 900, 500, max=True)) as window:
+        assert window.isMaximized() and window.screen().name() == LEFT
+
+
+def test_the_least_size_is_that_of_the_screen_the_window_is_moved_to(tmp_path):
+    with rig.shown(tmp_path) as window:
+        window.program.prefs.put("interface_size", 175)
+        rulers.wait()
+        assert window.minimumHeight() > 720, "the test needs a window that is too high for the small screen"
+        window.move(-1200, 250)
+        rulers.wait()
+        assert window.screen().name() == LEFT and window.minimumHeight() == 720 - 40, "the small one"
+        window.move(100, 100)
+        rulers.wait()
+        assert window.minimumHeight() > 720
+
+
+def test_what_stood_on_a_screen_that_is_gone_comes_back(tmp_path, monkeypatch):
+    """A screen in memory cannot be unplugged, so the windows are put where one was."""
+    with rig.shown(tmp_path) as window:
+        window.program.prefs.put(CLOCK_WINDOW, True)
+        window.program.session.start()
+        rig.until(lambda: window.small is not None, lambda: alive(window))
+        app = QApplication.instance()
+        for part in (window, window.small):
+            part.move(-900, 400)
+        rulers.wait()
+        app.screenRemoved.emit(app.primaryScreen())
+        rulers.wait(SETTLE_MS + 200)
+        assert max(window.x(), window.small.x()) < -800, "they are still on a screen, so they stay"
+        for part in (window, window.small):
+            part.move(9000, 4000)
+        rulers.wait()
+        assert room_at(window.geometry().center()) is None
+        for signal in (app.screenRemoved, app.primaryScreenChanged):
+            signal.emit(app.primaryScreen())
+        rulers.wait(SETTLE_MS + 200)
+        for part in (window, window.small):
+            room = room_at(part.geometry().center())
+            assert room.adjusted(0, 0, FRAME, FRAME).contains(part.geometry()), type(part).__name__
+
+
+BOXES = st.builds(QRect, *[st.integers(-5000, 5000)] * 2, *[st.integers(1, 5000)] * 2)
+
+
+def moved_well(put, box, room):
+    out = put(box, room)
+    assert room.contains(out)
+    assert (out.width(), out.height()) == (min(box.width(), room.width()), min(box.height(), room.height()))
+    assert out.left() in (box.left(), room.left()) or out.right() == room.right()
+    assert out.top() in (box.top(), room.top()) or out.bottom() == room.bottom()
+    assert not room.contains(box) or out == box
+
+
+@inputs(300)
+@given(box=BOXES, room=BOXES)
+def test_a_box_is_moved_no_further_than_it_takes(box, room):
+    moved_well(inside, box, room)
+
+
+def test_a_box_that_is_cut_instead_of_moved_is_found():
+    finds(lambda box, room: moved_well(lambda one, other: one.intersected(other), box, room), box=BOXES, room=BOXES)
 
 
 def test_a_limit_with_a_fraction_shows_what_is_kept(tmp_path):
@@ -876,6 +979,32 @@ def test_a_program_is_ticked_once_and_enter_adds_it(tmp_path):
         QTest.keyClick(pick.view, Qt.Key.Key_Return)
         assert not pick.isVisible() and pick.result() == 1, "Enter closed the list as Cancel does"
         rig.bury(pick)
+
+
+def test_the_list_of_programs_opens_with_what_the_field_names(tmp_path, monkeypatch):
+    monkeypatch.setattr(programs, "running", lambda: ["a.exe", "b.exe", "z.exe"])
+    with rig.shown(tmp_path) as window:
+        form = window.program.form
+        form.put("target", "Z.exe,!steam.exe")
+        button = fields.PickPrograms(window.program, "target")
+        seen = []
+
+        def person(pick):
+            rig.until(lambda: pick.names.all, rulers.wait)
+            seen.append((list(pick.names.shown), set(pick.names.chosen), pick.use.isEnabled()))
+            pick.names.flip(pick.names.index(0))
+            pick.names.flip(pick.names.index(1))
+            pick._count()
+            assert pick.use.isEnabled()
+            return True
+        monkeypatch.setattr(PickNames, "exec", person)
+        button._pick()
+        assert seen == [(["z.exe", "a.exe", "b.exe"], {"z.exe"}, False)], "the chosen one first, nothing to use yet"
+        assert form.raw()["target"] == "!steam.exe,a.exe"
+        monkeypatch.setattr(PickNames, "exec", lambda _pick: False)
+        button._pick()
+        assert form.raw()["target"] == "!steam.exe,a.exe", "Cancel changed the field"
+        rig.bury(button.widget)
 
 
 def test_a_menu_whose_page_is_gone_ends_quietly(tmp_path, monkeypatch):

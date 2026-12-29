@@ -15,6 +15,7 @@ from hypothesis import strategies as st
 
 from beantester import matchers, views
 from beantester.gui.widgets import columns
+from beantester.window.core import programs
 from fuzzing import finds, inputs, json_values
 
 pytestmark = pytest.mark.hypothesis         # what the weekly run selects its tests by
@@ -206,6 +207,38 @@ def test_a_target_written_as_the_bare_name_is_noticed(monkeypatch):
     monkeypatch.setattr(matchers, "name_term", lambda name, others=(), spaces=True: name)
     finds(a_target_means_the_program_it_was_taken_from, name=PROGRAMS, others=st.lists(PROGRAMS, max_size=6),
           typed=st.just(""))
+
+
+def the_list_and_the_field_say_the_same(everybody, picks, typed):
+    """What is ticked on the list of running programs is what the field names, and the other way round."""
+    wanted = {everybody[at % len(everybody)] for at in picks}
+    by_hand = [name.upper() for name in everybody[:2] if matchers.name_term(name) == name]
+    text = matchers.add_term(typed, *by_hand)
+    field = programs.choose_programs(text, wanted, everybody)
+    assert set(programs.named_in(field, everybody)) == wanted, (text, field)
+    assert programs.choose_programs(field, wanted, everybody) == field, "nothing was changed on the list"
+    kept = [term for term in matchers.split_terms(typed) if not programs.named_in(typed, everybody)]
+    assert [term for term in matchers.split_terms(field) if term in kept] == kept, "it took more than the programs"
+    if wanted:
+        target = matchers.parse_matcher(programs.choose_programs("", wanted, everybody), matchers.KIND_PROCESS)
+        assert {name for name in everybody if target.matches(7, name)} == wanted
+    assert not programs.named_in(programs.choose_programs(field, set(), everybody), everybody)
+
+
+RUNNING = st.lists(PROGRAMS, min_size=1, max_size=6, unique_by=str.lower)
+PICKS = st.lists(st.integers(0, 5), max_size=4)
+
+
+@inputs(400)
+@given(everybody=RUNNING, picks=PICKS,
+       typed=st.sampled_from(["", "!zoom.exe", "re:^.{1,40}$,1234", "chrome, msedge", "a.exe,A.EXE,!a.exe"]))
+def test_the_list_of_programs_and_the_field_say_the_same(everybody, picks, typed):
+    the_list_and_the_field_say_the_same(everybody, picks, typed)
+
+
+def test_a_list_that_only_ever_adds_is_noticed(monkeypatch):
+    monkeypatch.setattr(programs, "drop_terms", lambda text, *_terms: text)
+    finds(the_list_and_the_field_say_the_same, everybody=RUNNING, picks=PICKS, typed=st.just(""))
 
 
 # -- where an address leads ------------------------------------------------------------------------ #

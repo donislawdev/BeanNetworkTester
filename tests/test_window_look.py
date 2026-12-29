@@ -5,9 +5,12 @@ shown a planted fault.
 import ast
 import dataclasses
 import glob
+import contextlib
 import inspect
 import os
 import random
+import sys
+import threading
 from importlib import import_module
 from types import SimpleNamespace
 
@@ -19,7 +22,7 @@ rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
 from PySide6.QtCore import QRect, Qt  # noqa: E402
-from PySide6.QtGui import QFontDatabase, QPainter, QStandardItemModel  # noqa: E402
+from PySide6.QtGui import QColor, QFontDatabase, QImage, QPainter, QStandardItemModel  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QVBoxLayout, QWidget  # noqa: E402
 
 from beantester.i18n import T, language_codes  # noqa: E402
@@ -181,7 +184,7 @@ def test_the_check_of_raw_values_can_fail():
 # -- the catalogue ----------------------------------------------------------------------------------------- #
 # Not on the page: a base that is not drawn by itself, or a part of one that is there.
 PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "Explain",
-         "TabbedPage", "Star"}
+         "TabbedPage", "Star", "Line"}
 
 
 def components():
@@ -718,6 +721,60 @@ def test_a_list_that_cannot_be_read_says_so_until_there_is_one(holder):
     assert window.note.text() == T("win.pick.failed", problem="no such list")
     window.close()
     rig.bury(window)
+
+
+def test_the_list_is_there_before_what_is_known_about_its_names(holder, monkeypatch):
+    from beantester.window.look import program_icons
+    from beantester.window.widgets.pick import PickNames
+    go, asked = threading.Event(), []
+    picture = QImage(16, 16, QImage.Format.Format_ARGB32)
+    picture.fill(QColor("#ff0000"))
+
+    def read(path, _side):
+        asked.append(path)
+        return picture if path == "a" else None
+    monkeypatch.setattr(program_icons, "read", read)
+
+    def more(names):
+        go.wait(120)
+        return {name: ("about it", name[0]) for name in names if name != "gone"}
+    names = ["a.exe", "b.exe", "gone", *(f"p{at:02}.exe" for at in range(40))]
+    window = PickNames(holder, "Choose", "About.", lambda: names, "Find", more=more)
+    window.show()
+    rig.until(lambda: window.names.all, rulers.wait)
+    window.view.grab()
+    assert not window.names.notes and not window.names.icons
+    go.set()
+    rig.until(lambda: len(window.names.icons) == len(names) - 1, rulers.wait)
+    first = window.names.index(0)
+    assert window.names.icons["a.exe"] is not None and window.names.icons["b.exe"] is None and "gone" not in asked
+    assert "about it" in window.names.data(first, Qt.ItemDataRole.AccessibleTextRole)
+    drawn = window.view.grab(window.view.visualRect(first)).toImage()
+    assert any(drawn.pixelColor(x, drawn.height() // 2) == QColor("#ff0000") for x in range(drawn.width() // 4))
+    window.close()
+    rig.bury(window)
+
+
+def test_the_icon_of_a_program_comes_from_its_file():
+    from beantester.window.look import program_icons
+    picture = program_icons.read(sys.executable, 24)
+    assert (picture is not None and picture.width() == 24) == sys.platform.startswith("win")
+    for path in ("", "C:/no such file.exe", __file__, "\\\\server\\share\\a.exe"):
+        assert program_icons.read(path, 24) is None
+    for name in ("", "../../x", "a/b", "[System Process]", "no-such-icon-anywhere"):
+        assert program_icons.finished(name, None, 24, 1.0) is None
+
+
+def test_a_file_on_another_computer_is_not_asked_for_an_icon(monkeypatch):
+    from beantester.window.look import program_icons
+
+    def ask(path, *_more):
+        raise AssertionError(path)
+    monkeypatch.setattr(program_icons, "user32", lambda: SimpleNamespace(PrivateExtractIconsW=ask))
+    monkeypatch.setattr(program_icons.crashlog, "quiet", lambda _area: contextlib.nullcontext())
+    assert program_icons.read("\\\\server\\share\\a.exe", 24) is None
+    with pytest.raises(AssertionError):                     # the stand-in does notice a question
+        program_icons.read("C:/a.exe", 24)
 
 
 def test_a_copied_name_cannot_arrive_as_a_formula(holder):

@@ -15,10 +15,10 @@ from PySide6.QtWidgets import (QAbstractItemView, QHeaderView, QStackedLayout, Q
                                QTableView, QWidget)
 
 from ...gui.widgets.columns import Layout, fitted_widths, stepped
-from ...i18n import T
+from ...i18n import T, current_language
 from ...utils import formula_safe
 from ..look.theme import theme
-from ..words import one_line, short
+from ..words import capital, one_line, short
 from .base import px, text_width, tip_html
 from .boxes import Card, Empty
 from .buttons import Button
@@ -47,7 +47,7 @@ class Rows(QAbstractTableModel):
     def __init__(self, table):
         super().__init__()
         self.table, self.rows = table, []
-        self.titles = [T(column.title) for column in table.columns]
+        self.titles = [capital(T(column.title), current_language()) for column in table.columns]
         self.told = {}              # row number -> what its cells say, for the rows seen since the last put
         self.sort_key, self.descending = table.sort, table.descending
 
@@ -173,15 +173,17 @@ class DataTable(QWidget):
 
     ``actions(item, column's key, its title, what the cell says)`` gives the lines of the row's menu below
     the ones that copy: ``(words, what it does)``, ``(words, None)`` for one that cannot be used now,
-    ``None`` for a line between them. ``copy(text, name)`` puts a text on the clipboard."""
+    ``None`` for a line between them. ``copy(text, name)`` puts a text on the clipboard.
+    ``on_choose(key)`` hears of the first chosen row, for a table whose details stand somewhere else."""
 
-    def __init__(self, table, copy, on_sort=None, icon="list", actions=None):
+    def __init__(self, table, copy, on_sort=None, icon="list", actions=None, on_choose=None):
         super().__init__()
         self.table, self.on_sort, self.actions, self.copy = table, on_sort, actions, copy
         self.model = Rows(table)
         self.keys = [column.key for column in table.columns]
         self.off = frozenset(column.key for column in table.columns if not column.shown)
         self.sort_key, self.descending = table.sort, table.descending
+        self.order_put = None           # the order its rows had last time
         self.pinned = {}                # column -> the width a person gave it, in dots at 100%
         self.keep_layout = None         # told whenever a person rearranged the columns
         self.fitting = False
@@ -200,6 +202,8 @@ class DataTable(QWidget):
         copying.setShortcutContext(Qt.ShortcutContext.WidgetShortcut)
         copying.triggered.connect(lambda _checked=False: self.copy_rows())
         view.addAction(copying)
+        if on_choose is not None:
+            view.selectionModel().selectionChanged.connect(lambda *_: self._tell_chosen(on_choose))
         self.empty = Empty(icon, T(table.empty_title), T(table.empty_text))
         self.layers = QStackedLayout(self)
         self.layers.addWidget(self.empty)
@@ -227,7 +231,7 @@ class DataTable(QWidget):
         head.setFixedHeight(px("header_height"))
         head.setSectionsMovable(True)
         head.setHighlightSections(False)
-        head.setSectionsClickable(True)
+        head.setSectionsClickable(self.table.sorts)
         head.setMinimumSectionSize(px("mini"))
         head.sectionClicked.connect(self._sort_by)
         head.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -286,9 +290,11 @@ class DataTable(QWidget):
         self._keep()
 
     def _room(self, at):
-        """What the registry says, or what the title with its arrow needs when the letters are wide."""
+        """What the registry says, or more when the title with its arrow or a word it can say needs it."""
+        column = self.table.columns[at]
         title = text_width(self.model.titles[at] + "  ↓", True, "font_caption")
-        return max(theme.words(self.table.columns[at].width), title + 2 * self.cells.edge)
+        longest = max((text_width(one() if callable(one) else T(one)) for one in column.says), default=0)
+        return max(theme.words(column.width), max(title, longest + px(2)) + 2 * self.cells.edge)
 
     def _fit(self):
         """The room that is left goes to the columns whose width nobody set; never below what they need."""
@@ -348,6 +354,16 @@ class DataTable(QWidget):
         layout = self.layout_now()
         self._rearranged(layout._replace(hidden=layout.hidden - {key} if on else layout.hidden | {key}))
 
+    def _tell_chosen(self, on_choose):
+        chosen = self.chosen_rows()
+        if chosen and chosen[0] < len(self.model.rows):
+            on_choose(self.table.row_key(self.model.rows[chosen[0]]))
+
+    def choose(self, key):
+        """The row whose details are shown, unless a person chose it already."""
+        if key not in self.chosen_keys():
+            self._choose({key})
+
     # -- a table thrown away and built again looks the same ---------------------------------------- #
     def keep(self):
         return {"chosen": self.chosen_keys(), "row": self.view.verticalScrollBar().value() / px("row_height")}
@@ -358,15 +374,29 @@ class DataTable(QWidget):
         scroll_back(self.view.verticalScrollBar(), lambda: kept["row"] * px("row_height"))
 
     # -- rows -------------------------------------------------------------------------------------- #
-    def put(self, rows, empty=None):
-        """``empty``: (title, text) said instead of no rows, when the reason is not the usual one."""
+    def put(self, rows, empty=None, steady=False):
+        """``empty``: (title, text) said instead of no rows, when the reason is not the usual one. ``steady``:
+        the same question was answered again, so the row at the top stays there when others come above it. Not
+        while the table stands at its beginning: there the first rows are what a person looks at."""
         if not rows:
             self.empty.put(*(empty or (T(self.table.empty_title), T(self.table.empty_text))))
+        bar, order = self.view.verticalScrollBar(), (self.sort_key, self.descending)
         chosen, first = self.chosen_keys(), max(0, self.view.rowAt(0))
+        held = (self.table.row_key(self.model.rows[first]), bar.value() - first * px("row_height")) if (
+            steady and bar.value() and order == self.order_put and first < len(self.model.rows)) else None
+        self.order_put = order
         self.model.put(rows, first, first + self.view.viewport().height() // px("row_height") + 1)
         self.layers.setCurrentIndex(1 if rows else 0)
         if chosen:
             self._choose(chosen)
+        if held:
+            self._hold(*held)
+
+    def _hold(self, key, rest):
+        at = next(self._where({key}), None)
+        if at is not None:                  # else it is gone, and what came after it stands there
+            self.view.updateGeometries()    # the length of the list may be another one now
+            self.view.verticalScrollBar().setValue(at * px("row_height") + rest)
 
     def chosen_rows(self):
         """Their numbers, from the top. Taken from the stretches of the choice: an answer of Qt row by row
@@ -404,7 +434,8 @@ class DataTable(QWidget):
 
     def _sort_by(self, section):
         key = self.keys[section]
-        self.set_sort(key, not self.descending if key == self.sort_key else self.table.columns[section].number)
+        column = self.table.columns[section]
+        self.set_sort(key, not self.descending if key == self.sort_key else column.number or column.falls)
         if self.on_sort is not None:
             self.on_sort()
 

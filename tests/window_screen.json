@@ -1,6 +1,16 @@
 {
   "screens": [
     {
+      "name": "Small, on the left",
+      "x": -1280,
+      "y": 200,
+      "width": 1280,
+      "height": 720,
+      "logicalDpi": 96,
+      "logicalBaseDpi": 96,
+      "dpr": 1
+    },
+    {
       "name": "Full HD",
       "x": 0,
       "y": 0,

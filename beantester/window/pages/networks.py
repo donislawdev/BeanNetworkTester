@@ -161,8 +161,8 @@ class NetworksCard(TilesCard):
     def _group(self, group_id, mark, title, names, more=()):
         if names:
             networks = self.program.networks
-            group = Group(mark, title, self._tiles(names), networks.is_folded(group_id),
-                          lambda folded: networks.fold(group_id, folded), more)
+            group = Group(mark, title, self._tiles(names), networks.shelf.is_folded(group_id),
+                          lambda folded: networks.shelf.fold(group_id, folded), more)
             self.inside.append((group, names))
             self._add(group)
 

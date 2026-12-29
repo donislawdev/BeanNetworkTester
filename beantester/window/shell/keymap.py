@@ -13,7 +13,7 @@ class Keymap:
     def __init__(self, window, acts):
         """``acts``: name of an action -> what it does."""
         self.window, self.acts, self.own = window, acts, []
-        self.fixed = {keys: self._listen(QKeySequence(keys), lambda page=page: window.program.go(page.id))
+        self.fixed = {keys: self._listen(QKeySequence(keys), lambda page=page: window.program.go_to_place(page.id))
                       for keys, page in OPENS.items()}
         self.fixed.update({keys: self._listen(QKeySequence(keys), acts[fixed.act])
                            for fixed in FIXED for keys in fixed.keys})

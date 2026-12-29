@@ -22,9 +22,13 @@ class Desk:
     def fault(self, title, text):
         """Say what went wrong in a window of its own."""
 
-    def sure(self, _title, _text, _action):
-        """Ask before something is lost. ``_action`` = what the button that does it says."""
+    def sure(self, _title, _text, _action, _loses=True):
+        """Ask first. ``_action`` = what the button that does it says; ``_loses``: something is gone after it."""
         return False
+
+    def name(self, _title, _text, _now):
+        """A name that a person gives to something; "" takes it away. None = they changed their mind."""
+        return None
 
     def save_path(self, _title, _folder, _name, _ext):
         """Where to save, or ""."""

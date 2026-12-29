@@ -197,6 +197,12 @@ def user32():
         lib.MessageBoxW.restype = ctypes.c_int
         lib.FlashWindowEx.argtypes = [ctypes.POINTER(flashwinfo_type())]
         lib.FlashWindowEx.restype = wintypes.BOOL
+        lib.PrivateExtractIconsW.argtypes = [
+            wintypes.LPCWSTR, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.POINTER(wintypes.HICON),
+            ctypes.POINTER(wintypes.UINT), wintypes.UINT, wintypes.UINT]
+        lib.PrivateExtractIconsW.restype = wintypes.UINT
+        lib.DestroyIcon.argtypes = [wintypes.HICON]
+        lib.DestroyIcon.restype = wintypes.BOOL
         # 64-bit Windows has the ...Ptr forms; 32-bit has only the plain ones, and
         # there LONG_PTR is a LONG. Declared for whichever this build actually has,
         # so the guard walks what exists instead of a list somebody wrote down.

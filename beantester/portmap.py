@@ -837,6 +837,7 @@ def _snapshot_entries(cached, snapshot, now):
 # is recycled, which is the very mixture ``_looks_recycled`` exists to prevent.
 # Speed was not the reason to prefer the handle; that was.
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+_LONGEST_PATH = 32768           # signs: what Windows itself allows
 _STATUS_SUCCESS = 0
 _FILETIME_EPOCH_DELTA = 11644473600.0     # 1601-01-01 -> unix epoch, in seconds
 _ERROR_INVALID_PARAMETER = 87
@@ -941,6 +942,23 @@ def _native_info_api():
             crashlog.note(_exc, "portmap.native_info_api")
             _NATIVE_INFO_API[0] = False
     return _NATIVE_INFO_API[0] or None
+
+
+def program_path(pid):
+    """The file a process runs from, or "" when the system will not say (a protected process, not Windows)."""
+    api = _native_info_api() if _ALLOW_NATIVE_PROCESSES else None
+    if api is None:
+        return ""
+    ctypes, wintypes, k32, _ntdll, _basic = api
+    handle = k32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+    if not handle:
+        return ""
+    try:
+        size = wintypes.DWORD(_LONGEST_PATH)
+        text = ctypes.create_unicode_buffer(_LONGEST_PATH)
+        return text.value if k32.QueryFullProcessImageNameW(handle, 0, text, ctypes.byref(size)) else ""
+    finally:
+        k32.CloseHandle(handle)
 
 
 def _native_process_info(pid):

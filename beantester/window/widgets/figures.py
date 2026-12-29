@@ -1,8 +1,40 @@
 """Numbers that change while a session runs: one large, or a list of them with their names."""
-from PySide6.QtWidgets import QGridLayout
+from PySide6.QtCore import QRectF, Qt
+from PySide6.QtGui import QPainter
+from PySide6.QtWidgets import QGridLayout, QWidget
 
-from .base import Icon, Value, label, px, row, set_ink, set_tip
+from ..look.theme import theme
+from .base import Icon, Value, label, pill, px, row, set_ink, set_tip
 from .boxes import Card
+
+
+class Share(QWidget):
+    """How much of the work is done: a line that fills. The words beside it say the number."""
+
+    def __init__(self):
+        super().__init__()
+        self.done = 0.0
+        self.setFixedHeight(px("space_xs"))
+
+    def put(self, done):
+        """From 0 to 1."""
+        done = max(0.0, min(1.0, done))
+        if done != self.done:
+            self.done = done
+            self.setAccessibleName(f"{round(done * 100)}%")
+            self.update()
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        whole = QRectF(self.rect())
+        painter.setBrush(theme.color("control_hover"))
+        pill(painter, whole)
+        if self.done:                   # never shorter than it is high: less would not be a line
+            whole.setWidth(max(whole.height(), whole.width() * self.done))
+            painter.setBrush(theme.color("accent"))
+            pill(painter, whole)
 
 
 class Stat(Card):

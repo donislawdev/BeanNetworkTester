@@ -12,7 +12,7 @@ from ...i18n import T
 from ...nettools import reach, trouble
 from ..theme import CHARS, ROWS, TROUBLE_COLORS
 from ..widgets import make_room
-from .base import duration_text
+from ..tool_job import duration_text
 from .run import BAD, GOOD, WARN, RunPanel
 
 STEP_COLUMNS = {"step": "tools.trouble.col.step", "state": "tools.trouble.col.state",

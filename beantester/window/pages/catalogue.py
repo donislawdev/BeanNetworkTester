@@ -3,24 +3,40 @@
 For the people who build the window, so its samples are not translated. A new component lands here too:
 ``tests/test_window_look.py`` compares this page with ``widgets/``.
 """
+from types import SimpleNamespace
+
 from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
 
 from ...hotkeys import ChordError
 from ..core import keys
 from ..core.counters import THROUGHPUT
-from ..core.specs import Chart, Series
+from ..core.specs import Ask, Chart, Series
 from ..core.tables import EVENTS
 from ..look.icons import FILL, STROKE
 from ..look.theme import theme
 from ..widgets.ask import AskFirst, AskName, AskNote, HelpButton, Tell
+from ..widgets.asks import Asks, Named
 from ..widgets.base import ElidedLabel, Icon, Sentence, Value, label, pairs, px, row
-from ..widgets.boxes import BANNER, Banner, Card, Columns, Empty, Grid, Group, Together
+from ..widgets.boxes import (
+    BANNER,
+    Banner,
+    Banners,
+    Beside,
+    Card,
+    Columns,
+    Empty,
+    Flow,
+    Grid,
+    Group,
+    Together,
+)
 from ..widgets.buttons import Button, CheckBox, Switch
 from ..widgets.chart import Legend, LineChart
+from ..widgets.checks import Checks
 from ..widgets.chips import Chips
 from ..widgets.chords import KeyBox
 from ..widgets.facts import Fact
-from ..widgets.figures import Counters, Stat
+from ..widgets.figures import Counters, Share, Stat
 from ..widgets.inputs import Choice, Input, SearchInput
 from ..widgets.pick import PickNames
 from ..widgets.popup import Menu
@@ -29,12 +45,18 @@ from ..widgets.setting import Code, Setting
 from ..widgets.table import DataTable
 from ..widgets.tabs import Tabs
 from ..widgets.tiles import Meter, ThemeTile, Tile
+from .tools import ToolTile
 
 LINK = "+30 ms"
 LONG = "A very long text that takes even more room in another language and still has to fit"
 PATH = "/a/path/without/a/single/space" * 6
 ANSWERS = Chart("answers", (Series("ms", "win.live.waiting", "chart_down"),), "ms", dots=True)
-LOOKS = ("primary", "go", "", "quiet", "link", "give", "inline", "danger")
+LOOKS = ("primary", "go", "", "quiet", "link", "back", "give", "inline", "danger")
+QUESTIONS = (Ask("address", "Address", hint="A name or an address"),
+             Ask("ports", "Ports", echo=lambda text: f"{len(text)} letters", ready=(("Usual ones", "", "80, 443"),)),
+             Ask("list", LONG, 1, lambda: ((1, "First"), (2, LONG)), width="choice_width"),
+             Ask("seconds", "Seconds", "10", unit="s", width="number_width", extra=True),
+             Ask("tick", "A tick", True, extra=True), Ask("view", "Also while it works", False, extra=True, view=True))
 
 
 def _off(widget):
@@ -51,7 +73,8 @@ class CataloguePage(QWidget):
         box.setSpacing(px("space_m"))
         for title, build in (("Buttons", self._buttons), ("Fields", self._inputs), ("Choices", self._choices),
                              ("Settings", self._settings), ("Messages", self._banners),
-                             ("Buttons together", self._together), ("Tiles", self._tiles),
+                             ("Buttons together", self._together), ("Questions", self._questions),
+                             ("Results of a check", self._checks), ("Tiles", self._tiles),
                              ("Figures", self._figures), ("Texts", self._texts), ("Windows", self._windows),
                              ("Charts", self._charts), ("A table with nothing in it", self._tables),
                              ("Icons", self._icons)):
@@ -131,6 +154,9 @@ class CataloguePage(QWidget):
             card.add(Banner(kind, f"{kind}: {LONG}.", "Action"))
         card.add(Banner("info", f"{LONG}.", "The action below", below=True, on_close=lambda: None))
         card.add(Banner("warn", f"It can be put away: {LONG}.", "Action", on_close=lambda: None))
+        several = Banners()
+        card.add(several)               # first its place: what is shown without one opens as a window
+        several.put([("info", "Two that are true"), ("warn", f"at the same time: {LONG}.")])
 
     @staticmethod
     def _together(card):
@@ -139,16 +165,40 @@ class CataloguePage(QWidget):
             line.setMaximumWidth(px("aside_width"))
             card.add(line)
 
+    @staticmethod
+    def _questions(card):
+        """The questions of a tool: before the work, with wrong answers, in the middle of it, at its end."""
+        answers = {ask.key: ask.start for ask in QUESTIONS} | {"address": "example.com"}
+        for faults, working, stopping in (({}, False, False), ({"address": LONG, "seconds": "Not a number."}, False, False),
+                                          ({}, True, False), ({}, True, True)):
+            asks = Asks(QUESTIONS, "Start", "Stop", Button("One more"))
+            asks.put(answers, faults, working, stopping)
+            card.add(asks)
+        for done in (0.0, 0.01, 0.4, 1.0):
+            line = Share()
+            line.put(done)
+            card.add(line)
+        card.add(Flow(*(Named(f"Field {at}", Input(name=f"Field {at}"), at % 2 == 0) for at in range(6)), low=True))
+
+    @staticmethod
+    def _checks(card):
+        checks = Checks()
+        checks.put([SimpleNamespace(look=kind, state=kind, name=f"what {kind} is", detail=words)
+                    for kind, words in zip(BANNER, ("fine", LONG + ". " + LONG, PATH, ""), strict=True)])
+        card.add(checks)
+
     def _tiles(self, card):
         tiles = [Tile("Ordinary", LINK, "wifi"), Tile("Chosen", "+30 ms · 3% loss", "bars"), Tile(LONG, LONG, "train"),
                  Tile("With a menu", LINK, "bookmark", menu=lambda: Menu(self)),
                  Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self)),
                  Tile("A favourite", LINK, "wifi", star=(True, lambda: None)),
                  Tile("Star when pointed at", LINK, "wifi", star=(False, lambda: None)),
-                 Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self), star=(True, lambda: None))]
+                 Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self), star=(True, lambda: None)),
+                 *(self._two_lines(words) for words in ("Two lines", LONG))]
         tiles[1].setChecked(True)
         tiles[0].set_mark("Running")
         card.add(Grid(tiles, "tile_width"))
+        card.add(Beside(Tile("Beside", LINK, "wifi"), Tile("Under it when it is narrow", LINK, "wifi")))
         for title, folded in (("A group", False), ("A folded group", True), (LONG, True)):
             group = Group(Icon("bookmark"), title, [Tile("Inside", LINK, "wifi")], folded, lambda _folded: None)
             group.say_chosen("Chosen inside" if title is not LONG else LONG)
@@ -157,6 +207,12 @@ class CataloguePage(QWidget):
             ThemeTile(LONG, theme.themes["light"], theme.themes["dark"])]
         looks[0].setChecked(True)
         card.add(Grid(looks, "theme_width", gap="space_s", balance=False))
+
+    @staticmethod
+    def _two_lines(words):
+        tile = ToolTile(words, LONG + ". " + LONG, "target", checkable=False, star=(False, lambda: None))
+        tile.set_mark("Running")
+        return tile
 
     @staticmethod
     def _figures(card):
@@ -197,15 +253,18 @@ class CataloguePage(QWidget):
             card.add(line)
 
     def _windows(self, card):
-        def show(read):
-            return lambda: PickNames(self.window(), "Choose programs", LONG + ".", read, "Find").picked()
+        def show(read, more=None):
+            return lambda: PickNames(self.window(), "Choose programs", LONG + ".", read, "Find", more=more).picked()
+
+        def notes(names):
+            return {name: ("5 processes" if at % 2 else LONG, "") for at, name in enumerate(names)}
 
         def broken():
             raise OSError("The list could not be read.")
 
         def check(text):
             return "Too long." if len(text) > 9 else "", "It is there already." if text == "a" else "", "Save"
-        card.add(row(Button("A list", on_click=show(lambda: [LONG, *(f"program{n}.exe" for n in range(300))])),
+        card.add(row(Button("A list", on_click=show(lambda: [LONG, *(f"program{n}.exe" for n in range(300))], notes)),
                      Button("An empty list", on_click=show(list)), Button("A list that fails", on_click=show(broken)),
                      Button("A name", on_click=lambda: AskName(
                          self.window(), "Save as your own network", LONG + ".", "", check, LONG).answer()),

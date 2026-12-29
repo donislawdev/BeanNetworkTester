@@ -6,7 +6,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QFileDialog
 
 from ...i18n import T
-from ..widgets.ask import AskFirst, Tell
+from ..widgets.ask import AskFirst, AskName, Tell
 
 
 class WindowDesk(QObject):
@@ -42,8 +42,11 @@ class WindowDesk(QObject):
     def fault(self, title, text):
         Tell(self.window, title, text).show_now()
 
-    def sure(self, title, text, action):
-        return AskFirst(self.window, title, text, action).answer()
+    def sure(self, title, text, action, loses=True):
+        return AskFirst(self.window, title, text, action, *(() if loses else ("", "go"))).answer()
+
+    def name(self, title, text, now):
+        return AskName(self.window, title, text, now, lambda _typed: ("", "", T("win.ask.save"))).answer()
 
     def save_path(self, title, folder, name, ext):
         dialog = self._files(title, folder, ext)

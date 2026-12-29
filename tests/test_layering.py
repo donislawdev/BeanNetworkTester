@@ -201,10 +201,11 @@ def _outside_imports(path):
 def test_the_layers_of_the_new_window_point_one_way():
     offenders, seen = {}, 0
     for layer in WINDOW_LAYERS:
-        files = glob.glob(os.path.join(ROOT, "beantester", "window", layer, "*.py"))
+        # with every folder inside: the tools of the window have one of their own in two of the layers
+        files = glob.glob(os.path.join(ROOT, "beantester", "window", layer, "**", "*.py"), recursive=True)
         seen += len(files)
         offenders.update({os.path.relpath(p, ROOT): f for p in files if (f := _window_faults(p, layer))})
-    check("the layers of the window were found", seen >= 40, f"({seen} files)")
+    check("the layers of the window were found, the tools among them", seen >= 75, f"({seen} files)")
     check("core has no toolkit, widgets know no core, the shell knows no page", not offenders, f"({offenders})")
 
 

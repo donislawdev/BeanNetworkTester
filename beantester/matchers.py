@@ -536,7 +536,19 @@ def add_term(text, *terms):
         if term not in there:
             there.add(term)
             found.append(term)
-    return ",".join(t.replace(",", "\\,") for t in found)
+    return _joined(found)
+
+
+def _joined(terms):
+    return ",".join(t.replace(",", "\\,") for t in terms)
+
+
+def drop_terms(text, *terms):
+    """``text`` without ``terms``, the others as they were: the way back from ``add_term``."""
+    unwanted = set(terms)
+    found = split_terms(text)
+    left = [term for term in found if term not in unwanted]
+    return _joined(left) if len(left) < len(found) else str(text or "")
 
 
 # A name that means itself here: a letter first, so it is no number, range, comparison or

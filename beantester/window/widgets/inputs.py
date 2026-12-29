@@ -114,6 +114,8 @@ class SearchInput(Sized, QLineEdit):
 
 
 class Choice(Sized, QComboBox):
+    opening = Signal()          # before its list is shown: what stands there may be out of date
+
     def __init__(self, choices, name="", tip="", width="text_width"):
         super().__init__()
         # Qt would measure every line for a width that is ours anyway. One line in another writing, as in the
@@ -128,13 +130,24 @@ class Choice(Sized, QComboBox):
     def offer(self, choices):
         """[(value, words)]; what was chosen stays chosen while it is still on the list. Tells nobody, and
         whoever asked for silence before still has it afterwards."""
-        now = self.currentData()
+        choices = list(choices)
+        if choices == [(self.itemData(at), self.itemText(at)) for at in range(self.count())]:
+            return
+        now, shown = self.currentData(), self.view().isVisible()
+        if shown:                       # the open list has room for the old lines
+            self.hidePopup()
         blocked = self.blockSignals(True)
         self.clear()
         for value, text in choices:
             self.addItem(text, value)
         self.choose(now)
         self.blockSignals(blocked)
+        if shown:
+            super().showPopup()
+
+    def showPopup(self):
+        self.opening.emit()
+        super().showPopup()
 
     def choose(self, value):
         """Shows ``value`` and tells nobody; the first one when it is not on the list."""

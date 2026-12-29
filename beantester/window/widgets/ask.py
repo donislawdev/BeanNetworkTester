@@ -83,13 +83,13 @@ class AskNote(AskName):
 
 
 class AskFirst(Small):
-    """Before something is lost. Enter means Cancel: the loss needs a deliberate press."""
+    """Before something is lost, or before what takes long. Enter means Cancel: it needs a deliberate press."""
 
-    def __init__(self, parent, title, about, action, icon="trash"):
+    def __init__(self, parent, title, about, action, icon="trash", look="danger"):
         super().__init__(parent, title, about)
         stay = Button(T("buttons.cancel"), on_click=self.reject)
         stay.setDefault(True)
-        self.close_with(stay, Button(action, icon, "danger", on_click=self.accept))
+        self.close_with(stay, Button(action, icon, look, on_click=self.accept))
         stay.setFocus()
 
     def answer(self):
@@ -135,7 +135,8 @@ class HelpButton(Button):
     """A question mark beside a field whose tooltip is not enough."""
 
     def __init__(self, title, text):
-        """Both are keys of texts."""
+        """Both are keys of texts. ``text`` can be several of them, a paragraph each."""
+        parts = (text,) if isinstance(text, str) else text
         super().__init__("", "question", "mini", tip=T(title),
-                         on_click=lambda: Explain(self.window(), T(title), T(text)).exec())
+                         on_click=lambda: Explain(self.window(), T(title), "\n\n".join(map(T, parts))).exec())
         self.setFixedSize(px("mini"), px("mini"))

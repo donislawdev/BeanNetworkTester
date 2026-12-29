@@ -3280,9 +3280,9 @@ MUTATIONS = [
     },
     {
         "label": "capabilities: Ping forgets what it needs",
-        "file": "beantester/gui/toolbox/__init__.py",
-        "old": "PingPanel, NETWORK, sends=True, needs=\"ping\"),\n",
-        "new": "PingPanel, NETWORK, sends=True),\n",
+        "file": "beantester/tool_registry.py",
+        "old": "Tool(\"ping\", NETWORK, \"pulse\", sends=True, needs=\"ping\"),\n",
+        "new": "Tool(\"ping\", NETWORK, \"pulse\", sends=True),\n",
         "test": "test_every_tool_needs_a_real_capability_and_the_one_its_logic_imports",
     },
     {
@@ -3444,9 +3444,9 @@ MUTATIONS = [
     {
         # a tool that sends is not marked as sending, so the promise would not name it.
         "label": "toolbox promise: Ping is not marked as sending",
-        "file": "beantester/gui/toolbox/__init__.py",
-        "old": "    Tool(PingPanel.ID, PingPanel.LABEL, PingPanel, NETWORK, sends=True, needs=\"ping\"),\n",
-        "new": "    Tool(PingPanel.ID, PingPanel.LABEL, PingPanel, NETWORK, needs=\"ping\"),\n",
+        "file": "beantester/tool_registry.py",
+        "old": "    Tool(\"ping\", NETWORK, \"pulse\", sends=True, needs=\"ping\"),\n",
+        "new": "    Tool(\"ping\", NETWORK, \"pulse\", needs=\"ping\"),\n",
         "test": "test_the_promise_names_exactly_the_tools_that_send",
     },
     {
@@ -3948,7 +3948,7 @@ MUTATIONS = [
     {
         # A tool whose work raises: the status line would say "working" for ever.
         "label": "toolbox: a failed run never reaches the status line",
-        "file": "beantester/gui/toolbox/base.py",
+        "file": "beantester/gui/tool_job.py",
         "old": "    except BaseException as exc:",
         "new": "    except ZeroDivisionError as exc:",
         "test": "test_a_check_that_fails_says_why_and_keeps_the_rows_it_had",
@@ -4750,14 +4750,14 @@ MUTATIONS = [
     {
         # "1001 ports, 1000 at most" written into the crash log as a fault.
         "label": "toolbox: a refusal of the input is recorded as a fault",
-        "file": "beantester/gui/toolbox/base.py",
+        "file": "beantester/gui/tool_job.py",
         "old": "        if not isinstance(exc, Refused):",
         "new": "        if True:",
         "test": "test_a_refusal_from_a_worker_is_said_with_its_numbers_in_the_windows_language",
     },
     {
         "label": "toolbox: a known failure loses its numbers on the worker",
-        "file": "beantester/gui/toolbox/base.py",
+        "file": "beantester/gui/tool_job.py",
         "old": "        error_args = tuple(sorted((getattr(exc, \"user_args\", None) or {}).items()))",
         "new": "        error_args = ()",
         "test": "test_a_refusal_from_a_worker_is_said_with_its_numbers_in_the_windows_language",

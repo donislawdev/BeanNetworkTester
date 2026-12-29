@@ -16,22 +16,25 @@ from .form import Form
 from .host import Host
 from .last_programs import LastPrograms
 from .log import Log
-from .networks import FOLDED, Networks, shown_name
+from .networks import FOLDED as FOLDED_NETWORKS
+from .networks import Networks, shown_name
 from .notify import Notifier
-from .pages import PAGES, PLACES
+from .pages import PAGES, PLACES, place_of
 from .prefs import Prefs
 from .samples import Samples
 from .scenario import ScenarioChoice
 from .session import Session
 from .shared import SharedApp
 from .tables import OWN_TABLES, TABLES
+from .toolbox import FOLDED as FOLDED_TOOLS
+from .toolbox import Toolbox
 from .warnings import Warnings
 
 TICK_MS = 500
 CLOCK_WINDOW = "countdown_window"
 CLOSING = "window.close"            # where a fault of the end is said to be from
 # What of the layout the settings file remembers. The page is not in it: the person is on one now.
-LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort", FOLDED)
+LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort", FOLDED_NETWORKS, FOLDED_TOOLS)
 
 
 class State:
@@ -53,11 +56,13 @@ class State:
         self.connections = Connections(self)
         self.events, self.host = Events(self), Host(self)
         self.warnings = Warnings(self)
+        self.tools = Toolbox(self)
         self.app = SharedApp(self)
         self.may_capture = self._rights()
         page = self.ui.get("page")
         self.card = ""                  # the setting a page is asked to show, once
         self.page = page if page in PAGES else PLACES[0].id
+        self.left_at = {place_of(self.page): self.page}     # a place -> the page of it that was open last
         self.kept = {}                  # what a page wants to find again after the window was built anew
         self.moved = Notifier()         # ()  another page was asked for
         self.unarranged = Notifier()    # ()  the window's own place and its tables are to be as at first
@@ -115,6 +120,7 @@ class State:
         self.session.settle()
         self.connections.settle()
         self.host.settle()
+        self.tools.settle()
         while self.settled:
             self.settled.popleft()()
         self.log.settle()               # what the two above said
@@ -124,6 +130,7 @@ class State:
         try:
             self.settle()
             self.session.look()
+            self.tools.tick()
             if self.session.running:
                 self.samples.take()
             self.warnings.look()
@@ -146,10 +153,16 @@ class State:
                                                        T("dialogs.internal_error", e=words)))
 
     # -- asked by a person --------------------------------------------------------------------------------- #
+    def go_to_place(self, place):
+        """A press in the rail: back to where a person was in that place - a tool still at work, say. From
+        inside the place it leads to its first page, as the way back above the heading does."""
+        self.go(place if place == place_of(self.page) else self.left_at.get(place, place))
+
     def go(self, page, card=""):
         """``card`` = the setting to show there, by the name of its section."""
         if page in PAGES and (page != self.page or card):
             self.page, self.card = page, card
+            self.left_at[place_of(page)] = page
             self.ui.set("page", page)
             self.moved.emit()
 
@@ -203,6 +216,7 @@ class State:
     def closing(self):
         """From here nothing may start. Before the window goes out of sight."""
         self.session.closing = True
+        self.tools.closing()
         with crashlog.quiet(CLOSING):
             assistant_link.close(self.app)
             global_shortcuts.close(self.app)

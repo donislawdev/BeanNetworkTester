@@ -1118,7 +1118,7 @@ def test_the_only_connection_goes_to_the_documented_route_probe():
 # `findings` the rest of this file uses (one scanner, canary-tested at the bottom).
 # The sentence names the sending tools in bold, by their English tab names, and
 # the tools in TOOLS_TAB_SENDING are exactly those with `sends` in the tab's own
-# registry (`gui/toolbox/__init__.py`, which shows each one's sentence above it).
+# registry (`beantester/tool_registry.py`; the page of each one shows its sentence).
 # A tool that starts to send therefore changes FOUR things or goes red: its code,
 # this registry, its `sends` and the promise - and rewording the promise means
 # editing TOOLS_TAB_PROMISE, because the README must carry this exact sentence:
@@ -1134,8 +1134,10 @@ def test_the_only_connection_goes_to_the_documented_route_probe():
 # Windows may also open a WinDivert handle with SNIFF |
 # RECV_ONLY for the ICMP the scanned address sends back - a copy of what arrives, which
 # cannot send, drop or change anything (the shape of socketwatch's handle).
-TOOLS_TAB_FILES = ("beantester/nettools/", "beantester/gui/toolbox/",
-                   "beantester/gui/pages/toolbox.py")
+TOOLS_TAB_FILES = ("beantester/nettools/", "beantester/gui/toolbox/", "beantester/gui/pages/toolbox.py",
+                   "beantester/gui/tool_job.py", "beantester/tool_registry.py",
+                   "beantester/window/core/toolbox/", "beantester/window/pages/toolbox/",
+                   "beantester/window/pages/tools.py")
 TOOLS_TAB_PROMISE = ("Only **Ping**, **NAT and STUN**, **Port scan**, **Devices**, **Where is the "
                      "problem?**, **Lag under load** and **Compare servers** on this tab send "
                      "anything over the network, each only after you press its button. "
@@ -1339,6 +1341,8 @@ def test_the_tools_tab_promise_holds_for_everything_its_code_can_send():
           "(reworded? change TOOLS_TAB_PROMISE with it - and decide what it now promises)")
     own, reached = tools_tab_files()
     check("the Tools tab's files were found", len(own) >= 5, f"({[r for r, _ in own]})")
+    lost = [name for name in TOOLS_TAB_FILES if not any(rel.startswith(name) for rel, _path in own)]
+    check("every place named above still has a file", not lost, f"({lost})")
     # The canary for the second half: the module a tool does its work in must be
     # among what is read, or a resolver that finds nothing passes everything.
     check("the modules the tab reaches into were found, the driver among them",

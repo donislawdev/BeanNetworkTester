@@ -1,7 +1,7 @@
 """The places of the program, down the left side: always all in sight."""
 from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QFrame, QLabel, QPushButton, QSizePolicy, QVBoxLayout
+from PySide6.QtWidgets import QFrame, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from ...i18n import T
 from ..look.theme import theme
@@ -60,6 +60,18 @@ class RailItem(KeyRing, QPushButton):
                          painter.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, words.width()))
 
 
+class Logo(QWidget):
+    """The icon of the program, drawn for the screen it is on."""
+
+    def __init__(self, icon):
+        super().__init__()
+        self.icon = icon
+        self.setFixedSize(px("logo"), px("logo"))
+
+    def paintEvent(self, _event):
+        self.icon.paint(QPainter(self), self.rect())
+
+
 class Rail(QFrame):
     """The few places of the program. Tools have a page of their own, so this list stays short however
     many of them there are."""
@@ -73,9 +85,7 @@ class Rail(QFrame):
         gap = self.gap()
         box.setContentsMargins(gap, px("rail_top"), gap, px("space_s"))
         box.setSpacing(px("space_xs"))
-        mark = QLabel()
-        mark.setPixmap(logo)
-        box.addWidget(mark, 0, Qt.AlignmentFlag.AlignHCenter)
+        box.addWidget(Logo(logo), 0, Qt.AlignmentFlag.AlignHCenter)
         box.addSpacing(px("space_m"))
         for at, page in enumerate(places, 1):
             box.addWidget(self._item(page, on_open, f"Ctrl+{at}"))
