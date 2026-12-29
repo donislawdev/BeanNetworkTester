@@ -13,8 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **Mark a bug moment without leaving the app you test.** Settings > Shortcuts from any program has a
   new shortcut for it: `Alt+Shift+M` on Windows, `Ctrl+Alt+M` on Linux. A short sound says that the
   moment was marked, if sounds are on.
-- **AI assistants see how many connections a session affects**, so they notice sooner that a test
-  reaches nothing.
+- **AI assistants see how many connections the traffic you chose has**, so they notice sooner that a
+  test reaches nothing.
 
 ### Fixed
 
