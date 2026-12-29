@@ -37,7 +37,7 @@ KEY_NAMESPACES = frozenset({
     "about", "app", "buttons", "chart", "conns", "dialogs", "errors", "events",
     "fields", "filters", "frames", "ladder", "log", "menu", "prefs", "presets", "scope",
     "session", "shortcuts", "stats", "summary", "tables", "tips", "tools", "warn",
-    "windows",
+    "win", "windows",
 })
 
 

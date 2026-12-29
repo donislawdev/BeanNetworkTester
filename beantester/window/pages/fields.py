@@ -1,0 +1,299 @@
+"""Inputs bound to the form. One class per KIND of setting, made from the registry entry, so a new
+setting is one line in fields.py and no code here."""
+from functools import lru_cache
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QGridLayout, QWidget
+
+from ... import fields as registry
+from ...filters import CLI_FILTERS
+from ...i18n import T, field_name
+from ...settings import DEFAULT_SETTINGS
+from ..core import programs, questions
+from ..core.form import FIELDS, NEEDS, read
+from ..core.summary import filter_name, shown
+from ..look.theme import theme
+from ..widgets.ask import HelpButton
+from ..widgets.base import ElidedLabel, Icon, label, px, row, set_tip, text_width, tip_html
+from ..widgets.boxes import Columns
+from ..widgets.buttons import Button, CheckBox, Switch
+from ..widgets.inputs import Choice, Input
+from ..widgets.pick import PickNames
+
+EXPRESSION_HELP = ("dialogs.match_help_title", "dialogs.match_help")
+
+
+def help_button(field):
+    """The question mark of a field, or None."""
+    if field.help_body:
+        return HelpButton(field.help_title, field.help_body)
+    return HelpButton(*EXPRESSION_HELP) if field.kind == registry.EXPR else None
+
+
+class Bound:
+    """One setting on screen, tied to the form both ways."""
+
+    def __init__(self, form, key, width=None, name="", unit=None, switch=False):
+        """``switch``: a yes/no as on the Settings page, where the name stands beside it."""
+        self.form, self.key, self.field = form, key, FIELDS[key]
+        field = self.field
+        other = registry.overriding_field(field)
+        self.keys = {key, NEEDS.get(key), field.live_when, field.mirror_of, other and other.key} - {None, ""}
+        self.tip, self.name = T(field.tip) if field.tip else "", name or questions.item_name(key)
+        if field.kind == registry.BOOL:
+            self.widget = Switch(self.name) if switch else CheckBox(self.name, self.tip)
+            self.widget.clicked.connect(lambda on: form.put(key, on))
+        elif field.kind == registry.CHOICE:
+            self.widget = Choice([(value, filter_name(value)) for value in CLI_FILTERS], self.name, self.tip)
+            self.widget.currentIndexChanged.connect(lambda _at: form.put(key, self.widget.currentData()))
+        else:
+            number = field.kind == registry.NUMBER
+            self.widget = Input(questions.field_unit(field)[0] if unit is None else unit,
+                                width or ("number_width" if number else "text_width"),
+                                questions.example(key), self.name, self.tip, number)
+            # Checked while typing, so a mistake shows at the field and before Start.
+            self.widget.textEdited.connect(self._typed)
+            self.widget.editingFinished.connect(self.refresh)
+        self.refresh()
+
+    def _typed(self, text):
+        self.form.put(self.key, self._meant(text))
+
+    def _meant(self, text):
+        return text if text.strip() else DEFAULT_SETTINGS[self.key]
+
+    def _being_typed(self, value, fault):
+        """Does a person write in it, and does it say what the form has? "1." is 1 already, and written
+        anew it would lose the dot under their hands."""
+        if not self.widget.hasFocus():
+            return False
+        text = self.widget.text()
+        if fault:
+            return text == self.form.typed[self.key]
+        try:
+            return read(self.field, self._meant(text)) == value
+        except ValueError:
+            return False
+
+    def refresh(self):
+        form, widget, key = self.form, self.widget, self.key
+        fault = form.faults.get(key, "")
+        # the same in both directions, and it says so
+        value = form.values[self.field.mirror_of if self.field.mirror_of and form.dormant(key) else key]
+        asleep, why = form.asleep(key)
+        widget.setEnabled(not asleep)
+        if self.field.kind == registry.BOOL:
+            widget.setChecked(bool(value))      # tells nobody but the knob of a switch
+        blocked = widget.blockSignals(True)
+        if self.field.kind == registry.CHOICE:
+            widget.choose(value)
+        elif self.field.kind != registry.BOOL:
+            if not self._being_typed(value, fault):
+                widget.put(form.typed[key] if fault else shown(self.field, value))
+            widget.set_fault(fault)
+        widget.blockSignals(blocked)
+        if not fault:
+            set_tip(widget, "\n\n".join(filter(None, (self.tip, T(why) if why else ""))), self.name)
+
+
+class BoundOneOf:
+    """Yes/no settings that exclude each other, asked as one question."""
+
+    def __init__(self, form, item):
+        self.form, self.item, self.name = form, item, questions.item_name(item)
+        self.keys = set(questions.item_keys(item))
+        self.widget = Choice([(key, T(words)) for key, words in questions.ONE_OF[item].choices], self.name)
+        for key in self.keys:
+            self.widget.setItemData(self.widget.findData(key), tip_html(T(FIELDS[key].tip)), Qt.ItemDataRole.ToolTipRole)
+        self.widget.currentIndexChanged.connect(self._picked)
+        self.refresh()
+
+    def _picked(self, at):
+        if at >= 0:
+            self.form.put_all({key: key == self.widget.currentData() for key in self.keys})
+
+    def refresh(self):
+        on = [key for key in self.keys if self.form.values[key]]
+        blocked = self.widget.blockSignals(True)
+        # a file can hold two that exclude each other: both are said, and any choice ends it
+        self.widget.setPlaceholderText(questions.chosen(self.item, self.form.values))
+        one = on[0] if on else ""
+        self.widget.setCurrentIndex(self.widget.findData(one) if len(on) < 2 else -1)
+        self.widget.blockSignals(blocked)
+        set_tip(self.widget, T(FIELDS[on[0]].tip) if on else "", self.name if on else "")
+
+
+def choose_programs(form, owner):
+    """Adds what a person ticks to what stands in the field already."""
+    window = PickNames(owner.window(), T("win.pick.programs"), T("win.pick.programs_about"), programs.running,
+                       T("win.pick.find_program"))
+    picked = window.picked()
+    if picked:
+        form.put("target", programs.add_programs(form.raw()["target"], picked, window.names.all))
+
+
+# A way to fill a field without typing: key -> (what the button says, what it does).
+HELPERS = {"target": ("win.pick.open", choose_programs)}
+
+
+@lru_cache(1)
+def _names_width(_text, _letters, _size):
+    names = [questions.item_name(item) for _tab, item in questions.items_by_tab()
+             if item in questions.ONE_OF or FIELDS[item].kind != registry.BOOL]
+    names += [field_name(name) for _down, _up, name, _about in questions.all_link_rows()]
+    return max(map(text_width, names)) + 2
+
+
+def label_column():
+    """One line for the fields of every card, wherever the longest name of a setting ends in this
+    language and in these letters. A name longer than the most it may take goes on in a second line."""
+    wanted = _names_width(T("win.link.speed"), theme.active["font"], px("font_body"))
+    return min(max(px("label_column"), wanted), px("label_most"))
+
+
+def caption(text, tip=""):
+    """The name before a field."""
+    out = label(text, ink="soft", wrap=True, tip=tip)
+    out.setMaximumWidth(px("label_most"))
+    return out
+
+
+class FaultLine:
+    """Under a field: what is wrong with it. No room while nothing is."""
+
+    def __init__(self, form, *own, keys=()):
+        """``own``: the settings it speaks for. ``keys``: those whose change can end a mistake in them."""
+        self.form, self.own, self.keys = form, own, {*own, *keys}
+        self.widget = label("", role="caption", ink="bad", wrap=True)
+        self.refresh()
+
+    def refresh(self):
+        fault = next((self.form.faults[key] for key in self.own if key in self.form.faults), "")
+        self.widget.setText(fault)
+        self.widget.setVisible(bool(fault))
+
+
+class FormGrid(QWidget):
+    """A label column and a value column, the same in every card. Rows come from the registry."""
+
+    def __init__(self, form, items):
+        super().__init__()
+        self.form, self.bound = form, []
+        # a card of nothing but check boxes has no names to stand beside: they begin at its edge
+        self.named = any(self._has_name(item) for item in items)
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(px("space_m") if self.named else 0)
+        self.grid.setVerticalSpacing(px("space_s"))
+        self.grid.setColumnMinimumWidth(0, label_column() if self.named else 0)
+        self.grid.setColumnStretch(1, 1)
+        for item in items:
+            self._put(item)
+
+    @staticmethod
+    def _has_name(item):
+        return item in questions.ONE_OF or FIELDS[item].kind != registry.BOOL
+
+    def _put(self, item):
+        one = BoundOneOf(self.form, item) if item in questions.ONE_OF else Bound(self.form, item)
+        line = self.grid.rowCount()
+        named = self._has_name(item)
+        name = QWidget()
+        if named:
+            name = caption(one.name, "" if item in questions.ONE_OF else one.tip)
+            name.setBuddy(one.widget)
+        self.grid.addWidget(name, line, 0)          # Qt gives no gap beside an empty column
+        self.grid.addLayout(self._told(one.widget, item), line, 1)
+        fault = FaultLine(self.form, *questions.item_keys(item), keys=one.keys)
+        self.grid.addWidget(fault.widget, line + 1, 1)
+        if item in HELPERS:
+            said, work = HELPERS[item]
+            self.grid.addWidget(Button(T(said), "list", "inline", on_click=lambda: work(self.form, self)),
+                                line + 2, 1, Qt.AlignmentFlag.AlignLeft)
+        self.bound += [one, fault]
+
+    @staticmethod
+    def _told(widget, item):
+        """A control and, beside it, what it does."""
+        field = FIELDS.get(item)
+        said = T(questions.SAID[item]) if item in questions.SAID else ""
+        if not said and field is not None and field.kind == registry.NUMBER:
+            said = T(field.hint) if field.hint else questions.field_unit(field)[1]
+        mark = help_button(field) if field is not None else None
+        words = ElidedLabel(said, ink="muted", role="caption")
+        out = row(widget, *([mark] if mark else ()), words)
+        out.setStretch(out.count() - 1, 1)      # the control takes its own width, the words what is left
+        return out
+
+    def refresh(self, keys):
+        for one in self.bound:
+            if keys is None or keys & set(one.keys):
+                one.refresh()
+
+
+class LinkBlock(QWidget):
+    """One group of the link: names on the left, download and upload side by side, a word of help."""
+
+    def __init__(self, program, title, rows):
+        super().__init__()
+        self.program, self.form, self.bound, self.speeds = program, program.form, [], None
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(px("space_m"))
+        self.grid.setVerticalSpacing(px("space_row"))
+        self.grid.setColumnMinimumWidth(0, label_column())
+        self.grid.setColumnStretch(3, 1)
+        self.grid.addWidget(label(T(title), role="strong"), 0, 0)
+        for column, (icon, text) in enumerate((("arrow_down", "win.link.download"), ("arrow_up", "win.link.upload")), 1):
+            self.grid.addLayout(row(Icon(icon, "text_muted", "icon_small"), label(T(text), role="caption", ink="muted"),
+                                    gap="space_xs", stretch_last=True), 0, column)
+        for down, up, name, about in rows:
+            self._put(down, up, field_name(name), about)
+
+    def _put(self, down, up, name, about):
+        line = self.grid.rowCount()
+        self.grid.addWidget(caption(name, T(FIELDS[down].tip)), line, 0)
+        for column, key in enumerate((down, up), 1):
+            if key:
+                side = T("win.link.download" if key == down else "win.link.upload")
+                self.bound.append(Bound(self.form, key, name=f"{name}, {side}" if up else name))
+                self.grid.addWidget(self.bound[-1].widget, line, column)
+        mark = None if up else help_button(FIELDS[down])
+        if mark is not None:
+            self.grid.addWidget(mark, line, 2, Qt.AlignmentFlag.AlignLeft)
+        words = ElidedLabel(T(about), ink="muted", role="caption")
+        self.grid.addWidget(words, line, 3)
+        if down == "down":
+            self.speeds = (words, T(about))
+        fault = FaultLine(self.form, *filter(None, (down, up)))
+        self.grid.addWidget(fault.widget, line + 1, 1, 1, 3)
+        self.bound.append(fault)
+
+    def refresh(self, keys):
+        for one in self.bound:
+            if keys is None or keys & set(one.keys):
+                one.refresh()
+        if self.speeds is not None:
+            self._convert()
+
+    def _convert(self):
+        """The fields are in KB/s, the unit of the program. Another unit a person chose stands beside."""
+        words, about = self.speeds
+        prefs, values = self.program.prefs, self.form.values
+        pair = values["down"], values["up"]
+        words.setText(f"{T('fields.rate_converted', value=prefs.both(pair))}  {about}"
+                      if prefs.factor != 1 and any(pair) else about)
+
+
+class LinkGrid(Columns):
+    """What the link does. ``asym`` is the box for the card's corner."""
+
+    def __init__(self, program):
+        self.asym = Bound(program.form, "asym")
+        super().__init__([LinkBlock(program, *group) for group in questions.LINK_ROWS], "form_width")
+        self.refresh(None)
+
+    def refresh(self, keys):
+        self.asym.refresh()
+        for block in self.widgets:
+            block.refresh(keys)

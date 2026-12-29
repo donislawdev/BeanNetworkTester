@@ -1,0 +1,72 @@
+"""What a person must know whatever page they look at, in the order of weight.
+
+Each is a sentence in ``lang/``. They are read from the program anew on every tick, so none can stay after
+its reason went away.
+"""
+from ... import capture_backend, crashlog
+from ...gui import assistant_link, session_repro
+from ...gui.banners import reach_text
+from ...i18n import T
+from ...matchers import split_terms
+from . import questions
+from .notify import Notifier
+
+# The first counter above zero is named. What the person can act on comes first: a lower latency or rate
+# frees the queue. Then what an overloaded Linux driver did, which Windows does not have. A packet the
+# system refused last.
+ENGINE = (("drop_overflow", "warn.queue_overflow"), ("kernel_bypassed", "warn.ebpf_bypassed"),
+          ("driver_dropped", "warn.ebpf_driver_dropped"), ("drop_send", "warn.send_failed"))
+
+# These say that the session affects nothing yet, whatever its settings are.
+NOBODY = ("target", "call")
+
+
+class Warnings:
+    def __init__(self, program):
+        self.program = program
+        self.now = ()                   # ((id, kind, words), ...)
+        self.changed = Notifier()       # ()
+
+    def look(self):
+        found = tuple((name, kind, words) for name, kind, words in self._read() if words)
+        if found != self.now:
+            self.now = found
+            self.changed.emit()
+
+    @property
+    def idle(self):
+        """Does a session run that has nothing to affect yet?"""
+        return any(name in NOBODY for name, _kind, _words in self.now)
+
+    def _read(self):
+        program, session = self.program, self.program.session
+        yield "fault", "bad", session.fault
+        if not program.may_capture:
+            yield "rights", "warn", T(capture_backend.current().rights_banner())
+        stats = program.samples.stats
+        yield "engine", "bad", next((T(words) for key, words in ENGINE if stats.get(key, 0) > 0), "")
+        if session.running:
+            yield from self._target()
+            met = session.engine.call_parts_met()       # None: no part of a call was chosen
+            yield "call", "warn", T("win.warn.no_part") if met is False else ""
+        yield "reach", "warn", T("win.warn.everything") if reach_text(
+            session.running, session_repro.settings_of(program.app)) else ""
+        yield "assistant", "info", T("warn.assistant_test") if assistant_link.test_running(program.app) else ""
+
+    def _target(self):
+        """A target that matches nothing breaks nothing, and that looks just like a program that held up.
+
+        It follows the ENGINE, not the field: a scenario can change the target too, and what is typed but
+        not applied changes nothing yet."""
+        session = self.program.session
+        targeting = session.engine.targeting()
+        names = questions.few(split_terms(session.target if targeting is None else targeting.expression))
+        if targeting is None:                   # nothing narrows the session: news only when it was asked to
+            yield "wide", "warn", T("win.warn.not_narrow", names=names) if session.target else ""
+            return
+        if targeting.refreshes == 0:
+            if session.engine.is_running():
+                return                          # nobody has looked yet: the next tick knows
+            with crashlog.quiet("window.warnings"):
+                targeting.refresh()
+        yield "target", "warn", "" if targeting.matched else T("win.warn.no_program", names=names)

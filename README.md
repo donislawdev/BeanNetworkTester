@@ -2332,6 +2332,13 @@ beantester/              the implementation package
   localchannel/          how an assistant's --mcp reaches the OPEN window: a named pipe
                          (Windows) or a unix socket (Linux) only this account can open -
                          nothing on the network
+  window/                the next interface, in PySide6: being built, not switched on yet
+    core/                everything behind the window, with no toolkit: the form, the session,
+                         the samples, the list of connections, the settings, the networks
+    look/                the themes, the sizes and the icons - the only place with raw values
+    widgets/             the parts every page is built of
+    pages/               the pages, and a hidden one that shows every part in every state
+    shell/               the frame around a page: the menu, the session bar, the log, shortcuts
   gui/                   the tkinter interface
     app.py               window composition, state, start/stop, dirty-state
     logview.py           the log box: its queue, its line buffer and its widget

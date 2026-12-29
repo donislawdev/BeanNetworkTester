@@ -1779,8 +1779,9 @@ def test_only_the_linux_build_is_stripped():
           f"({spec.count('strip=STRIP,')})")
 
 
-# Not on the base branch yet, and the pull-request scan reads that one with the same list.
-ADDED_JUST_NOW = {"requirements-gui.txt"}
+# Pin files this pull request adds: not on the base branch yet, and the pull-request scan reads
+# that one with the same list. Empty again in the pull request after.
+ADDED_JUST_NOW = set()
 
 
 def test_osv_scanner_reads_every_pinned_requirements_file():

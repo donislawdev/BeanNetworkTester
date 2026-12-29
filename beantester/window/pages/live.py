@@ -1,0 +1,187 @@
+"""The session: the speed now, what was damaged, the facts for a report of a bug, and what happened when."""
+from functools import partial
+
+from PySide6.QtWidgets import QVBoxLayout, QWidget
+
+from ...i18n import T
+from ...utils import human_bytes
+from ..core import counters, files
+from ..core.tables import EVENTS, arrangement, keep_arrangement
+from ..widgets.base import Icon, Sentence, label, pairs, px, row
+from ..widgets.boxes import Card, Columns, Grid, Together
+from ..widgets.buttons import Button
+from ..widgets.chart import Legend, LineChart
+from ..widgets.figures import Counters, Stat
+from ..widgets.inputs import SearchInput
+from ..widgets.table import DataTable, table_card
+from ..widgets.tabs import TabbedPage
+from .covers import Covers
+
+EMPTY = "-"
+NOW, TOTAL = "win.live.now", "win.live.total"
+# (id, name, icon, since when, its tip or "")
+STATS = (("down", "stats.download", "arrow_down", NOW, "tips.stat_down"),
+         ("up", "stats.upload", "arrow_up", NOW, "tips.stat_up"),
+         ("queue", "win.live.waiting", "queue", NOW, "tips.stat_queue"),
+         ("seen", "stats.packets", "nodes", TOTAL, "tips.stat_seen"),
+         ("lost", "win.live.lost", "alert", TOTAL, "tips.eff_loss"),
+         ("data", "win.live.data", "file", TOTAL, ""))
+
+
+class Overview(QWidget):
+    """Large numbers, the chart, the counters, the facts of the session."""
+
+    def __init__(self, program):
+        super().__init__()
+        self.program, self.samples = program, program.samples
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(px("space_m"))
+        self.stats = {name: Stat(T(title), icon, T(since), T(tip) if tip else "")
+                      for name, title, icon, since, tip in STATS}
+        box.addWidget(Grid(self.stats.values(), "stat_width"))
+        self.why, self.covers = Sentence(ink="text_soft"), Covers(program)
+        said = row(Icon("info", "accent_text", "icon_small"), self.why)
+        said.setStretch(1, 1)
+        box.addLayout(said)
+        box.addWidget(self.covers)
+        self.legend = Legend(counters.THROUGHPUT)
+        chart = Card(T("win.live.speed"), T("win.live.speed_about"), self.legend)
+        self.chart = chart.add(LineChart(counters.THROUGHPUT, lambda: self.samples.history, T("win.live.no_line")), 1)
+        box.addWidget(chart, 1)
+        self.groups = [Counters(T(title), T(about), [(key, T(name), T(counters.tip(tip))) for key, name, tip in lines])
+                       for title, about, lines in counters.groups()]
+        box.addWidget(Grid(self.groups, "aside_width"))
+        box.addWidget(self._details())
+        program.prefs.changed.connect(lambda _key: self._units())
+        program.host.changed.connect(self._facts)
+        self._units()
+
+    def _details(self):
+        """The facts, in two columns, and what can be done with them."""
+        program, found = self.program, counters.all_facts(self.program)
+        self.facts = {name: Sentence(EMPTY) for name, _title, _said, _tip in found}
+        lines = [(label(T(title), ink="muted", tip=T(tip) if tip else ""), self.facts[name])
+                 for name, title, _said, tip in found]
+        half = (len(lines) + 1) // 2
+        card = Card(T("win.live.details"), T("win.live.details_about"),
+                    Button(T("win.live.copy"), "copy", tip=T("win.live.copy_tip"),
+                           on_click=lambda: program.copy(counters.as_text(program), T("win.live.details"))))
+        card.add(Columns([pairs(lines[:half]), pairs(lines[half:])], "facts_width"))
+        self.report = Button(T("buttons.save_repro"), "save", tip=T("tips.save_repro"),
+                             on_click=lambda: files.save_report(program))
+        card.add(Together(self.report, Button(T("buttons.copy_cli"), "code", tip=T("tips.copy_cli"),
+                                              on_click=lambda: files.copy_command(program)), fill=False))
+        return card
+
+    def _units(self):
+        prefs = self.program.prefs
+        self.chart.read_in(prefs.unit, prefs.factor, prefs.figure, prefs["chart_seconds"])
+        self.tick()
+
+    def _facts(self):
+        for name, _title, said, _tip in counters.all_facts(self.program):
+            self.facts[name].put(said)
+
+    def tick(self):
+        samples, prefs, session = self.samples, self.program.prefs, self.program.session
+        live = self.chart.live = session.running
+        self.program.host.look()
+        now = [prefs.speed(value) for value in samples.rates() or ()] if live else []
+        now = now or ["", ""]
+        self.chart.update()
+        self.legend.put(*now)
+        began = bool(samples.stats)
+        said = {"down": now[0], "up": now[1], "queue": f"{samples.stats.get('queue', 0):,}" if live else ""}
+        if began:
+            said |= {"seen": f"{samples.count('seen'):,}", "lost": f"{counters.lost_percent(samples.stats):.1f}%",
+                     "data": human_bytes(samples.count("bytes_in") + samples.count("bytes_out"))}
+        for name, stat in self.stats.items():
+            stat.put(said.get(name) or EMPTY)       # nothing is going on "now" after a session
+        self.why.put(self._why(began))
+        self.covers.refresh()
+        for group in self.groups:
+            group.put(samples.stats if began else None)
+        self.report.setEnabled(session.engine.effective_seed() is not None)
+        self._facts()
+
+    def _why(self, began):
+        stats = self.samples.stats
+        why = counters.why_lost(stats)
+        if not why:
+            return T("win.live.all_through" if began else "win.live.no_session")
+        said = T("win.live.why", why=why)
+        return f"{said} {T('win.live.why_limit')}" if counters.limit_explains(stats) else said
+
+
+class EventList(QWidget):
+    """What happened when, with a search."""
+
+    def __init__(self, program):
+        super().__init__()
+        self.program, self.events = program, program.events
+        self.search = SearchInput(T("win.find.events"))
+        self.search.put(self.events.query)
+        self.search.asked.connect(self._look_for)
+        self.count = label("", ink="muted")
+        self.table = DataTable(EVENTS, program.copy, self._order, "list")
+        self.table.set_sort(self.events.sort, self.events.descending)
+        self.table.arrange(arrangement(program, EVENTS), lambda layout: keep_arrangement(program, EVENTS, layout))
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(px("space_m"))
+        box.addLayout(row(self.search, None, self.count, self.table.columns_button(), gap="space_m"))
+        box.addWidget(table_card(self.table), 1)
+        self.shown = None
+        self.tick()
+
+    def _look_for(self, text):
+        self.events.query = text
+        self.tick()
+
+    def _order(self):
+        self.events.order(self.table.sort_key, self.table.descending)
+        self.tick()
+
+    def to_search(self):
+        self.search.setFocus()
+        self.search.selectAll()
+
+    def keep(self):
+        self.search.settle()
+        return self.table.keep()
+
+    def bring(self, kept):
+        self.table.bring(kept)
+
+    def tick(self):
+        rows = self.events.look()
+        if rows is not self.shown:
+            self.shown = rows
+            nothing = (T("win.empty.no_event"), T("win.empty.no_match")) if self.events.total else None
+            self.table.put(rows, nothing)
+            self.count.setText(T("conns.shown_of", shown=f"{len(rows):,}", total=f"{self.events.total:,}")
+                               if self.events.total else "")
+
+
+class LivePage(TabbedPage):
+    def __init__(self, window):
+        program = self.program = window.program
+        super().__init__(((T("win.live.overview"), partial(Overview, program)),
+                          (T("app.subtabs.events"), partial(EventList, program))))
+        self.reset = Button(T("win.card.reset_now"), "cut", tip=T("tips.reset_now"), on_click=program.session.reset_now)
+        self.mark = Button(T("buttons.mark_bug"), "target", tip=T("tips.mark_bug"), on_click=program.session.mark)
+        self.export = Button(T("buttons.export_csv"), "save", tip=T("tips.export_csv"),
+                             on_click=lambda: files.save_counters(program))
+        self.head_actions = (self.reset, self.mark, self.export)
+        self.tabs.pick(0)
+
+    def to_search(self):
+        self.tabs.pick(1)
+        self.parts[1].to_search()
+
+    def tick(self):
+        for button in (self.reset, self.mark):
+            button.setEnabled(self.program.session.running)
+        self.export.setEnabled(bool(self.program.samples.stats))
+        super().tick()

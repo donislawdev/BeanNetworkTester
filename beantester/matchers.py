@@ -495,8 +495,8 @@ def _without_a_dangling_escape(term):
     return term[:-1] if trailing % 2 else term
 
 
-def add_term(text, term):
-    """Return ``text`` with ``term`` appended, or unchanged if it is already there.
+def add_term(text, *terms):
+    """Return ``text`` with ``terms`` appended, or unchanged when they are already there.
 
     The Connections context menu builds expressions one row at a time: block this
     address, then that one, then leave this process alone. Appending is the only
@@ -520,12 +520,16 @@ def add_term(text, term):
     when it was first written, on the same day its twin was cited as a solved one -
     which is why the round trip is now a test, not a promise.
     """
-    term = str(term or "").strip()
-    if not term:
+    wanted = [term for term in (str(term or "").strip() for term in terms) if term]
+    if not wanted:
         return str(text or "")
-    existing = split_terms(text)
-    terms = existing if term in existing else existing + [term]
-    return ",".join(t.replace(",", "\\,") for t in terms)
+    found = split_terms(text)
+    there = set(found)
+    for term in wanted:             # a set: a person can tick a thousand programs at once
+        if term not in there:
+            there.add(term)
+            found.append(term)
+    return ",".join(t.replace(",", "\\,") for t in found)
 
 
 # A name that means itself here: a letter first, so it is no number, range, comparison or

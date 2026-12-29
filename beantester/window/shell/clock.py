@@ -1,0 +1,63 @@
+"""The small window above every other program: a session runs, how long, and the button that stops it.
+
+It is there for a person who plays or tests in another window, so it never takes the keyboard.
+"""
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QFrame
+
+from ...i18n import T
+from ..widgets.base import Icon, Value, px, row
+from ..widgets.buttons import Button
+
+PLACE = "overlay.pos"
+
+
+class ClockWindow(QFrame):
+    def __init__(self, program):
+        flags = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
+                 | Qt.WindowType.WindowDoesNotAcceptFocus)
+        super().__init__(None, flags)
+        self.setObjectName("clock")
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.program, self.grip = program, None
+        self.setWindowTitle(T("win.bar.running"))
+        self.words = Value(program.session.clock(), "font_heading", bold=True)
+        self.stop = Button(T("win.bar.stop"), "stop", "danger", on_click=program.session.stop)
+        self.stop.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        box = row(Icon("dot", "good"), self.words, self.stop, gap="space_m")
+        gap = px("space_m")
+        box.setContentsMargins(gap, px("space_s"), gap, px("space_s"))
+        self.setLayout(box)
+        self.adjustSize()
+        self.move(self._place())
+
+    def refresh(self):
+        self.words.put(self.program.session.clock())
+        self.adjustSize()
+
+    def _place(self):
+        """Where it was left, if a screen is still there. Otherwise the middle of the top edge."""
+        saved = self.program.ui.get(PLACE)
+        try:
+            spot = QPoint(int(saved[0]), int(saved[1]))
+        except (TypeError, ValueError, IndexError, KeyError, OverflowError):
+            spot = None
+        screen = QGuiApplication.screenAt(spot) if spot else None
+        room = (screen or QGuiApplication.primaryScreen()).availableGeometry()
+        if screen is None:
+            spot = QPoint(room.center().x() - self.width() // 2, room.top() + px("space_l"))
+        return QPoint(max(room.left(), min(spot.x(), room.right() - self.width())),
+                      max(room.top(), min(spot.y(), room.bottom() - self.height())))
+
+    def mousePressEvent(self, event):
+        self.grip = event.globalPosition().toPoint() - self.pos()
+
+    def mouseMoveEvent(self, event):
+        if self.grip is not None:
+            self.move(event.globalPosition().toPoint() - self.grip)
+
+    def mouseReleaseEvent(self, _event):
+        if self.grip is not None:
+            self.grip = None
+            self.program.ui.set(PLACE, [self.x(), self.y()])

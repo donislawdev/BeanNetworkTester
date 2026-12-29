@@ -213,9 +213,12 @@ def started_by_pkexec(environ=None):
     return is_linux() and os.geteuid() == 0 and _uid(environ.get("PKEXEC_UID")) is not None
 
 
-def take_desktop(environ=None, system=None, ppid=None):
+def take_desktop(environ=None, system=None, ppid=None, switches=()):
     """In the copy pkexec started: the person's display, X authority and working
     directory, from the process that asked. Returns the names it set.
+
+    ``switches``: names of variables that are on when they are ``1``. pkexec clears
+    them like everything else, so one that is on is switched on here too.
 
     Nothing is taken when ``DISPLAY`` is already there (sudo keeps it), outside
     pkexec, or when the parent does not belong to the person in ``PKEXEC_UID``.
@@ -224,7 +227,7 @@ def take_desktop(environ=None, system=None, ppid=None):
     if not started_by_pkexec(environ) or environ.get("DISPLAY"):
         return []
     desktop = desktop_of_parent(environ, system or _System(),
-                                os.getppid() if ppid is None else ppid)
+                                os.getppid() if ppid is None else ppid, switches)
     cwd = desktop.pop("cwd", None)
     environ.update(desktop)
     if cwd is not None:
@@ -235,8 +238,9 @@ def take_desktop(environ=None, system=None, ppid=None):
     return sorted(desktop) + (["cwd"] if cwd is not None else [])
 
 
-def desktop_of_parent(environ, system, ppid):
+def desktop_of_parent(environ, system, ppid, switches=()):
     """``{"DISPLAY", "XAUTHORITY", "cwd"}`` of the parent, those that pass, or {}.
+    With them the ``switches`` that are exactly ``1`` there, and no other value.
 
     The parent must be the person's: its real uid is ``PKEXEC_UID``. ``DISPLAY``
     must look like one. ``XAUTHORITY`` must be a regular file of the person's at an
@@ -251,7 +255,7 @@ def desktop_of_parent(environ, system, ppid):
     display = parent.get("DISPLAY", "")
     if not _DISPLAY.fullmatch(display):
         return {}
-    found = {"DISPLAY": display}
+    found = {"DISPLAY": display, **{name: "1" for name in switches if parent.get(name) == "1"}}
     home = system.home_of(uid)
     for xauthority in (parent.get("XAUTHORITY"),
                        home and posixpath.join(home, ".Xauthority")):

@@ -22,7 +22,7 @@ from . import appinfo, capture_backend, clilog, desktop, driver, exitcodes, linu
 from .appinfo import command_name
 from .cliargs import CliError, build_arg_parser, config_from_args, fail
 from .clilog import CliLog
-from . import clicontrol, clisignals, crashlog, mcp, person_helper
+from . import clicontrol, clisignals, crashlog, mcp, person_helper, window
 from .engine import BeanEngine
 from .i18n import T
 from .paths import is_frozen, user_data_dir
@@ -928,7 +928,7 @@ def _run_gui(argv, relaunched=False):
         code = linuxenv.ask_for_root(argv)
         if code is not None:
             return code
-    linuxenv.take_desktop()                   # in the copy pkexec started: the person's screen
+    linuxenv.take_desktop(switches=(window.SWITCH,))    # in the copy pkexec started: the person's screen
     if is_frozen():
         winenv.detach_console()               # no black window behind the GUI
     # Arm hard-crash capture for the GUI too, not only for a real capture session
@@ -946,6 +946,8 @@ def _run_gui(argv, relaunched=False):
     crashlog.arm_native()
     root = None
     try:
+        if window.wanted():
+            return window.run()
         import tkinter as tk
 
         from .gui import App
@@ -963,7 +965,7 @@ def _run_gui(argv, relaunched=False):
         # opened (measured by the `linux_pkexec` rig's no_window case). The line names
         # no cause on purpose: a Tk that cannot start for any OTHER reason fails the
         # same way in the person's process, which then reports it as theirs.
-        if root is None and type(exc).__name__ == "TclError" and linuxenv.started_by_pkexec():
+        if root is None and type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():
             print("The window could not open as administrator: it opens without "
                   "administrator rights", file=sys.stderr)
             return linuxenv.NO_WINDOW
@@ -972,8 +974,13 @@ def _run_gui(argv, relaunched=False):
     return exitcodes.OK
 
 
-# The modules whose absence means "this Python has no Tk", not "this program broke".
-_TK_MODULES = ("tkinter", "_tkinter")
+# What the two toolkits raise when there is no screen to open a window on.
+_NO_SCREEN = ("TclError", "NoScreen")
+
+# The modules whose absence means "this Python has no toolkit", not "this program broke".
+_NO_TK = "No tkinter. Use CLI mode"
+_NO_QT = "The window needs PySide6, and it is not installed. The command line works without it"
+_TOOLKITS = {"tkinter": _NO_TK, "_tkinter": _NO_TK, "PySide6": _NO_QT, "shiboken6": _NO_QT}
 
 # The loader's words for a library it could not find (glibc's dlopen error).
 _MISSING_LIBRARY = re.compile(r"(\S+\.so[.0-9]*): cannot open shared object file")
@@ -992,14 +999,17 @@ def _window_did_not_open(exc):
     libXft said exactly that - the library is named instead (the system's package
     for it has a different name on every distribution, so none is guessed).
     """
-    if isinstance(exc, ImportError) and exc.name in _TK_MODULES:
-        example = f"{command_name(simulate=True)} --simulate --loss 5"
-        missing = _MISSING_LIBRARY.search(str(exc))
+    toolkit = (exc.name or "").split(".")[0] if isinstance(exc, ImportError) else ""
+    missing = _MISSING_LIBRARY.search(str(exc))
+    example = f"{command_name(simulate=True)} --simulate --loss 5"
+    if toolkit in _TOOLKITS and (missing or isinstance(exc, ModuleNotFoundError)):
         if missing:
             text = (f"The window needs {missing.group(1)} from the system, and it is not "
                     f"installed. The command line works without it, e.g.:  {example}")
         else:
-            text = f"No tkinter. Use CLI mode, e.g.:  {example}"
+            text = f"{_TOOLKITS[toolkit]}, e.g.:  {example}"
+    elif type(exc).__name__ == "NoScreen":        # over ssh, in a container: nothing broke
+        text = f"There is no screen here to open a window on. The command line works without it, e.g.:  {example}"
     else:
         text = f"The window could not open: {type(exc).__name__}: {exc}"
         if crashlog.record(exc, source="gui-start") is not None:

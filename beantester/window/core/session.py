@@ -1,0 +1,230 @@
+"""START, STOP and "Apply changes", off the window's thread.
+
+Opening the driver waits for the resolver, closing it for up to five threads. Between the press and the
+answer ``state`` says which of the two is under way, and the window goes on answering.
+"""
+import queue
+import threading
+
+from ... import crashlog
+from ...engine import BeanEngine
+from ...filters import windivert_for
+from ...gui import assistant_link, session_repro, sound
+from ...gui.advice import start_failure_message
+from ...gui.scope import capture_scope_note
+from ...i18n import T, current_language
+from ...settings import apply_settings, warn_about_late_targeting, warn_at_start, warn_if_unbounded
+from ...summary import settings_summary
+from ...utils import clock_duration
+from . import summary
+from .form import LOCKS, START_ONLY
+from .notify import Notifier
+
+AREA = "window.session"
+STOPPED, STARTING, RUNNING, STOPPING = "stopped", "starting", "running", "stopping"
+RESET_S = 3.0                   # "Reset now" keeps every connection broken this long
+
+
+class Session:
+    def __init__(self, program, open_divert=None):
+        """``open_divert`` gives a stand-in for the driver, for the tests and the tools."""
+        self.program, self.engine = program, BeanEngine(program.log.say)
+        self.open_divert = open_divert
+        self.state = STOPPED
+        self.fault = ""                 # why the last session did not start, or broke
+        self.closing = False            # the window goes away: a start under way must not open the driver
+        self.given = None               # the settings of the start under way, then of the session
+        self.changed = Notifier()       # ()
+        self._target = ""
+        self._answers = queue.Queue()   # (what was under way, the error or None)
+        self._worker = None
+
+    @property
+    def running(self):
+        return self.state == RUNNING
+
+    @property
+    def busy(self):
+        """The name of the change under way, or None."""
+        return self.state if self.state in (STARTING, STOPPING) else None
+
+    # -- asked by a person ------------------------------------------------------------------------- #
+    def toggle(self):
+        self.stop() if self.running else self.start()
+
+    def start(self):
+        if self.state != STOPPED:
+            return
+        try:
+            settings = self.program.form.settings()
+        except ValueError as error:
+            self.refused(str(error))
+            return
+        self.fault, self.given = "", settings
+        self.engine.set_seed(settings["seed"])
+        self.program.log.say(T("log.starting"))
+
+        def work():
+            apply_settings(self.engine, settings, self.program.log.say)
+            self.engine.start(windivert_for(settings["filter"]), duration=settings["duration"],
+                              divert=self.open_divert() if self.open_divert else None,
+                              narrow=bool(settings["narrow_filter"]), admit=lambda: not self.closing)
+        self._begin(STARTING, work, settings)
+
+    def stop(self):
+        if self.running:
+            self.program.log.say(T("log.stopping"))
+            self._begin(STOPPING, self.engine.stop, self.program.form.applied)
+
+    def apply(self):
+        """Hands the form to the running session. What only a start can use stays as it was."""
+        form, log = self.program.form, self.program.log
+        if not self.running:
+            return
+        try:
+            settings = {**form.settings(), **{key: form.applied[key] for key in form.fixed}}
+        except ValueError as error:
+            log.say(f"{T('log.error')}: {error}")
+            return
+        session_repro.apply(self.program.app, settings)
+        target = str(settings["target"]).strip()
+        if target != self._target:
+            warn_about_late_targeting(settings, log.say)
+        self._target = target
+        warn_if_unbounded(settings, log.say)
+        self.engine.log_event("CHANGE", settings_summary(settings, "en"))
+        log.say(f"{T('log.applied_changes')}: {settings_summary(settings, current_language())}")
+        self._set(RUNNING, settings)
+        assistant_link.person_applied(self.program.app)
+
+    def reset_now(self):
+        if self.running:
+            self.engine.reset_now(RESET_S)
+            self.program.log.say(T("log.resetting"))
+
+    def mark(self):
+        """A bug was seen now: into the events and the log."""
+        if self.running:
+            self.engine.log_event("BUG", "events.bug_marker")
+            info = self.engine.session_info()
+            self.program.log.say(f"*** {T('log.bug_marked')} @ {info['elapsed']:.1f}s (seed={info['seed']}) ***")
+
+    # -- what it says -------------------------------------------------------------------------------- #
+    def clock(self):
+        """How long is left, or has gone. "" while nothing runs."""
+        if not self.running:
+            return ""
+        left = self.engine.time_left()
+        if left is not None:
+            return T("session.time_left", time=clock_duration(left, round_up=True))
+        return T("session.time_so_far", time=clock_duration(self.engine.session_info()["elapsed"]))
+
+    @property
+    def target(self):
+        """The programs the running session was told to touch."""
+        return self._target
+
+    def refused(self, words):
+        """It did not start. Said above the page."""
+        self.fault = words
+        self.program.log.say(f"{T('log.error')}: {' '.join(words.split())}")
+        self._call_back()
+        self.changed.emit()
+
+    def _call_back(self):
+        """The test does not work, and the person may be looking at another program: a tone, if they want
+        those, and the button on the taskbar."""
+        self._tone("error")
+        self.program.desk.flash()
+
+    def heard(self):
+        """The person has read why."""
+        self.fault = ""
+        self.changed.emit()
+
+    # -- the work ---------------------------------------------------------------------------------- #
+    def _set(self, state, applied):
+        form = self.program.form
+        self.state, form.applied = state, applied
+        # the driver was given the servers when it opened, and its filter cannot change
+        form.fixed = LOCKS if state == RUNNING and self.engine.capture_narrowed() else START_ONLY
+        self.changed.emit()
+
+    def _begin(self, state, work, applied):
+        def go():
+            error = None
+            try:
+                work()
+            except BaseException as fault:      # NOSONAR: carried to the window's thread, never swallowed
+                error = fault
+            finally:
+                self._answers.put((state, error))
+                self.program.desk.wake()
+        self._worker = threading.Thread(target=go, name="session", daemon=True)
+        self._worker.start()            # first: a view that breaks on the news must not keep the network as it is
+        self._set(state, applied)
+
+    def settle(self):
+        """Takes the answers of the worker. On the window's thread."""
+        while True:
+            try:
+                state, error = self._answers.get_nowait()
+            except queue.Empty:
+                return
+            self._worker = None
+            if state == STARTING:
+                self._started(error)
+            else:
+                if error is not None:
+                    crashlog.note(error, AREA)
+                self._ended()
+            assistant_link.settled(self.program.app)
+
+    def look(self):
+        """Its time ran out, or a thread of the engine broke: the engine stopped by itself. It counts the
+        packets that were still waiting last of all, so it is over only when that is done."""
+        if self.running and not self.engine.is_running() and self.engine.connections_settled():
+            self._ended()
+
+    def wait(self):
+        """Until nothing is under way. For the tests."""
+        while self._worker is not None:
+            self._worker.join()
+            self.settle()
+
+    def _started(self, error):
+        program, settings = self.program, self.given
+        if error is not None:
+            self._set(STOPPED, None)
+            if not assistant_link.start_failed(program.app, error):
+                self.refused(start_failure_message(error, program.may_capture) or repr(error))
+            return
+        if self.closing:
+            return
+        session_repro.started(program.app, settings)
+        warn_at_start(settings, program.log.say)
+        program.samples.begin()
+        try:
+            program.scenario.play(self.engine, settings, program.log.say)
+        except Exception as fault:              # a scenario is a file: the session it broke must stop
+            self.engine.worker_failed(fault)
+            crashlog.note(fault, AREA)
+        note = capture_scope_note(settings, self.engine.capture_narrowed())
+        if note:
+            program.log.say(T(note))
+        self._target = str(settings["target"]).strip()
+        self._tone("start")
+        self._set(RUNNING, settings)
+        program.log.say(f"{T('win.log.started')} {summary.in_words(program, settings, summary.NOW)}")
+
+    def _ended(self):
+        broke = self.engine.stop_reason == "fault"
+        if broke:
+            self.fault = f"{T('win.fault.broke')} {T('win.fault.again')} {self.engine.fault or ''}".strip()
+        self.program.samples.finish()
+        self._set(STOPPED, None)
+        self._call_back() if broke else self._tone("stop")
+
+    def _tone(self, name):
+        if self.program.prefs["sounds"]:
+            sound.play(name)

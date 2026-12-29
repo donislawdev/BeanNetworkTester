@@ -1,0 +1,217 @@
+"""Every component in every state on one hidden page (Ctrl+Shift+K), with the longest words and odd values.
+
+For the people who build the window, so its samples are not translated. A new component lands here too:
+``tests/test_window_look.py`` compares this page with ``widgets/``.
+"""
+from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
+
+from ...hotkeys import ChordError
+from ..core import keys
+from ..core.counters import THROUGHPUT
+from ..core.specs import Chart, Series
+from ..core.tables import EVENTS
+from ..look.icons import FILL, STROKE
+from ..look.theme import theme
+from ..widgets.ask import AskFirst, AskName, HelpButton, Tell
+from ..widgets.base import ElidedLabel, Icon, Sentence, Value, label, pairs, px, row
+from ..widgets.boxes import BANNER, Banner, Card, Columns, Empty, Grid, Together
+from ..widgets.buttons import Button, CheckBox, Switch
+from ..widgets.chart import Legend, LineChart
+from ..widgets.chords import KeyBox
+from ..widgets.facts import Fact
+from ..widgets.figures import Counters, Stat
+from ..widgets.inputs import Choice, Input, SearchInput
+from ..widgets.pick import PickNames
+from ..widgets.popup import Menu
+from ..widgets.scroll import FitScroll
+from ..widgets.setting import Code, Setting
+from ..widgets.table import DataTable
+from ..widgets.tabs import Tabs
+from ..widgets.tiles import Meter, ThemeTile, Tile
+
+LONG = "A very long text that takes even more room in another language and still has to fit"
+PATH = "/a/path/without/a/single/space" * 6
+ANSWERS = Chart("answers", (Series("ms", "win.live.waiting", "chart_down"),), "ms", dots=True)
+LOOKS = ("primary", "go", "", "quiet", "link", "give", "inline", "danger")
+
+
+def _off(widget):
+    widget.setEnabled(False)
+    return widget
+
+
+class CataloguePage(QWidget):
+    def __init__(self, window):
+        super().__init__()
+        self.program = window.program
+        box = QVBoxLayout(self)
+        box.setContentsMargins(px("space_xl"), 0, px("space_xl"), px("space_xl"))
+        box.setSpacing(px("space_m"))
+        for title, build in (("Buttons", self._buttons), ("Fields", self._inputs), ("Choices", self._choices),
+                             ("Settings", self._settings), ("Messages", self._banners),
+                             ("Buttons together", self._together), ("Tiles", self._tiles),
+                             ("Figures", self._figures), ("Texts", self._texts), ("Windows", self._windows),
+                             ("Charts", self._charts), ("A table with nothing in it", self._tables),
+                             ("Icons", self._icons)):
+            card = Card(title, LONG if title == "Buttons" else "")
+            build(card)
+            box.addWidget(card)
+
+    @staticmethod
+    def _buttons(card):
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(px("space_m"))
+        for line, look in enumerate(LOOKS):
+            grid.addWidget(label(look or "ordinary", ink="muted"), line, 0)
+            for at, button in enumerate((Button("Save", "file", look), Button("No icon", look=look),
+                                         Button("Icon last", "down", look, icon_last=True),
+                                         _off(Button("Disabled", "file", look))), 1):
+                grid.addWidget(button, line, at)
+        grid.setColumnStretch(5, 1)
+        card.add(grid)
+
+    @staticmethod
+    def _inputs(card):
+        wrong = Input("ms", "number_width", name="Wrong", number=True)
+        wrong.setText("abc")
+        wrong.set_fault("This must be a number.")
+        good = Input("ms", "number_width", name="Right", number=True)
+        good.setText("999999.99")
+        text = Input(placeholder="A hint in an empty field", name="Empty")
+        long = Input(name="Long")
+        long.put(LONG)
+        card.add(row(good, wrong, _off(Input("KB/s", "number_width", name="Disabled")), stretch_last=True, gap="space_m"))
+        card.add(row(text, long, SearchInput("Find"), stretch_last=True, gap="space_m"))
+        card.add(row(Choice(((1, "First"), (2, LONG)), "List"), _off(Choice(((1, "Disabled"),), "List")),
+                     HelpButton("dialogs.match_help_title", "dialogs.match_help"), stretch_last=True, gap="space_m"))
+        said = label("", ink="bad")
+        box = KeyBox("Keys", "", lambda chord: chord and keys.hotkeys.check_window(chord),
+                     lambda error: said.setText(keys.words(error)))
+        box.put("Ctrl+Shift+PageDown")
+        none = KeyBox("No keys", "", None, None)
+        card.add(row(box, _off(none), said, stretch_last=True, gap="space_m"))
+        said.setText(keys.words(ChordError("win_key")))
+
+    @staticmethod
+    def _choices(card):
+        on = CheckBox("Ticked", LONG + ". " + LONG + ".")
+        on.setChecked(True)
+        card.add(row(CheckBox("Empty"), on, _off(CheckBox("Disabled")), stretch_last=True, gap="space_xl"))
+        card.add(CheckBox(LONG + ". " + LONG + ". " + LONG))
+        tabs = Tabs(["Active", "Something is set", "Something is wrong", "Ordinary"])
+        tabs.items[1].set_count(4, "4 settings")
+        tabs.items[2].set_count(1, "Wrong", wrong=True)
+        tabs.pick(0)
+        card.add(tabs)
+
+    @staticmethod
+    def _settings(card):
+        wrong = Setting("With a mistake", LONG, Input("s", "number_width", name="Seconds", number=True))
+        wrong.tell("This must be a number.")
+        half = [Setting("On", "One line.", Switch("On", True)), Setting(LONG, LONG, Switch("Off")), wrong,
+                Setting("With help", "", _off(Switch("Off")), mark=HelpButton("dialogs.match_help_title",
+                                                                             "dialogs.match_help")),
+                Setting("Disabled", "", _off(Switch("On", True)))]
+        code = Code("A text to copy")
+        code.put(PATH + "\n" + LONG)
+        card.add(Columns([*half, code], "form_width"))
+
+    @staticmethod
+    def _banners(card):
+        for kind in BANNER:
+            card.add(Banner(kind, f"{kind}: {LONG}.", "Action"))
+        card.add(Banner("info", f"{LONG}.", "The action below", below=True))
+
+    @staticmethod
+    def _together(card):
+        for words in ("Save", "The words of another language"):
+            line = Together(Button(words, "bookmark"), Button("Beside it, or under it", "down", icon_last=True))
+            line.setMaximumWidth(px("aside_width"))
+            card.add(line)
+
+    def _tiles(self, card):
+        tiles = [Tile("Ordinary", "+30 ms", "wifi"), Tile("Chosen", "+30 ms · 3% loss", "bars"), Tile(LONG, LONG, "train"),
+                 Tile("With a menu", "+30 ms", "bookmark", menu=lambda: Menu(self)),
+                 Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self))]
+        tiles[1].setChecked(True)
+        tiles[0].set_mark("Running")
+        card.add(Grid(tiles, "tile_width"))
+        looks = [ThemeTile(name, one) for name, one in theme.themes.items()] + [
+            ThemeTile(LONG, theme.themes["light"], theme.themes["dark"])]
+        looks[0].setChecked(True)
+        card.add(Grid(looks, "theme_width", gap="space_s", balance=False))
+
+    @staticmethod
+    def _figures(card):
+        stats = [Stat("Ordinary", "arrow_down", "now"), Stat("Nothing", "queue", "since the start"),
+                 Stat(LONG, "file", LONG)]
+        stats[0].put("1,234,567 KB/s")
+        stats[2].put("99,999,999.99 MB/s")
+        card.add(Grid(stats, "stat_width"))
+        counted = Counters("Counters", LONG, [("some", "Some", ""), ("none", "None", ""), ("many", LONG, LONG)])
+        counted.put({"some": 7, "many": 123_456_789_012})
+        card.add(counted)
+        card.add(Sentence("Words that change while a session runs. " * 4))
+        card.add(row(*(Meter(level) for level in (3, 2, 1)), Value("1,234", "font_figure", bold=True), gap="space_l",
+                     stretch_last=True))
+
+    @staticmethod
+    def _texts(card):
+        for role in ("title", "heading", "strong", "", "caption", "figure"):
+            card.add(label(f"{role or 'ordinary'}: Zażółć gęślą jaźń, Ünïcode 0123456789", role=role))
+        card.add(row(*(label(ink or "text", ink=ink) for ink in ("", "soft", "muted", "accent", "good", "warn", "bad")),
+                     stretch_last=True, gap="space_l"))
+        card.add(pairs([(label("Ctrl+F", role="strong"), label("Search on this page", ink="soft")),
+                        (label(LONG, role="strong", wrap=True), label(LONG, ink="soft", wrap=True))], "space_xl"))
+        card.add(ElidedLabel(LONG + ". " + LONG + ". " + LONG + "."))
+        card.add(FitScroll(label("Words in room that scrolls when it is low. " + LONG, wrap=True), "facts_least"))
+        for *said, why in (("Latency", "120 ms", (), False, ""), ("Changed", "9 %", (), True, ""),
+                           (LONG, "1 ms", (), False, ""), ("Programs", LONG, (), False, ""),
+                           ("Fixed until Stop", "443", (), False, LONG)):
+            line = Fact(lambda _keys: None)
+            line.setFixedWidth(px("aside_width"))
+            line.put(*said, why=why)
+            card.add(line)
+
+    def _windows(self, card):
+        def show(read):
+            return lambda: PickNames(self.window(), "Choose programs", LONG + ".", read, "Find").picked()
+
+        def broken():
+            raise OSError("The list could not be read.")
+
+        def check(text):
+            return "Too long." if len(text) > 9 else "", "It is there already." if text == "a" else "", "Save"
+        card.add(row(Button("A list", on_click=show(lambda: [LONG, *(f"program{n}.exe" for n in range(300))])),
+                     Button("An empty list", on_click=show(list)), Button("A list that fails", on_click=show(broken)),
+                     Button("A name", on_click=lambda: AskName(
+                         self.window(), "Save as your own network", LONG + ".", "", check, LONG).answer()),
+                     Button("Before a loss", on_click=lambda: AskFirst(
+                         self.window(), "Delete this network?", LONG + ".", "Delete").answer()),
+                     Button("A fault", on_click=lambda: Tell(self.window(), "It did not work", LONG + ".").show_now()),
+                     stretch_last=True))
+
+    @staticmethod
+    def _charts(card):
+        for legend, chart in (
+                (Legend(THROUGHPUT), LineChart(THROUGHPUT, lambda: [(n, 200 + n % 7 * 9, 80 + n % 5 * 4)
+                                                                    for n in range(60)])),
+                (None, LineChart(ANSWERS, lambda: [(n, None if n % 9 == 4 else 20 + n % 7 * 3) for n in range(30)])),
+                (None, LineChart(THROUGHPUT, lambda: [], "Nothing to draw yet."))):
+            if legend is not None:
+                legend.put("254 KB/s", "96 KB/s")
+                card.add(legend)
+            card.add(chart)
+
+    def _tables(self, card):
+        table = DataTable(EVENTS, self.program.copy)
+        table.setFixedHeight(px("chart_height"))
+        card.add(table)
+        card.add(Empty("chart", "Nothing here yet", LONG, Button("What to do", look="go")))
+
+    @staticmethod
+    def _icons(card):
+        names = [*STROKE, *FILL]
+        for start in range(0, len(names), 18):
+            card.add(row(*(Icon(name, "text_soft", "icon", name) for name in names[start:start + 18]),
+                         stretch_last=True, gap="space_m"))

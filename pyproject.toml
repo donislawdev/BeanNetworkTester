@@ -39,6 +39,9 @@ version = { file = "VERSION.txt" }
 [tool.setuptools.packages.find]
 include = ["beantester*"]
 
+[tool.setuptools.package-data]
+"beantester.window.look" = ["*.json", "*.qss", "themes/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q --strict-markers"
@@ -203,6 +206,14 @@ disallow_incomplete_defs = true
 # Linux only (requirements.txt), so on Windows it is missing as well as untyped.
 module = ["pydivert", "pydivert.*", "psutil", "jeepney", "jeepney.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# PySide6 does ship its types, and they are not read on purpose. The job that runs mypy
+# installs no Qt (80 MB), so with them a developer's machine and CI would judge the same
+# line differently. Skipped on both, a Qt object is `Any` on both.
+module = ["PySide6", "PySide6.*", "shiboken6"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.coverage.run]
 source = ["beantester"]

@@ -236,7 +236,7 @@ def test_the_window_carries_the_class_the_entry_names(monkeypatch):
     monkeypatch.setitem(sys.modules, "beantester.gui", fake_gui)
     monkeypatch.setattr(winenv, "is_windows", lambda: False)
     monkeypatch.setattr(linuxenv, "wants_root", lambda: False)
-    monkeypatch.setattr(linuxenv, "take_desktop", lambda: [])
+    monkeypatch.setattr(linuxenv, "take_desktop", lambda **_how: [])
     monkeypatch.setattr(cli.crashlog, "arm_native", lambda: None)
     check("opened", cli._run_gui([]) == exitcodes.OK)
     check("with the entry's class", made == [{"className": desktop.WINDOW_CLASS}], f"({made})")
