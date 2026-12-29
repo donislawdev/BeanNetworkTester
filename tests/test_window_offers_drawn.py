@@ -14,7 +14,7 @@ import window_rulers as rulers  # noqa: E402
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QEnterEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from beantester.i18n import T  # noqa: E402
 from beantester.window.core import networks, questions  # noqa: E402
@@ -96,9 +96,9 @@ def test_a_folded_group_says_what_is_chosen_in_it(tmp_path):
     with rig.shown(tmp_path) as window:
         window.program.choose_network("presets.cafe")
         group = next(group for group, names in card(window).inside if "presets.cafe" in names)
-        assert not group.inside.isVisible()
+        assert group.inside.text() == "", "the network itself can be seen"
         press(group.head)
-        assert not group.grid.isVisible() and group.inside.isVisible() and "Cafe" in group.inside.text()
+        assert not group.grid.isVisible() and "Cafe" in group.inside.text()
         window.program.choose_network("presets.terrible")
         assert group.inside.text() == ""
         assert rulers.faults(window) == []
@@ -106,6 +106,39 @@ def test_a_folded_group_says_what_is_chosen_in_it(tmp_path):
         window._build_again()
         rulers.wait()
         assert [group.folded for group, _names in card(window).inside] == [False, True, False]
+
+
+def test_the_keyboard_goes_to_the_heading_of_a_folded_group_its_network_went_into(tmp_path):
+    ui = json.dumps({networks.FOLDED: ["favourites"], networks.FAVOURITES: ["presets.lte"]}).encode()
+    with rig.shown(tmp_path, ui=ui) as window:
+        window.activateWindow()
+        tile = card(window).tiles["presets.cafe"]
+        tile.setFocus(Qt.FocusReason.TabFocusReason)
+        QTest.keyClick(tile, Qt.Key.Key_Tab)
+        QTest.keyClick(tile.star, Qt.Key.Key_Space)
+        rulers.wait()
+        group, names = card(window).inside[0]
+        assert set(names) == {"presets.lte", "presets.cafe"} and group.folded and group.head.hasFocus()
+        QTest.keyClick(group.head, Qt.Key.Key_Space)
+        rulers.wait()
+        assert card(window).tiles["presets.cafe"].isVisible(), "one press away"
+
+
+def test_a_long_name_in_a_folded_heading_does_not_push_the_page_wide(tmp_path):
+    name = "A network of our own with a name as long as it may be, 60 li"
+    assert len(name) == networks.LONGEST
+    with rig.shown(tmp_path, (800, 700)) as window:
+        window.program.networks.save(name, {**window.program.form.values, "loss": 7})
+        window.program.choose_network(name)
+        rulers.wait()
+        wide = card(window).minimumSizeHint().width()
+        group = next(group for group, names in card(window).inside if name in names)
+        press(group.head)
+        assert group.inside.text() == name and card(window).minimumSizeHint().width() == wide
+        group.setFixedWidth(group.head.width() + group.inside.fontMetrics().horizontalAdvance(name) // 2)
+        rulers.wait()
+        assert name in group.inside.toolTip(), "what is cut can be read in the tip"
+        assert rulers.faults(window) == []
 
 
 def test_a_search_finds_a_network_in_a_folded_group_and_can_mark_it(tmp_path):
@@ -128,15 +161,17 @@ def test_the_found_networks_go_and_come_back_with_their_names(tmp_path):
         own.save("Lab one", window.program.form.values)
         page(window).search.setText("lab")
         rulers.wait(400)
-        found = page(window).built[-1][0]
-        assert found.isVisible() and set(found.tiles) == {"Lab one"}
+        assert set(page(window).built[-1][0].tiles) == {"Lab one"}
         own.rename("Lab one", "Office")
         rulers.wait()
-        assert not found.isVisible(), "a heading over nothing"
+        assert page(window).built[-1] == [], "a heading over nothing"
+        said = [one.text() for one in page(window).stack.currentWidget().findChildren(QLabel) if one.isVisible()]
+        assert said == [T("win.find.nothing")], "an empty page would look broken"
+        assert window.focusWidget() is page(window).search, "the next word can be typed at once"
         own.save("Lab two", window.program.form.values)
         rulers.wait()
-        assert found.isVisible() and set(found.tiles) == {"Lab two"}
-        assert rulers.faults(window) == []
+        assert set(page(window).built[-1][0].tiles) == {"Lab two"}
+        assert page(window).search.text() == "lab" and rulers.faults(window) == []
 
 
 def test_all_own_networks_are_there_whatever_is_marked(tmp_path):
@@ -369,9 +404,11 @@ def in_the_question(act):
     broke, over = [], []
 
     def look():
+        if over:            # never one that a later part of the test opens
+            return None
         asking = QApplication.activeModalWidget()
         if asking is None:
-            return None if over else QTimer.singleShot(5, look)
+            return QTimer.singleShot(5, look)
         try:
             act(asking)
         except BaseException as error:          # told below: Qt would only print it
@@ -380,8 +417,10 @@ def in_the_question(act):
             if asking.isVisible():
                 asking.reject()
     QTimer.singleShot(0, look)
-    yield
-    over.append(1)
+    try:
+        yield
+    finally:
+        over.append(1)
     if broke:
         raise broke[0]
 
@@ -480,12 +519,14 @@ def test_the_small_window_marks_without_taking_the_keyboard_and_says_so(tmp_path
 
 # -- how many connections it touches --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("language", ["en", "de", "fr", "ru", "ro"])
-def test_the_smallest_window_says_that_a_session_runs_beside_its_buttons(tmp_path, language):
+def test_the_smallest_window_says_that_a_session_runs_beside_its_buttons(tmp_path, language, monkeypatch):
     """The words of these languages are long: the time had no room left in five of nineteen. A larger text is no
     case of its own, the smallest window grows with it."""
     with rig.shown(tmp_path, (800, 480), language) as window:
         bar, program = window.bar, window.program
         play(window)
+        times = {bare: program.session.clock(bare) for bare in (False, True)}      # it stands still: compared below
+        monkeypatch.setattr(program.session, "clock", lambda bare=False: times[bare])
         program.form.put("loss", "3")
         rulers.wait()
         assert bar.back.isVisible() and bar.apply.isVisible() and bar.main.isVisible()

@@ -84,7 +84,8 @@ class ConnectionLog:
         # packet there while the session changed traffic. One that was trimmed stays counted,
         # and counts again if its flow comes back as a new row.
         self.in_scope = self.affected = 0
-        # Off while the session only watches: with nothing chosen every flow is in scope.
+        # Off while the session only watches: with nothing chosen every flow is in scope. A dropped
+        # packet changes its flow all the same ("Reset now" in a session that watches).
         self.changing = True
         # Keys of the rows in scope that are not in ``affected`` yet. Beside the rows, because
         # one more key would double each of them (see ``log``).
@@ -300,8 +301,8 @@ class ConnectionLog:
             if scoped:
                 if not c["scoped"]:
                     c["scoped"] = True
-                    self._enters_scope(key)
-                elif self._only_seen and self.changing and key in self._only_seen:
+                    self._enters_scope(key, self.changing or dropped)
+                elif self._only_seen and (self.changing or dropped) and key in self._only_seen:
                     self._only_seen.discard(key)
                     self.affected += 1
                 c["scoped_packets"] += 1
@@ -318,10 +319,10 @@ class ConnectionLog:
                     from . import crashlog
                     crashlog.once("connlog.ice", _exc)
 
-    def _enters_scope(self, key):
+    def _enters_scope(self, key, changed):
         """The first packet of a row in scope. The caller holds the lock."""
         self.in_scope += 1
-        if self.changing:
+        if changed:
             self.affected += 1
         else:
             self._only_seen.add(key)

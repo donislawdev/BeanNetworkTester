@@ -12,7 +12,9 @@ from beantester import tones
 from beantester.gui import assistant_link
 from beantester.i18n import T, set_language
 from beantester.presets import PRESETS
-from beantester.settings import DEFAULT_SETTINGS
+from beantester.scenario import parse_scenario
+from beantester.settings import DEFAULT_SETTINGS, apply_settings
+from beantester.targeting import ProcessTargeting
 from beantester.window.core import counters, keys, last_programs, networks, questions, session, summary
 from beantester.window.core.events import event_key, note_of
 
@@ -290,6 +292,18 @@ def test_lists_edited_by_hand_are_read_as_far_as_they_make_sense(tmp_path):
         assert program.networks.favourites() == [] and program.networks.is_folded("yours")
 
 
+@pytest.mark.parametrize("change", [
+    lambda program: program.networks.star("presets.cafe", True), lambda program: program.networks.fold("level_1", True),
+    lambda program: program.last_programs.note("a.exe")], ids=["favourite", "folded", "last program"])
+def test_what_could_not_be_saved_is_said_and_kept_until_the_end(program, monkeypatch, change):
+    monkeypatch.setattr(program.ui, "persist", lambda: "the disk is full")
+    change(program)
+    program.settle()
+    assert program.log.tail(1)[0].endswith(f"{T('dialogs.not_saved')}: the disk is full")
+    assert [bool(program.networks.favourites()), program.networks.is_folded("level_1"),
+            bool(program.last_programs.targets)].count(True) == 1, "it holds while the program is open"
+
+
 def test_every_ready_network_can_be_a_favourite(program):
     for name in PRESETS:
         program.networks.star(name, True)
@@ -394,6 +408,33 @@ def test_the_last_number_is_the_one_of_the_end(alone):
     assert affected(program) == "-"
 
 
+def test_a_reset_is_counted_also_when_the_session_only_watches(alone):
+    program = alone
+    play(program)
+    flow(program, 1)
+    program.session.reset_now()
+    program.session.engine._conns_log.log((1, "1.1.1.1", 443), "1.1.1.1", 443, 1, True, 100, 1.0, "TCP", dropped=True,
+                                          scoped=True)
+    flow(program, 2)
+    tick(program)
+    assert affected(program) == "1", "the one it cut, not the one that went on"
+
+
+def test_a_scenario_affects_connections_only_from_the_step_that_changes_something(alone):
+    program = alone
+    program.scenario.use(parse_scenario([{"at": 0, "settings": {"loss": 0}}, {"at": 0.4, "settings": {"loss": 50}},
+                                         {"at": 60, "settings": {}}]), "steps.json")
+    play(program)
+    assert program.session.engine.core.loss == 0, "the test came too late to say anything"
+    flow(program, 1)
+    tick(program)
+    assert affected(program) == "0"
+    rig.until(lambda: program.session.engine.core.loss, program.tick)
+    flow(program, 2)
+    tick(program)
+    assert affected(program) == "1"
+
+
 def test_a_scenario_of_the_session_before_is_not_named_again(alone):
     program = alone
     play(program, loss="3")
@@ -433,6 +474,37 @@ def test_chosen_traffic_that_does_not_come_is_said_after_a_while(alone, monkeypa
     assert "unused" not in names()
 
 
+def test_a_packet_that_came_while_the_session_was_starting_counts(alone, monkeypatch):
+    """The capture is open before the window hears that it is."""
+    program = alone
+    now = [1000.0]
+    monkeypatch.setattr(session.time, "monotonic", lambda: now[0])
+    program.form.put("dst_ip", "203.0.113.7")
+    program.form.put("loss", "5")
+    program.session.start()
+    program.session._worker.join()
+    program.session.engine._bump("scoped_seen")
+    program.session.wait()
+    now[0] += 60
+    tick(program)
+    assert "unused" not in [name for name, _kind, _words in program.warnings.now]
+
+
+def test_the_traffic_that_does_not_come_is_the_one_a_scenario_aims_at(alone, monkeypatch):
+    program = alone
+    now = [1000.0]
+    monkeypatch.setattr(session.time, "monotonic", lambda: now[0])
+    said = lambda: next((words for name, _kind, words in program.warnings.now if name == "unused"), "")     # noqa: E731
+    monkeypatch.setattr(ProcessTargeting, "matched", True)
+    play(program, target="typed.exe", loss="5")
+    now[0] += 60
+    tick(program)
+    assert "typed.exe" in said()
+    apply_settings(program.session.engine, {"target": "aimed.exe", "loss": 5})
+    tick(program)
+    assert "aimed.exe" in said() and "typed.exe" not in said()
+
+
 def test_a_session_for_everybody_or_one_that_watches_is_never_called_unused(program, monkeypatch):
     now = [1000.0]
     monkeypatch.setattr(session.time, "monotonic", lambda: now[0])
@@ -469,6 +541,18 @@ def test_the_keys_of_every_program_mark_a_moment_and_a_note_comes_later(program)
     assert [note_of(event) for event in bugs(program)] == ["", ""]
     play(program)
     assert not program.events.note(first, "too late"), "another session, another list"
+
+
+@pytest.mark.parametrize("key", ["key.save", "global.start_stop"])
+def test_the_page_of_shortcuts_says_who_has_the_keys_of_the_mark(program, key):
+    chord = program.prefs["global.mark_bug"]
+    program.prefs.put(key, chord)
+    assert keys.standing(program, "mark_bug")[0] == "", "off: nothing is taken from anybody"
+    program.prefs.put("global_enabled", True)
+    assert keys.standing(program, "mark_bug") == (
+        T("shortcuts.err_taken_by", chord=chord, action=keys.name(key)), "warn")
+    program.prefs.put(key, "Ctrl+Alt+Shift+F9")
+    assert keys.standing(program, "mark_bug")[0] == ""
 
 
 def test_marking_without_a_session_says_so_and_marks_nothing(program, monkeypatch):

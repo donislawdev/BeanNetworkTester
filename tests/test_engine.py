@@ -474,6 +474,37 @@ def test_connections_only_seen_are_not_affected():
     check("a new session begins at none", counts() == (0, 0) and not eng._conns_log._only_seen)
 
 
+def test_whether_connections_are_affected_follows_the_settings_the_engine_has():
+    """Told where every START, change and scenario step goes through, so the command line says it too."""
+    eng = BeanEngine()
+
+    def affected(**settings):
+        apply_settings(eng, settings)
+        port = affected.port = affected.port + 1
+        eng._conns_log.log((port, "1.1.1.1", 443), "1.1.1.1", 443, port, True, 100, 1.0, "TCP", scoped=True)
+        return eng.session_info()["connections_affected"]
+    affected.port = 0
+    for nothing in ({}, {"target": "a.exe"}, {"dst_ip": "1.1.1.1"}, {"duration": 9}, {"loss_burst": 5}, {"loss_up": 50}):
+        check(f"only watched: {nothing}", affected(**nothing) == 0)
+    for count, something in enumerate(({"loss": 1}, {"block_ip": "9.9.9.9"}, {"asym": True, "loss_up": 50},
+                                       {"lan_mode": True}, {"rate_schedule": "0:100"}), 1):
+        check(f"changed: {something}", affected(**something) == count)
+    check("and watched again", affected() == 5)
+
+
+def test_a_reset_affects_the_connections_it_cuts_also_while_the_session_only_watches():
+    eng = BeanEngine()
+    apply_settings(eng, {})
+
+    def flow(port, **more):
+        eng._conns_log.log((port, "1.1.1.1", 443), "1.1.1.1", 443, port, True, 100, 1.0, "TCP", scoped=True, **more)
+        return eng.session_info()["connections_affected"]
+    check("watched", [flow(1), flow(2)] == [0, 0])
+    check("the cut one, once", [flow(1, dropped=True), flow(1, dropped=True), flow(1)] == [1, 1, 1])
+    check("a new one cut with its first packet", flow(3, dropped=True) == 2)
+    check("the other one goes on", flow(2) == 2)
+
+
 def test_set_seed_variants():
     sh = BeanEngine()
     for v in (None, "", -1):

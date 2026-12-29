@@ -8,8 +8,9 @@ LONGEST = 500           # signs: a longer one was not typed by a person
 
 
 class LastPrograms:
-    def __init__(self, ui):
-        self.ui = ui                    # the window's own file, which can be edited by hand
+    def __init__(self, ui, keep):
+        """``keep()`` writes the file, and says so when it cannot."""
+        self.ui, self.keep = ui, keep   # the window's own file, which can be edited by hand
         self.changed = Notifier()       # ()
 
     @property
@@ -30,5 +31,5 @@ class LastPrograms:
     def _keep(self, targets):
         if targets != self.targets:
             self.ui.set(KEY, targets)
-            self.ui.persist()
+            self.keep()
             self.changed.emit()

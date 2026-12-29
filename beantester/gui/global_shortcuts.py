@@ -61,14 +61,22 @@ def known(app, key):
     return bool(key) and bool(PRESETS.get(key) or app.profiles.get(key))
 
 
+def works(app, action_id):
+    """Can a press of it do anything? A profile slot needs a profile."""
+    return action_id not in hotkeys.PROFILE_SLOTS or known(app, app.pref(hotkeys.profile_pref_key(action_id)))
+
+
 def gives_way(app, action):
-    """The other action a person gave the first keys of ``action`` to, or None. A new version brings actions
-    with keys of their own, and those may be in use already."""
+    """The preference of the other shortcut a person gave the first keys of ``action`` to, or None. A new version
+    brings actions with keys of their own, and those may be in use already, here or in the window alone."""
     text = app.pref(hotkeys.global_pref_key(action.id))
     if not text or text != action.default():
         return None
-    return next((other for other in hotkeys.GLOBAL_ACTIONS if other is not action and other.default() != text
-                 and app.pref(hotkeys.global_pref_key(other.id)) == text), None)
+    others = [(hotkeys.global_pref_key(other.id), other.default()) for other in hotkeys.GLOBAL_ACTIONS
+              if other is not action and works(app, other.id)]
+    others += [(hotkeys.pref_key(other.id), other.default) for other in hotkeys.WINDOW_ACTIONS
+               if other.id != action.id]        # the same keys for the same thing are one shortcut
+    return next((key for key, default in others if default != text and app.pref(key) == text), None)
 
 
 def wanted(app):
@@ -84,10 +92,8 @@ def wanted(app):
         text = app.pref(hotkeys.global_pref_key(action.id))
         if not text or gives_way(app, action):
             continue
-        if action.id in hotkeys.PROFILE_SLOTS and not known(
-                app, app.pref(hotkeys.profile_pref_key(action.id))):
-            continue
-        table.append((action.id, text))
+        if works(app, action.id):
+            table.append((action.id, text))
     return table
 
 

@@ -13,10 +13,11 @@ def shown_name(name):
 
 
 class Networks:
-    def __init__(self, store, ui, say):
+    def __init__(self, store, ui, say, keep):
         """``store`` = ``gui/profiles.ProfileStore``: the file may be damaged or edited by hand.
-        ``ui`` = the window's own file: it remembers the favourites and what was folded away."""
-        self.store, self.ui, self.say = store, ui, say
+        ``ui`` = the window's own file: it remembers the favourites and what was folded away. ``keep()`` writes
+        that one, and says so when it cannot."""
+        self.store, self.ui, self.say, self.keep = store, ui, say, keep
         self.changed = Notifier()       # ()
 
     def names(self):
@@ -81,7 +82,7 @@ class Networks:
         kept = [one for one in self.ui.get(key) if one != name]
         if on or len(kept) != len(self.ui.get(key)):
             self.ui.set(key, [*kept, name] if on else kept)
-            self.ui.persist()
+            self.keep()
 
     def _keep(self):
         problem = self.store.persist()

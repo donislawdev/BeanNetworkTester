@@ -68,7 +68,7 @@ class Session:
             self.refused(str(error))
             return
         self.fault, self.given = "", settings
-        self.touched = self._count(settings, self.program.scenario.chosen)
+        self.touched = bool(self.program.scenario.chosen) or self.program.form.anything_set(settings)
         self.engine.set_seed(settings["seed"])
         self.program.log.say(T("log.starting"))
 
@@ -95,9 +95,9 @@ class Session:
             log.say(f"{T('log.error')}: {error}")
             return
         session_repro.apply(self.program.app, settings)
-        self.touched |= self._count(settings, self.program.scenario.playing)
+        self.touched |= form.anything_set(settings)
         if any(settings[key] != form.applied[key] for key in NARROWING_KEYS):
-            self._aim()
+            self._aimed = time.monotonic(), self.engine.stats_snapshot()["scoped_seen"]
         target = str(settings["target"]).strip()
         if target != self._target:
             warn_about_late_targeting(settings, log.say)
@@ -111,6 +111,7 @@ class Session:
 
     def reset_now(self):
         if self.running:
+            self.touched = True             # also a session that only watches cuts connections now
             self.engine.reset_now(RESET_S)
             self.program.log.say(T("log.resetting"))
 
@@ -126,15 +127,6 @@ class Session:
         self._tone("mark")
         self.marked.emit()
         return event
-
-    def _count(self, settings, scenario):
-        """Tells the engine whether the connections it sees from now on are changed or only watched."""
-        changes = bool(scenario) or self.program.form.anything_set(settings)
-        self.engine.count_affected(changes)
-        return changes
-
-    def _aim(self):
-        self._aimed = time.monotonic(), self.engine.stats_snapshot()["scoped_seen"]
 
     def _remember_target(self):
         """For the next time. What an assistant tests is not what the person works on."""
@@ -260,7 +252,7 @@ class Session:
         if note:
             program.log.say(T(note))
         self._target = str(settings["target"]).strip()
-        self._aim()
+        self._aimed = time.monotonic(), 0       # the capture began before this: a packet by now is one too
         self._tone("start")
         self._set(RUNNING, settings)        # from here Stop works, so what a view may break on comes later
         program.log.say(f"{T('win.log.started')} {summary.in_words(program, settings, summary.NOW)}")

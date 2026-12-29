@@ -24,8 +24,8 @@ def test_each_tone_is_a_short_valid_wav(name):
     assert samples[0] == 0 and abs(samples[-1]) < 50, "a tone that starts or ends loud clicks"
 
 
-def test_the_three_tones_differ():
-    names = {"start", "stop", "error"}
+def test_the_tones_differ():
+    names = {"start", "stop", "error", "mark"}
     assert set(tones.NOTES) == names, "a cue missing would make 'differ' vacuous"
     assert len({tones.wav(name) for name in names}) == len(names)
 

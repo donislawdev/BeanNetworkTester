@@ -109,8 +109,7 @@ def standing(program, action):
         prefs = program.prefs
         other = global_shortcuts.gives_way(program.app, _GLOBAL[action]) if prefs[global_shortcuts.ENABLED] else None
         if other:
-            pref = hotkeys.global_pref_key(other.id)
-            return T("shortcuts.err_taken_by", chord=prefs[pref], action=name(pref)), "warn"
+            return T("shortcuts.err_taken_by", chord=prefs[other], action=name(other)), "warn"
         waits = prefs[global_shortcuts.ENABLED] and action in hotkeys.PROFILE_SLOTS and \
             prefs[hotkeys.global_pref_key(action)]
         return (T("shortcuts.status_needs_profile"), "warn") if waits else ("", "muted")

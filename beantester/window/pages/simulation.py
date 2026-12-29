@@ -172,6 +172,11 @@ class SimulationPage(QWidget):
 
     def _networks_changed(self):
         """A person saved, renamed or deleted one of their own, or marked a favourite."""
+        found = self.built[FOUND]
+        if found is not None and any(isinstance(card, FoundCard) for card in found) != bool(self._found_networks()):
+            self._look_for(self.search.text())          # the first one a search finds, or the last one is gone
+            if not self._found_networks():
+                self.search.setFocus()                  # and the keyboard was at that one
         for card in [card for cards in self.built for card in cards or () if isinstance(card, TilesCard)]:
             card.fill()
 
@@ -199,15 +204,19 @@ class SimulationPage(QWidget):
         self.search.setFocus()
         self.search.selectAll()
 
+    def _found_networks(self):
+        words = self.search.text().casefold().split()
+        return [name for name in (*self.program.networks.names(), *PRESETS)
+                if all(word in shown_name(name).casefold() for word in words)][:MOST_FOUND]
+
     def _look_for(self, text):
         words = text.casefold().split()
         if not words:
             self.tabs.pick(self.shown)
             return
         self.tabs.pick(-1)
-        def names():
-            return [name for name in (*self.program.networks.names(), *PRESETS)
-                    if all(word in shown_name(name).casefold() for word in words)][:MOST_FOUND]
         cards = self._cards(questions.found_cards(words))
-        self.built[FOUND] = self._column(FOUND, [FoundCard(self.program, names), *cards] if names() else cards)
+        if self._found_networks():
+            cards.insert(0, FoundCard(self.program, self._found_networks))
+        self.built[FOUND] = self._column(FOUND, cards)
         self.stack.setCurrentIndex(FOUND)

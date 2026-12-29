@@ -57,11 +57,16 @@ class Warnings:
             met = session.engine.call_parts_met()       # None: no part of a call was chosen
             yield "call", "warn", T("win.warn.no_part") if met is False else ""
             matched = getattr(session.engine.targeting(), "matched", True)
-            yield "unused", "warn", T("win.warn.no_traffic", whose=questions.whose(program.form.applied)) \
+            yield "unused", "warn", T("win.warn.no_traffic", whose=self._whose()) \
                 if matched and met is not False and session.unused else ""
         yield "reach", "warn", T("win.warn.everything") if reach_text(
             session.running, session_repro.settings_of(program.app)) else ""
         yield "assistant", "info", T("warn.assistant_test") if assistant_link.test_running(program.app) else ""
+
+    def _whose(self):
+        """The traffic the session is aimed at now. A step of a scenario may have aimed it elsewhere."""
+        targeting = self.program.session.engine.targeting()
+        return T("win.whose.chosen") if targeting is None else questions.whose({"target": targeting.expression})
 
     def _target(self):
         """A target that matches nothing breaks nothing, and that looks just like a program that held up.

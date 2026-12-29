@@ -32,7 +32,9 @@ class FakeWindow:
         self.settings = {}
         self.asked = []
         self.conns = []
-        self.notes = []
+        self.notes = []             # [number of the note, number of the event, line]
+        self.rows = [[1, "0 s START: started"], [2, "1 s CHANGE: loss 10 %"]]
+        self.log = 7                # which session of its log the test is
 
     def connect(self, timeout=2.0):
         conn = FakeConn(self)
@@ -95,9 +97,8 @@ class FakeWindow:
 
     def _events(self, conn, message):
         self._mine(conn)
-        rows = [[1, "0 s START: started"], [2, "1 s CHANGE: loss 10 %"]]
-        rows = [row for row in rows if row[0] > message.get("since", 0)]
-        return {"events": rows, "newest": 2,
+        rows = [row for row in self.rows if row[0] > message.get("since", 0)][:message["limit"]]
+        return {"session": self.log, "events": rows, "newest": self.rows[-1][0],
                 "notes": [row for row in self.notes if row[0] > message.get("notes_since", 0)]}
 
     def _report(self, conn, _message):
@@ -273,7 +274,7 @@ def test_a_note_a_person_writes_later_reaches_the_session_once(win):
     def lines(words):
         return [line for _n, line in session.events_since(0, 50)[0] if words in line]
     check("the log is there", wait_until(lambda: lines("loss 10 %"), 5.0))
-    win.window.notes = [[1, "1 s CHANGE: the photo did not load"]]
+    win.window.notes = [[1, 2, "1 s CHANGE: the photo did not load"]]
     for _poll in range(3):
         session.refresh()
     check("its words, once, said to be a note", lines("did not load") == [
@@ -281,12 +282,46 @@ def test_a_note_a_person_writes_later_reaches_the_session_once(win):
 
 
 def test_a_note_that_came_with_its_event_is_not_said_twice(win):
-    win.window.notes = [[1, "1 s CHANGE: loss 10 %"]]
+    win.window.notes = [[1, 2, "1 s CHANGE: loss 10 %"]]
     out, _result = _start(win)
     session = win.registry.get(out["session"])
     session.refresh()
     said = [line for _n, line in session.events_since(0, 50)[0] if "loss 10 %" in line]
     check("once", said == ["1 s CHANGE: loss 10 %"], f"({said})")
+
+
+def test_a_note_beside_an_event_that_waits_for_the_next_page_is_not_said_before_it(win):
+    last = window.EVENTS_PER_ASK + 1
+    win.window.rows = [[n, f"{n} s INFO: line {n}"] for n in range(1, last)] + [[last, "9 s BUG: it froze"]]
+    win.window.notes = [[2, last, "9 s BUG: it froze"]]
+    out, _result = _start(win)
+    session = win.registry.get(out["session"])
+    session.refresh()
+    session.refresh()
+    said = [line for _n, line in session.events_since(0, 2 * last)[0] if "froze" in line]
+    check("once, as the event itself", said == ["9 s BUG: it froze"], f"({said})")
+
+
+def test_a_note_written_when_the_test_is_over_arrives_and_a_newer_test_is_left_alone(win):
+    out, _result = _start(win)
+    session = win.registry.get(out["session"])
+
+    def lines(words):
+        return [line for _n, line in session.events_since(0, 50)[0] if words in line]
+    check("the log is there", wait_until(lambda: lines("loss 10 %"), 5.0))
+    win.window._end("its time ran out")
+    check("ended", wait_until(lambda: session.state == sessions.ENDED, 30))
+    win.window.notes = [[1, 2, "1 s CHANGE: the photo did not load"]]
+    check("asked for when somebody reads", len(lines("did not load")) == 1 == len(lines("did not load")))
+    win.window.log, win.window.notes = 8, [[2, 1, "0 s START: of another test"]]
+    win.window.rows = [[n, "of another test"] for n in range(1, 9)]
+    check("another test of the same connection", lines("another test") == [])
+    def busy(*_args, **_fields):
+        raise TimeoutError
+    session._client.ask = busy
+    check("one that does not answer takes nothing away", len(lines("did not load")) == 1)
+    win.window.conns[0].close()
+    check("and a window that is gone is not asked", lines("did not load") and session.state == sessions.ENDED)
 
 
 def test_the_connection_ending_ends_the_session(win):

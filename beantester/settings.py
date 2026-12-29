@@ -178,6 +178,14 @@ def armed_global_impairments(s):
     return tuple(armed)
 
 
+def changes_traffic(s):
+    """Do these settings change anything about the traffic they reach, or is it only watched? Choosing WHOSE
+    traffic, or for how long, changes nothing alone."""
+    def live(key):
+        return F.is_active(FIELDS[key], s.get(key, DEFAULT_SETTINGS[key]))
+    return any(live(key) and (not FIELDS[key].live_when or live(FIELDS[key].live_when)) for key in F.IMPAIRING_KEYS)
+
+
 # The targets an AI assistant's session must name at least one of: a program, an
 # address or a port (owner's decision 2026-12-07; ``mcp/act.py``).
 AIMING_KEYS = ("target", "dst_ip", "dst_port")
@@ -1025,6 +1033,8 @@ def apply_settings(engine, s, log=lambda *_: None, live=None):
         engine.set_flap(g("flap_period") > 0, g("flap_period"), g("flap_down"),
                         bool(g("flap_hold")))
         engine.set_schedule(schedule)
+        # A bare core keeps no list of connections, so it has nothing to count.
+        getattr(engine, "count_affected", lambda _on: None)(changes_traffic(s))
 
     # OUTSIDE the batch, deliberately, and this is the boundary of what "atomic"
     # means here: resolving a target walks the socket table, which this project

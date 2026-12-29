@@ -165,9 +165,38 @@ def test_the_first_keys_of_an_action_give_way_to_the_same_ones_a_person_chose():
         assert ("profile_1", keys) in fake.tables[-1], fake.tables[-1]
         assert "mark_bug" not in dict(fake.tables[-1]), "it would be the first to ask for them"
 
+        app.set_pref("global.profile_1.profile", "")
+        keymap.bind(app)
+        assert dict(fake.tables[-1]).get("mark_bug") == keys and "profile_1" not in dict(fake.tables[-1]), \
+            "a slot without a profile does nothing, so nothing gives way to it"
+
         app.set_pref("global.profile_1", "Alt+Shift+F1")
+        app.set_pref("key.save", keys)
+        keymap.bind(app)
+        assert "mark_bug" not in dict(fake.tables[-1]), "from any program they would never reach Save again"
+        app.set_pref("key.save", "Ctrl+S")
+        app.set_pref("key.start_stop", app.pref("global.start_stop"))
         keymap.bind(app)
         assert ("mark_bug", keys) in fake.tables[-1], "free again"
+        assert "start_stop" in dict(fake.tables[-1]), "the same keys for the same thing"
+    """)
+
+
+def test_the_settings_card_says_who_has_the_keys_that_gave_way():
+    run_gui(FAKE + """
+        from beantester.gui import keymap
+        app.set_pref("global_enabled", True)
+        app.set_pref("key.save", app.pref("global.mark_bug"))
+        keymap.bind(app)
+        panel = app.open_window("settings")
+        panel.refresh()
+        said = panel.global_rows.status["mark_bug"]
+        assert bnt.T("shortcuts.save") in said.kw["text"] and app.pref("key.save") in said.kw["text"], said.kw
+        assert said.kw["style"] == "Bad.TLabel"
+        app.set_pref("key.save", "Ctrl+S")
+        keymap.bind(app)
+        panel.refresh()
+        assert bnt.T("shortcuts.save") not in said.kw["text"], said.kw
     """)
 
 

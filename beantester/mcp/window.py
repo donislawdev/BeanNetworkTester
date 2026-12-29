@@ -108,6 +108,7 @@ class WindowSession(Tracked):
         self._client = client
         self._seen = 0              # the newest of the window's event numbers kept here
         self._noted = 0             # the same for the words a person put beside its events
+        self._of = 0                # which session of the window's log those are
         self._asking = threading.Lock()
 
     def begin(self) -> None:
@@ -188,18 +189,30 @@ class WindowSession(Tracked):
                     self.changed.notify_all()
                 self.event("running", server=True)
 
+    def events_since(self, since: int, limit: int):
+        """After its end too a person may write what a bug moment was: asked for when somebody reads."""
+        if self.state == ENDED and not self._client.gone:
+            try:
+                with self._asking:
+                    self._pull_events()
+            except Gone as exc:
+                crashlog.note(exc, "mcp.window.late_notes")
+        return super().events_since(since, limit)
+
     def _pull_events(self) -> None:
         answer = self._ask("events", since=self._seen, notes_since=self._noted, limit=EVENTS_PER_ASK)
-        lines = answer.get("events") or []
-        for number, line in lines:
+        of, read = answer.get("session"), self._seen
+        if not of or self._of not in (0, of):       # it has none yet, or the window has a newer test
+            return
+        self._of = of
+        for number, line in answer.get("events") or []:
             if isinstance(number, int) and number > self._seen:
                 self._seen = number
                 self.event(str(line))
-        told = {str(line) for _number, line in lines}
-        for number, line in answer.get("notes") or []:
+        for number, event, line in answer.get("notes") or []:
             if isinstance(number, int) and number > self._noted:
                 self._noted = number
-                if str(line) not in told:       # else the event came with its words already
+                if event <= read:       # a newer event comes with its words, in this answer or a later one
                     self.event(f"{line} (a person's note, added later)")
 
     def _finish(self, status: dict) -> None:

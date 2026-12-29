@@ -48,15 +48,20 @@ class Bound:
             self.widget = Choice([(value, filter_name(value)) for value in CLI_FILTERS], self.name, self.tip)
             self.widget.currentIndexChanged.connect(lambda _at: form.put(key, self.widget.currentData()))
         else:
-            number = field.kind == registry.NUMBER and not field.length
-            words = "length_width" if field.length else "text_width"
-            self.widget = Input(questions.field_unit(field)[0] if unit is None else unit,
-                                width or ("number_width" if number else words),
-                                questions.example(key), self.name, self.tip, number)
-            # Checked while typing, so a mistake shows at the field and before Start.
-            self.widget.textEdited.connect(self._typed)
-            self.widget.editingFinished.connect(self.refresh)
+            self.widget = self._input(width, unit)
         self.refresh()
+
+    def _input(self, width, unit):
+        field = self.field
+        number = field.kind == registry.NUMBER and not field.length
+        words = "length_width" if field.length else "text_width"
+        out = Input(questions.field_unit(field)[0] if unit is None else unit,
+                    width or ("number_width" if number else words), questions.example(self.key), self.name, self.tip,
+                    number)
+        # Checked while typing, so a mistake shows at the field and before Start.
+        out.textEdited.connect(self._typed)
+        out.editingFinished.connect(self.refresh)
+        return out
 
     def _typed(self, text):
         self.form.put(self.key, self._meant(text))
@@ -141,7 +146,7 @@ class PickPrograms:
             self.form.put(self.key, programs.add_programs(self.form.raw()[self.key], picked, window.names.all))
 
     def refresh(self):
-        pass
+        """A button that opens a list: nothing in the form changes what it shows."""
 
 
 class ReadyValues:

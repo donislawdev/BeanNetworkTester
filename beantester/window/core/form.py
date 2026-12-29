@@ -8,7 +8,14 @@ from ...fields import FIELD_DEFS, UI_ONLY_KEYS
 from ...filters import narrowed_filter, narrowing_port, windivert_for
 from ...matchers import KIND_INT, KIND_IP, PORT_BOUNDS, parse_matcher, port_expression, validate_matcher
 from ...presets import PRESETS, SETTING_TO_PRESET, preset_to_settings
-from ...settings import DEFAULT_SETTINGS, NARROWED_DESTINATION, coerce_field, parse_schedule, setting_expression
+from ...settings import (
+    DEFAULT_SETTINGS,
+    NARROWED_DESTINATION,
+    changes_traffic,
+    coerce_field,
+    parse_schedule,
+    setting_expression,
+)
 from .notify import Notifier
 
 # The registry's name of a setting, unless it leans on a card of the old window ("IP:", "Port:").
@@ -250,7 +257,7 @@ class Form:
 
     def anything_set(self, values=None):
         """Does it change anything about the traffic? Choosing WHOSE traffic alone does not."""
-        return any(FIELDS[key].impairs and self.differs(key, values) for key in self.values)
+        return changes_traffic(self.values if values is None else values)
 
     def nothing_differs(self):
         return not any(self.differs(key) for key in self.values if key not in APART)

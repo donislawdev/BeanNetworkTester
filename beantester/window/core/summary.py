@@ -82,6 +82,18 @@ def _pair(program, values, down, up):
     return _both_ways(*said) if both else said[0]
 
 
+def _row(program, down, up):
+    """What a row of the link reads like, given the values."""
+    return lambda values: _pair(program, values, down, up)
+
+
+def _item(item):
+    """What any other setting reads like, given the values."""
+    if item in questions.ONE_OF:
+        return lambda values: questions.chosen(item, values)
+    return lambda values: _said(FIELDS[item], values[item])
+
+
 def facts(program):
     """[Fact] of everything that is not as in a fresh window, in the order of the tabs. While a session runs
     also of what it has and the form does not any more: that change waits too."""
@@ -98,13 +110,9 @@ def facts(program):
                             was if was != value else "", on))
 
     for down, up, name, _about in questions.all_link_rows():
-        add(0, field_name(name), [key for key in (down, up) if key],
-            lambda values, down=down, up=up: _pair(program, values, down, up))
+        add(0, field_name(name), [key for key in (down, up) if key], _row(program, down, up))
     for tab, item in questions.items_by_tab():
-        one_of = item in questions.ONE_OF
-        add(tab, questions.item_name(item), questions.item_keys(item),
-            lambda values, item=item, one_of=one_of: questions.chosen(item, values) if one_of
-            else _said(FIELDS[item], values[item]))
+        add(tab, questions.item_name(item), questions.item_keys(item), _item(item))
     if program.scenario.chosen is not None:
         out.append(Fact(questions.tab_of("scenario"), T("win.card.scenario"), program.scenario.name,
                         locked=program.session.state != "stopped"))

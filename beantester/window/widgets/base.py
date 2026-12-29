@@ -129,9 +129,9 @@ class Sentence(Value):
         if high != self.height():
             self.setFixedHeight(high)
 
-    def put(self, text, ink=None):
+    def put(self, text, ink=None, shorter=()):
         other = text != self.text
-        super().put(text, ink)
+        super().put(text, ink, shorter)
         if other:
             self.refit()
 

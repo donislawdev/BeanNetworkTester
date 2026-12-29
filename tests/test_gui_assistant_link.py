@@ -438,12 +438,60 @@ def test_the_words_a_person_put_beside_an_event_come_after_it():
         app.engine.events.annotate(marked, "the photo did not load")
         out = ask(conn, "events", since=newest)
         assert out["events"] == [], out
-        assert [n for n, _line in out["notes"]] == [1] and "did not load" in out["notes"][0][1], out
+        [(number, event, line)] = out["notes"]
+        assert (number, event) == (1, newest) and "did not load" in line, out
         assert ask(conn, "events", since=newest, notes_since=1)["notes"] == []
         assert ask(conn, "stop")["ok"]
         settle()
-        assert "did not load" in ask(conn, "events")["notes"][0][1], "kept after the end"
+        assert ask(conn, "events")["notes"] == [[number, event, line]], "kept after the end"
         assert ask(conn, "events", notes_since=1)["notes"] == []
+    """)
+
+
+def test_words_written_when_the_test_is_over_still_arrive_and_nothing_of_the_next_one():
+    """Its time can run out while a person writes what they saw."""
+    _run("""
+        conn = connect()
+        assert ask(conn, "start", settings=AIM)["ok"]
+        settle()
+        marked = app.engine.log_event("BUG", "events.bug_marker")
+        assert ask(conn, "stop")["ok"]
+        settle()
+        app.engine.events.annotate(marked, "the photo did not load")
+        before = ask(conn, "events")
+        assert "did not load" in before["notes"][0][2], before
+        app.engine.events.clear()               # a person's own session
+        app.engine.events.annotate(app.engine.log_event("BUG", "x"), "nobody else reads this")
+        assert dict(ask(conn, "events"), id=0) == dict(before, id=0)
+    """)
+
+
+def test_a_test_the_person_took_over_keeps_what_they_write_to_themselves():
+    _run("""
+        conn = connect()
+        assert ask(conn, "start", settings=AIM)["ok"]
+        settle()
+        marked = app.engine.log_event("BUG", "events.bug_marker")
+        app.vars["loss"].set("40")
+        app.apply_if_running()
+        assert ask(conn, "status")["why"] == assistant_link.ENDS["taken"]
+        app.engine.events.annotate(marked, "nobody else reads this")
+        app.engine.log_event("BUG", "nor this")
+        out = ask(conn, "events")
+        assert out["notes"] == [] and "nor this" not in str(out), out
+        assert "BUG" in str(out["events"]), "what there was until then stays"
+    """)
+
+
+def test_while_the_test_starts_the_events_of_the_session_before_are_nobody_elses():
+    _run("""
+        app.engine.log_event("BUG", "what the person did before")
+        conn = connect()
+        link.phase, link.owner = "starting", conn
+        out = ask(conn, "events")
+        assert out["events"] == [] and out["newest"] == 0, out
+        link.phase = "running"
+        assert "before" in str(ask(conn, "events")["events"]), "canary: they were there to read"
     """)
 
 

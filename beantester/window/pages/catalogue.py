@@ -30,6 +30,7 @@ from ..widgets.table import DataTable
 from ..widgets.tabs import Tabs
 from ..widgets.tiles import Meter, ThemeTile, Tile
 
+LINK = "+30 ms"
 LONG = "A very long text that takes even more room in another language and still has to fit"
 PATH = "/a/path/without/a/single/space" * 6
 ANSWERS = Chart("answers", (Series("ms", "win.live.waiting", "chart_down"),), "ms", dots=True)
@@ -139,18 +140,18 @@ class CataloguePage(QWidget):
             card.add(line)
 
     def _tiles(self, card):
-        tiles = [Tile("Ordinary", "+30 ms", "wifi"), Tile("Chosen", "+30 ms · 3% loss", "bars"), Tile(LONG, LONG, "train"),
-                 Tile("With a menu", "+30 ms", "bookmark", menu=lambda: Menu(self)),
+        tiles = [Tile("Ordinary", LINK, "wifi"), Tile("Chosen", "+30 ms · 3% loss", "bars"), Tile(LONG, LONG, "train"),
+                 Tile("With a menu", LINK, "bookmark", menu=lambda: Menu(self)),
                  Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self)),
-                 Tile("A favourite", "+30 ms", "wifi", star=(True, lambda: None)),
-                 Tile("Star when pointed at", "+30 ms", "wifi", star=(False, lambda: None)),
+                 Tile("A favourite", LINK, "wifi", star=(True, lambda: None)),
+                 Tile("Star when pointed at", LINK, "wifi", star=(False, lambda: None)),
                  Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self), star=(True, lambda: None))]
         tiles[1].setChecked(True)
         tiles[0].set_mark("Running")
         card.add(Grid(tiles, "tile_width"))
         for title, folded in (("A group", False), ("A folded group", True), (LONG, True)):
-            group = Group(Icon("bookmark"), title, [Tile("Inside", "+30 ms", "wifi")], folded, lambda _folded: None)
-            group.say_chosen("Chosen inside")
+            group = Group(Icon("bookmark"), title, [Tile("Inside", LINK, "wifi")], folded, lambda _folded: None)
+            group.say_chosen("Chosen inside" if title is not LONG else LONG)
             card.add(group)
         looks = [ThemeTile(name, one) for name, one in theme.themes.items()] + [
             ThemeTile(LONG, theme.themes["light"], theme.themes["dark"])]

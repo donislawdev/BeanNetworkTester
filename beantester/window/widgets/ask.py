@@ -10,6 +10,8 @@ from .buttons import Button
 from .inputs import Input
 from .popup import Modal
 
+CLOSE = "buttons.close"
+
 
 class Small(Modal):
     """Heading, words, whatever the question needs, the buttons on the right: Cancel, then the answer."""
@@ -71,7 +73,7 @@ class AskName(Small):
 class AskNote(AskName):
     """A line of a person's own words, which may stay empty too. Leaving takes nothing back, so it is not
     called "Cancel"."""
-    ASKED, LEAVES = "win.note.what", "buttons.close"
+    ASKED, LEAVES = "win.note.what", CLOSE
 
     def __init__(self, parent, title, about, note, longest):
         super().__init__(parent, title, about, note, lambda text: (
@@ -100,7 +102,7 @@ class Tell(Small):
     def __init__(self, parent, title, text):
         super().__init__(parent, title, text)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        read = Button(T("buttons.close"), look="go", on_click=self.accept)
+        read = Button(T(CLOSE), look="go", on_click=self.accept)
         read.setDefault(True)
         self.close_with(read)
         read.setFocus()
@@ -122,7 +124,7 @@ class Explain(Modal):
         view.setFont(theme.font(fixed=True))
         view.setAccessibleName(title)
         self.box.addWidget(view, 1)
-        close = Button(T("buttons.close"), look="go", on_click=self.accept)
+        close = Button(T(CLOSE), look="go", on_click=self.accept)
         close.setDefault(True)
         self.box.addLayout(row(None, close))
         if read is not None:

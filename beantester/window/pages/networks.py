@@ -94,6 +94,7 @@ class TilesCard(Card):
         super().__init__(title, about)
         self.program, self.form, self.own = program, program.form, OwnNetworks(program, self)
         self.blocks, self.tiles = [], {}
+        self.inside = []                    # (a group, the names in it)
         self.fill()
 
     def fill(self):
@@ -107,9 +108,15 @@ class TilesCard(Card):
         self.put()
         self.refresh(None)
         if held and held[0] in self.tiles:      # the keyboard stays with the network it was at
-            part = self.tiles[held[0]].parts()[held[1]] or self.tiles[held[0]]
-            part.show()
-            part.setFocus(Qt.FocusReason.OtherFocusReason)
+            self._keyboard_to(*held)
+
+    def _keyboard_to(self, name, part):
+        """Or to the heading of the folded group the network went into."""
+        at = next((group.head for group, names in self.inside if group.folded and name in names), None)
+        if at is None:
+            at = self.tiles[name].parts()[part] or self.tiles[name]
+            at.show()
+        at.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def _tiles(self, names):
         tiles = {name: self.own.tile(name) for name in names}
@@ -134,7 +141,6 @@ class NetworksCard(TilesCard):
 
     def __init__(self, program):
         self.all = False                    # every own network on screen, not only the first few
-        self.inside = []                    # (a group, the names in it)
         super().__init__(program, T("win.net.which"), T("win.net.which_about"))
 
     def put(self):
@@ -178,13 +184,9 @@ class FoundCard(TilesCard):
     """The networks a search found, a person's own among them."""
 
     def __init__(self, program, find):
-        """``find()``: their names now. A renamed one may not be found any more."""
+        """``find()``: their names now. With none left the page is laid out anew, without this card."""
         self.find = find
         super().__init__(program, T("win.net.found"))
 
     def put(self):
-        names = self.find()
-        if names:
-            self._add(Grid(self._tiles(names), "tile_width", gap="space_s", balance=False))
-        if self.parentWidget():         # not while it is being made: it would open as a window of its own
-            self.setVisible(bool(names))
+        self._add(Grid(self._tiles(self.find()), "tile_width", gap="space_s", balance=False))

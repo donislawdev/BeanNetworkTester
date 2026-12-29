@@ -10,6 +10,7 @@ from ..widgets.buttons import Button
 
 _STATES = {RUNNING: ("win.bar.running", "good", "dot"), STARTING: ("win.bar.starting", "accent_text", "clock"),
            STOPPING: ("win.bar.stopping", "accent_text", "clock"), STOPPED: ("win.bar.stopped", "text", "dot")}
+DISCARD = "win.bar.discard"
 
 
 def with_keys(words, keys):
@@ -27,9 +28,9 @@ class SessionBar(QFrame):
         self.state = Value("", bold=True, grows=False)
         self.what = ElidedLabel("", ink="muted")
         self.apply = Button(T("buttons.apply"), "check", "primary", on_click=self.session.apply)
-        self.back = Button(T("win.bar.discard"), look="quiet", on_click=self.form.take_back)
-        set_tip(self.back, T("win.bar.discard_tip"), T("win.bar.discard"))      # its words can go, see _fit
-        self.back.setAccessibleName(T("win.bar.discard"))
+        self.back = Button(T(DISCARD), look="quiet", on_click=self.form.take_back)
+        set_tip(self.back, T("win.bar.discard_tip"), T(DISCARD))      # its words can go, see _fit
+        self.back.setAccessibleName(T(DISCARD))
         self.main = Button(T("win.bar.start"), "play", "primary", on_click=self.session.toggle)
         self.main.setMinimumWidth(px("big_button"))
         words = QVBoxLayout()
@@ -95,7 +96,7 @@ class SessionBar(QFrame):
 
     def _measure(self):
         """The room of every button with its words and its icon. Once per state, `_fit` only counts with it."""
-        self.back.dress(icon="", text=T("win.bar.discard"))
+        self.back.dress(icon="", text=T(DISCARD))
         for one, sign in self.signs.items():
             one.dress(icon=sign)
         for one in (self.back, *self.signs):
@@ -110,7 +111,7 @@ class SessionBar(QFrame):
         room = self.width() - gaps - self.icon.width() - sum(self.room[one] for one in shown)
         words, bare = self.state.shorter[1:] or (self.state.text, "")
         short = room - text_width(words, bold=True) < self.room[self.back]
-        self.back.dress(icon="back" if short else "", text="" if short else T("win.bar.discard"))
+        self.back.dress(icon="back" if short else "", text="" if short else T(DISCARD))
         tight = short and room - text_width(bare, bold=True) < self.back.sizeHint().width()
         for one, sign in self.signs.items():
             one.dress(icon="" if tight else sign)

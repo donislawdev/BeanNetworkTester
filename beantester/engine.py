@@ -362,8 +362,8 @@ class BeanEngine:
                     connections_affected=self._conns_log.affected)
 
     def count_affected(self, on):
-        """Does the session change traffic from now on, or only watch it? Holds until it is
-        said again, so it can be said before START."""
+        """Does the session change traffic from now on, or only watch it? Holds until it is said again.
+        Said by ``settings.apply_settings`` alone, so by every START, "Apply changes" and scenario step."""
         self._conns_log.changing = bool(on)
 
     def capture_narrowed(self):

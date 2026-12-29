@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QVBo
 
 from ...i18n import T
 from ..look.theme import theme
-from .base import Icon, label, px, rounded, row, set_tip
+from .base import ElidedLabel, Icon, label, px, rounded, row, set_tip
 from .buttons import Button
 from .tiles import Tile
 
@@ -210,14 +210,16 @@ class Group(QWidget):
     def __init__(self, mark, title, tiles, folded=False, on_fold=None, more=()):
         """``on_fold(folded)``: a person pressed the heading. ``more``: what stands after it."""
         super().__init__()
-        self.on_fold, self.more = on_fold, more
+        self.on_fold, self.more, self.chosen = on_fold, more, ""
         self.head = Button(title, "down", "fold", icon_last=True, on_click=self._press)
-        self.inside = label("", ink="accent")
+        self.inside = ElidedLabel("", ink="accent")         # a person's own name can be long
         self.grid = Grid(tiles, "tile_width", gap="space_s", balance=False)
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(px("space_xs"))
-        box.addLayout(row(mark, self.head, self.inside, *more, stretch_last=True))
+        heading = row(mark, self.head, *more, self.inside)
+        heading.setStretchFactor(self.inside, 1)
+        box.addLayout(heading)
         box.addWidget(self.grid)
         self.fold(folded)
 
@@ -229,12 +231,13 @@ class Group(QWidget):
         self.folded = folded
         self.head.dress(icon="right" if folded else "down")
         set_tip(self.head, T("win.net.unfold" if folded else "win.net.fold"))
-        self.inside.setVisible(folded)
         for part in (self.grid, *self.more):
             part.setVisible(not folded)
+        self.say_chosen(self.chosen)
 
     def say_chosen(self, words):
-        self.inside.setText(words)
+        self.chosen = words
+        self.inside.setText(words if self.folded else "")
 
 
 class Columns(QWidget):
