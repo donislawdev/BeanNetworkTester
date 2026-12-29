@@ -17,6 +17,7 @@ from ..widgets.ask import HelpButton
 from ..widgets.base import ElidedLabel, Icon, label, px, row, set_tip, text_width, tip_html
 from ..widgets.boxes import Columns
 from ..widgets.buttons import Button, CheckBox, Switch
+from ..widgets.chips import Chips
 from ..widgets.inputs import Choice, Input
 from ..widgets.pick import PickNames
 
@@ -47,14 +48,20 @@ class Bound:
             self.widget = Choice([(value, filter_name(value)) for value in CLI_FILTERS], self.name, self.tip)
             self.widget.currentIndexChanged.connect(lambda _at: form.put(key, self.widget.currentData()))
         else:
-            number = field.kind == registry.NUMBER
-            self.widget = Input(questions.field_unit(field)[0] if unit is None else unit,
-                                width or ("number_width" if number else "text_width"),
-                                questions.example(key), self.name, self.tip, number)
-            # Checked while typing, so a mistake shows at the field and before Start.
-            self.widget.textEdited.connect(self._typed)
-            self.widget.editingFinished.connect(self.refresh)
+            self.widget = self._input(width, unit)
         self.refresh()
+
+    def _input(self, width, unit):
+        field = self.field
+        number = field.kind == registry.NUMBER and not field.length
+        words = "length_width" if field.length else "text_width"
+        out = Input(questions.field_unit(field)[0] if unit is None else unit,
+                    width or ("number_width" if number else words), questions.example(self.key), self.name, self.tip,
+                    number)
+        # Checked while typing, so a mistake shows at the field and before Start.
+        out.textEdited.connect(self._typed)
+        out.editingFinished.connect(self.refresh)
+        return out
 
     def _typed(self, text):
         self.form.put(self.key, self._meant(text))
@@ -123,17 +130,64 @@ class BoundOneOf:
         set_tip(self.widget, T(FIELDS[on[0]].tip) if on else "", self.name if on else "")
 
 
-def choose_programs(form, owner):
-    """Adds what a person ticks to what stands in the field already."""
-    window = PickNames(owner.window(), T("win.pick.programs"), T("win.pick.programs_about"), programs.running,
-                       T("win.pick.find_program"))
-    picked = window.picked()
-    if picked:
-        form.put("target", programs.add_programs(form.raw()["target"], picked, window.names.all))
+class PickPrograms:
+    """Adds what a person ticks on a list to what stands in the field already."""
+    keys: frozenset = frozenset()
+
+    def __init__(self, program, key):
+        self.form, self.key = program.form, key
+        self.widget = Button(T("win.pick.open"), "list", "inline", on_click=self._pick)
+
+    def _pick(self):
+        window = PickNames(self.widget.window(), T("win.pick.programs"), T("win.pick.programs_about"),
+                           programs.running, T("win.pick.find_program"))
+        picked = window.picked()
+        if picked:
+            self.form.put(self.key, programs.add_programs(self.form.raw()[self.key], picked, window.names.all))
+
+    def refresh(self):
+        """A button that opens a list: nothing in the form changes what it shows."""
 
 
-# A way to fill a field without typing: key -> (what the button says, what it does).
-HELPERS = {"target": ("win.pick.open", choose_programs)}
+class ReadyValues:
+    """The values most people want. A second press takes the value back."""
+
+    def __init__(self, program, key):
+        self.form, self.key, self.keys = program.form, key, {key}
+        self.widget = Chips(self._pick)
+        self.widget.put([(value, shown(FIELDS[key], value)) for value in questions.READY[key]])
+        self.refresh()
+
+    def _now(self):
+        """None while the field holds a mistake: the form keeps the last good value then."""
+        return None if self.key in self.form.faults else self.form.values[self.key]
+
+    def _pick(self, value):
+        self.form.put(self.key, DEFAULT_SETTINGS[self.key] if self._now() == value else value)
+
+    def refresh(self):
+        self.widget.light(self._now())
+        self.widget.setEnabled(not self.form.asleep(self.key)[0])
+
+
+class RecentPrograms:
+    """The programs of the last sessions, the newest first."""
+
+    def __init__(self, program, key):
+        self.last, self.form, self.key, self.keys = program.last_programs, program.form, key, {key}
+        forget = Button("", "cross", "mini", T("win.lately.forget"), self.last.forget)
+        forget.setFixedWidth(px("mini"))
+        self.widget = Chips(lambda text: self.form.put(key, text), T("win.lately.title"), forget)
+        self.refresh()
+
+    def refresh(self):
+        targets = self.last.targets
+        self.widget.put([(text, " ".join(text.split())) for text in targets], str(self.form.raw()[self.key]).strip())
+        self.widget.setVisible(bool(targets))
+
+
+# Ways to fill a field without typing. They stand under it.
+HELPERS = {"target": (PickPrograms, RecentPrograms), **dict.fromkeys(questions.READY, (ReadyValues,))}
 
 
 @lru_cache(1)
@@ -176,9 +230,9 @@ class FaultLine:
 class FormGrid(QWidget):
     """A label column and a value column, the same in every card. Rows come from the registry."""
 
-    def __init__(self, form, items):
+    def __init__(self, program, items):
         super().__init__()
-        self.form, self.bound = form, []
+        self.program, self.form, self.bound = program, program.form, []
         # a card of nothing but check boxes has no names to stand beside: they begin at its edge
         self.named = any(self._has_name(item) for item in items)
         self.grid = QGridLayout(self)
@@ -206,11 +260,13 @@ class FormGrid(QWidget):
         self.grid.addLayout(self._told(one.widget, item), line, 1)
         fault = FaultLine(self.form, *questions.item_keys(item), keys=one.keys)
         self.grid.addWidget(fault.widget, line + 1, 1)
-        if item in HELPERS:
-            said, work = HELPERS[item]
-            self.grid.addWidget(Button(T(said), "list", "inline", on_click=lambda: work(self.form, self)),
-                                line + 2, 1, Qt.AlignmentFlag.AlignLeft)
         self.bound += [one, fault]
+        for at, helper in enumerate(HELPERS.get(item, ()), 2):
+            under = helper(self.program, item)
+            chips = isinstance(under.widget, Chips)     # it needs the whole width to know how many fit
+            self.grid.addWidget(under.widget, line + at, 1,
+                                Qt.AlignmentFlag(0) if chips else Qt.AlignmentFlag.AlignLeft)
+            self.bound.append(under)
 
     @staticmethod
     def _told(widget, item):

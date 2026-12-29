@@ -21,6 +21,7 @@ What a press does:
   behind the game the person is looking at. The log says why, the taskbar button
   blinks and the failure tone plays when tones are on (``session_feedback``).
 * ``countdown_window`` - the session window on or off, as Ctrl+T.
+* ``mark_bug`` - "Mark bug moment" of the running session.
 * ``profile_1..3`` - the profile chosen for that slot, applied at once when a
   session runs (as picking it and pressing "Apply changes").
 """
@@ -60,22 +61,39 @@ def known(app, key):
     return bool(key) and bool(PRESETS.get(key) or app.profiles.get(key))
 
 
+def works(app, action_id):
+    """Can a press of it do anything? A profile slot needs a profile."""
+    return action_id not in hotkeys.PROFILE_SLOTS or known(app, app.pref(hotkeys.profile_pref_key(action_id)))
+
+
+def gives_way(app, action):
+    """The preference of the other shortcut a person gave the first keys of ``action`` to, or None. A new version
+    brings actions with keys of their own, and those may be in use already, here or in the window alone."""
+    text = app.pref(hotkeys.global_pref_key(action.id))
+    if not text or text != action.default():
+        return None
+    others = [(hotkeys.global_pref_key(other.id), other.default()) for other in hotkeys.GLOBAL_ACTIONS
+              if other is not action and works(app, other.id)]
+    others += [(hotkeys.pref_key(other.id), other.default) for other in hotkeys.WINDOW_ACTIONS
+               if other.id != action.id]        # the same keys for the same thing are one shortcut
+    return next((key for key, default in others if default != text and app.pref(key) == text), None)
+
+
 def wanted(app):
     """``[(action id, chord text)]`` the preferences ask for now ([] when off).
 
     A profile slot without a profile is left out: a chord taken from every program
-    for a press that can only say "choose a profile" is a chord taken for nothing."""
+    for a press that can only say "choose a profile" is a chord taken for nothing.
+    So is one that ``gives_way``."""
     if not app.pref(ENABLED):
         return []
     table = []
     for action in hotkeys.GLOBAL_ACTIONS:
         text = app.pref(hotkeys.global_pref_key(action.id))
-        if not text:
+        if not text or gives_way(app, action):
             continue
-        if action.id in hotkeys.PROFILE_SLOTS and not known(
-                app, app.pref(hotkeys.profile_pref_key(action.id))):
-            continue
-        table.append((action.id, text))
+        if works(app, action.id):
+            table.append((action.id, text))
     return table
 
 
@@ -151,6 +169,8 @@ def fire(app, action):
         app.toggle()
     elif action == "countdown_window":
         session_feedback.toggle_window(app)
+    elif action == "mark_bug":
+        app.mark_bug()
     elif action in hotkeys.PROFILE_SLOTS:
         key = app.pref(hotkeys.profile_pref_key(action))
         if known(app, key):

@@ -126,6 +126,8 @@ def session_facts(program):
         ("capture", "session.capture",
          T("session.capture_narrowed" if info["narrowed"] else "session.capture_all"),
          "tips.session_capture"),
+        ("affected", "win.live.affected", "-" if samples.affected is None else f"{samples.affected:,}",
+         "win.tip.affected"),
         ("eff_loss", "session.eff_loss", f"{lost_percent(stats):.1f}%", "tips.eff_loss"),
         ("peak_rate", "session.peak_rate", prefs.both(samples.peak()), "tips.peak_rate"),
         ("avg_rate", "session.avg_rate", prefs.both(samples.average()), "tips.avg_rate"),

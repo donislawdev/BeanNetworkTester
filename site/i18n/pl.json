@@ -215,7 +215,7 @@
   "setting.dst_port": "Ogranicza psucie do tych zdalnych portów: liczb, list, zakresów albo porównań takich jak >1024, z ! przed tym, który chcesz pominąć. Puste znaczy dowolny port. Gdy ustawiony jest też adres, ruch musi pasować do obu.",
   "setting.dup": "Część pakietów, które przychodzą dwa razy - prawdziwy objaw słabej sieci.",
   "setting.dup_up": "Część wysłanych pakietów, które przychodzą dwa razy. Działa tylko przy włączonych osobnych wartościach dla wysyłania.",
-  "setting.duration": "Sam kończy sesję po tylu sekundach. 0 znaczy, że działa, dopóki jej nie zatrzymasz. W linii komend scenariusz, który się nie powtarza, też kończy przebieg, gdy kończy się jego oś czasu.",
+  "setting.duration": "Sam kończy sesję po tym czasie: w sekundach albo na przykład 30m, 1h 30m lub 1:30:00. 0 znaczy, że działa, dopóki jej nie zatrzymasz. W linii komend scenariusz, który się nie powtarza, też kończy przebieg, gdy kończy się jego oś czasu.",
   "setting.filter": "Który ruch narzędzie w ogóle przechwytuje. To, co pomija, przechodzi nietknięte i nie jest liczone. Ta lista wybiera kierunki, protokoły i loopback; żeby celować w jeden adres albo port, użyj sekcji {{app.frames.destination}}.",
   "setting.flap_down": "Jaką część każdego okresu łącze nie działa. 40 przy okresie 10 sekund znaczy 4 sekundy przerwy i 6 działania, w kółko.",
   "setting.flap_hold": "Pakiety, które przyjdą w czasie przerwy, czekają i zostają dostarczone po kolei, gdy się skończy, zamiast przepaść. Tak program widzi przełączenie Wi-Fi albo radio budzące się z uśpienia. Opóźnienie jest dodawane po czekaniu, a limit prędkości rozkłada tę porcję w czasie. W jednej przerwie czeka najwyżej 10 000 pakietów; reszta przepada.",

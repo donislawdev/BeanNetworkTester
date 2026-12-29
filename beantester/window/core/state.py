@@ -14,8 +14,9 @@ from .desk import Desk
 from .events import Events
 from .form import Form
 from .host import Host
+from .last_programs import LastPrograms
 from .log import Log
-from .networks import Networks, shown_name
+from .networks import FOLDED, Networks, shown_name
 from .notify import Notifier
 from .pages import PAGES, PLACES
 from .prefs import Prefs
@@ -30,7 +31,7 @@ TICK_MS = 500
 CLOCK_WINDOW = "countdown_window"
 CLOSING = "window.close"            # where a fault of the end is said to be from
 # What of the layout the settings file remembers. The page is not in it: the person is on one now.
-LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort")
+LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort", FOLDED)
 
 
 class State:
@@ -43,7 +44,8 @@ class State:
             set_language(language)
         self.prefs = Prefs(self.ui, self.keep_ui)
         self.log = Log(lambda: self.desk.wake(), lambda: self.prefs["log_lines"])
-        self.networks = Networks(ProfileStore(), self.log.say)
+        self.networks = Networks(ProfileStore(), self.ui, self.log.say, self.keep_ui)
+        self.last_programs = LastPrograms(self.ui, self.keep_ui)
         self.form = Form(self.networks)
         self.scenario = ScenarioChoice()
         self.samples = Samples(self)

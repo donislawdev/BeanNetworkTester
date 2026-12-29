@@ -134,7 +134,7 @@ def test_nothing_is_registered_until_the_person_turns_it_on():
 
         app.set_pref("global_enabled", True)
         keymap.bind(app)
-        assert [a for a, _ in fake.tables[-1]] == ["start_stop", "countdown_window"]
+        assert [a for a, _ in fake.tables[-1]] == ["start_stop", "countdown_window", "mark_bug"]
         assert fake.tables[-1][0][1] == app.pref("global.start_stop")
         assert all(a not in ("profile_1", "profile_2", "profile_3")
                    for a, _ in fake.tables[-1]), "a slot without a profile takes nothing"
@@ -150,6 +150,53 @@ def test_nothing_is_registered_until_the_person_turns_it_on():
         app.set_pref("global_enabled", False)
         keymap.bind(app)
         assert fake.tables[-1] == [], "turned off: every chord is let go"
+    """)
+
+
+def test_the_first_keys_of_an_action_give_way_to_the_same_ones_a_person_chose():
+    """A new version brought "Mark" with Alt+Shift+M. Whoever had given those keys to a profile keeps them."""
+    run_gui(FAKE + """
+        from beantester.gui import keymap
+        keys = app.pref("global.mark_bug")
+        app.set_pref("global_enabled", True)
+        app.set_pref("global.profile_1", keys)
+        app.set_pref("global.profile_1.profile", "presets.perfect")
+        keymap.bind(app)
+        assert ("profile_1", keys) in fake.tables[-1], fake.tables[-1]
+        assert "mark_bug" not in dict(fake.tables[-1]), "it would be the first to ask for them"
+
+        app.set_pref("global.profile_1.profile", "")
+        keymap.bind(app)
+        assert dict(fake.tables[-1]).get("mark_bug") == keys and "profile_1" not in dict(fake.tables[-1]), \
+            "a slot without a profile does nothing, so nothing gives way to it"
+
+        app.set_pref("global.profile_1", "Alt+Shift+F1")
+        app.set_pref("key.save", keys)
+        keymap.bind(app)
+        assert "mark_bug" not in dict(fake.tables[-1]), "from any program they would never reach Save again"
+        app.set_pref("key.save", "Ctrl+S")
+        app.set_pref("key.start_stop", app.pref("global.start_stop"))
+        keymap.bind(app)
+        assert ("mark_bug", keys) in fake.tables[-1], "free again"
+        assert "start_stop" in dict(fake.tables[-1]), "the same keys for the same thing"
+    """)
+
+
+def test_the_settings_card_says_who_has_the_keys_that_gave_way():
+    run_gui(FAKE + """
+        from beantester.gui import keymap
+        app.set_pref("global_enabled", True)
+        app.set_pref("key.save", app.pref("global.mark_bug"))
+        keymap.bind(app)
+        panel = app.open_window("settings")
+        panel.refresh()
+        said = panel.global_rows.status["mark_bug"]
+        assert bnt.T("shortcuts.save") in said.kw["text"] and app.pref("key.save") in said.kw["text"], said.kw
+        assert said.kw["style"] == "Bad.TLabel"
+        app.set_pref("key.save", "Ctrl+S")
+        keymap.bind(app)
+        panel.refresh()
+        assert bnt.T("shortcuts.save") not in said.kw["text"], said.kw
     """)
 
 
@@ -184,6 +231,11 @@ def test_a_press_from_another_program_starts_stops_and_switches():
         assert selected == [("presets.perfect", True)]
         global_shortcuts.fire(app, "profile_3")              # nothing chosen
         assert selected == [("presets.perfect", True)]
+
+        marks = []
+        app.mark_bug = lambda: marks.append(1)
+        global_shortcuts.fire(app, "mark_bug")
+        assert marks == [1]
 
         before = app.pref("countdown_window")
         global_shortcuts.fire(app, "countdown_window")

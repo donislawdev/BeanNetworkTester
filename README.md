@@ -769,7 +769,7 @@ effect.
 | `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | In a table: move the selection. With `Shift`, select a range, which can run past one screen. `Ctrl+C` copies the selected rows and `Shift+F10` opens the right-click menu |
 | `Enter` / `Tab` / `Escape` | In a question or message window: `Enter` presses the highlighted button (the default one when the window opens), `Tab` moves to the next button, `Escape` closes it, answering "No" or "Cancel" where it asks |
 
-**Changing them.** Settings > Keyboard shortcuts: click a box and press the keys, `Backspace` removes a shortcut. Clearing the log has no shortcut until you give it one. **From a game or another program:** Settings > Shortcuts from any program turns on shortcuts that work while another program is in front - START / STOP, the session window and three profiles - each with two of `Ctrl`, `Alt` and `Shift` (`Alt+Shift+S` starts and stops on Windows, `Ctrl+Alt+S` on Linux). They are off until you turn them on, because each one is taken away from every other program while Bean Network Tester runs. On Linux with Wayland the desktop decides: turning them on may open a window of its own for adding them, and it may assign another combination than yours - Settings shows the one it assigned. It assigns them only to programs in its applications menu, so turning them on also adds Bean Network Tester there, and turning them off offers to remove it. Ubuntu 24.04 cannot assign them under Wayland.
+**Changing them.** Settings > Keyboard shortcuts: click a box and press the keys, `Backspace` removes a shortcut. Clearing the log has no shortcut until you give it one. **From a game or another program:** Settings > Shortcuts from any program turns on shortcuts that work while another program is in front - START / STOP, the session window, marking a bug moment (`Alt+Shift+M` on Windows, `Ctrl+Alt+M` on Linux) and three profiles - each with two of `Ctrl`, `Alt` and `Shift` (`Alt+Shift+S` starts and stops on Windows, `Ctrl+Alt+S` on Linux). They are off until you turn them on, because each one is taken away from every other program while Bean Network Tester runs. On Linux with Wayland the desktop decides: turning them on may open a window of its own for adding them, and it may assign another combination than yours - Settings shows the one it assigned. It assigns them only to programs in its applications menu, so turning them on also adds Bean Network Tester there, and turning them off offers to remove it. Ubuntu 24.04 cannot assign them under Wayland.
 
 **Finding a setting.** The box at the top of the Control page searches the settings by name -
 type part of a field or section name, or the command-line flag such as `--loss`. Every match is
@@ -1047,8 +1047,8 @@ The size is the one this computer's network stack hands over, and that differs b
   sizes. A UDP datagram larger than the MTU is seen as fragments, and fragments are left alone.
 
 **Session:**
-- *Run time* - after this many seconds the program **stops itself** (exactly as if you clicked
-  STOP): impairment disappears, the driver is released. `0` = runs until STOP (the previous, default
+- *Run time* - after this time (seconds, or for example `30m`, `1h30m` or `1:30:00`) the program
+  **stops itself** (exactly as if you clicked STOP): impairment disappears, the driver is released. `0` = runs until STOP (the previous, default
   behaviour). The CLI equivalent is `--duration`. Like the traffic filter, it is taken into account
   **only at START** ("Apply changes" does not touch it). The value is saved in the config file and
   in the reproduction command.
@@ -1527,7 +1527,7 @@ connections arriving from outside, are still blocked in silence.
 | `--config FILE` / `--save-config FILE` | load / save settings (JSON, shared with the GUI) |
 | `--scenario FILE` `--loop` | a timeline scenario (JSON) and looping it |
 | `--seed N` | randomness seed - the same run can be repeated |
-| `--duration N` | **run time in seconds** (0 = until Ctrl+C, or until a `--scenario` timeline runs out). The same field is in the GUI ("Session") |
+| `--duration TIME` | **run time**: seconds, or for example `30m`, `1h30m` or `1:30:00` (0 = until Ctrl+C, or until a `--scenario` timeline runs out). The same field is in the GUI ("Session") |
 | `--row-limit N` | a **GUI-only** setting: max rows in the tables (0 = no limit, default 50 000). In headless CLI (no window) it does nothing - it is only saved to the config file and takes effect when that config is opened in the GUI. The "Row limit" field's equivalent |
 | `--interval N` | how often to report, in seconds (greater than 0, at most 86 400 - the same ceiling `--duration` has, so an interval that could never fire is refused instead of accepted) |
 | `--log-conns` | print the observed connections at the end |
@@ -2254,6 +2254,7 @@ beantester/              the implementation package
   damage.py              how much a session damaged: drop reasons, loss/corruption shares
   engine.py              capture/inject threads, statistics (BeanEngine)
   connlog.py             the session's connection log: one row per flow, and its cap
+  eventlog.py           the session's list of events: what changed, and the moments you marked
   wallclock.py           the time of day of a moment the session's own clock measured
   ice.py                 the ICE column: which UDP flows carry STUN, and the path the data takes
   wire.py                how many bytes of data a captured packet carries (payload size targeting)

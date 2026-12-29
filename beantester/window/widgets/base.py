@@ -79,29 +79,35 @@ class Value(QWidget):
     def __init__(self, text="", role="font_body", bold=False, ink="text", right=False, grows=True):
         super().__init__()
         self.role, self.bold, self.ink = role, bold, ink
-        self.grows = grows          # off for a sentence: it ends in "..." instead of widening the window
+        self.grows = grows          # off for a sentence: it gets shorter instead of widening the window
+        self.shorter = ()           # what to say instead when the whole has no room, the longest first
         self.side = Qt.AlignmentFlag.AlignRight if right else Qt.AlignmentFlag.AlignLeft
         self.text = None
         self.setFixedHeight(QFontMetrics(theme.font(role, bold)).height())
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.put(text)
 
-    def put(self, text, ink=None):
+    def put(self, text, ink=None, shorter=()):
         ink = ink or self.ink
-        if (text, ink) != (self.text, self.ink):
-            self.text, self.ink = text, ink
+        if (text, ink, shorter) != (self.text, self.ink, self.shorter):
+            self.text, self.ink, self.shorter = text, ink, shorter
             self.setAccessibleName(text)
             if self.grows:              # its room only grows, so the layout moves a few times, not always
                 self.setMinimumWidth(max(self.minimumWidth(), text_width(text, self.bold, self.role) + 2))
             self.update()
 
+    def says(self):
+        """What is drawn. A shorter sentence comes before "...", because the half of a number reads as another."""
+        whole = (self.text, *self.shorter)
+        metrics = QFontMetrics(theme.font(self.role, self.bold))
+        fits = (words for words in whole if self.grows or metrics.horizontalAdvance(words) <= self.width())
+        return next(fits, None) or metrics.elidedText(whole[-1], Qt.TextElideMode.ElideRight, self.width())
+
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setFont(theme.font(self.role, self.bold))
         painter.setPen(theme.color(self.ink))
-        text = self.text if self.grows else painter.fontMetrics().elidedText(
-            self.text, Qt.TextElideMode.ElideRight, self.width())
-        painter.drawText(self.rect(), self.side | Qt.AlignmentFlag.AlignVCenter, text)
+        painter.drawText(self.rect(), self.side | Qt.AlignmentFlag.AlignVCenter, self.says())
 
 
 class Sentence(Value):
@@ -123,9 +129,9 @@ class Sentence(Value):
         if high != self.height():
             self.setFixedHeight(high)
 
-    def put(self, text, ink=None):
+    def put(self, text, ink=None, shorter=()):
         other = text != self.text
-        super().put(text, ink)
+        super().put(text, ink, shorter)
         if other:
             self.refit()
 

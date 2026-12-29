@@ -334,7 +334,7 @@ KNOWN_UNUSED = {
 # Named by Qt, not by us: in the new window each of these is called by the toolkit, like ``paintEvent``.
 WINDOW_TREE = "beantester/window/"
 CALLED_BY_QT = {"closeEvent", "contextMenuEvent", "hasHeightForWidth", "headerData", "heightForWidth", "inputMethodEvent",
-                "leaveEvent", "mousePressEvent", "mouseReleaseEvent", "showEvent", "wheelEvent"}
+                "leaveEvent", "enterEvent", "mousePressEvent", "mouseReleaseEvent", "showEvent", "wheelEvent"}
 
 
 def _package_definitions():

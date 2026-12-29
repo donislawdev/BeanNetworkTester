@@ -2,7 +2,7 @@
 
 It is there for a person who plays or tests in another window, so it never takes the keyboard.
 """
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QFrame
 
@@ -11,6 +11,7 @@ from ..widgets.base import Icon, Value, px, row
 from ..widgets.buttons import Button
 
 PLACE = "overlay.pos"
+MARKED_MS = 1500                # how long the button says that it was done
 
 
 class ClockWindow(QFrame):
@@ -23,9 +24,14 @@ class ClockWindow(QFrame):
         self.program, self.grip = program, None
         self.setWindowTitle(T("win.bar.running"))
         self.words = Value(program.session.clock(), "font_heading", bold=True)
+        self.mark = Button(T("win.clock.mark"), "target", tip=T("win.clock.mark_tip"),
+                           on_click=program.session.mark)
         self.stop = Button(T("win.bar.stop"), "stop", "danger", on_click=program.session.stop)
-        self.stop.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        box = row(Icon("dot", "good"), self.words, self.stop, gap="space_m")
+        for button in (self.mark, self.stop):
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.done = QTimer(self, singleShot=True, interval=MARKED_MS)
+        self.done.timeout.connect(lambda: self.mark.dress("", "target", T("win.clock.mark")))
+        box = row(Icon("dot", "good"), self.words, self.mark, self.stop, gap="space_m")
         gap = px("space_m")
         box.setContentsMargins(gap, px("space_s"), gap, px("space_s"))
         self.setLayout(box)
@@ -35,6 +41,12 @@ class ClockWindow(QFrame):
     def refresh(self):
         self.words.put(self.program.session.clock())
         self.adjustSize()
+
+    def say_marked(self):
+        """The press was heard, whether it was the button or the keys. The button keeps its width."""
+        self.mark.setMinimumWidth(self.mark.width())
+        self.mark.dress("", "check", T("win.clock.marked"))
+        self.done.start()
 
     def _place(self):
         """Where it was left, if a screen is still there. Otherwise the middle of the top edge."""

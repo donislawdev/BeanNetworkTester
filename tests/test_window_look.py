@@ -181,7 +181,7 @@ def test_the_check_of_raw_values_can_fail():
 # -- the catalogue ----------------------------------------------------------------------------------------- #
 # Not on the page: a base that is not drawn by itself, or a part of one that is there.
 PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "Explain",
-         "TabbedPage"}
+         "TabbedPage", "Star"}
 
 
 def components():
@@ -574,6 +574,12 @@ def test_the_rulers_of_words_can_fail(holder):
     number.resize(20, number.height())
     assert rulers.cut_numbers(holder) == ["1,234,567"]
     number.hide()
+    running = put(holder, Value(grows=False), wide=90)
+    running.put("Session running: 0:06 so far", None, ("0:06",))
+    assert running.says() == "0:06" and rulers.cut_numbers(holder) == []
+    running.resize(text_width("0:06") - 1, running.height())
+    assert running.says() != "0:06" and rulers.cut_numbers(holder) == [running.text]
+    running.hide()
     long = put(holder, Sentence("one two three four five six seven eight nine ten"), wide=90)
     one_line = Value("x").height()
     assert long.height() > 2 * one_line and rulers.cut_numbers(holder) == []

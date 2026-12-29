@@ -50,7 +50,7 @@ def what_the_form_holds_a_session_takes(program, typed):
         assert set(form.settings()) == set(DEFAULT_SETTINGS)
     found = summary.facts(program)
     assert sum(summary.counts(found)) == len(found)
-    assert all(fact.name and fact.value for fact in found)
+    assert all(fact.name and fact.value and not fact.waits for fact in found)
     assert summary.in_words(program, form.values, summary.BEFORE)
     form.clear()
     assert form.nothing_differs() and set(form.faults) <= form_module.APART       # those are on the Settings page
@@ -77,9 +77,17 @@ def test_a_file_and_the_way_back(program, first, second):
     form.applied = dict(good)
     try:
         form.replace({**DEFAULT_SETTINGS, **second})
-        summary.facts(program)
+        found = summary.facts(program)
+        waiting = {key for fact in found if fact.waits for key in fact.keys}
+        assert form.pending() | form.waiting() <= waiting | form_module.APART
+        for fact in found:
+            assert fact.value and fact.was != fact.value and (fact.on or fact.waits)
+        for fact in found:
+            form.bring_back(fact.keys)
+        assert not any(fact.waits for fact in summary.facts(program)), "line by line is all of it"
         form.take_back()
         assert form.values == good and not form.pending() and not form.waiting()
+        assert form.profile == form.playing(), "the same values are the same network"
         form.clear()
         form.unclear()
         assert form.values == good
@@ -88,7 +96,8 @@ def test_a_file_and_the_way_back(program, first, second):
 
 
 # -- the settings file ------------------------------------------------------------------------------------- #
-OWN = ["page", "conn_sort", "event_sort", "profile", "language", "tables", "main_window", "overlay.pos"]
+OWN = ["page", "conn_sort", "event_sort", "profile", "language", "tables", "main_window", "overlay.pos",
+       "recent_targets", "favourite_networks", "folded_networks"]
 files = st.dictionaries(st.sampled_from(OWN + [ui_key(key) for key in KNOWN]), json_values, max_size=6)
 GOOD = json.dumps({"page": "live", "language": "pl", ui_key("theme"): "ocean", ui_key("interface_size"): 125,
                    "conn_sort": {"col": "proc", "reverse": False},
@@ -105,6 +114,7 @@ def the_program_opens(folder, data):
         for table in (tables.connection_table(program), tables.EVENTS):
             assert set(tables.arrangement(program, table).order) == {column.key for column in table.columns}
         assert program.connections.limit >= 0
+        assert all(text.strip() for text in program.last_programs.targets) and program.networks.favourites() is not None
         for name in program.networks.names():
             assert summary.network_line(program, name)
             program.choose_network(name)

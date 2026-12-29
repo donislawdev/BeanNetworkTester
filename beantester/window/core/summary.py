@@ -6,12 +6,15 @@ from ... import fields
 from ...i18n import T, field_name
 from ...presets import preset_to_settings
 from ...settings import DEFAULT_SETTINGS
-from ...validators import number_string
+from ...utils import length_text, number_string
 from . import questions
 from .form import FIELDS
 from .networks import shown_name
 
 SPEED = ("down", "up")
+# What a setting with nothing in it means. The rest does nothing then.
+EMPTY = {"target": "win.sum.all_programs", "dst_ip": "win.sum.any", "dst_port": "win.sum.any",
+         "duration": "win.sum.no_limit", "seed": "win.sum.random"}
 
 
 @dataclass(frozen=True)
@@ -21,11 +24,15 @@ class Fact:
     value: str
     keys: tuple = ()        # the settings a cross puts back. () = the scenario
     waits: bool = False     # not applied yet
+    was: str = ""           # what the running session has instead, when that reads differently
+    on: bool = True         # False: the session has it, and the form took it away
     locked: bool = False    # the running session needs it: the cross has to wait for its end
 
 
 def shown(field, value):
     """The field's value as a person writes it."""
+    if field.length:
+        return length_text(value) if value else ""
     if field.kind == fields.NUMBER:
         return number_string(value)
     if field.kind == fields.SEED:
@@ -47,7 +54,8 @@ def _said(field, value):
         return T("buttons.yes" if value else "buttons.no")
     if field.kind == fields.CHOICE:
         return filter_name(value)
-    return with_unit(shown(field, value), questions.field_unit(field)[0])
+    said = shown(field, value)
+    return with_unit(said, questions.field_unit(field)[0]) if said else T(EMPTY.get(field.key, "win.sum.none"))
 
 
 def speed(prefs, kbps):
@@ -63,32 +71,48 @@ def _both_ways(down, up):
     return f"↓ {down}  ↑ {up}"
 
 
-def _pair(program, down, up):
+def _pair(program, values, down, up):
     """The value of a row of the link: once, or for both directions when they differ."""
-    values = program.form.values
     both = up == "up" or (up and values["asym"])
     if down == "down":
         said = [speed(program.prefs, values[key]) for key in SPEED]
     else:
         said = [_said(FIELDS[key], values[key]) for key in ((down, up) if both else (down,))]
+        both = both and said[0] != said[1]      # a speed is a limit for each way, a delay the same both ways is one
     return _both_ways(*said) if both else said[0]
 
 
+def _row(program, down, up):
+    """What a row of the link reads like, given the values."""
+    return lambda values: _pair(program, values, down, up)
+
+
+def _item(item):
+    """What any other setting reads like, given the values."""
+    if item in questions.ONE_OF:
+        return lambda values: questions.chosen(item, values)
+    return lambda values: _said(FIELDS[item], values[item])
+
+
 def facts(program):
-    """[Fact] of everything that is not as in a fresh window, in the order of the tabs."""
+    """[Fact] of everything that is not as in a fresh window, in the order of the tabs. While a session runs
+    also of what it has and the form does not any more: that change waits too."""
     form, out = program.form, []
 
-    def add(tab, name, value, keys):
-        out.append(Fact(tab, name, value, tuple(keys), form.waits(keys)))
+    def add(tab, name, keys, said):
+        """``said(values)``: what the settings read like."""
+        now, before = form.values, form.applied
+        on = any(form.differs(key) for key in keys)
+        if on or before is not None and any(form.differs(key, before) for key in keys):
+            value = said(now)
+            was = value if before is None else said(before)
+            out.append(Fact(tab, name, value, tuple(keys), was != value or form.waits(keys),
+                            was if was != value else "", on))
 
-    for down, up, name, _about in questions.link_rows_set(form):
-        add(0, field_name(name), _pair(program, down, up), [key for key in (down, up) if key])
+    for down, up, name, _about in questions.all_link_rows():
+        add(0, field_name(name), [key for key in (down, up) if key], _row(program, down, up))
     for tab, item in questions.items_by_tab():
-        keys = questions.item_keys(item)
-        if any(map(form.differs, keys)):
-            value = questions.chosen(item, form.values) if item in questions.ONE_OF else _said(
-                FIELDS[item], form.values[item])
-            add(tab, questions.item_name(item), value, keys)
+        add(tab, questions.item_name(item), questions.item_keys(item), _item(item))
     if program.scenario.chosen is not None:
         out.append(Fact(questions.tab_of("scenario"), T("win.card.scenario"), program.scenario.name,
                         locked=program.session.state != "stopped"))
@@ -96,25 +120,42 @@ def facts(program):
 
 
 def counts(found):
-    """How many of ``facts`` come from each tab."""
-    return [sum(fact.tab == at for fact in found) for at in range(len(questions.TABS))]
+    """How many of ``facts`` are set on each tab."""
+    return [sum(fact.on and fact.tab == at for fact in found) for at in range(len(questions.TABS))]
 
 
 # How a sentence about the whole test begins: before a session, in one, in one with nobody to affect yet.
 BEFORE, NOW, NOT_YET = "win.bar.would_imitate", "win.bar.imitates", "win.bar.idle"
 
 
+def would_change(program):
+    """Would Start do anything to the traffic? Choosing whose traffic, or for how long, does nothing alone."""
+    return program.scenario.chosen is not None or program.form.anything_set()
+
+
 def in_words(program, values, begins):
     """Which network, and whose traffic. The full list stands beside the form."""
-    form, scenario = program.form, program.scenario
-    if scenario.chosen is not None:
-        what = scenario.name
-    elif not form.anything_set():
-        return T("win.bar.would_watch" if begins == BEFORE else "win.bar.watches")
-    else:
-        name = "" if form.pending() else form.profile
-        what = shown_name(name) if name else T("win.bar.own", n=len(facts(program)))
+    form, before = program.form, begins == BEFORE
+    what = program.scenario.name if before else program.scenario.playing
+    if not what and not form.anything_set(values):
+        return T("win.bar.would_watch" if before else "win.bar.watches")
+    if not what:
+        name = form.profile if before else form.playing()
+        what = shown_name(name) if name else T("win.bar.own", n=sum(counts(facts(program))))
     return T(begins, what=what, whose=questions.whose(values))
+
+
+def not_applied(program, begins):
+    """What the form has and the session does not, after the name of the network it goes on with. One that
+    affects nobody yet, changes nothing or has values without a name gets no such name."""
+    form, what = program.form, program.scenario.playing
+    if not what and form.anything_set(form.applied):
+        network = form.playing()
+        what = network and shown_name(network)
+    names = questions.few(questions.names_of(form.pending()), 4)
+    if what and begins == NOW:
+        return T("win.bar.imitates_waits", what=what, names=names)
+    return T("win.bar.pending", names=names)
 
 
 def network_line(program, name):

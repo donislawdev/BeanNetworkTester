@@ -35,6 +35,7 @@ import functools
 import queue
 
 from .. import appinfo, clicontrol, crashlog, driver, localchannel, winenv
+from ..eventlog import SessionEvents
 from ..i18n import T, translate
 from ..mcp import gate
 from ..repro import build_repro_report, session_command
@@ -46,7 +47,6 @@ AREA = "gui.assistant_link"
 POLL_MS = 100
 MAX_CONNECTIONS = 5             # the pipe's own cap on Windows (``windows.MAX_INSTANCES``)
 EVENTS_LIMIT = 500
-KEPT_EVENTS = 5000              # the engine's own cap on one session's log
 
 _CONNECTED, _CLOSED = object(), object()
 
@@ -425,25 +425,25 @@ class Link:
 
     def taken(self):
         if self.owner in self.conns:
-            self.ends[self.owner] = self._record(ENDS["taken"], ran=True)
+            self.ends[self.owner] = self._record(ENDS["taken"], ran=True, taken=True)
         self._clear_test()          # nothing given back: the form is the person's now
         self.app.log(T("log.assistant_taken"))
         self.show_banner()
 
-    def _record(self, why, ran):
-        """What the assistant can still read of its test once it has ended."""
+    def _record(self, why, ran, taken=False):
+        """What the assistant can still read of its test once it has ended. A person may be writing beside a bug
+        moment right then, so its events are not a copy - but one that was ``taken`` goes on as the person's."""
         if not ran:
-            return {"why": why, "summary": None, "report": None, "events": [], "newest": 0}
+            return {"why": why, "summary": None, "report": None, "events": SessionEvents()}
         engine = self.app.engine
         settings = session_repro.settings_of(self.app) or {}
         counters = engine.stats_snapshot()
-        events, newest = engine.events_after(0, KEPT_EVENTS)
         return {"why": why,
                 "summary": {"packets": counters.get("seen", 0), "counters": counters,
                             "fault": engine.fault, "stop_reason": engine.stop_reason,
                             "repro_command": session_command(engine, settings)},
                 "report": build_repro_report(engine, settings),
-                "events": [[n, _line(event)] for n, event in events], "newest": newest}
+                "events": engine.events.session(frozen=taken)}
 
     def show_banner(self):
         label = getattr(self.app, "assistant_warning", None)
@@ -565,17 +565,19 @@ def _connections(link, conn, message):
 
 def _events(link, conn, message):
     since, limit = message.get("since", 0), message.get("limit", EVENTS_LIMIT)
-    for name, value, low, high in (("since", since, 0, None), ("limit", limit, 1, EVENTS_LIMIT)):
+    notes = message.get("notes_since", 0)
+    for name, value, low, high in (("since", since, 0, None), ("limit", limit, 1, EVENTS_LIMIT),
+                                   ("notes_since", notes, 0, None)):
         if not isinstance(value, int) or isinstance(value, bool) or value < low \
                 or (high is not None and value > high):
             raise Refused(f"{name} must be a whole number of at least {low}"
                           + (f" and at most {high}" if high else ""))
-    end = link.mine(conn)
-    if end is None:
-        events, newest = link.app.engine.events_after(since, limit)
-        return {"events": [[n, _line(event)] for n, event in events], "newest": newest}
-    return {"events": [row for row in end["events"] if row[0] > since][:limit],
-            "newest": end["newest"]}
+    end, log = link.mine(conn), link.app.engine.events
+    # until it runs, the log is still the one of the session before, which may have been the person's
+    session = end["events"] if end else SessionEvents() if link.phase == "starting" else log.session()
+    events, newest, noted = log.after(since, limit, notes, session)
+    return {"session": session.number, "events": [[n, _line(event)] for n, event in events], "newest": newest,
+            "notes": [[n, at, _line(event)] for n, at, event in noted]}
 
 
 def _report(link, conn, _message):

@@ -6,10 +6,11 @@ depends on tkinter. The GUI shows the message under the field, the CLI turns
 it into ``error: ...`` and the config loader into ``errors.bad_config_value``.
 """
 import math
+import re
 from typing import Optional
 
 from .i18n import field_name, translate
-from .utils import number_string
+from .utils import length_text, number_string
 
 
 def finite_number(value: object) -> Optional[float]:
@@ -43,6 +44,49 @@ def number_or_zero(value: object) -> float:
     return 0.0 if number is None else number
 
 
+# A length of time as people write one: ``1:30`` and ``1:30:00`` like the clock of a session, or
+# ``1h 30m`` with each unit at most once and the longest first.
+_CLOCK = re.compile(r"(?:(\d+):([0-5]\d)|(\d+)):([0-5]\d)", re.ASCII)
+_AMOUNT = r"(\d+(?:[.,]\d+)?(?:e-?\d+)?)\s*"      # 1e-05 is how a tiny number is written
+_UNITS = re.compile(
+    rf"(?:{_AMOUNT}h(?:ours?|rs?)?)?\s*(?:{_AMOUNT}m(?:in(?:ute)?s?)?)?\s*(?:{_AMOUNT}s(?:ec(?:ond)?s?)?)?",
+    re.ASCII | re.IGNORECASE)
+_LONGEST_LENGTH = 40            # signs; longer than anything a person writes for a time
+
+
+def seconds_from(value: object) -> Optional[float]:
+    """A length of time in seconds, or None: a plain number is seconds, as everywhere in the program.
+
+    ``1:30`` is a minute and a half, because the program's own clocks read that way
+    (``utils.clock_duration``). ``utils.length_text`` writes what this reads.
+    """
+    number = finite_number(value)
+    if number is not None:
+        return number
+    text = str("" if value is None else value).strip()
+    if not text or len(text) > _LONGEST_LENGTH:
+        return None
+    clock = _CLOCK.fullmatch(text)
+    if clock:
+        hours, minutes, alone, seconds = clock.groups()
+        return float(int(hours or 0) * 3600 + int(minutes or alone) * 60 + int(seconds))
+    units = _UNITS.fullmatch(text)
+    if units is None:
+        return None
+    seconds = sum(float((amount or "0").replace(",", ".")) * size
+                  for amount, size in zip(units.groups(), (3600, 60, 1), strict=True))
+    return seconds if math.isfinite(seconds) else None      # 0 would mean "no limit"
+
+
+def parse_length(value, field_key=None, bounds=None, lang=None):
+    """:func:`parse_number` for a setting that is a length of time (``Field.length``)."""
+    name = field_name(field_key, lang) if field_key else ""
+    seconds = seconds_from(value)
+    if seconds is None:
+        raise ValueError(translate("errors.field_length", lang, name=name))
+    return _within(seconds, bounds, name, lang, length_text)
+
+
 def parse_number(value, field_key=None, bounds=None, lang=None):
     """Parse a user-entered number and check it against ``bounds``.
 
@@ -56,13 +100,18 @@ def parse_number(value, field_key=None, bounds=None, lang=None):
     number = finite_number(value)
     if number is None:                  # not a number, or NaN / infinity
         raise ValueError(translate("errors.field_number", lang, name=name))
+    return _within(number, bounds, name, lang, number_string)
+
+
+def _within(number, bounds, name, lang, said):
+    """``number`` when it is inside ``bounds``, else the error, with its ends as ``said`` writes them."""
     if bounds:
         low, high = bounds
         if (low is not None and number < low) or (high is not None and number > high):
             raise ValueError(translate(
                 "errors.field_range", lang, name=name,
-                min=number_string(low) if low is not None else "-",
-                max=number_string(high) if high is not None else "-"))
+                min=said(low) if low is not None else "-",
+                max=said(high) if high is not None else "-"))
     return number
 
 

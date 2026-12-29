@@ -428,6 +428,13 @@ class ProcessMatcher(Matcher):
         bodies = (_split_negation(term.text)[1] for term in self.terms)
         return frozenset(int(body) for body in bodies if body.isdigit())
 
+    @property
+    def names_programs(self):
+        """Does any term, ``!`` or not, speak of a program's name? The others speak of process numbers
+        (``1234``, ``1000-2000``, ``>1000``), which belong to other programs tomorrow."""
+        return any(_parse_int_atom(_split_negation(term.text)[1], term.text, "fields.target_process", None) is None
+                   for term in self.terms)
+
 
 _MATCHER_CLASSES = {KIND_INT: IntMatcher, KIND_IP: IpMatcher,
                     KIND_PROCESS: ProcessMatcher}

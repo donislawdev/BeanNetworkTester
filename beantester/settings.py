@@ -20,8 +20,8 @@ from .i18n import T, field_name, section_name, translate
 from .matchers import KIND_INT, KIND_PROCESS, parse_matcher, port_expression
 from .processes import TARGET_FIELD
 from .targeting import ports_shared_with_others
-from .utils import number_string, to_number
-from .validators import parse_bool, parse_choice, parse_number, parse_seed
+from .utils import length_text, number_string, to_number
+from .validators import parse_bool, parse_choice, parse_length, parse_number, parse_seed
 
 DEFAULT_SETTINGS = dict(
     loss=0, corrupt=0, dup=0, latency=0, jitter=0, down=0, up=0,
@@ -178,6 +178,14 @@ def armed_global_impairments(s):
     return tuple(armed)
 
 
+def changes_traffic(s):
+    """Do these settings change anything about the traffic they reach, or is it only watched? Choosing WHOSE
+    traffic, or for how long, changes nothing alone."""
+    def live(key):
+        return F.is_active(FIELDS[key], s.get(key, DEFAULT_SETTINGS[key]))
+    return any(live(key) and (not FIELDS[key].live_when or live(FIELDS[key].live_when)) for key in F.IMPAIRING_KEYS)
+
+
 # The targets an AI assistant's session must name at least one of: a program, an
 # address or a port (owner's decision 2026-12-07; ``mcp/act.py``).
 AIMING_KEYS = ("target", "dst_ip", "dst_port")
@@ -276,6 +284,12 @@ def warn_at_start(s, log):
     warn_about_late_targeting(s, log)
 
 
+def read_number(field, value, bounds, lang=None):
+    """A NUMBER field's value: a length of time also as ``30m``, every other one as a number."""
+    read = parse_length if field.length else parse_number
+    return read(value, field.label, bounds, lang)
+
+
 def validate_ranges(s, lang=None):
     """Check every numeric setting against the bounds declared in the registry.
 
@@ -287,7 +301,7 @@ def validate_ranges(s, lang=None):
     for f in FIELD_DEFS:
         if f.kind != F.NUMBER or f.key not in s:
             continue
-        parse_number(s[f.key], f.label, f.bounds, lang)
+        read_number(f, s[f.key], f.bounds, lang)
     return True
 
 
@@ -312,7 +326,7 @@ def range_errors(s, lang=None):
         if f.kind != F.NUMBER or f.key not in s:
             continue
         try:
-            parse_number(s[f.key], f.label, f.bounds, lang)
+            read_number(f, s[f.key], f.bounds, lang)
         except ValueError as exc:
             found.append(str(exc))
     return found
@@ -351,7 +365,7 @@ def coerce_field(field, value, lang=None, bounded=False):
     """
     kind = field.kind
     if kind == F.NUMBER:
-        return parse_number(value, field.label, field.bounds if bounded else None, lang)
+        return read_number(field, value, field.bounds if bounded else None, lang)
     if kind == F.BOOL:
         return parse_bool(value, field.label, lang)
     if kind == F.SEED:
@@ -1019,6 +1033,8 @@ def apply_settings(engine, s, log=lambda *_: None, live=None):
         engine.set_flap(g("flap_period") > 0, g("flap_period"), g("flap_down"),
                         bool(g("flap_hold")))
         engine.set_schedule(schedule)
+        # A bare core keeps no list of connections, so it has nothing to count.
+        getattr(engine, "count_affected", lambda _on: None)(changes_traffic(s))
 
     # OUTSIDE the batch, deliberately, and this is the boundary of what "atomic"
     # means here: resolving a target walks the socket table, which this project
@@ -1055,6 +1071,8 @@ def _expected_shape(key, lang=None):
     bounds = field.bounds if field is not None else None
     if not bounds:
         return translate("fields.expects_number", lang)
+    if field.length:
+        return translate("fields.expects_length", lang, min=length_text(bounds[0]), max=length_text(bounds[1]))
     return translate("fields.expects_number_range", lang,
                      min=number_string(bounds[0]), max=number_string(bounds[1]))
 

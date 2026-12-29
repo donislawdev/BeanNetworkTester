@@ -10,6 +10,8 @@ from .buttons import Button
 from .inputs import Input
 from .popup import Modal
 
+CLOSE = "buttons.close"
+
 
 class Small(Modal):
     """Heading, words, whatever the question needs, the buttons on the right: Cancel, then the answer."""
@@ -31,11 +33,13 @@ class Small(Modal):
 
 class AskName(Small):
     """``check(text)`` says (what is wrong or "", a word of warning or "", what the button does)."""
+    ASKED = "win.ask.name"          # what the field is called for a screen reader
+    LEAVES = "buttons.cancel"
 
     def __init__(self, parent, title, about, name, check, extra=""):
         super().__init__(parent, title, about)
         self.check = check
-        self.field = Input(name=T("win.ask.name"))
+        self.field = Input(name=T(self.ASKED))
         self.field.setMaximumWidth(px("dialog_width"))
         self.field.setText(name)
         self.field.selectAll()
@@ -47,7 +51,7 @@ class AskName(Small):
         self.box.addWidget(self.note)
         if extra:
             self.box.addWidget(Banner("info", extra))
-        self.close_with(Button(T("buttons.cancel"), on_click=self.reject), self.yes)
+        self.close_with(Button(T(self.LEAVES), on_click=self.reject), self.yes)
         self._look(name)
         self.field.setFocus()
 
@@ -62,8 +66,20 @@ class AskName(Small):
         self.yes.setEnabled(not fault)
 
     def answer(self):
-        """The name, or "" when the window was closed."""
-        return self.field.text().strip() if self.exec() else ""
+        """What was typed, or None when the window was closed."""
+        return self.field.text().strip() if self.exec() else None
+
+
+class AskNote(AskName):
+    """A line of a person's own words, which may stay empty too. Leaving takes nothing back, so it is not
+    called "Cancel"."""
+    ASKED, LEAVES = "win.note.what", CLOSE
+
+    def __init__(self, parent, title, about, note, longest):
+        super().__init__(parent, title, about, note, lambda text: (
+            "", "", T("win.note.save" if text.strip() or not note else "win.note.remove")))
+        self.field.setPlaceholderText(T("win.note.example"))
+        self.field.setMaxLength(longest)
 
 
 class AskFirst(Small):
@@ -86,7 +102,7 @@ class Tell(Small):
     def __init__(self, parent, title, text):
         super().__init__(parent, title, text)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        read = Button(T("buttons.close"), look="go", on_click=self.accept)
+        read = Button(T(CLOSE), look="go", on_click=self.accept)
         read.setDefault(True)
         self.close_with(read)
         read.setFocus()
@@ -108,7 +124,7 @@ class Explain(Modal):
         view.setFont(theme.font(fixed=True))
         view.setAccessibleName(title)
         self.box.addWidget(view, 1)
-        close = Button(T("buttons.close"), look="go", on_click=self.accept)
+        close = Button(T(CLOSE), look="go", on_click=self.accept)
         close.setDefault(True)
         self.box.addLayout(row(None, close))
         if read is not None:

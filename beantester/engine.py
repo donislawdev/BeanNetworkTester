@@ -106,6 +106,7 @@ from . import capture_backend
 from . import filters
 from . import winenv
 from .connlog import ConnectionLog
+from .eventlog import EventLog
 from .core import FLAP_HOLD_MAX, BeanCore
 from .damage import DROP_BY_REASON, RST_BY_REASON
 from .i18n import T
@@ -119,12 +120,6 @@ from . import crashlog
 from . import driverwait
 
 WATCHDOG_TICK_S = 0.2      # how often the deadline / worker health is checked
-
-# The event kinds after which the session impairs differently (``session_mark``): it
-# started, its settings were applied (the GUI's "Apply changes"), a scenario stepped,
-# it stopped. Not RESET - a cut of two seconds, then the same settings again, so what
-# it lost belongs to the part it happened in - nor BUG or WARN, which change nothing.
-MARK_KINDS = frozenset({"START", "CHANGE", "SCENARIO", "STOP"})
 
 # What pydivert's Packet must keep in __slots__ for the capture loop to drop its
 # header cache (`packet.__dict__.clear()`): the fields send() and the checksum
@@ -156,12 +151,6 @@ def _stop_live_engines():
 
 
 atexit.register(_stop_live_engines)
-
-
-class _EventLog(list):
-    """A session's event log, and how many events were cut off its front once it
-    grew past 5000 - what ``events_after`` needs to number each event from START."""
-    cut = 0
 
 
 class _Session:
@@ -244,9 +233,7 @@ class BeanEngine:
         self._effective_seed = None  # actually used seed (always concrete after start)
         self._start_wall = self._start_mono = None
         self._filter = ""
-        self._events = _EventLog()  # event log: (elapsed, iso, kind, text)
-        self._elock = threading.Lock()
-        self._mark = None           # session_mark(): the last event that changed the impairing
+        self.events = EventLog()
         self._scenario_runner = None
         self._t_cap = None          # capture thread (joined on stop)
         self._t_inj = None          # inject thread (joined on stop)
@@ -327,46 +314,16 @@ class BeanEngine:
             self.log(line)
 
     def log_event(self, kind, text):
-        now = time.monotonic()
-        elapsed = (now - self._start_mono) if self._start_mono else 0.0
-        with self._elock:
-            self._events.append((round(elapsed, 2),
-                                 time.strftime("%Y-%m-%d %H:%M:%S"), kind, text))
-            if len(self._events) > 5000:
-                self._events.cut += len(self._events) - 4000
-                del self._events[:-4000]
-            if kind in MARK_KINDS:
-                self._mark = ((self._mark[0] + 1) if self._mark else 1, kind, text)
+        """Into ``events``, with the session's time. Returns the event."""
+        elapsed = (time.monotonic() - self._start_mono) if self._start_mono else 0.0
+        return self.events.add(elapsed, kind, text)
 
     def events_snapshot(self):
-        with self._elock:
-            return list(self._events)
-
-    def events_after(self, since, limit):
-        """``(events, newest)``: up to ``limit`` events numbered after ``since``, as
-        ``(number, event)``, and the number of the newest one.
-
-        Numbered from 1 at START and never renumbered, so a reader that comes back
-        for what is new (an AI assistant, through the window) gets each event once
-        even after the log is cut at 5000 - its position in the list would shift
-        by the thousand cut off its front."""
-        with self._elock:
-            first = self._events.cut + 1
-            skip = max(0, since + 1 - first)
-            return ([(first + i, event) for i, event
-                     in enumerate(self._events[skip:skip + limit], skip)],
-                    self._events.cut + len(self._events))
+        return self.events.snapshot()
 
     def session_mark(self):
-        """``(number, kind, text)`` of the last event that changed what the session does
-        to traffic (``MARK_KINDS``), or None before the first one - for a reader that
-        splits what it measured at those moments (the Tools tab's Ping).
-
-        The number counts every such event for the life of this engine: the event log
-        itself is emptied at START and cut at 5000 entries, and its times are whole
-        seconds, so neither its length nor a time tells two moments apart."""
-        with self._elock:
-            return self._mark
+        """See ``eventlog.EventLog.mark``."""
+        return self.events.mark()
 
     def now_ref(self):
         """The session clock's "now": frozen at STOP.
@@ -398,7 +355,16 @@ class BeanEngine:
                     # What the command that repeats this session needs and the
                     # settings do not carry (see __init__). Additive keys.
                     simulated=self._simulated, scenario=self._scenario_file,
-                    scenario_loop=self._scenario_loop)
+                    scenario_loop=self._scenario_loop,
+                    # connections with a packet in impairment scope since START, and
+                    # with one there while the session changed traffic
+                    connections_in_scope=self._conns_log.in_scope,
+                    connections_affected=self._conns_log.affected)
+
+    def count_affected(self, on):
+        """Does the session change traffic from now on, or only watch it? Holds until it is said again.
+        Said by ``settings.apply_settings`` alone, so by every START, "Apply changes" and scenario step."""
+        self._conns_log.changing = bool(on)
 
     def capture_narrowed(self):
         """Did this session's driver filter get the destination folded into it?
@@ -1054,8 +1020,7 @@ class BeanEngine:
             self._start_mono = time.monotonic()
             self._stop_mono = self._stop_wall = None
             self.reset_stats()
-            with self._elock:
-                self._events = _EventLog()
+            self.events.clear()
             self.core.reset_buckets(time.monotonic())
             try:
                 self._duration = max(0.0, float(duration or 0))

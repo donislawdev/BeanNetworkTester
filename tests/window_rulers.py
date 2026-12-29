@@ -30,6 +30,12 @@ def wait(ms=0):
     loop.exec()
 
 
+def alive(window):
+    """One tick, and the loop of the toolkit gets its turn, as in a window that is looked at."""
+    window.tick()
+    wait(5)
+
+
 class Look:
     """Everything under ``root``, asked of Qt once for all the rulers: that is most of what they cost."""
 
@@ -53,9 +59,12 @@ def _name(widget):
 
 
 def cut_numbers(root):
-    """A number with its end missing reads as another number."""
-    return [w.text for w in _seen(root, Value)
-            if (w.height() < w.needs() if isinstance(w, Sentence) else text_width(w.text, w.bold, w.role) > w.width())]
+    """A number with its end missing reads as another number. A shorter sentence in its place is whole."""
+    def cut(one):
+        if isinstance(one, Sentence):
+            return one.height() < one.needs()
+        return all(text_width(words, one.bold, one.role) > one.width() for words in (one.text, *one.shorter))
+    return [one.text for one in _seen(root, Value) if cut(one)]
 
 
 def cut_words(root):

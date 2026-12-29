@@ -4,6 +4,7 @@ from ...i18n import T
 from ...utils import human_bytes
 from ...views import (average_speed, avg_packet_bytes, connection_proc, day_or_time, event_cells, loss_share,
                       loss_text, network_of, scope_share, share_text)
+from .events import event_key
 from .specs import Column, Table
 
 NO_NAME = "?"                   # the program of a connection the system would not name
@@ -132,5 +133,5 @@ EVENTS = Table(
         Column("type", "win.col.event_type", _event(2), 110, tip="tips.col_event_type",
                ink=lambda event: EVENT_INKS.get(str(event[2]), "")),
         Column("desc", "win.col.event_desc", _event(3), 420, tip="tips.col_event_desc")),
-    row_key=tuple, sort="t", descending=False, fills="desc",
+    row_key=event_key, sort="t", descending=False, fills="desc",
     empty_title="win.empty.events", empty_text="win.empty.events_text")

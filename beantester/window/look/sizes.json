@@ -23,6 +23,8 @@
   "label_column": 176,
   "label_most": 236,
   "number_width": 116,
+  "length_width": 200,
+  "chip_most": 200,
   "text_width": 340,
   "aside_width": 304,
   "facts_least": 112,

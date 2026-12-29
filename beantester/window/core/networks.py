@@ -4,6 +4,7 @@ from ...presets import PRESETS, resolve_preset, settings_to_preset
 from .notify import Notifier
 
 LONGEST = 60            # letters in a name
+FAVOURITES, FOLDED = "favourite_networks", "folded_networks"
 
 
 def shown_name(name):
@@ -12,9 +13,11 @@ def shown_name(name):
 
 
 class Networks:
-    def __init__(self, store, say):
-        """``store`` = ``gui/profiles.ProfileStore``: the file may be damaged or edited by hand."""
-        self.store, self.say = store, say
+    def __init__(self, store, ui, say, keep):
+        """``store`` = ``gui/profiles.ProfileStore``: the file may be damaged or edited by hand.
+        ``ui`` = the window's own file: it remembers the favourites and what was folded away. ``keep()`` writes
+        that one, and says so when it cannot."""
+        self.store, self.ui, self.say, self.keep = store, ui, say, keep
         self.changed = Notifier()       # ()
 
     def names(self):
@@ -47,11 +50,39 @@ class Networks:
             return
         self.store.set(new, self.store.get(old))
         self.store.delete(old)
+        if self.is_favourite(old):
+            self._remember(FAVOURITES, new, True)
+            self._remember(FAVOURITES, old, False)
         self._keep()
 
     def delete(self, name):
         self.store.delete(name)
+        self._remember(FAVOURITES, name, False)
         self._keep()
+
+    # -- how a person arranged them ------------------------------------------------------------------- #
+    def favourites(self):
+        """In the order of the lists they come from, so a network is where it was yesterday."""
+        return [name for name in (*self.names(), *PRESETS) if self.is_favourite(name)]
+
+    def is_favourite(self, name):
+        return name in self.ui.get(FAVOURITES)
+
+    def star(self, name, on):
+        self._remember(FAVOURITES, name, on)
+        self.changed.emit()
+
+    def is_folded(self, group):
+        return group in self.ui.get(FOLDED)
+
+    def fold(self, group, on):
+        self._remember(FOLDED, group, on)
+
+    def _remember(self, key, name, on):
+        kept = [one for one in self.ui.get(key) if one != name]
+        if on or len(kept) != len(self.ui.get(key)):
+            self.ui.set(key, [*kept, name] if on else kept)
+            self.keep()
 
     def _keep(self):
         problem = self.store.persist()

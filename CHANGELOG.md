@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 
 ## [Unreleased]
 
+### Added
+
+- **Type the run time the way you say it.** Besides seconds, the "Run time" field and `--duration`
+  take `30m`, `1h30m` or `1:30:00`. A settings file takes them too, and what was saved in seconds
+  still works.
+- **Mark a bug moment without leaving the app you test.** Settings > Shortcuts from any program has a
+  new shortcut for it: `Alt+Shift+M` on Windows, `Ctrl+Alt+M` on Linux. A short sound says that the
+  moment was marked, if sounds are on.
+- **AI assistants see how many connections the traffic you chose has**, so they notice sooner that a
+  test reaches nothing.
+
 ### Fixed
 
 - **Saving a profile no longer takes more memory.** From the first profile you saved until you closed

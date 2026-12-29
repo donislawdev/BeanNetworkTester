@@ -16,6 +16,7 @@ from ..widgets.inputs import SearchInput
 from ..widgets.table import DataTable, table_card
 from ..widgets.tabs import TabbedPage
 from .covers import Covers
+from .notes import write_note
 
 EMPTY = "-"
 NOW, TOTAL = "win.live.now", "win.live.total"
@@ -124,16 +125,37 @@ class EventList(QWidget):
         self.search.put(self.events.query)
         self.search.asked.connect(self._look_for)
         self.count = label("", ink="muted")
-        self.table = DataTable(EVENTS, program.copy, self._order, "list")
+        self.table = DataTable(EVENTS, program.copy, self._order, "list", self._actions)
+        self.table.view.selectionModel().selectionChanged.connect(lambda *_: self._chosen())
+        self.note = Button(T("win.note.write"), "pen", tip=T("win.note.write_tip"), on_click=self._write)
         self.table.set_sort(self.events.sort, self.events.descending)
         self.table.arrange(arrangement(program, EVENTS), lambda layout: keep_arrangement(program, EVENTS, layout))
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(px("space_m"))
-        box.addLayout(row(self.search, None, self.count, self.table.columns_button(), gap="space_m"))
+        box.addLayout(row(self.search, self.note, None, self.count, self.table.columns_button(), gap="space_m"))
         box.addWidget(table_card(self.table), 1)
         self.shown = None
         self.tick()
+        self._chosen()
+
+    def _marked(self):
+        """The bug moment that is chosen, when it is one and alone."""
+        chosen = self.table.chosen_rows()
+        event = self.table.model.rows[chosen[0]] if len(chosen) == 1 else None
+        return event if event is not None and event[2] == "BUG" else None
+
+    def _chosen(self):
+        self.note.setEnabled(self._marked() is not None)
+
+    def _actions(self, event, _column, _title, _said):
+        return ((T("win.note.write"), lambda: self._write(event)),) if event[2] == "BUG" else ()
+
+    def _write(self, event=None):
+        event = event or self._marked()
+        if event is not None:
+            write_note(self, self.program, event)
+            self.tick()
 
     def _look_for(self, text):
         self.events.query = text
@@ -170,11 +192,18 @@ class LivePage(TabbedPage):
         super().__init__(((T("win.live.overview"), partial(Overview, program)),
                           (T("app.subtabs.events"), partial(EventList, program))))
         self.reset = Button(T("win.card.reset_now"), "cut", tip=T("tips.reset_now"), on_click=program.session.reset_now)
-        self.mark = Button(T("buttons.mark_bug"), "target", tip=T("tips.mark_bug"), on_click=program.session.mark)
+        self.mark = Button(T("buttons.mark_bug"), "target", tip=T("win.note.mark_tip"), on_click=self._mark)
         self.export = Button(T("buttons.export_csv"), "save", tip=T("tips.export_csv"),
                              on_click=lambda: files.save_counters(program))
         self.head_actions = (self.reset, self.mark, self.export)
         self.tabs.pick(0)
+
+    def _mark(self):
+        """At once, and only then the words: a bug does not wait for a sentence."""
+        event = self.program.session.mark()
+        if event is not None:
+            write_note(self, self.program, event, fresh=True)
+            super().tick()
 
     def to_search(self):
         self.tabs.pick(1)

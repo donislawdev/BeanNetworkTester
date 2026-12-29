@@ -59,7 +59,7 @@ _SIZE = re.compile(r"[0-9]{1,5}\Z")
 # How many pings a run sends before it stops by itself (ping.exe's -n); 0 = until Stop.
 COUNTS = (0, 10, 100, 1000)
 DEFAULT_COUNT = 0
-# A part's state, by the kind of the session's last mark (``engine.MARK_KINDS``).
+# A part's state, by the kind of the session's last mark (``eventlog.MARK_KINDS``).
 PART_KINDS = {None: "none", "START": "start", "CHANGE": "change", "SCENARIO": "scenario",
               "STOP": "stop"}
 # The marks whose text says the settings in English (the engine's own event text); a

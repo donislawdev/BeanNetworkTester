@@ -215,7 +215,7 @@
   "setting.dst_port": "Giới hạn việc làm hỏng vào các cổng từ xa này: số, danh sách, khoảng hoặc so sánh như >1024, dùng ! để loại một mục. Để trống nghĩa là bất kỳ cổng nào. Nếu cũng đặt địa chỉ, lưu lượng phải khớp cả hai.",
   "setting.dup": "Tỷ lệ gói đến hai lần, một triệu chứng thật của mạng kém.",
   "setting.dup_up": "Tỷ lệ gói gửi đi đến hai lần. Chỉ dùng khi bật giá trị riêng cho tải lên.",
-  "setting.duration": "Tự kết thúc phiên sau chừng ấy giây. 0 nghĩa là chạy cho đến khi bạn dừng. Trên dòng lệnh, một kịch bản không lặp lại cũng kết thúc lượt chạy khi dòng thời gian của nó kết thúc.",
+  "setting.duration": "Tự kết thúc phiên sau khoảng thời gian này: tính bằng giây, hoặc ví dụ 30m, 1h 30m hay 1:30:00. 0 nghĩa là chạy cho đến khi bạn dừng. Trên dòng lệnh, một kịch bản không lặp lại cũng kết thúc lượt chạy khi dòng thời gian của nó kết thúc.",
   "setting.filter": "Công cụ bắt lưu lượng nào ngay từ đầu. Những gì bị bỏ ra ngoài đi qua nguyên vẹn và không được đếm. Danh sách này chọn hướng, giao thức và loopback; để nhắm vào một địa chỉ hay một cổng, hãy dùng {{app.frames.destination}}.",
   "setting.flap_down": "Phần nào của mỗi chu kỳ đường truyền bị sập. 40 với chu kỳ 10 giây nghĩa là 4 giây sập và 6 giây hoạt động, lặp đi lặp lại.",
   "setting.flap_hold": "Các gói đến trong lúc mất kết nối không bị bỏ mà chờ và được giao theo thứ tự khi kết nối trở lại. Đối với chương trình, việc chuyển điểm truy cập Wi-Fi hay sóng radio thức dậy từ chế độ ngủ trông như vậy. Độ trễ được cộng sau thời gian chờ, và giới hạn tốc độ sẽ dàn đều đợt gói đó. Mỗi lần mất kết nối chờ tối đa 10.000 gói; phần còn lại bị bỏ.",

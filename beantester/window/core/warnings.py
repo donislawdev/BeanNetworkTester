@@ -18,20 +18,27 @@ ENGINE = (("drop_overflow", "warn.queue_overflow"), ("kernel_bypassed", "warn.eb
           ("driver_dropped", "warn.ebpf_driver_dropped"), ("drop_send", "warn.send_failed"))
 
 # These say that the session affects nothing yet, whatever its settings are.
-NOBODY = ("target", "call")
+NOBODY = ("target", "call", "unused")
 
 
 class Warnings:
     def __init__(self, program):
         self.program = program
         self.now = ()                   # ((id, kind, words), ...)
+        self._closed = set()            # put away by a person, until its reason is gone and comes back
         self.changed = Notifier()       # ()
 
     def look(self):
-        found = tuple((name, kind, words) for name, kind, words in self._read() if words)
+        true = [(name, kind, words) for name, kind, words in self._read() if words]
+        self._closed &= {name for name, _kind, _words in true}
+        found = tuple(one for one in true if one[0] not in self._closed)
         if found != self.now:
             self.now = found
             self.changed.emit()
+
+    def close(self, name):
+        self._closed.add(name)
+        self.look()
 
     @property
     def idle(self):
@@ -49,9 +56,17 @@ class Warnings:
             yield from self._target()
             met = session.engine.call_parts_met()       # None: no part of a call was chosen
             yield "call", "warn", T("win.warn.no_part") if met is False else ""
+            matched = getattr(session.engine.targeting(), "matched", True)
+            yield "unused", "warn", T("win.warn.no_traffic", whose=self._whose()) \
+                if matched and met is not False and session.unused else ""
         yield "reach", "warn", T("win.warn.everything") if reach_text(
             session.running, session_repro.settings_of(program.app)) else ""
         yield "assistant", "info", T("warn.assistant_test") if assistant_link.test_running(program.app) else ""
+
+    def _whose(self):
+        """The traffic the session is aimed at now. A step of a scenario may have aimed it elsewhere."""
+        targeting = self.program.session.engine.targeting()
+        return T("win.whose.chosen") if targeting is None else questions.whose({"target": targeting.expression})
 
     def _target(self):
         """A target that matches nothing breaks nothing, and that looks just like a program that held up.

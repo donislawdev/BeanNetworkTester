@@ -24,9 +24,9 @@ from ..fields import CONTROL_SECTIONS, FIELDS, SECTION_BY_ID
 from ..filters import i18n_keys
 from ..i18n import T
 from ..matchers import parse_matcher
-from ..settings import parse_schedule
+from ..settings import parse_schedule, read_number
 from ..utils import number_string
-from ..validators import parse_number, parse_seed
+from ..validators import parse_seed
 from . import dialogs
 from .accordion import CollapsibleSection
 from .configure import configure_changed
@@ -664,7 +664,7 @@ class ControlForm:
     @staticmethod
     def _parse(field, text):
         if field.kind == F.NUMBER:
-            parse_number(text, field.label, field.bounds)
+            read_number(field, text, field.bounds)
         elif field.kind == F.EXPR:
             if text:
                 parse_matcher(text, field.expr_kind, field.label, field.bounds)

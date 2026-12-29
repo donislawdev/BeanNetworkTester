@@ -139,6 +139,7 @@ class GlobalRows(ShortcutRows):
         """Say, after each row, what the system made of its chord."""
         results = global_shortcuts.results(self.app)
         on = bool(self.app.pref(global_shortcuts.ENABLED))
+        actions = {action.id: action for action in hotkeys.GLOBAL_ACTIONS}
         for action, label in self.status.items():
             text, style = "", "Hint.TLabel"
             result = results.get(action)
@@ -148,5 +149,8 @@ class GlobalRows(ShortcutRows):
             elif on and action in hotkeys.PROFILE_SLOTS and self.app.pref(
                     hotkeys.global_pref_key(action)):
                 text = T("shortcuts.status_needs_profile")
+            elif on and (other := global_shortcuts.gives_way(self.app, actions[action])):
+                text, style = T("shortcuts.err_taken_by", chord=self.app.pref(other),
+                                action=T(PREFS_BY_KEY[other].label)), "Bad.TLabel"
             if label.cget("text") != text:
                 label.config(text=text, style=style)

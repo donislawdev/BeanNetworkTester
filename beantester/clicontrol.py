@@ -318,8 +318,10 @@ def status_of(engine, targeting=targeting_state) -> dict:
     """What a running session does now: counters, time left, the target's verdict."""
     state = targeting(engine)
     finished = getattr(engine, "scenario_finished", None)
+    info = engine.session_info() if hasattr(engine, "session_info") else {}
     return {"running": bool(engine.is_running()), "time_left": engine.time_left(),
             "counters": engine.stats_snapshot(),
+            "connections_in_scope": info.get("connections_in_scope", 0),
             "target": None if state is None else {"matched": state[0], "what": state[1]},
             "scenario_finished": bool(finished()) if callable(finished) else False}
 

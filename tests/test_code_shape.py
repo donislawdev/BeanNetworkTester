@@ -39,6 +39,7 @@ DEPTH_CEILING. Length, branch count and indent depth are three different questio
 and a function can be quiet in two of them while failing the third.
 """
 import ast
+import glob
 import os
 import re
 import sys
@@ -360,6 +361,24 @@ def test_the_depth_metric_still_counts_real_nesting():
                         "        pass\n").body[0]
     check("two loops side by side are one level, not two",
           _nesting_depth(sibling) == 1, f"(measured {_nesting_depth(sibling)})")
+
+
+def _choices_in_choices(source):
+    """The lines with ``a if b else c`` inside another one."""
+    return sorted({inner.lineno for outer in ast.walk(ast.parse(source)) if isinstance(outer, ast.IfExp)
+                   for inner in ast.walk(outer) if inner is not outer and isinstance(inner, ast.IfExp)})
+
+
+def test_the_new_window_has_no_choice_inside_a_choice():
+    """SonarCloud counts each one as an issue of the PR (S3358), which was heard only after the push: a round
+    of the review for a name that was missing. Only ``window/``: the rest has old ones."""
+    assert _choices_in_choices("a = 1 if b else 2 if c else 3") == [1], "the check sees nothing"
+    assert _choices_in_choices("a = (1 if b else 2) + (3 if c else 4)") == []
+    found = []
+    for path in glob.glob(os.path.join(ROOT, "beantester", "window", "**", "*.py"), recursive=True):
+        with open(path, encoding="utf-8") as file:
+            found += [f"{os.path.relpath(path, ROOT)}:{line}" for line in _choices_in_choices(file.read())]
+    assert found == [], "give the inner choice a name on a line of its own"
 
 
 def test_the_ratchet_measures_logic_and_not_explanation():
