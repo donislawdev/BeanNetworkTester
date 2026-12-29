@@ -344,6 +344,7 @@ GLOBAL_ACTIONS = (
     GlobalAction("start_stop", "shortcuts.start_stop", "Alt+Shift+S", "Ctrl+Alt+S"),
     GlobalAction("countdown_window", "shortcuts.countdown_window", "Alt+Shift+T",
                  "Ctrl+Alt+W"),
+    GlobalAction("mark_bug", "shortcuts.mark_bug", "Alt+Shift+M", "Ctrl+Alt+M"),
     GlobalAction("profile_1", "shortcuts.profile_1", "Alt+Shift+F1", "Ctrl+Alt+1"),
     GlobalAction("profile_2", "shortcuts.profile_2", "Alt+Shift+F2", "Ctrl+Alt+2"),
     GlobalAction("profile_3", "shortcuts.profile_3", "Alt+Shift+F3", "Ctrl+Alt+3"),

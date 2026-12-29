@@ -508,7 +508,8 @@ auf einen Blick, was tatsächlich gilt.
 `Backspace` entfernt ein Kürzel. Das Leeren des Protokolls hat kein Kürzel, bis Sie ihm eines geben.
 **Aus einem Spiel oder einem anderen Programm:** Einstellungen > Tastenkombinationen aus jedem
 Programm schaltet Kürzel ein, die auch wirken, wenn ein anderes Programm im Vordergrund ist - START
-/ STOP, das Sitzungsfenster und drei Profile -, jeweils mit zwei von `Ctrl`, `Alt` und `Shift`
+/ STOP, das Sitzungsfenster, das Markieren eines Fehlermoments (`Alt+Shift+M` unter Windows,
+`Ctrl+Alt+M` unter Linux) und drei Profile -, jeweils mit zwei von `Ctrl`, `Alt` und `Shift`
 (`Alt+Shift+S` startet und stoppt unter Windows, `Ctrl+Alt+S` unter Linux). Sie sind aus, bis Sie
 sie einschalten, denn jedes wird allen anderen Programmen weggenommen, solange Bean Network Tester
 läuft. Unter Linux mit Wayland entscheidet der Desktop: Beim Einschalten kann er ein eigenes Fenster
@@ -727,8 +728,8 @@ Sie vorhersagen können, die Serien oben sind zufällig und kurz, mitten in sons
   wie bei den festen Feldern. Ein Schritt außerhalb davon wird abgelehnt und benannt.
 
 **Sitzung:**
-- *Laufzeit* - nach so vielen Sekunden **beendet sich das Programm selbst** (genau, als hätten
-  Sie auf STOP geklickt): Die Störung verschwindet, der Treiber wird freigegeben. `0` = läuft bis
+- *Laufzeit* - nach dieser Zeit (Sekunden oder zum Beispiel `30m`, `1h30m` oder `1:30:00`)
+  **beendet sich das Programm selbst** (genau, als hätten Sie auf STOP geklickt): Die Störung verschwindet, der Treiber wird freigegeben. `0` = läuft bis
   STOP (das bisherige Standardverhalten). Das Äquivalent in der CLI ist `--duration`. Wie der
   Verkehrsfilter wird es **nur bei START** berücksichtigt ("Änderungen übernehmen" berührt es
   nicht). Der Wert wird in der Konfigurationsdatei und im Reproduktionsbefehl gespeichert.
@@ -1237,7 +1238,7 @@ gesperrt.
 | `--config FILE` / `--save-config FILE` | Einstellungen laden / speichern (JSON, mit der GUI geteilt) |
 | `--scenario FILE` `--loop` | ein Szenario als Zeitleiste (JSON) und seine Wiederholung in einer Schleife |
 | `--seed N` | Seed für den Zufall - derselbe Lauf lässt sich wiederholen |
-| `--duration N` | **Laufzeit in Sekunden** (0 = bis Strg+C oder bis die Zeitleiste eines `--scenario` abgelaufen ist). Dasselbe Feld gibt es in der GUI ("Sitzung") |
+| `--duration TIME` | **Laufzeit**: Sekunden oder zum Beispiel `30m`, `1h30m` oder `1:30:00` (0 = bis Strg+C oder bis die Zeitleiste eines `--scenario` abgelaufen ist). Dasselbe Feld gibt es in der GUI ("Sitzung") |
 | `--row-limit N` | eine Einstellung **nur für die GUI**: maximale Zeilenzahl in den Tabellen (0 = keine Grenze, Standard 50 000). In der CLI ohne Fenster bewirkt sie nichts - sie wird nur in der Konfigurationsdatei gespeichert und wirkt, wenn diese Konfiguration in der GUI geöffnet wird. Das Gegenstück zum Feld "Zeilenlimit" |
 | `--interval N` | wie oft berichtet wird, in Sekunden (größer als 0, höchstens 86 400 - dieselbe Obergrenze wie bei `--duration`, sodass ein Intervall, das nie auslösen könnte, abgelehnt statt akzeptiert wird) |
 | `--log-conns` | die beobachteten Verbindungen am Ende ausgeben |
@@ -1907,6 +1908,7 @@ beantester/              das Implementierungspaket
   damage.py              wie stark eine Sitzung geschädigt hat: Verwerfungsgründe, Anteile von Verlust/Beschädigung
   engine.py              Erfassungs-/Einspeise-Threads, Statistik (BeanEngine)
   connlog.py             das Verbindungsprotokoll der Sitzung: eine Zeile pro Fluss, und seine Obergrenze
+  eventlog.py           die Ereignisliste der Sitzung: was sich änderte, und die Momente, die Sie markiert haben
   wallclock.py           die Uhrzeit eines Moments, den die eigene Uhr der Sitzung gemessen hat
   ice.py                 die ICE-Spalte: welche UDP-Flüsse STUN tragen, und der Pfad, den die Daten nehmen
   driverwait.py          wie lange Pakete in der Warteschlange des Treibers warteten, bevor das Werkzeug sie bekam

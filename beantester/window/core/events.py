@@ -2,6 +2,18 @@
 from ...i18n import current_language
 from ...views import event_cells, sort_events
 
+MARKED = "events.bug_marker"            # the text of a bug moment nobody wrote anything about
+
+
+def note_of(event):
+    """The words a person put beside a bug moment, "" = none yet."""
+    return "" if event[3] == MARKED else event[3]
+
+
+def event_key(event):
+    """What tells the rows apart. The words of a bug moment can change, and the row stays the one it is."""
+    return tuple(event[:3]) if event[2] == "BUG" else tuple(event)
+
 
 class Events:
     def __init__(self, program):
@@ -21,16 +33,22 @@ class Events:
 
     def look(self):
         """The rows now. Decided again only when there is a new event, or something else was asked for."""
-        events = self.program.session.engine.events_snapshot()
+        log = self.program.session.engine.events
         # the language too: a search and an order by words go by what the cells say
-        made_from = (len(events), events[-1] if events else None, self.query, self.sort, self.descending,
-                     current_language())
+        made_from = log.version, self.query, self.sort, self.descending, current_language()
         if made_from != self._from:
+            events = log.snapshot()
             self._from, self.total = made_from, len(events)
             words = self.query.casefold().split()
             found = [event for event in events if self._says(event, words)] if words else events
             self.rows = sort_events(found, self.sort, self.descending)
         return self.rows
+
+    def note(self, event, words):
+        """Puts the words beside a bug moment, "" takes them away. False = it is not in the list any more,
+        because another session has begun."""
+        log = self.program.session.engine.events
+        return bool(log.annotate(event, words) or log.annotate(event, MARKED))
 
     @staticmethod
     def _says(event, words):

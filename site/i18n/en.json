@@ -215,7 +215,7 @@
   "setting.dst_port": "Limits the impairment to these remote ports: numbers, lists, ranges or comparisons such as >1024, with ! to leave one out. Empty means any port. With an address set too, traffic has to match both.",
   "setting.dup": "The share of packets that arrive twice, a real symptom of a poor network.",
   "setting.dup_up": "The share of sent packets that arrive twice. Used only while separate upload values are on.",
-  "setting.duration": "Stops the session by itself after this many seconds. 0 means it runs until you stop it. On the command line, a scenario that does not repeat also ends the run when its timeline does.",
+  "setting.duration": "Stops the session by itself after this time: seconds, or for example 30m, 1h 30m or 1:30:00. 0 means it runs until you stop it. On the command line, a scenario that does not repeat also ends the run when its timeline does.",
   "setting.filter": "Which traffic the tool captures at all. What it leaves out passes untouched and is not counted. This list chooses directions, protocols and loopback; to aim at one address or port, use {{app.frames.destination}}.",
   "setting.flap_down": "How much of each period the link is down. 40 with a period of 10 seconds means 4 seconds down and 6 up, over and over.",
   "setting.flap_hold": "Packets that arrive during an outage wait and are delivered in order when it ends, instead of being dropped. This is what a Wi-Fi handover or a radio waking from sleep looks like to a program. Latency is added after the wait, and a speed limit spreads the burst out. At most 10,000 packets wait in one outage; the rest are dropped.",

@@ -47,6 +47,7 @@ class Window(QMainWindow):
         for source, call in ((program.form.changed, lambda keys: self.bar.refresh()),
                              (program.scenario.changed, lambda: self.bar.refresh()),
                              (program.session.changed, self._session_changed),
+                             (program.session.marked, self._marked),
                              (program.warnings.changed, self._warned),
                              (program.log.changed, lambda: self.log.refresh()),
                              (program.moved, self._go), (program.unarranged, self._as_at_first),
@@ -106,7 +107,8 @@ class Window(QMainWindow):
         for page_id, (view, frame) in self.pages.items():
             self.kept[page_id] = (frame.area.keep(), view.keep() if hasattr(view, "keep") else None)
         program = self.program
-        for source in (program.form.changed, program.networks.changed, program.scenario.changed, program.samples.taken,
+        for source in (program.form.changed, program.networks.changed, program.last_programs.changed,
+                       program.scenario.changed, program.samples.taken,
                        program.session.changed, program.connections.changed, program.prefs.changed, program.host.changed):
             source.forget_views()
         self.setUpdatesEnabled(False)
@@ -316,6 +318,10 @@ class Window(QMainWindow):
             self.small.show()
         elif not wanted:
             self._put_clock_away()
+
+    def _marked(self):
+        if self.small is not None:
+            self.small.say_marked()
 
     def _put_clock_away(self):
         if self.small is not None:

@@ -12,11 +12,12 @@ from ..core.specs import Chart, Series
 from ..core.tables import EVENTS
 from ..look.icons import FILL, STROKE
 from ..look.theme import theme
-from ..widgets.ask import AskFirst, AskName, HelpButton, Tell
+from ..widgets.ask import AskFirst, AskName, AskNote, HelpButton, Tell
 from ..widgets.base import ElidedLabel, Icon, Sentence, Value, label, pairs, px, row
-from ..widgets.boxes import BANNER, Banner, Card, Columns, Empty, Grid, Together
+from ..widgets.boxes import BANNER, Banner, Card, Columns, Empty, Grid, Group, Together
 from ..widgets.buttons import Button, CheckBox, Switch
 from ..widgets.chart import Legend, LineChart
+from ..widgets.chips import Chips
 from ..widgets.chords import KeyBox
 from ..widgets.facts import Fact
 from ..widgets.figures import Counters, Stat
@@ -91,6 +92,13 @@ class CataloguePage(QWidget):
         none = KeyBox("No keys", "", None, None)
         card.add(row(box, _off(none), said, stretch_last=True, gap="space_m"))
         said.setText(keys.words(ChordError("win_key")))
+        for title, words in (("", ("5 min", "15 min", "30 min")), ("Used lately:", ("a.exe", LONG, *"bcdefghi"))):
+            chips = Chips(lambda _value: None, title, Button("", "cross", "mini", tip="Forget") if title else None)
+            chips.put([(word, word) for word in words], words[1])
+            card.add(chips)
+        off = Chips(lambda _value: None)
+        off.put([(1, "Disabled"), (2, "Disabled and chosen")], 2)
+        card.add(_off(off))
 
     @staticmethod
     def _choices(card):
@@ -120,7 +128,8 @@ class CataloguePage(QWidget):
     def _banners(card):
         for kind in BANNER:
             card.add(Banner(kind, f"{kind}: {LONG}.", "Action"))
-        card.add(Banner("info", f"{LONG}.", "The action below", below=True))
+        card.add(Banner("info", f"{LONG}.", "The action below", below=True, on_close=lambda: None))
+        card.add(Banner("warn", f"It can be put away: {LONG}.", "Action", on_close=lambda: None))
 
     @staticmethod
     def _together(card):
@@ -132,10 +141,17 @@ class CataloguePage(QWidget):
     def _tiles(self, card):
         tiles = [Tile("Ordinary", "+30 ms", "wifi"), Tile("Chosen", "+30 ms · 3% loss", "bars"), Tile(LONG, LONG, "train"),
                  Tile("With a menu", "+30 ms", "bookmark", menu=lambda: Menu(self)),
-                 Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self))]
+                 Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self)),
+                 Tile("A favourite", "+30 ms", "wifi", star=(True, lambda: None)),
+                 Tile("Star when pointed at", "+30 ms", "wifi", star=(False, lambda: None)),
+                 Tile(LONG, LONG, "bookmark", menu=lambda: Menu(self), star=(True, lambda: None))]
         tiles[1].setChecked(True)
         tiles[0].set_mark("Running")
         card.add(Grid(tiles, "tile_width"))
+        for title, folded in (("A group", False), ("A folded group", True), (LONG, True)):
+            group = Group(Icon("bookmark"), title, [Tile("Inside", "+30 ms", "wifi")], folded, lambda _folded: None)
+            group.say_chosen("Chosen inside")
+            card.add(group)
         looks = [ThemeTile(name, one) for name, one in theme.themes.items()] + [
             ThemeTile(LONG, theme.themes["light"], theme.themes["dark"])]
         looks[0].setChecked(True)
@@ -165,12 +181,13 @@ class CataloguePage(QWidget):
                         (label(LONG, role="strong", wrap=True), label(LONG, ink="soft", wrap=True))], "space_xl"))
         card.add(ElidedLabel(LONG + ". " + LONG + ". " + LONG + "."))
         card.add(FitScroll(label("Words in room that scrolls when it is low. " + LONG, wrap=True), "facts_least"))
-        for *said, why in (("Latency", "120 ms", (), False, ""), ("Changed", "9 %", (), True, ""),
-                           (LONG, "1 ms", (), False, ""), ("Programs", LONG, (), False, ""),
-                           ("Fixed until Stop", "443", (), False, LONG)):
-            line = Fact(lambda _keys: None)
+        for said in (("Latency", "120 ms"), ("Changed", "9 %", (), True), (LONG, "1 ms"), ("Programs", LONG),
+                     ("Latency", "120 ms", (), True, "30 ms"), ("Taken away", "0%", (), True, "3%", False),
+                     ("No room for the old value", "120 ms", (), True, "↓ 30  ↑ 60 ms"),
+                     ("Fixed until Stop", "443", (), False, "", True, LONG)):
+            line = Fact(lambda _keys, _on: None)
             line.setFixedWidth(px("aside_width"))
-            line.put(*said, why=why)
+            line.put(*said)
             card.add(line)
 
     def _windows(self, card):
@@ -186,6 +203,8 @@ class CataloguePage(QWidget):
                      Button("An empty list", on_click=show(list)), Button("A list that fails", on_click=show(broken)),
                      Button("A name", on_click=lambda: AskName(
                          self.window(), "Save as your own network", LONG + ".", "", check, LONG).answer()),
+                     Button("A note", on_click=lambda: AskNote(
+                         self.window(), "What happened?", LONG + ".", LONG, 500).answer()),
                      Button("Before a loss", on_click=lambda: AskFirst(
                          self.window(), "Delete this network?", LONG + ".", "Delete").answer()),
                      Button("A fault", on_click=lambda: Tell(self.window(), "It did not work", LONG + ".").show_now()),

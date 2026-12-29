@@ -1,0 +1,102 @@
+"""The session's event log (``beantester/eventlog.py``): numbers that never move, a note that lands on the
+event it was written for and nowhere else, and a report that carries it."""
+import json
+import threading
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from beantester.engine import BeanEngine
+from beantester.eventlog import KEPT, MOST, NOTE_LONGEST, EventLog
+from beantester.repro import build_repro_report
+from beantester.settings import DEFAULT_SETTINGS
+
+
+def filled(count):
+    log = EventLog()
+    return log, [log.add(at, "BUG", "events.bug_marker") for at in range(count)]
+
+
+def test_an_event_keeps_its_number_when_the_oldest_are_cut():
+    log, _events = filled(MOST)
+    assert log.after(0, 1)[0][0][0] == 1
+    log.add(MOST, "BUG", "the last straw")
+    rows, newest = log.after(0, 2)
+    assert newest == MOST + 1 and len(log.snapshot()) == KEPT
+    assert [number for number, _event in rows] == [MOST + 2 - KEPT, MOST + 3 - KEPT]
+    assert log.after(newest - 1, 9) == ([(newest, log.snapshot()[-1])], newest)
+    assert log.after(newest, 9) == ([], newest) and log.after(newest + 5, 9) == ([], newest)
+
+
+def test_a_note_lands_on_its_own_event_among_twins():
+    """Two marks within ten milliseconds are equal tuples, and only one of them was written about."""
+    log = EventLog()
+    first, second = (log.add(1.0, "BUG", "events.bug_marker") for _ in range(2))
+    noted = log.annotate(second, "the photo did not load")
+    assert noted == (*second[:3], "the photo did not load")
+    if first[:2] == second[:2]:
+        assert first == second
+    assert log.snapshot()[0] is first and log.snapshot()[1] is noted
+    again = log.annotate(noted, "the photo came late")
+    assert log.annotate(noted, "written on the old one") is None, "that row is not in the log any more"
+    assert log.snapshot() == [first, again] and log.after(0, 9)[1] == 2, "no event was added"
+
+
+def test_a_note_written_slowly_does_not_land_in_the_next_session():
+    log, events = filled(3)
+    log.clear()
+    fresh = [log.add(at, "BUG", "events.bug_marker") for at in range(3)]
+    assert log.annotate(events[1], "about the session before") is None
+    assert log.snapshot() == fresh
+
+
+def test_a_reader_can_tell_that_something_changed():
+    log = EventLog()
+    seen = [log.version]
+    event = log.add(0, "BUG", "x")
+    for change in (lambda: None, lambda: log.annotate(event, "y"), log.clear):
+        change()
+        seen.append(log.version)
+    assert len(set(seen)) == 4
+    log.annotate(event, "gone")
+    log.annotate(event, "")
+    assert log.version == seen[-1], "nothing was written"
+
+
+@settings(deadline=None)
+@given(words=st.text(max_size=NOTE_LONGEST * 2))
+def test_any_note_is_one_short_line_that_a_report_can_hold(words):
+    log = EventLog()
+    noted = log.annotate(log.add(0, "BUG", "x"), words)
+    if noted is None:
+        assert not any(sign.isprintable() and not sign.isspace() for sign in words)
+        assert log.snapshot()[0][3] == "x", "an empty note leaves what was there"
+        return
+    said = noted[3]
+    assert 0 < len(said) <= NOTE_LONGEST and said == said.strip() and said.isprintable()
+    assert json.loads(json.dumps(said.encode("utf-8").decode("utf-8"))) == said
+
+
+def test_many_threads_write_and_nothing_is_lost():
+    log, noted = EventLog(), []
+
+    def work(name):
+        for at in range(200):
+            event = log.add(at, "BUG", name)
+            if at % 20 == 0:
+                noted.append(log.annotate(event, f"note {name} {at}"))
+    workers = [threading.Thread(target=work, args=(str(n),)) for n in range(4)]
+    for worker in workers:
+        worker.start()
+    for worker in workers:
+        worker.join()
+    texts = [event[3] for event in log.snapshot()]
+    assert len(texts) == 800 and sum(text.startswith("note ") for text in texts) == 40 and None not in noted
+
+
+def test_the_report_says_the_note():
+    engine = BeanEngine()
+    engine.events.annotate(engine.log_event("BUG", "events.bug_marker"), "the photo did not load")
+    engine.log_event("BUG", "events.bug_marker")
+    said = [event["description"] for event in build_repro_report(engine, DEFAULT_SETTINGS)["events"]]
+    assert said == ["the photo did not load", "tester marker: bug occurred here"]

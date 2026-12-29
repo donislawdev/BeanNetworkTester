@@ -114,6 +114,9 @@ class Field(NamedTuple):
     # apply (``settings.say_what_the_filter_leaves_out``): "SYN drop" with the UDP
     # filter changes no packet, and silence there reads as a broken tool.
     needs: Tuple[str, ...] = ()
+    # A length of time a person sets, so it also takes ``30m``, ``1h 30m`` and ``1:30:00``
+    # (``validators.seconds_from``). Stored as the seconds it means, like any number.
+    length: bool = False
 
 
 FIELD_DEFS = (
@@ -472,7 +475,7 @@ FIELD_DEFS = (
     # is worse than a disabled one.
     Field("duration", NUMBER, "fields.duration", "session", unit="s",
           bounds=SECONDS, width=8, tip="tips.duration", hint="fields.duration_hint",
-          span=True, cli="duration", start_only=True),
+          span=True, cli="duration", start_only=True, length=True),
 
     # -- tables ------------------------------------------------------------ #
     # How many rows a table will show at most. The tables are virtualised (only

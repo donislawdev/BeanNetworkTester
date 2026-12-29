@@ -327,6 +327,7 @@ def _status(arguments: Dict[str, Any], call: Call) -> dict:
             out.update(time_left_s=answer.get("time_left"),
                        packets=counters.get("seen", 0),
                        in_scope=counters.get("scoped_seen", 0),
+                       connections_in_scope=answer.get("connections_in_scope", 0),
                        counters=_nonzero(counters), target=answer.get("target"))
             if out["packets"] and not out["in_scope"]:
                 out["note"] = ("The target has caught nothing so far: the test changes "
@@ -530,8 +531,8 @@ TOOLS = (
     _tool(
         "session_status", "How a test is going",
         "A test's state (starting, running, ended), how long it has run and has left, "
-        "and its counters: packets seen, packets its target caught (in_scope), and "
-        "each kind of damage done. A test whose target catches nothing changes "
+        "and its counters: packets seen, packets its target caught (in_scope) and on how "
+        "many connections (connections_in_scope), and each kind of damage done. A test whose target catches nothing changes "
         "nothing. Once ended: why, and its result. Without 'session', the newest test.",
         _SESSION_ONLY, _status),
     _tool(

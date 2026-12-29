@@ -143,6 +143,8 @@ def fire_everywhere(program, action):
         program.session.toggle()
     elif action == "countdown_window":
         program.toggle_clock()
+    elif action == "mark_bug":
+        program.session.mark()
     elif action in hotkeys.PROFILE_SLOTS:
         name = program.prefs[hotkeys.profile_pref_key(action)]
         if global_shortcuts.known(program.app, name):

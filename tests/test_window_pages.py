@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (  # noqa: E402
     QWidget,
 )
 from shiboken6 import isValid  # noqa: E402
+from window_rulers import alive  # noqa: E402
 
 from beantester import globalkeys, hotkeys  # noqa: E402
 from beantester.gui.global_shortcuts import ENABLED  # noqa: E402
@@ -61,12 +62,6 @@ def open_page(window, page):
     window.program.go(page)
     rulers.wait()
     return window.pages[page][0]
-
-
-def alive(window):
-    """One tick, and the loop of the toolkit gets its turn, as in a window that is looked at."""
-    window.tick()
-    rulers.wait(5)
 
 
 def every_view(window, pages=EVERY):

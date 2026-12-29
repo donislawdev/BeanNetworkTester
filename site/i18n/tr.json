@@ -215,7 +215,7 @@
   "setting.dst_port": "Bozmayı bu uzak portlarla sınırlar: sayılar, listeler, aralıklar ya da >1024 gibi karşılaştırmalar; birini dışarıda bırakmak için !. Boş, herhangi bir port demektir. Bir adres de ayarlıysa trafik ikisiyle de eşleşmelidir.",
   "setting.dup": "İki kez gelen paketlerin payı; kötü bir ağın gerçek bir belirtisi.",
   "setting.dup_up": "Gönderilen paketlerden iki kez gelenlerin payı. Yalnızca ayrı yükleme değerleri açıkken kullanılır.",
-  "setting.duration": "Oturumu bu kadar saniye sonra kendiliğinden bitirir. 0, siz durdurana kadar çalışır demektir. Komut satırında, tekrarlanmayan bir senaryo da zaman çizelgesi bittiğinde çalışmayı bitirir.",
+  "setting.duration": "Oturumu bu süre sonunda kendiliğinden bitirir: saniye olarak ya da örneğin 30m, 1h 30m veya 1:30:00. 0, siz durdurana kadar çalışır demektir. Komut satırında, tekrarlanmayan bir senaryo da zaman çizelgesi bittiğinde çalışmayı bitirir.",
   "setting.filter": "Aracın hangi trafiği yakaladığı. Dışarıda bıraktığı trafik dokunulmadan geçer ve sayılmaz. Bu liste yönleri, protokolleri ve loopback'i seçer; tek bir adresi ya da portu hedeflemek için {{app.frames.destination}} kullanın.",
   "setting.flap_down": "Her dönemin ne kadarında bağlantının kesik olduğu. 10 saniyelik dönemle 40, 4 saniye kesik ve 6 saniye açık demektir, durmadan.",
   "setting.flap_hold": "Kesinti sırasında gelen paketler atılmak yerine bekler ve kesinti bitince sırayla teslim edilir. Bir Wi-Fi geçişi ya da uykudan uyanan bir radyo, bir programa böyle görünür. Gecikme beklemeden sonra eklenir, hız sınırı da biriken paketleri zamana yayar. Bir kesintide en fazla 10.000 paket bekler; gerisi atılır.",

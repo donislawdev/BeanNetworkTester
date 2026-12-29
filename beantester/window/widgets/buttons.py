@@ -8,7 +8,7 @@ from .base import KeyRing, pill, px, rounded, set_tip
 
 
 ICON_INK = {"give": "give", "primary": "on_accent", "go": "on_accent", "danger": "on_danger",
-            "link": "accent_text", "inline": "accent_text"}
+            "link": "accent_text", "inline": "accent_text", "star": "accent_text"}
 
 
 class Button(QPushButton):

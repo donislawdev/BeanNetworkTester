@@ -17,6 +17,7 @@ class Samples:
     def __init__(self, program):
         self.program = program
         self.stats = {}
+        self.affected = None            # connections the session has changed so far, None while it only watches
         self.peaks = SessionPeaks()
         self.taken = Notifier()         # ()
         # (seconds, KB/s down, KB/s up), one list for each answer to "only the targeted traffic?"
@@ -27,10 +28,13 @@ class Samples:
         for line in self._history.values():
             line.clear()
         self.peaks.reset()
-        self.stats = {}
+        self.stats, self.affected = {}, None
 
     def take(self):
-        now, stats = time.monotonic(), self.program.session.engine.stats_snapshot()
+        session = self.program.session
+        now, stats = time.monotonic(), session.engine.stats_snapshot()
+        if self.affected is not None or session.works:
+            self.affected = session.engine.session_info()["connections_affected"]
         totals = {view: tuple(stats.get(TARGETED[key] if view else key, 0) for key in _BYTES)
                   for view in self._history}
         # one speed for the large number, the end of the line and the peak: the last second, whatever the

@@ -21,6 +21,7 @@ What a press does:
   behind the game the person is looking at. The log says why, the taskbar button
   blinks and the failure tone plays when tones are on (``session_feedback``).
 * ``countdown_window`` - the session window on or off, as Ctrl+T.
+* ``mark_bug`` - "Mark bug moment" of the running session.
 * ``profile_1..3`` - the profile chosen for that slot, applied at once when a
   session runs (as picking it and pressing "Apply changes").
 """
@@ -151,6 +152,8 @@ def fire(app, action):
         app.toggle()
     elif action == "countdown_window":
         session_feedback.toggle_window(app)
+    elif action == "mark_bug":
+        app.mark_bug()
     elif action in hotkeys.PROFILE_SLOTS:
         key = app.pref(hotkeys.profile_pref_key(action))
         if known(app, key):

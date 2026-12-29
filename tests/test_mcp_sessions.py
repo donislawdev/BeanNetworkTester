@@ -687,6 +687,7 @@ def test_reading_the_log_in_parts_skips_no_line(act_env):
 def test_status_connections_stop_report_and_events_over_the_stand_in(act_env):
     act_env.behaviour = {"replies": {
         "status": {"time_left": 50.0, "counters": {"seen": 20, "scoped_seen": 0},
+                   "connections_in_scope": 3,
                    "target": {"matched": False, "what": "no such program"}},
         "connections": {"connections": [ROW]}}}
     out, _result = run_tool(act_env.registry, "start_session", {"settings": TARGET})
@@ -695,6 +696,7 @@ def test_status_connections_stop_report_and_events_over_the_stand_in(act_env):
     check("the newest test without a name", status["session"] == sid)
     check("counters, and a word when the target caught nothing", status["packets"] == 20
           and status["in_scope"] == 0 and "caught nothing" in status["note"], f"({status})")
+    check("and on how many connections", status["connections_in_scope"] == 3, f"({status})")
     flows, _result = run_tool(act_env.registry, "session_connections", {"session": sid})
     check("a connection, named for the model", flows["connections"][0]["program"]
           == "app-under-test.exe" and flows["connections"][0]["remote"] == "203.0.113.7:443",

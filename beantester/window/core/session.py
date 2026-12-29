@@ -5,9 +5,11 @@ answer ``state`` says which of the two is under way, and the window goes on answ
 """
 import queue
 import threading
+import time
 
 from ... import crashlog
 from ...engine import BeanEngine
+from ...fields import NARROWING_KEYS
 from ...filters import windivert_for
 from ...gui import assistant_link, session_repro, sound
 from ...gui.advice import start_failure_message
@@ -17,12 +19,14 @@ from ...settings import apply_settings, warn_about_late_targeting, warn_at_start
 from ...summary import settings_summary
 from ...utils import clock_duration
 from . import summary
+from .events import MARKED
 from .form import LOCKS, START_ONLY
 from .notify import Notifier
 
 AREA = "window.session"
 STOPPED, STARTING, RUNNING, STOPPING = "stopped", "starting", "running", "stopping"
 RESET_S = 3.0                   # "Reset now" keeps every connection broken this long
+SILENT_S = 5.0                  # so long without a packet of the chosen traffic is worth a word
 
 
 class Session:
@@ -35,7 +39,9 @@ class Session:
         self.closing = False            # the window goes away: a start under way must not open the driver
         self.given = None               # the settings of the start under way, then of the session
         self.changed = Notifier()       # ()
+        self.marked = Notifier()        # (), after every bug moment
         self._target = ""
+        self._aimed = (0.0, 0)          # when the traffic was chosen, and the packets of it counted till then
         self._answers = queue.Queue()   # (what was under way, the error or None)
         self._worker = None
 
@@ -87,6 +93,8 @@ class Session:
             log.say(f"{T('log.error')}: {error}")
             return
         session_repro.apply(self.program.app, settings)
+        if any(settings[key] != form.applied[key] for key in NARROWING_KEYS):
+            self._aim()
         target = str(settings["target"]).strip()
         if target != self._target:
             warn_about_late_targeting(settings, log.say)
@@ -96,6 +104,7 @@ class Session:
         log.say(f"{T('log.applied_changes')}: {settings_summary(settings, current_language())}")
         self._set(RUNNING, settings)
         assistant_link.person_applied(self.program.app)
+        self._remember_target()
 
     def reset_now(self):
         if self.running:
@@ -103,11 +112,25 @@ class Session:
             self.program.log.say(T("log.resetting"))
 
     def mark(self):
-        """A bug was seen now: into the events and the log."""
-        if self.running:
-            self.engine.log_event("BUG", "events.bug_marker")
-            info = self.engine.session_info()
-            self.program.log.say(f"*** {T('log.bug_marked')} @ {info['elapsed']:.1f}s (seed={info['seed']}) ***")
+        """A bug was seen now: into the events and the log. Returns the event, or None when there is no
+        session to mark it in: the person behind a game has to hear that too."""
+        if not self.running:
+            self.program.log.say(T("win.log.not_marked"))
+            self._tone("error")
+            return None
+        event = self.engine.log_event("BUG", MARKED)
+        self.program.log.say(f"*** {T('log.bug_marked')} @ {event[0]:.1f}s (seed={self.engine.effective_seed()}) ***")
+        self._tone("mark")
+        self.marked.emit()
+        return event
+
+    def _aim(self):
+        self._aimed = time.monotonic(), self.engine.stats_snapshot()["scoped_seen"]
+
+    def _remember_target(self):
+        """For the next time. What an assistant tests is not what the person works on."""
+        if not assistant_link.test_running(self.program.app):
+            self.program.last_programs.note(self._target)
 
     # -- what it says -------------------------------------------------------------------------------- #
     def clock(self):
@@ -118,6 +141,20 @@ class Session:
         if left is not None:
             return T("session.time_left", time=clock_duration(left, round_up=True))
         return T("session.time_so_far", time=clock_duration(self.engine.session_info()["elapsed"]))
+
+    @property
+    def works(self):
+        """Does the running session change anything about the traffic, by its settings or by its scenario?"""
+        return self.running and (self.program.form.anything_set(self.program.form.applied)
+                                 or bool(self.program.scenario.playing))
+
+    @property
+    def unused(self):
+        """It was told whose traffic to change, and for a while now there has been none of it."""
+        if not (self.works and self.engine.targeting_active()):
+            return False
+        since, counted = self._aimed
+        return time.monotonic() - since >= SILENT_S and self.engine.stats_snapshot()["scoped_seen"] <= counted
 
     @property
     def target(self):
@@ -213,6 +250,8 @@ class Session:
         if note:
             program.log.say(T(note))
         self._target = str(settings["target"]).strip()
+        self._aim()
+        self._remember_target()
         self._tone("start")
         self._set(RUNNING, settings)
         program.log.say(f"{T('win.log.started')} {summary.in_words(program, settings, summary.NOW)}")

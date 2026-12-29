@@ -488,7 +488,8 @@ realmente em vigor.
 **Para mudar.** Em Configurações > Atalhos de teclado, clique em uma caixa e pressione as teclas;
 `Backspace` remove um atalho. Limpar o log não tem atalho até você dar um a ele. **De um jogo ou de
 outro programa:** Configurações > Atalhos de qualquer programa liga atalhos que funcionam enquanto
-outro programa está na frente - INICIAR / PARAR, a janela da sessão e três perfis -, cada um com
+outro programa está na frente - INICIAR / PARAR, a janela da sessão, marcar o momento de um
+bug (`Alt+Shift+M` no Windows, `Ctrl+Alt+M` no Linux) e três perfis -, cada um com
 duas teclas entre `Ctrl`, `Alt` e `Shift` (`Alt+Shift+S` inicia e para no Windows, `Ctrl+Alt+S` no
 Linux). Eles ficam desligados até você ligá-los, porque cada um é tirado de todos os outros
 programas enquanto o Bean Network Tester está rodando. No Linux com Wayland quem decide é o desktop:
@@ -693,8 +694,8 @@ são aleatórias e curtas, no meio de um tráfego que de resto é normal.
   recusada e nomeada.
 
 **Sessão:**
-- *Tempo de execução* - depois desse número de segundos, o programa **para sozinho** (exatamente
-  como se você clicasse em PARAR): a degradação desaparece, o driver é liberado. `0` = roda até o
+- *Tempo de execução* - depois desse tempo (segundos ou, por exemplo, `30m`, `1h30m` ou `1:30:00`),
+  o programa **para sozinho** (exatamente como se você clicasse em PARAR): a degradação desaparece, o driver é liberado. `0` = roda até o
   PARAR (o comportamento anterior, que é o padrão). O equivalente na CLI é `--duration`. Como o
   filtro de tráfego, ele é considerado **somente no INICIAR** ("Aplicar alterações" não mexe nele).
   O valor é salvo no arquivo de configuração e no comando de reprodução.
@@ -1187,7 +1188,7 @@ fora continuam sendo bloqueados em silêncio.
 | `--config FILE` / `--save-config FILE` | carrega / salva as configurações (JSON, compartilhado com a interface) |
 | `--scenario FILE` `--loop` | um cenário em linha do tempo (JSON) e a sua repetição em laço |
 | `--seed N` | semente de aleatoriedade - a mesma execução pode ser repetida |
-| `--duration N` | **tempo de execução em segundos** (0 = até o Ctrl+C, ou até a linha do tempo de um `--scenario` acabar). O mesmo campo existe na interface ("Sessão") |
+| `--duration TIME` | **tempo de execução**: segundos ou, por exemplo, `30m`, `1h30m` ou `1:30:00` (0 = até o Ctrl+C, ou até a linha do tempo de um `--scenario` acabar). O mesmo campo existe na interface ("Sessão") |
 | `--row-limit N` | uma configuração **só da interface**: máximo de linhas nas tabelas (0 = sem limite, padrão 50 000). Na CLI sem janela (headless) não faz nada - só é salva no arquivo de configuração e passa a valer quando esse arquivo é aberto na interface. O equivalente do campo "Limite de linhas" |
 | `--interval N` | com que frequência reportar, em segundos (maior que 0, no máximo 86 400 - o mesmo teto que o `--duration` tem, então um intervalo que nunca poderia disparar é recusado em vez de aceito) |
 | `--log-conns` | imprime as conexões observadas no final |
@@ -1837,6 +1838,7 @@ beantester/              o pacote de implementação
   damage.py              quanto uma sessão degradou: motivos de descarte, parcelas de perda/corrupção
   engine.py              threads de captura/injeção, estatísticas (BeanEngine)
   connlog.py             o registro de conexões da sessão: uma linha por fluxo, e o seu limite
+  eventlog.py           a lista de eventos da sessão: o que mudou, e os momentos que você marcou
   wallclock.py           a hora do dia de um momento medido pelo relógio próprio da sessão
   ice.py                 a coluna ICE: quais fluxos UDP levam STUN, e o caminho que os dados tomam
   driverwait.py          quanto os pacotes esperaram na fila do driver antes de a ferramenta recebê-los

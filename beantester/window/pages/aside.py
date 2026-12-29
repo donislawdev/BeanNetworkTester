@@ -6,6 +6,7 @@ from ...i18n import T
 from ...presets import SETTING_TO_PRESET
 from ...settings import DEFAULT_SETTINGS, unbounded_impairment
 from ..core import files, questions
+from ..core.networks import shown_name
 from ..core.summary import facts
 from ..widgets.base import label, px, set_tip
 from ..widgets.boxes import Banner, Card, Together
@@ -39,6 +40,8 @@ class Aside(QWidget):
             lines.addWidget(part)
         self.list = self.card.add(FitScroll(inside, "facts_least"))
         self.note = self.card.add(label(T("win.sum.empty"), ink="muted", wrap=True))
+        self.lost = self.card.add(Banner("info", " ", T("win.net.bring_back"), self.form.give_back, below=True,
+                                         on_close=self.form.let_go))
         self.reach = self.card.add(Banner("warn", T("win.sum.everything"), T("win.sum.choose_program"),
                                           lambda: open_tab(questions.tab_of("target_process")), below=True))
         box.addWidget(self.card)
@@ -69,6 +72,7 @@ class Aside(QWidget):
         form, title = self.form, self._title()
         self.card.title.setText(T(title))
         self.found = facts(self.program)
+        on = [fact for fact in self.found if fact.on]
         for at, part in enumerate(self.parts):
             part.put([fact for fact in self.found if fact.tab == at], len(self.found) >= MANY)
         self.list.setVisible(bool(self.found))
@@ -77,17 +81,22 @@ class Aside(QWidget):
         running = form.applied is not None
         self.note.setText(T("win.sum.while_running", button=T("buttons.apply")) if self.found else T("win.sum.empty"))
         self.note.setVisible(not self.found or title == "win.sum.running")
-        back = bool(form.cleared) and not self.found
+        back = bool(form.cleared) and not on
         self.clear.dress(text=T("win.sum.unclear" if back else "win.sum.clear"))
         set_tip(self.clear, T("win.sum.unclear_tip" if back else "win.sum.clear_tip"))
-        self.clear.setVisible(len(self.found) > 1 or back)
+        self.clear.setVisible(len(on) > 1 or back)
+        self.lost.setVisible(form.lost is not None)
+        if form.lost is not None:
+            self.lost.words.setText(T("win.net.replaced", name=shown_name(form.profile)))
         self.save.setEnabled(not form.faults and any(map(form.differs, SETTING_TO_PRESET)))
         # a session that does it already has the same warning above every page
-        self.reach.setVisible(bool(self.found) and bool(unbounded_impairment(form.values))
+        self.reach.setVisible(bool(on) and bool(unbounded_impairment(form.values))
                               and not (running and unbounded_impairment(form.applied)))
 
-    def _undo(self, keys):
-        if keys:
+    def _undo(self, keys, on):
+        if keys and not on:
+            self.form.bring_back(keys)
+        elif keys:
             self.form.replace({key: DEFAULT_SETTINGS[key] for key in keys})
         else:
             files.drop_scenario(self.program)
@@ -117,7 +126,7 @@ class Part(QWidget):
             line.setVisible(at < len(found))
             if at < len(found):
                 fact = found[at]
-                line.put(fact.name, fact.value, fact.keys, fact.waits,
+                line.put(fact.name, fact.value, fact.keys, fact.waits, fact.was, fact.on,
                          why=T("fields.locked_running") if fact.locked else "")
         self.head.setVisible(headed)
         self.setVisible(bool(found))

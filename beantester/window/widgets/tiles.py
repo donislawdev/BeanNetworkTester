@@ -9,13 +9,32 @@ from .base import KeyRing, pill, px, rounded, set_tip, text_width, tip_html
 from .buttons import Button
 
 
+class Star(Button):
+    """In the corner of a tile. A favourite shows it always, another one while a person is at its tile."""
+
+    def __init__(self, tile, on, press):
+        super().__init__("", "star_on" if on else "star", "star" if on else "mini",
+                         T("win.net.unstar" if on else "win.net.star"), press)
+        self.setParent(tile)
+        self.setFixedSize(px("mini"), px("mini"))
+        self.setCheckable(True)
+        self.setChecked(on)
+        self.setAccessibleName(T("win.net.star_of", name=tile.title))
+        self.on = on
+
+    def focusOutEvent(self, event):
+        super().focusOutEvent(event)
+        self.parent().show_star()
+
+
 class Tile(KeyRing, QPushButton):
     """A choice: icon and name, facts below. One widget, painted, so a hundred cost little."""
 
     tall, width_wanted, lines = "tile_height", "tile_width", 1
 
-    def __init__(self, title, facts, icon, checkable=True, menu=None):
-        """``menu()`` builds what the three dots in the corner open; without it there are no dots."""
+    def __init__(self, title, facts, icon, checkable=True, menu=None, star=None):
+        """``menu()`` builds what the three dots in the corner open; without it there are no dots.
+        ``star``: (is it a favourite, what a press on the star does)."""
         super().__init__()
         self.title, self.facts, self.icon_name = title, facts, icon
         self.dots = None
@@ -24,6 +43,8 @@ class Tile(KeyRing, QPushButton):
                                on_click=lambda: menu().open_at(self.dots))
             self.dots.setParent(self)
             self.dots.setFixedSize(px("mini"), px("mini"))
+        self.star = Star(self, *star) if star else None
+        self.show_star()
         self.said = title
         self.mark = ""                  # a word in the corner: something is going on there
         self.setCheckable(checkable)
@@ -35,6 +56,33 @@ class Tile(KeyRing, QPushButton):
 
     def sizeHint(self):
         return QSize(px(self.width_wanted), px(self.tall))
+
+    def parts(self):
+        """What of it can have the keyboard."""
+        return {"tile": self, "star": self.star, "dots": self.dots}
+
+    def show_star(self):
+        if self.star is not None:
+            wanted = self.star.on or self.underMouse() or self.hasFocus() or self.star.hasFocus()
+            if wanted == self.star.isHidden():
+                self.star.setVisible(wanted)
+                self.update()
+
+    def enterEvent(self, event):
+        super().enterEvent(event)
+        self.show_star()
+
+    def leaveEvent(self, event):
+        super().leaveEvent(event)
+        self.show_star()
+
+    def focusInEvent(self, event):
+        super().focusInEvent(event)
+        self.show_star()
+
+    def focusOutEvent(self, event):
+        super().focusOutEvent(event)
+        self.show_star()
 
     def _facts_top(self):
         return px(9) + px("icon") + px(2) + px(3)
@@ -61,7 +109,12 @@ class Tile(KeyRing, QPushButton):
             room -= self.dots.width() - px("space_xs")
         cut = text_width(self.title, bold=True) > room - px("icon") - px("space_s")
         self.said = self.title.split(" (")[0] if cut else self.title
-        cut = cut or self.lines == 1 and text_width(self.facts, role="font_caption") > self.width() - 2 * px("space_m")
+        room = self.width() - 2 * px("space_m")
+        if self.star:
+            self.star.move(self.width() - self.star.width() - px("space_xs"),
+                           self.height() - self.star.height() - px("space_xs"))
+            room = self.star.x() - px("space_m")
+        cut = cut or self.lines == 1 and text_width(self.facts, role="font_caption") > room
         self.setToolTip(tip_html(self.facts, self.title) if cut else "")
 
     def paintEvent(self, _event):
@@ -88,6 +141,8 @@ class Tile(KeyRing, QPushButton):
             words.setWidth(words.width() - painter.fontMetrics().horizontalAdvance(self.mark) - px("space_s"))
         painter.setPen(theme.color("text_soft" if on or self.lines > 1 else "text_muted"))
         below = QRectF(gap, self._facts_top(), self.width() - 2 * gap, self.height() - self._facts_top() - px(6))
+        if self.star and not self.star.isHidden():
+            below.setRight(self.star.x())
         if self.lines > 1:
             painter.drawText(below, Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, self.facts)
         else:

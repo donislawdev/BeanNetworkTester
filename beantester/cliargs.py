@@ -13,6 +13,7 @@ from .filters import CLI_FILTERS
 from .presets import PRESETS, closest_preset, preset_to_settings, resolve_preset
 from .settings import (DEFAULT_SETTINGS, build_matchers, load_config_file, parse_schedule,
                        range_errors)
+from .validators import seconds_from
 
 # The report cadence is bounded by the same ceiling as every other time value in
 # the program, taken from the registry rather than written down a second time -
@@ -36,6 +37,18 @@ class CliError(SystemExit):
 
     def __str__(self):
         return self.message
+
+
+def _run_time(text):
+    """The value of ``--duration``. ``float`` goes first, so NaN and infinity stay the range check's to name."""
+    try:
+        return float(text)
+    except ValueError:
+        seconds = seconds_from(text)
+    if seconds is None:
+        raise argparse.ArgumentTypeError(
+            f"not a length of time: {text!r} (seconds, or 30m, 1h30m, 1:30:00)")
+    return seconds
 
 
 def fail(code, message):
@@ -296,8 +309,8 @@ def build_arg_parser():
     p.add_argument("--flap-hold", action="store_true", help=_FLAP_HOLD_HELP)
     # default=None (NOT 0): --duration is a setting now, so a flag that is not
     # given must not override a --config file with a zero
-    p.add_argument("--duration", type=float, default=None,
-                   help="run time [s], 0 = until Ctrl+C - or, with a --scenario "
+    p.add_argument("--duration", type=_run_time, default=None,
+                   help="run time: seconds, or 30m, 1h30m, 1:30:00. 0 = until Ctrl+C - or, with a --scenario "
                         "that has a timeline, until that timeline runs out "
                         "(also settable in the GUI)")
     p.add_argument("--row-limit", type=float, default=None,

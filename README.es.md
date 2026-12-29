@@ -492,7 +492,8 @@ realmente en vigor.
 **Cambiarlos.** En Ajustes > Atajos de teclado, haga clic en un cuadro y pulse las teclas;
 `Backspace` quita un atajo. Borrar el registro no tiene atajo hasta que le asigne uno. **Desde un
 juego u otro programa:** Ajustes > Atajos desde cualquier programa activa atajos que funcionan
-mientras otro programa está delante - INICIAR / DETENER, la ventana de sesión y tres perfiles -,
+mientras otro programa está delante - INICIAR / DETENER, la ventana de sesión, marcar el
+momento de un fallo (`Alt+Shift+M` en Windows, `Ctrl+Alt+M` en Linux) y tres perfiles -,
 cada uno con dos de `Ctrl`, `Alt` y `Shift` (`Alt+Shift+S` inicia y detiene en Windows, `Ctrl+Alt+S`
 en Linux). Están desactivados hasta que los active, porque cada uno se le quita a todos los demás
 programas mientras Bean Network Tester está en marcha. En Linux con Wayland decide el escritorio: al
@@ -706,8 +707,8 @@ normal.
   nombra.
 
 **Sesión:**
-- *Tiempo de ejecución* - pasados estos segundos, el programa **se detiene solo** (exactamente como
-  si se pulsara DETENER): el deterioro desaparece y el controlador se libera. `0` = funciona hasta
+- *Tiempo de ejecución* - pasado este tiempo (segundos o, por ejemplo, `30m`, `1h30m` o `1:30:00`),
+  el programa **se detiene solo** (exactamente como si se pulsara DETENER): el deterioro desaparece y el controlador se libera. `0` = funciona hasta
   DETENER (el comportamiento anterior, el predeterminado). El equivalente en la CLI es `--duration`.
   Como el filtro de tráfico, se tiene en cuenta **solo en INICIAR** ("Aplicar cambios" no lo toca).
   El valor se guarda en el archivo de configuración y en el comando de reproducción.
@@ -1208,7 +1209,7 @@ conexiones que llegan desde fuera se siguen bloqueando en silencio.
 | `--config FILE` / `--save-config FILE` | cargar / guardar ajustes (JSON, compartido con la GUI) |
 | `--scenario FILE` `--loop` | un escenario de línea de tiempo (JSON) y su repetición en bucle |
 | `--seed N` | semilla de aleatoriedad: la misma ejecución se puede repetir |
-| `--duration N` | **tiempo de ejecución en segundos** (0 = hasta Ctrl+C, o hasta que se agota la línea de tiempo de un `--scenario`). El mismo campo está en la GUI ("Sesión") |
+| `--duration TIME` | **tiempo de ejecución**: segundos o, por ejemplo, `30m`, `1h30m` o `1:30:00` (0 = hasta Ctrl+C, o hasta que se agota la línea de tiempo de un `--scenario`). El mismo campo está en la GUI ("Sesión") |
 | `--row-limit N` | un ajuste **solo de la GUI**: máximo de filas en las tablas (0 = sin límite, 50 000 por defecto). En la CLI sin ventana no hace nada: solo se guarda en el archivo de configuración y surte efecto cuando esa configuración se abre en la GUI. El equivalente del campo "Límite de filas" |
 | `--interval N` | cada cuánto informar, en segundos (mayor que 0, como máximo 86 400: el mismo tope que tiene `--duration`, así que un intervalo que nunca podría activarse se rechaza en lugar de aceptarse) |
 | `--log-conns` | imprime las conexiones observadas al final |
@@ -1870,6 +1871,7 @@ beantester/              el paquete de la implementación
   damage.py              cuánto dañó una sesión: motivos de descarte, proporciones de pérdida/corrupción
   engine.py              hilos de captura/inyección, estadísticas (BeanEngine)
   connlog.py             el registro de conexiones de la sesión: una fila por flujo, y su tope
+  eventlog.py           la lista de eventos de la sesión: qué cambió, y los momentos que marcó
   wallclock.py           la hora del día de un momento que midió el reloj propio de la sesión
   ice.py                 la columna ICE: qué flujos UDP llevan STUN, y el camino que toman los datos
   driverwait.py          cuánto esperaron los paquetes en la cola del controlador antes de que la herramienta los recibiera

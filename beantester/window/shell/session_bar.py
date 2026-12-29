@@ -24,7 +24,7 @@ class SessionBar(QFrame):
         self.program, self.session, self.form = program, program.session, program.form
         self.quiet = False          # a page with a button of its own is open: that one is the loud one
         self.icon = Icon("dot", "text_muted", "icon")
-        self.state = Value("", bold=True)
+        self.state = Value("", bold=True, grows=False)
         self.what = ElidedLabel("", ink="muted")
         self.apply = Button(T("buttons.apply"), "check", "primary", on_click=self.session.apply)
         self.back = Button(T("win.bar.discard"), look="quiet", on_click=self.form.take_back,
@@ -55,10 +55,13 @@ class SessionBar(QFrame):
         return summary.in_words(self.program, values, of_session if live else summary.BEFORE)
 
     def clock(self):
-        """On every tick: only the time."""
-        said = self.session.clock()
+        """On every tick: the time, and how many connections the session has changed so far."""
+        said, idle, affected = self.session.clock(), self.program.warnings.idle, self.program.samples.affected
         if said and not self.form.faults:
-            self.state.put(T("win.bar.running_for", clock=said), "warn" if self.program.warnings.idle else "good")
+            title = T("win.bar.running_for", clock=said)
+            if affected and not idle:
+                title += " · " + T("win.bar.affected", n=f"{affected:,}")
+            self.state.put(title, "warn" if idle else "good")
 
     def refresh(self):
         """After a change of the form or of the session, never on the clock."""

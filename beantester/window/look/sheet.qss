@@ -51,8 +51,14 @@ QPushButton[look]:disabled, QPushButton[look="primary"]:disabled, QPushButton[lo
 QPushButton[look="quiet"]:disabled, QPushButton[look="link"]:disabled, QPushButton[look="inline"]:disabled { background: transparent; border-color: transparent; color: $text_disabled; }
 QPushButton[look="inline"] { background: transparent; border-color: transparent; color: $accent_text; padding: 0; min-height: ${mini}px; text-align: left; }
 QPushButton[look="inline"]:hover { text-decoration: underline; }
-QPushButton[look="mini"] { background: transparent; border-color: transparent; min-height: 0; padding: 0; }
-QPushButton[look="mini"]:hover { background: $control_hover; }
+QPushButton[look="fold"] { background: transparent; border-color: transparent; padding: 0; min-height: ${mini}px; text-align: left; font-weight: 600; }
+QPushButton[look="fold"]:hover { color: $accent_text; }
+QPushButton[look="mini"], QPushButton[look="star"] { background: transparent; border-color: transparent; min-height: 0; padding: 0; }
+QPushButton[look="mini"]:hover, QPushButton[look="star"]:hover { background: $control_hover; }
+QPushButton[look="chip"] { background: transparent; color: $text_soft; min-height: 0; padding: 0 ${space_s}px; font-size: ${font_caption}px; }
+QPushButton[look="chip"]:hover { background: $control; color: $text; }
+QPushButton[look="chip"]:checked { background: $accent_soft; color: $text; border-color: $accent; }
+QPushButton[look="chip"]:focus { border-color: $focus; }
 QPushButton::menu-indicator { width: 0; }
 
 QLineEdit, QComboBox { background: $input; color: $text; border: 1px solid $control_edge; border-radius: ${radius_control}px;

@@ -63,14 +63,17 @@ class Notices(QWidget):
             banner.deleteLater()
         for at, (name, (kind, words)) in enumerate(wanted.items()):
             if name not in self.shown:
-                banner = Banner(kind, words, *self._answer(name))
+                banner = Banner(kind, words, **self._answer(name))
                 self.box.insertWidget(at, banner)
                 self.shown[name] = ((kind, words), banner)
         self.setVisible(bool(wanted))
 
     def _answer(self, name):
-        """(the words of its button, what it does). Only a fault is over once it was read: the others go
-        away when their reason does."""
+        """What a person can do about it. Only a fault is over once it was read: the others go away when
+        their reason does. "It reaches everything" may be just what is wanted, so that one can be put away."""
         program = self.program
-        return {"fault": (T("buttons.close"), program.session.heard),
-                "reach": (T("win.sum.choose_program"), lambda: program.go("simulation", "target_process"))}.get(name, ())
+        return {"fault": {"action": T("buttons.close"), "on_click": program.session.heard},
+                "reach": {"action": T("win.sum.choose_program"),
+                          "on_click": lambda: program.go("simulation", "target_process"),
+                          "on_close": lambda: program.warnings.close("reach"),
+                          "close_tip": T("win.warn.hide")}}.get(name, {})

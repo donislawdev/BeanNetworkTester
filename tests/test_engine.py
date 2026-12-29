@@ -432,6 +432,15 @@ def test_scoped_is_a_sticky_session_record():
     check("a never-scoped flow is not marked impaired", row(5001)["scoped"] is False,
           f"(scoped={row(5001)['scoped']})")
 
+    # the session's count of them is the count of such rows, whatever the packets did in between
+    def affected():
+        return eng.session_info()["connections_affected"]
+    check("one connection is affected, once", affected() == 1, f"({affected()})")
+    eng._conns_log.log((5001, "2.2.2.2", 80), "2.2.2.2", 80, 5001, True, 100, 5.0, "TCP", scoped=True)
+    check("one that comes into scope later is counted then", affected() == 2, f"({affected()})")
+    eng._conns_log.clear()
+    check("a new session begins at none", affected() == 0, f"({affected()})")
+
 
 def test_set_seed_variants():
     sh = BeanEngine()

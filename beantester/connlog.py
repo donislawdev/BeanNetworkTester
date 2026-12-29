@@ -80,6 +80,9 @@ class ConnectionLog:
         self._process_for = process_for
         self._pid_for = pid_for
         self._ice = IceWatch()
+        # Rows that were ever in impairment scope, since clear(). One that was trimmed stays
+        # counted, and counts again if its flow comes back as a new row.
+        self.affected = 0
         # What time of day a row's ``first`` and ``last`` were. Noted where a session
         # begins (clear) and on every tick of the upkeep (trim), never per packet.
         self.clock = WallClock()
@@ -92,6 +95,7 @@ class ConnectionLog:
         with self._lock:
             self.rows.clear()
             self._ice.clear()
+            self.affected = 0
 
     def ice_tick(self, now):
         """The event log's line when the ICE path with the data changed, or ``None``
@@ -286,6 +290,8 @@ class ConnectionLog:
             # packets before it out. The flag alone read "yes" for a call whose
             # media all passed. Both come from this packet's own verdict.
             if scoped:
+                if not c["scoped"]:
+                    self.affected += 1
                 c["scoped"] = True
                 c["scoped_packets"] += 1
             c["last"] = now

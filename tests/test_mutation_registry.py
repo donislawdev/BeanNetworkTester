@@ -3510,7 +3510,7 @@ MUTATIONS = [
     {
         # a reset, a bug marker or a warning cut the Ping's run as if the session changed.
         "label": "engine: every event kind moves the session mark",
-        "file": "beantester/engine.py",
+        "file": "beantester/eventlog.py",
         "old": "            if kind in MARK_KINDS:\n",
         "new": "            if True:\n",
         "test": "test_the_session_mark_moves_only_when_the_impairing_changes",
@@ -11611,7 +11611,7 @@ MUTATIONS = [
         # Ping splits its results at a mark: a path change would split them for a
         # change that alters nothing the session does to traffic.
         "label": "engine: a PATH event becomes a session mark",
-        "file": "beantester/engine.py",
+        "file": "beantester/eventlog.py",
         "old": "MARK_KINDS = frozenset({\"START\", \"CHANGE\", \"SCENARIO\", \"STOP\"})",
         "new": "MARK_KINDS = frozenset({\"START\", \"CHANGE\", \"SCENARIO\", \"STOP\", \"PATH\"})",
         "test": "test_the_watchdog_logs_the_path_as_an_event_that_is_no_session_mark",

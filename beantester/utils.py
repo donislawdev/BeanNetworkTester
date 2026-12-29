@@ -297,6 +297,21 @@ def human_duration(seconds: Any) -> str:
     return f"{minutes}m {secs}s"
 
 
+def length_text(seconds: Any) -> str:
+    """A length of time as a person sets one: ``30 min``, ``1 h 30 min``, ``0 s``.
+
+    Only the parts there are, unlike ``human_duration``, and nothing is rounded away: a time
+    that is not whole seconds is written in seconds. ``validators.seconds_from`` reads it back.
+    """
+    value = max(0.0, to_number(seconds))
+    if not value.is_integer():
+        return f"{number_string(value)} s"
+    minutes, secs = divmod(int(value), 60)
+    hours, minutes = divmod(minutes, 60)
+    parts = [f"{amount} {unit}" for amount, unit in ((hours, "h"), (minutes, "min"), (secs, "s")) if amount]
+    return " ".join(parts) or "0 s"
+
+
 def clock_duration(seconds: Any, round_up: bool = False) -> str:
     """A running clock's face: ``4:32``, ``1:02:03`` (hours keep counting past 24).
 

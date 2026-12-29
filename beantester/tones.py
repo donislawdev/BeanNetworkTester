@@ -1,4 +1,4 @@
-"""Three short tones: a session started, a session stopped, a START that failed.
+"""Short tones: a session started, a session stopped, a START that failed, a bug moment was marked.
 
 Made here, in memory, as 16-bit mono WAV, so no sound file ships with the program:
 nothing to lose from the package, no licence to carry and nothing that differs by
@@ -11,7 +11,8 @@ of plain sine notes at the same two pitches) as unpleasant and too alike, so now
 
 * start - three notes going UP a major chord, high (C5 E5 G5): "on";
 * stop - two notes going DOWN, a register lower and slower (G4 C4): "off";
-* failure - one low note twice (A3 A3).
+* failure - one low note twice (A3 A3);
+* mark - one high note (A5), alone and higher than any of the others.
 
 The start's notes are all above the stop's, and there are three of them against two:
 two independent cues. Each note is struck rather than switched on: a few ms of
@@ -38,6 +39,7 @@ NOTES = {
     "start": ((0.0, 523.25, 0.22), (0.07, 659.26, 0.22), (0.14, 783.99, 0.3)),
     "stop": ((0.0, 392.0, 0.24), (0.12, 261.63, 0.34)),
     "error": ((0.0, 220.0, 0.12), (0.17, 220.0, 0.16)),
+    "mark": ((0.0, 880.0, 0.2),),
 }
 
 

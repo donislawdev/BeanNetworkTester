@@ -181,7 +181,7 @@ def test_the_check_of_raw_values_can_fail():
 # -- the catalogue ----------------------------------------------------------------------------------------- #
 # Not on the page: a base that is not drawn by itself, or a part of one that is there.
 PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "Explain",
-         "TabbedPage"}
+         "TabbedPage", "Star"}
 
 
 def components():

@@ -215,7 +215,7 @@
   "setting.dst_port": "Omezí poškozování na tyto vzdálené porty: čísla, seznamy, rozsahy nebo porovnání jako >1024, s ! pro vynechání. Prázdné znamená libovolný port. Je-li nastavená i adresa, musí provoz odpovídat oběma.",
   "setting.dup": "Podíl paketů, které dorazí dvakrát, skutečný příznak špatné sítě.",
   "setting.dup_up": "Podíl odeslaných paketů, které dorazí dvakrát. Použije se, jen když jsou zapnuté samostatné hodnoty pro odesílání.",
-  "setting.duration": "Sám ukončí relaci po tolika sekundách. 0 znamená, že běží, dokud ji nezastavíte. Na příkazovém řádku ukončí běh i scénář, který se neopakuje, když skončí jeho časová osa.",
+  "setting.duration": "Sám ukončí relaci po této době: v sekundách, nebo například 30m, 1h 30m či 1:30:00. 0 znamená, že běží, dokud ji nezastavíte. Na příkazovém řádku ukončí běh i scénář, který se neopakuje, když skončí jeho časová osa.",
   "setting.filter": "Který provoz nástroj vůbec zachytává. Co vynechá, projde beze změny a nezapočítá se. Tento seznam volí směry, protokoly a loopback; chcete-li mířit na jednu adresu nebo port, použijte {{app.frames.destination}}.",
   "setting.flap_down": "Jakou část každé periody je linka mimo. 40 při periodě 10 sekund znamená 4 sekundy výpadek a 6 provoz, pořád dokola.",
   "setting.flap_hold": "Pakety, které dorazí během výpadku, nejsou zahozeny, ale čekají a po jeho skončení se doručí v pořadí. Tak programu připadá přepnutí Wi-Fi nebo rádio probouzející se ze spánku. Zpoždění se přidá až po čekání a omezení rychlosti tu dávku rozloží v čase. V jednom výpadku čeká nejvýš 10 000 paketů; zbytek se zahodí.",

@@ -134,7 +134,7 @@ def test_nothing_is_registered_until_the_person_turns_it_on():
 
         app.set_pref("global_enabled", True)
         keymap.bind(app)
-        assert [a for a, _ in fake.tables[-1]] == ["start_stop", "countdown_window"]
+        assert [a for a, _ in fake.tables[-1]] == ["start_stop", "countdown_window", "mark_bug"]
         assert fake.tables[-1][0][1] == app.pref("global.start_stop")
         assert all(a not in ("profile_1", "profile_2", "profile_3")
                    for a, _ in fake.tables[-1]), "a slot without a profile takes nothing"
@@ -184,6 +184,11 @@ def test_a_press_from_another_program_starts_stops_and_switches():
         assert selected == [("presets.perfect", True)]
         global_shortcuts.fire(app, "profile_3")              # nothing chosen
         assert selected == [("presets.perfect", True)]
+
+        marks = []
+        app.mark_bug = lambda: marks.append(1)
+        global_shortcuts.fire(app, "mark_bug")
+        assert marks == [1]
 
         before = app.pref("countdown_window")
         global_shortcuts.fire(app, "countdown_window")

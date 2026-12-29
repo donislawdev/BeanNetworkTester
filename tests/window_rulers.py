@@ -30,6 +30,12 @@ def wait(ms=0):
     loop.exec()
 
 
+def alive(window):
+    """One tick, and the loop of the toolkit gets its turn, as in a window that is looked at."""
+    window.tick()
+    wait(5)
+
+
 class Look:
     """Everything under ``root``, asked of Qt once for all the rulers: that is most of what they cost."""
 

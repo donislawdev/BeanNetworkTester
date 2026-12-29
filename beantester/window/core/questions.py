@@ -80,7 +80,10 @@ EXAMPLES = {
     "dst_ip": "192.168.1.10, 10.0.0.5", "dst_port": "443, 8000-8080",
     "block_ip": "192.168.1.10, 10.0.0.5", "block_port": "443, 8000-8080",
     "payload_udp": "64-1472", "payload_tcp": "64-1472",
+    "duration": "30m, 1h 30m, 1:30:00",
 }
+# Under a field: the values most people want, one press away.
+READY = {"duration": (300, 900, 1800, 3600)}
 
 
 def example(key):
@@ -132,7 +135,8 @@ def item_name(item):
 
 def chosen(item, values):
     """The words of what is chosen in a ONE_OF. A file can hold two that exclude each other: both."""
-    return ", ".join(T(words) for key, words in ONE_OF[item].choices if key and values[key])
+    choices = ONE_OF[item].choices
+    return ", ".join(T(words) for key, words in choices if key and values[key]) or T(dict(choices)[""])
 
 
 def items_by_tab():
@@ -143,11 +147,6 @@ def items_by_tab():
 
 def all_link_rows():
     return [row for _group, rows in LINK_ROWS for row in rows]
-
-
-def link_rows_set(form):
-    """The rows of the link's table that change something."""
-    return [row for row in all_link_rows() if form.differs(row[0]) or (row[1] and form.differs(row[1]))]
 
 
 def tab_of(section):
@@ -189,7 +188,11 @@ def whose(values):
 
 
 def field_unit(field):
-    """("B", "0 = off") out of "B (0=off)": a unit stands in the field, an explanation beside it."""
+    """("B", "0 = off") out of "B (0=off)": a unit stands in the field, an explanation beside it.
+
+    A length of time says its own units: "1 h 30 min"."""
+    if field.length:
+        return "", ""
     said = T(field.unit_key) if field.unit_key else field.unit
     for mark in ("(", chr(0xFF08)):             # U+FF08, the full-width "("
         unit, found, more = said.partition(mark)

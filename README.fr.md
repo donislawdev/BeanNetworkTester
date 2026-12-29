@@ -508,7 +508,8 @@ est réellement en vigueur.
 touches ; `Backspace` supprime un raccourci. Effacer le journal n'a pas de raccourci tant que vous
 ne lui en donnez pas un. **Depuis un jeu ou un autre programme :** Paramètres > Raccourcis depuis
 n'importe quel programme active des raccourcis qui fonctionnent pendant qu'un autre programme est au
-premier plan - DÉMARRER / ARRÊTER, la fenêtre de session et trois profils -, chacun avec deux
+premier plan - DÉMARRER / ARRÊTER, la fenêtre de session, le marquage du moment d'un bug
+(`Alt+Shift+M` sous Windows, `Ctrl+Alt+M` sous Linux) et trois profils -, chacun avec deux
 touches parmi `Ctrl`, `Alt` et `Shift` (`Alt+Shift+S` démarre et arrête sous Windows, `Ctrl+Alt+S`
 sous Linux). Ils restent désactivés tant que vous ne les activez pas, car chacun est retiré à tous
 les autres programmes pendant que Bean Network Tester tourne. Sous Linux avec Wayland, c'est le
@@ -729,8 +730,8 @@ par ailleurs normal.
   ces bornes est refusée et nommée.
 
 **Session :**
-- *Durée d'exécution* - après ce nombre de secondes, le programme **s'arrête de lui-même**
-  (exactement comme si vous cliquiez sur ARRÊTER) : la dégradation disparaît, le pilote est libéré.
+- *Durée d'exécution* - après cette durée (des secondes ou, par exemple, `30m`, `1h30m` ou
+  `1:30:00`), le programme **s'arrête de lui-même** (exactement comme si vous cliquiez sur ARRÊTER) : la dégradation disparaît, le pilote est libéré.
   `0` = tourne jusqu'à ARRÊTER (le comportement précédent, par défaut). L'équivalent en CLI est
   `--duration`. Comme le filtre de trafic, elle n'est prise en compte **qu'au DÉMARRER** ("Appliquer
   les changements" n'y touche pas). La valeur est enregistrée dans le fichier de configuration et
@@ -1240,7 +1241,7 @@ connexions qui arrivent de l'extérieur, restent bloqués en silence.
 | `--config FILE` / `--save-config FILE` | charge / enregistre les réglages (JSON, partagé avec l'interface) |
 | `--scenario FILE` `--loop` | un scénario chronologique (JSON) et sa lecture en boucle |
 | `--seed N` | graine d'aléa - la même exécution peut être répétée |
-| `--duration N` | **durée d'exécution en secondes** (0 = jusqu'à Ctrl+C, ou jusqu'à ce qu'une chronologie `--scenario` soit épuisée). Le même champ existe dans l'interface ("Session") |
+| `--duration TIME` | **durée d'exécution** : des secondes ou, par exemple, `30m`, `1h30m` ou `1:30:00` (0 = jusqu'à Ctrl+C, ou jusqu'à ce qu'une chronologie `--scenario` soit épuisée). Le même champ existe dans l'interface ("Session") |
 | `--row-limit N` | un réglage **propre à l'interface** : nombre maximal de lignes dans les tables (0 = pas de limite, 50 000 par défaut). En CLI sans fenêtre, il ne fait rien - il est seulement enregistré dans le fichier de configuration et prend effet quand cette configuration est ouverte dans l'interface. L'équivalent du champ "Limite de lignes" |
 | `--interval N` | fréquence des rapports, en secondes (supérieure à 0, au plus 86 400 - le même plafond que `--duration`, de sorte qu'un intervalle qui ne pourrait jamais se déclencher est refusé au lieu d'être accepté) |
 | `--log-conns` | affiche les connexions observées à la fin |
@@ -1910,6 +1911,7 @@ beantester/              le paquet d'implémentation
   damage.py              ampleur des dégâts d'une session : raisons d'abandon, parts de perte/corruption
   engine.py              threads de capture/réinjection, statistiques (BeanEngine)
   connlog.py             le journal des connexions de la session : une ligne par flux, et son plafond
+  eventlog.py           la liste des événements de la session : ce qui a changé, et les moments que vous avez marqués
   wallclock.py           l'heure du jour d'un instant mesuré par l'horloge propre à la session
   ice.py                 la colonne ICE : quels flux UDP portent du STUN, et le chemin que prennent les données
   driverwait.py          combien de temps les paquets ont attendu dans la file du pilote avant l'outil

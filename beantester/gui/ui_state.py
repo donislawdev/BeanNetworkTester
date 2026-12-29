@@ -21,6 +21,9 @@ DEFAULTS = {
     "event_sort": {"col": "t", "reverse": False},
     "tables": {},             # table id -> its column layout (table_layouts.py)
     "profile": "",
+    "recent_targets": [],     # programs of the last sessions, the newest first (window/core/last_programs.py)
+    "favourite_networks": [], # names, own and ready ones (window/core/networks.py)
+    "folded_networks": [],    # groups of networks a person folded away
 }
 
 

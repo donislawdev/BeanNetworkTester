@@ -55,6 +55,7 @@ class Form:
         self.networks = networks
         self.profile = FIRST_NETWORK
         self.cleared = None                 # what "Clear all" took away, offered back while nothing is set
+        self.lost = None                    # own values a chosen network replaced, offered back until others come
         self.changed = Notifier()           # (keys)
 
     # -- filling it in --------------------------------------------------------------------------- #
@@ -88,7 +89,7 @@ class Form:
             self.faults.pop(key, None)
         touched |= self._drop_sleeping_faults()
         if any(key in SETTING_TO_PRESET for key in touched):
-            self.profile = self._matching_network()
+            self.profile, self.lost = self._matching_network(), None
         self.changed.emit(touched)
 
     def _copy_mirrors(self, switch):
@@ -112,7 +113,7 @@ class Form:
             del self.faults[key]
         return gone
 
-    def replace(self, values, network=None):
+    def replace(self, values, network=None, lost=None):
         """Everything ``values`` names, exactly as it is there: a file, a network, a test of an
         assistant. No mirrors are copied, the values already say what upload gets. A file edited by
         hand can hold a number no field takes: it is shown as a mistake, not used."""
@@ -125,15 +126,43 @@ class Form:
                 self.faults[key], self.typed[key] = str(fault), str(value)
         touched |= self._drop_sleeping_faults()
         self.profile = self._matching_network() if network is None else network
+        if any(key in SETTING_TO_PRESET for key in touched):
+            self.lost = lost
         self.changed.emit(touched)
 
     def load_network(self, name):
-        self.replace(preset_to_settings(self.networks.get(name)), name)
+        """Values that were nobody's network are saved nowhere: ``give_back`` has them, also after a second
+        and a third network was tried."""
+        lost = self.lost if self.profile else {key: self.values[key] for key in SETTING_TO_PRESET}
+        self.replace(preset_to_settings(self.networks.get(name)), name, lost)
+
+    def give_back(self):
+        if self.lost is not None:
+            self.replace(self.lost)
+
+    def let_go(self):
+        """The person does not want them any more."""
+        self.lost = None
+        self.changed.emit(set())
 
     def take_back(self):
         """Back to what the running session does."""
         if self.applied is not None:
             self.replace({**self.applied, **{key: self.values[key] for key in UI_ONLY_KEYS}})
+
+    def bring_back(self, keys):
+        """What these settings do in the running session. The switch they need there goes on, and what else it
+        wakes keeps doing what it does now."""
+        applied, values = self.applied, {}
+        if applied is None:
+            return
+        for switch in {FIELDS[key].live_when for key in keys if not self.dormant(key, applied)} - {""}:
+            if not self.values[switch]:
+                values.update({**self._mirrors(switch), switch: True})
+        for key in keys:
+            mirror = FIELDS[key].mirror_of
+            values[key] = applied[mirror if mirror and self.dormant(key, applied) else key]
+        self.replace(values)
 
     def clear(self):
         """Everything back to a network that works normally, as one change."""
@@ -207,13 +236,14 @@ class Form:
         return all(key == "asym" or self.dormant(key) and self.dormant(key, values)
                    or self._effect(key, self.values) == self._effect(key, values) for key in keys)
 
-    def differs(self, key):
+    def differs(self, key, values=None):
         """Not as in a fresh window. "Separate upload" is seen in the values it separates."""
-        return key != "asym" and not self.dormant(key) and self.values[key] != DEFAULT_SETTINGS[key]
+        values = self.values if values is None else values
+        return key != "asym" and not self.dormant(key, values) and values[key] != DEFAULT_SETTINGS[key]
 
-    def anything_set(self):
+    def anything_set(self, values=None):
         """Does it change anything about the traffic? Choosing WHOSE traffic alone does not."""
-        return any(FIELDS[key].impairs and self.differs(key) for key in self.values)
+        return any(FIELDS[key].impairs and self.differs(key, values) for key in self.values)
 
     def nothing_differs(self):
         return not any(self.differs(key) for key in self.values if key not in APART)

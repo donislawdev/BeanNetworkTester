@@ -31,11 +31,13 @@ class Small(Modal):
 
 class AskName(Small):
     """``check(text)`` says (what is wrong or "", a word of warning or "", what the button does)."""
+    ASKED = "win.ask.name"          # what the field is called for a screen reader
+    LEAVES = "buttons.cancel"
 
     def __init__(self, parent, title, about, name, check, extra=""):
         super().__init__(parent, title, about)
         self.check = check
-        self.field = Input(name=T("win.ask.name"))
+        self.field = Input(name=T(self.ASKED))
         self.field.setMaximumWidth(px("dialog_width"))
         self.field.setText(name)
         self.field.selectAll()
@@ -47,7 +49,7 @@ class AskName(Small):
         self.box.addWidget(self.note)
         if extra:
             self.box.addWidget(Banner("info", extra))
-        self.close_with(Button(T("buttons.cancel"), on_click=self.reject), self.yes)
+        self.close_with(Button(T(self.LEAVES), on_click=self.reject), self.yes)
         self._look(name)
         self.field.setFocus()
 
@@ -62,8 +64,20 @@ class AskName(Small):
         self.yes.setEnabled(not fault)
 
     def answer(self):
-        """The name, or "" when the window was closed."""
-        return self.field.text().strip() if self.exec() else ""
+        """What was typed, or None when the window was closed."""
+        return self.field.text().strip() if self.exec() else None
+
+
+class AskNote(AskName):
+    """A line of a person's own words, which may stay empty too. Leaving takes nothing back, so it is not
+    called "Cancel"."""
+    ASKED, LEAVES = "win.note.what", "buttons.close"
+
+    def __init__(self, parent, title, about, note, longest):
+        super().__init__(parent, title, about, note, lambda text: (
+            "", "", T("win.note.save" if text.strip() or not note else "win.note.remove")))
+        self.field.setPlaceholderText(T("win.note.example"))
+        self.field.setMaxLength(longest)
 
 
 class AskFirst(Small):

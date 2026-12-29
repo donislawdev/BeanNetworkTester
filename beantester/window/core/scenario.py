@@ -6,6 +6,7 @@ from .notify import Notifier
 class ScenarioChoice:
     def __init__(self):
         self.chosen, self.name, self._loop = None, "", False
+        self.playing = ""               # the name of the one the last session began with
         self.changed = Notifier()       # ()
 
     def use(self, scenario, name, loop=None):
@@ -24,6 +25,7 @@ class ScenarioChoice:
         self.changed.emit()
 
     def play(self, engine, settings, say):
+        self.playing = self.name
         if self.chosen is not None:
             self.chosen.loop = self._loop
             engine.start_scenario(self.chosen, settings, log=say)
