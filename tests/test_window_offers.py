@@ -122,6 +122,53 @@ def test_what_a_switch_wakes_keeps_doing_what_it_does_now(program):
     assert (form.values["latency_up"], form.values["loss"], form.values["loss_up"]) == (90, 7, 7)
 
 
+def on_the_bar(program, begins):
+    return summary.not_applied(program, begins) if program.form.pending() else summary.in_words(
+        program, program.form.applied or program.form.values, begins)
+
+
+def test_the_network_of_the_session_keeps_its_name_while_changes_wait(program):
+    """"Not applied yet: Latency" alone left out what the session goes on with."""
+    form = program.form
+    program.choose_network("presets.cafe")
+    assert form.playing() == "", "nothing runs yet"
+    play(program)
+    cafe, waits = networks.shown_name("presets.cafe"), T("win.bar.pending", names="")
+    assert form.playing() == "presets.cafe" and cafe in on_the_bar(program, summary.NOW)
+    program.choose_network("presets.lte")
+    assert (form.profile, form.playing()) == ("presets.lte", "presets.cafe")
+    said = on_the_bar(program, summary.NOW)
+    assert cafe in said and waits in said and networks.shown_name("presets.lte") not in said
+    assert on_the_bar(program, summary.NOT_YET).startswith(waits), "it imitates nothing for anybody yet"
+    form.put("latency", "7")
+    assert (form.profile, form.playing()) == ("", "presets.cafe")
+    program.session.apply()
+    assert form.playing() == "" and T("win.bar.own", n=len(facts(program))) in on_the_bar(program, summary.NOW)
+    form.put("loss", "9")
+    assert on_the_bar(program, summary.NOW).startswith(waits), "values without a name have none"
+    end(program)
+    assert form.playing() == ""
+
+
+def test_a_session_that_only_watches_is_not_said_to_imitate(program):
+    play(program)
+    program.form.put("latency", "7")
+    assert on_the_bar(program, summary.NOW).startswith(T("win.bar.pending", names=""))
+
+
+@pytest.mark.parametrize("typed, does", [
+    ({}, False), ({"target": "chrome.exe", "duration": "60", "dst_port": "443"}, False), ({"latency": "5"}, True),
+    ({"block_port": "53"}, True), ({"down": "100"}, True)], ids=str)
+def test_start_does_something_only_when_the_traffic_would_change(program, typed, does):
+    for key, raw in typed.items():
+        program.form.put(key, raw)
+    assert summary.would_change(program) is does
+    said = summary.in_words(program, program.form.values, summary.BEFORE)
+    assert (said == T("win.bar.would_watch")) is not does
+    program.scenario.use(object(), "steps.json")
+    assert summary.would_change(program), "its steps do"
+
+
 def test_every_setting_says_something_when_it_is_empty(program):
     """"12 -> " would be a riddle."""
     for _tab, item in questions.items_by_tab():

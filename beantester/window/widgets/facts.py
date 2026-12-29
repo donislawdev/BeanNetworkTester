@@ -1,4 +1,4 @@
-"""A line of a summary: a name, its value and a cross that takes it back."""
+"""A line of a summary: a name, its value and a small button that takes it back."""
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QWidget
@@ -14,15 +14,16 @@ TO = " → "
 
 
 class Fact(QWidget):
-    """One thing Start will do, with a cross that takes it back. Painted: there can be fifty of them.
+    """One thing Start will do, with a cross that takes it away. Painted: there can be fifty of them.
 
-    A change that waits says both values, "30 ms → 120 ms". One the form took away has an arrow back."""
+    A change that waits says both values, "30 ms → 120 ms", and has an arrow back to the first one instead:
+    a cross there would take away the 30 ms too."""
 
     def __init__(self, undo):
-        """``undo(keys, on)``: the button of a line was pressed."""
+        """``undo(keys, back)``: the button of a line was pressed. ``back``: to what the session has."""
         super().__init__()
         self.said = ("", "", (), False, "", True, "")
-        self.cross = Button("", "cross", "mini", on_click=lambda: undo(self.said[2], self.said[5]))
+        self.cross = Button("", "cross", "mini", on_click=lambda: undo(self.said[2], self.said[3]))
         self.cross.setFixedSize(px("mini"), px("mini"))
         self.setFixedHeight(px("mini"))
         line = row(None, self.cross)
@@ -35,10 +36,10 @@ class Fact(QWidget):
             return
         self.said = said
         self.setAccessibleName(f"{name}: {self._whole()}")
-        remove = T("win.fact.remove" if on else "win.fact.bring_back", name=name)
-        self.cross.dress(icon="cross" if on else "back")
-        set_tip(self.cross, why or remove)
-        self.cross.setAccessibleName(remove)
+        does = T("win.fact.bring_back" if waits else "win.fact.remove", name=f"{name} ({was})" if was else name)
+        self.cross.dress(icon="back" if waits else "cross")
+        set_tip(self.cross, why or does)
+        self.cross.setAccessibleName(does)
         self.cross.setEnabled(not why)
         self.refit()
         self.update()

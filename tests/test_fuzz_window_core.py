@@ -87,6 +87,7 @@ def test_a_file_and_the_way_back(program, first, second):
         assert not any(fact.waits for fact in summary.facts(program)), "line by line is all of it"
         form.take_back()
         assert form.values == good and not form.pending() and not form.waiting()
+        assert form.profile == form.playing(), "the same values are the same network"
         form.clear()
         form.unclear()
         assert form.values == good

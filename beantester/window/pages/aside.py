@@ -7,7 +7,7 @@ from ...presets import SETTING_TO_PRESET
 from ...settings import DEFAULT_SETTINGS, unbounded_impairment
 from ..core import files, questions
 from ..core.networks import shown_name
-from ..core.summary import facts
+from ..core.summary import facts, would_change
 from ..widgets.base import label, px, set_tip
 from ..widgets.boxes import Banner, Card, Together
 from ..widgets.buttons import Button
@@ -80,8 +80,7 @@ class Aside(QWidget):
         self.list.inner.layout().activate()
         self.list.updateGeometry()
         running = form.applied is not None
-        self.note.setText(T("win.sum.while_running", button=T("buttons.apply")) if self.found else T("win.sum.empty"))
-        self.note.setVisible(not self.found or title == "win.sum.running")
+        self._say(bool(on), title == "win.sum.running")
         back = bool(form.cleared) and not on
         self.clear.dress(text=T("win.sum.unclear" if back else "win.sum.clear"))
         set_tip(self.clear, T("win.sum.unclear_tip" if back else "win.sum.clear_tip"))
@@ -94,8 +93,18 @@ class Aside(QWidget):
         self.reach.setVisible(bool(on) and bool(unbounded_impairment(form.values))
                               and not (running and unbounded_impairment(form.applied)))
 
-    def _undo(self, keys, on):
-        if keys and not on:
+    def _say(self, on, as_running):
+        """The sentence under the list, when there is something the list alone does not tell."""
+        words = "" if self.found else T("win.sum.empty")
+        if as_running and self.found:
+            words = T("win.sum.while_running", button=T("buttons.apply"))
+        elif on and not would_change(self.program):
+            words = T("win.sum.not_enough")
+        self.note.setText(words)
+        self.note.setVisible(bool(words))
+
+    def _undo(self, keys, back):
+        if back:
             self.form.bring_back(keys)
         elif keys:
             self.form.replace({key: DEFAULT_SETTINGS[key] for key in keys})

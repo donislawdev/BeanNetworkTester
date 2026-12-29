@@ -122,8 +122,11 @@ class TilesCard(Card):
         self.blocks.append(block)
 
     def refresh(self, _keys):
+        """The chosen one, and the one that works now: while a change waits they are two."""
+        playing = "" if self.program.scenario.playing else self.form.playing()
         for name, tile in self.tiles.items():
             tile.setChecked(name == self.form.profile)
+            tile.set_mark(T("win.tile.running") if name == playing else "")
 
 
 class NetworksCard(TilesCard):

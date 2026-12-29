@@ -96,7 +96,12 @@ class Tile(KeyRing, QPushButton):
     def set_mark(self, text):
         if text != self.mark:
             self.mark = text
+            self.setAccessibleDescription(f"{text}. {self.facts}" if text else self.facts)
+            self.refit()
             self.update()
+
+    def _mark_room(self):
+        return text_width(self.mark, role="font_caption") + px("space_s") if self.mark else 0
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -107,6 +112,7 @@ class Tile(KeyRing, QPushButton):
         if self.dots:
             self.dots.move(self.width() - self.dots.width() - px("space_xs"), px("space_xs"))
             room -= self.dots.width() - px("space_xs")
+        room -= self._mark_room()
         cut = text_width(self.title, bold=True) > room - px("icon") - px("space_s")
         self.said = self.title.split(" (")[0] if cut else self.title
         room = self.width() - 2 * px("space_m")
@@ -138,7 +144,7 @@ class Tile(KeyRing, QPushButton):
         if self.mark:
             painter.setPen(theme.color("good"))
             painter.drawText(words, Qt.AlignmentFlag.AlignRight | middle, self.mark)
-            words.setWidth(words.width() - painter.fontMetrics().horizontalAdvance(self.mark) - px("space_s"))
+            words.setWidth(words.width() - self._mark_room())
         painter.setPen(theme.color("text_soft" if on or self.lines > 1 else "text_muted"))
         below = QRectF(gap, self._facts_top(), self.width() - 2 * gap, self.height() - self._facts_top() - px(6))
         if self.star and not self.star.isHidden():

@@ -120,16 +120,34 @@ def counts(found):
 BEFORE, NOW, NOT_YET = "win.bar.would_imitate", "win.bar.imitates", "win.bar.idle"
 
 
+def would_change(program):
+    """Would Start do anything to the traffic? Choosing whose traffic, or for how long, does nothing alone."""
+    return program.scenario.chosen is not None or program.form.anything_set()
+
+
 def in_words(program, values, begins):
     """Which network, and whose traffic. The full list stands beside the form."""
-    form = program.form
-    what = program.scenario.name if begins == BEFORE else program.scenario.playing
+    form, before = program.form, begins == BEFORE
+    what = program.scenario.name if before else program.scenario.playing
     if not what and not form.anything_set(values):
-        return T("win.bar.would_watch" if begins == BEFORE else "win.bar.watches")
+        return T("win.bar.would_watch" if before else "win.bar.watches")
     if not what:
-        name = "" if form.pending() else form.profile
+        name = form.profile if before else form.playing()
         what = shown_name(name) if name else T("win.bar.own", n=sum(counts(facts(program))))
     return T(begins, what=what, whose=questions.whose(values))
+
+
+def not_applied(program, begins):
+    """What the form has and the session does not, after the name of the network it goes on with. One that
+    affects nobody yet, changes nothing or has values without a name gets no such name."""
+    form, what = program.form, program.scenario.playing
+    if not what and form.anything_set(form.applied):
+        network = form.playing()
+        what = network and shown_name(network)
+    names = questions.few(questions.names_of(form.pending()), 4)
+    if what and begins == NOW:
+        return T("win.bar.imitates_waits", what=what, names=names)
+    return T("win.bar.pending", names=names)
 
 
 def network_line(program, name):

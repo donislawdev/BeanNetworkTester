@@ -21,9 +21,11 @@ from beantester.window.core.events import MARKED  # noqa: E402
 from beantester.window.pages.fields import ReadyValues, RecentPrograms  # noqa: E402
 from beantester.window.pages.networks import NetworksCard  # noqa: E402
 from beantester.window.shell.session_bar import SessionBar  # noqa: E402
+from beantester.window.widgets.base import px, text_width  # noqa: E402
 from beantester.window.widgets.buttons import Button  # noqa: E402
 from beantester.window.widgets.chips import Chips  # noqa: E402
 from beantester.window.widgets.facts import Fact  # noqa: E402
+from beantester.window.widgets.tiles import Tile  # noqa: E402
 
 LEFT = Qt.MouseButton.LeftButton
 
@@ -176,7 +178,7 @@ def test_the_bar_over_the_pages_can_be_put_away_for_this_session(tmp_path):
 
 
 # -- what the session has -------------------------------------------------------------------------------------------- #
-def test_a_line_takes_back_what_the_form_added_and_brings_back_what_it_took(tmp_path):
+def test_a_change_has_a_way_back_and_the_rest_a_cross(tmp_path):
     with rig.shown(tmp_path) as window:
         program, form = window.program, window.program.form
         form.put("latency", "30")
@@ -191,8 +193,61 @@ def test_a_line_takes_back_what_the_form_added_and_brings_back_what_it_took(tmp_
         assert rulers.faults(window) == []
         press(lines["Loss"].cross)
         assert form.values["loss"] == 3
+        assert "(30 ms)" in lines["Latency"].cross.accessibleName(), "it says what the press brings back"
         press(lines["Latency"].cross)
-        assert form.values["latency"] == 0, "a cross still means: not at all"
+        assert form.values["latency"] == 30 and not form.pending(), "back to what the session has, not to nothing"
+        assert lines["Latency"].cross.accessibleName() == T("win.fact.remove", name="Latency")
+        press(lines["Latency"].cross)
+        assert form.values["latency"] == 0, "a cross means: not at all"
+
+
+def test_the_card_of_the_running_network_says_so_while_another_is_chosen(tmp_path):
+    with rig.shown(tmp_path) as window:
+        program, tiles = window.program, card(window).tiles
+        marked = lambda: [name for name, tile in tiles.items() if tile.mark]
+        chosen = lambda: [name for name, tile in tiles.items() if tile.isChecked()]
+        program.choose_network("presets.cafe")
+        rulers.wait()
+        assert marked() == [] and chosen() == ["presets.cafe"], "it is only chosen yet"
+        program.session.start()
+        rig.until(lambda: program.session.running, rulers.wait)
+        press(tiles["presets.lte"])
+        assert marked() == ["presets.cafe"] and chosen() == ["presets.lte"]
+        assert T("win.tile.running") in tiles["presets.cafe"].accessibleDescription(), "also for a screen reader"
+        assert networks.shown_name("presets.cafe") in window.bar.what.text()
+        assert rulers.faults(window) == []
+        press(window.bar.apply)
+        assert marked() == chosen() == ["presets.lte"]
+        program.session.stop()
+        rig.until(lambda: program.session.state == "stopped", rulers.wait)
+        assert marked() == []
+
+
+def test_a_name_that_gives_way_to_the_mark_can_be_read_in_the_tip():
+    rig.app()
+    tile = Tile("A network with a name", "120 ms", "wifi")
+    tile.resize(text_width("A network with a name", bold=True) + 2 * px("space_m") + px("icon") + px("space_s") + 4,
+                tile.height())
+    tile.show()
+    assert tile.toolTip() == "", "there is room for all of it"
+    tile.set_mark("Running")
+    assert "A network with a name" in tile.toolTip()
+    tile.set_mark("")
+    assert tile.toolTip() == ""
+    rig.bury(tile)
+
+
+def test_start_is_the_loud_button_only_when_it_would_do_something(tmp_path):
+    with rig.shown(tmp_path) as window:
+        program, bar, aside = window.program, window.bar, page(window).aside
+        look = lambda: bar.main.property("look")
+        assert look() != "primary" and aside.note.text() == T("win.sum.empty")
+        program.form.put("target", "chrome.exe")
+        rulers.wait()
+        assert look() != "primary" and aside.note.text() == T("win.sum.not_enough") and bar.main.isEnabled()
+        program.choose_network("presets.cafe")
+        rulers.wait()
+        assert look() == "primary" and not aside.note.isVisible()
 
 
 # -- ready values under a field ---------------------------------------------------------------------------------------- #

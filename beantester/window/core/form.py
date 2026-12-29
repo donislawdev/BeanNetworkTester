@@ -89,7 +89,7 @@ class Form:
             self.faults.pop(key, None)
         touched |= self._drop_sleeping_faults()
         if any(key in SETTING_TO_PRESET for key in touched):
-            self.profile, self.lost = self._matching_network(), None
+            self.profile, self.lost = self._matching_network(self.values), None
         self.changed.emit(touched)
 
     def _copy_mirrors(self, switch):
@@ -125,7 +125,7 @@ class Form:
             except ValueError as fault:
                 self.faults[key], self.typed[key] = str(fault), str(value)
         touched |= self._drop_sleeping_faults()
-        self.profile = self._matching_network() if network is None else network
+        self.profile = self._matching_network(self.values) if network is None else network
         if any(key in SETTING_TO_PRESET for key in touched):
             self.lost = lost
         self.changed.emit(touched)
@@ -180,7 +180,7 @@ class Form:
 
     def recheck_network(self):
         """One of the person's own networks is gone: these values may be nobody's now."""
-        self.profile = self._matching_network()
+        self.profile = self._matching_network(self.values)
         self.changed.emit(set())
 
     # -- what it says ------------------------------------------------------------------------------ #
@@ -214,11 +214,15 @@ class Form:
         need = NEEDS.get(key)
         return self.dormant(key) or bool(need and not self.values[need]), ""
 
-    def _matching_network(self):
+    def playing(self):
+        """The network the running session has, whatever the form says now. "" = values of a person's own."""
+        return "" if self.applied is None else self._matching_network(self.applied)
+
+    def _matching_network(self, values):
         """The network these values are. The one chosen last wins, then the ready ones."""
         for name in (self.profile, *PRESETS, *self.networks.names()):
             stored = self.networks.get(name)
-            if stored and self._same(preset_to_settings(stored), SETTING_TO_PRESET):
+            if stored and self._alike(values, preset_to_settings(stored), SETTING_TO_PRESET):
                 return name
         return ""
 
@@ -230,11 +234,14 @@ class Form:
         mirror = FIELDS[key].mirror_of
         return values[mirror] if mirror else None
 
-    def _same(self, values, keys):
+    def _alike(self, one, other, keys):
         """"Separate upload" alone changes nothing: it is seen in the values it separates. A value asleep on
         both sides is told by the one it follows."""
-        return all(key == "asym" or self.dormant(key) and self.dormant(key, values)
-                   or self._effect(key, self.values) == self._effect(key, values) for key in keys)
+        return all(key == "asym" or self.dormant(key, one) and self.dormant(key, other)
+                   or self._effect(key, one) == self._effect(key, other) for key in keys)
+
+    def _as_applied(self, keys):
+        return self._alike(self.values, self.applied, keys)
 
     def differs(self, key, values=None):
         """Not as in a fresh window. "Separate upload" is seen in the values it separates."""
@@ -266,11 +273,11 @@ class Form:
     def _not_as_applied(self):
         if self.applied is None:
             return set()
-        return {key for key in self.values if key not in UI_ONLY_KEYS and not self._same(self.applied, (key,))}
+        return {key for key in self.values if key not in UI_ONLY_KEYS and not self._as_applied((key,))}
 
     def waits(self, keys):
         """Does one of these settings mean something else in the running session?"""
-        return self.applied is not None and not self._same(self.applied, keys)
+        return self.applied is not None and not self._as_applied(keys)
 
     def pending(self):
         """Keys of what "Apply changes" would hand to the session."""

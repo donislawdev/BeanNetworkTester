@@ -52,9 +52,11 @@ class SessionBar(QFrame):
         set_tip(self.apply, with_keys(T("win.bar.apply_tip"), chord(self.program, "apply")))
         set_tip(self.main, with_keys(T("win.bar.main_tip"), chord(self.program, "start_stop")))
 
-    def _in_words(self, live, idle):
-        values = self.form.applied if live and self.form.applied else self.form.values
+    def _in_words(self, live, idle, pending):
         of_session = summary.NOT_YET if idle else summary.NOW
+        if pending:
+            return summary.not_applied(self.program, of_session)
+        values = self.form.applied if live and self.form.applied else self.form.values
         return summary.in_words(self.program, values, of_session if live else summary.BEFORE)
 
     def clock(self):
@@ -77,13 +79,11 @@ class SessionBar(QFrame):
         idle = live and self.program.warnings.idle
         if idle:                # green would say that the test works
             ink, icon = "warn", "alert"
-        text = self._in_words(live, idle)
+        text = self._in_words(live, idle, pending)
         if faults:
             text = T("win.bar.faults", n=len(faults), first=next(iter(faults.values())))
             title, ink, icon = title if live else T("win.bar.waits"), "bad", "alert"
-        elif pending:
-            text = T("win.bar.pending", names=questions.few(questions.names_of(pending), 4))
-        elif live and self.form.waiting():
+        elif live and not pending and self.form.waiting():
             text = T("win.bar.next_start", names=questions.few(questions.names_of(self.form.waiting()), 4))
         set_ink(self.what, "warn" if pending and not faults else "muted")
         self.state.put(title, ink)
@@ -123,8 +123,9 @@ class SessionBar(QFrame):
         self.back.setVisible(pending or (live and faults))
         if live:
             self.main.dress("danger", text=T("win.bar.stop"))
-        else:                   # quiet only when a page has a button of its own, or a field needs a correction
-            self.main.dress("big" if self.quiet or faults else "primary", text=T("win.bar.start"))
+        else:       # quiet when a page has a button of its own, a field needs a correction, or it would do nothing
+            loud = summary.would_change(self.program) and not self.quiet and not faults
+            self.main.dress("primary" if loud else "big", text=T("win.bar.start"))
         self.main.setEnabled(self.session.running or (self.session.state == STOPPED and not faults))
         self.signs[self.main] = "stop" if live else "play"
         self._measure()
