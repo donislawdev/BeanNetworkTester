@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from beantester import cli, exitcodes, linuxenv
-from beantester.window import SWITCH, screen
+from beantester.window import screen
 
 QT = "/opt/PySide6"
 X11, WAYLAND = ["-platform", "xcb"], ["-platform", "wayland"]
@@ -93,10 +93,9 @@ def test_the_real_library_says_that_nobody_answers(monkeypatch):
 
 # -- what a person reads ----------------------------------------------------------------------------------- #
 def ended(monkeypatch, capsys, error):
-    """The program started with the new window asked for, and the window that ends with ``error``."""
+    """The program started without options, and a window that ends with ``error``."""
     def run():
         raise error
-    monkeypatch.setenv(SWITCH, "1")
     monkeypatch.setattr("beantester.window.run", run)
     monkeypatch.setattr(cli.winenv, "is_admin", lambda: True)
     monkeypatch.setattr(cli.linuxenv, "wants_root", lambda: False)

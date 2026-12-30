@@ -39,5 +39,38 @@ def test_a_program_that_opens_no_window_fails(tmp_path, monkeypatch, capfd):
     assert "no window" in capfd.readouterr().out
 
 
+class _NoSuchWindow:
+    """What Windows answers about a window that is gone: not hung, and nobody to send a message to."""
+
+    @staticmethod
+    def IsHungAppWindow(_window):
+        return 0
+
+    @staticmethod
+    def PostMessageW(*_message):
+        return 0
+
+
+def test_a_window_that_closed_itself_does_not_pass(tmp_path, monkeypatch):
+    """Found in a review: the program ended by itself with 0 while it was given time, and that was a pass."""
+    monkeypatch.setattr(smoke, "SETTLE_S", 0)
+    monkeypatch.setattr(smoke, "_user32", lambda: (_NoSuchWindow, None))
+    ends = {}
+
+    def seen_and_gone(pid):
+        ends["child"].wait(120)
+        return pid
+
+    class Popen(smoke.subprocess.Popen):
+        def __init__(self, _program, **how):
+            super().__init__([sys.executable, "-c", "pass"], **how)
+            ends["child"] = self
+
+    monkeypatch.setattr(smoke, "window_of", seen_and_gone)
+    monkeypatch.setattr(smoke.subprocess, "Popen", Popen)
+    opened, answers, code, printed, reports = smoke.start("any", str(tmp_path))
+    assert (opened, code, printed, reports) == (True, 0, "", []) and not answers
+
+
 def test_a_wrong_command_line_is_refused(capsys):
     assert smoke.main([]) == 2 and "usage" in capsys.readouterr().err

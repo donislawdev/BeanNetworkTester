@@ -91,7 +91,8 @@ def start(program, folder):
         print(f"a window after {time.monotonic() - began:.1f} s", flush=True)
         time.sleep(SETTLE_S)
         user, _each = _user32()
-        answers = not user.IsHungAppWindow(window)
+        # a window that is gone does not count as hung, so the program is asked too
+        answers = child.poll() is None and not user.IsHungAppWindow(window)
         user.PostMessageW(window, WM_CLOSE, 0, 0)
     try:
         printed, _ = child.communicate(timeout=CLOSE_S if window is not None else 1)

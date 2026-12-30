@@ -210,8 +210,10 @@ addresses above and below. Contact: https://donislawdev.com/
 
 * Qt carries the work of others compiled into its own libraries: FreeType, HarfBuzz,
   PCRE2, libpng, zlib, the Unicode data and some forty more
-* Used under: **permissive licences**, each part under its own (for FreeType, which
-  leaves the choice, the FreeType licence)
+* Used under: **each part's own licence**. Nearly all of them are permissive, such as
+  MIT, BSD and zlib. The Wayland KDE DBus Menu protocol, which only the Linux package
+  has, is under the GNU Lesser General Public License, version 2.1 or later. For
+  FreeType, which leaves the choice, the FreeType licence
 * Every part, its owners and its licence text: `licenses/Qt-third-party.txt`
 * Source code: with Qt's, in `src/3rdparty/`
 

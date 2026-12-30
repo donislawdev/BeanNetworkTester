@@ -126,12 +126,14 @@ a = Analysis(
 # never touch startup or runtime. onedir does NOT unpack at launch, so dropping
 # files does not speed startup - it only makes the folder next to the exe smaller.
 # What the window never uses of its toolkit: tools/window_bundle.py says why.
-# On Linux a library is also a link beside the program, and what a link leads to is its
-# second field.
-a.datas = [d for d in a.datas if not (window_bundle.left_out(d[0]) or window_bundle.left_out(d[1]))]
-a.binaries = [b for b in a.binaries if not (window_bundle.left_out(b[0]) or window_bundle.left_out(b[1]))]
+a.datas = [d for d in a.datas if not window_bundle.left_out(d[0])]
+a.binaries = [b for b in a.binaries if not window_bundle.left_out(b[0])]
 
 if not WINDOWS:
+    # PyInstaller puts a link beside the program for each library of the toolkit. The
+    # toolkit finds its own without them, as it does installed by pip, and the packages
+    # on PyPI and npm cannot hold a link.
+    a.datas = [d for d in a.datas if d[2] != "SYMLINK"]
     a.binaries = [b for b in a.binaries if not (linux_bundle.taken_from_system(b[0])
                                                 or linux_bundle.not_needed(b[0]))]
 

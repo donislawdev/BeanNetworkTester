@@ -75,6 +75,7 @@ def left_out(name):
     parts = name.replace("\\", "/").split("/")
     if "PySide6" not in parts:
         return False
+    parts = parts[parts.index("PySide6") + 1:]
     if "translations" in parts:
         return True
     if "plugins" in parts:

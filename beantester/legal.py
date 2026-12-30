@@ -101,7 +101,7 @@ WINDOWS_COMPONENTS = (
     ("Qt for Python (PySide6, Shiboken6)", "PySide6", "LGPL-3.0 (also GPL-2.0, GPL-3.0 or commercial)",
      "https://code.qt.io/cgit/pyside/pyside-setup.git/",
      "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"),
-    ("Libraries inside Qt", "PySide6", "permissive, each its own (licenses/Qt-third-party.txt)",
+    ("Libraries inside Qt", "PySide6", "each its own (licenses/Qt-third-party.txt)",
      "https://doc.qt.io/qt-6/licenses-used-in-qt.html",
      "LicenseRef-Qt-third-party"),
     ("Feather icons", None, "MIT",

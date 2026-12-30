@@ -102,17 +102,17 @@ def test_a_library_that_needs_a_newer_system_than_promised_is_found(tmp_path):
     assert linux_bundle.problems(folder) == ["BeanNetworkTester asks for glibc 2.38, and the package promises 2.35"]
 
 
-def test_a_link_to_nothing_is_found(tmp_path):
-    """Measured: two libraries of the toolkit were left out and their links stayed."""
+def test_a_link_is_found_wherever_it_leads(tmp_path):
+    """Found in a review: the wheel and the npm package refuse a link, so a release with one stops there."""
     folder = _bundle(tmp_path, GOOD)
+    leads = {"libQt6Core.so.6": "libz.so.1", "libQt6Network.so.6": "gone.so.6", "more": "python3.15"}
     try:
-        os.symlink(os.path.join("PySide6", "Qt", "lib", "libQt6Core.so.6"), os.path.join(folder, "_internal", "libQt6Core.so.6"))
-        assert linux_bundle.problems(folder) == []
-        os.symlink("gone.so.6", os.path.join(folder, "_internal", "libQt6Network.so.6"))
+        for name, target in leads.items():
+            os.symlink(target, os.path.join(folder, "_internal", name), target_is_directory=name == "more")
     except OSError:
         pytest.skip("this account may not make links")
-    found = linux_bundle.problems(folder)
-    assert len(found) == 1 and "libQt6Network.so.6" in found[0] and "not there" in found[0], found
+    assert linux_bundle.problems(folder) == [
+        f"has a link {os.path.join('_internal', name)}, and a package of PyPI or npm cannot hold one" for name in leads]
 
 
 def test_a_bundle_missing_what_it_must_carry_fails(tmp_path):

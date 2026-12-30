@@ -27,7 +27,7 @@ RUN apt-get update \
 WORKDIR /src
 COPY requirements.txt requirements-build.txt requirements-gui.txt ./
 RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore \
-        --require-hashes -r requirements.txt -r requirements-build.txt -r requirements-gui.txt
+        --only-binary :all: --require-hashes -r requirements.txt -r requirements-build.txt -r requirements-gui.txt
 
 # Only what .dockerignore of this file lets in.
 COPY . .

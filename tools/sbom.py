@@ -68,7 +68,7 @@ EXTRACTED = {
     # Some forty parts, each with its licence named by Qt itself.
     "LicenseRef-Qt-third-party":
         "The code of others inside Qt (FreeType, HarfBuzz, PCRE2, libpng and more), each "
-        "part under its own permissive licence. Every part, its owners and its full text "
+        "part under its own licence. Every part, its owners and its full text "
         "are in licenses/Qt-third-party.txt, which both packages carry.",
 }
 

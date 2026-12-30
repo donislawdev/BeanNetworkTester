@@ -64,6 +64,13 @@ def test_the_files_of_others_are_nobodys_business():
         assert not window_bundle.left_out(name), name
 
 
+@pytest.mark.parametrize("above", ["C:/plugins/project", "/srv/translations/project"])
+def test_where_the_toolkit_itself_lies_does_not_matter(above):
+    """Found in a review: a folder with such a name above the project left the whole toolkit out."""
+    assert not window_bundle.left_out(f"{above}/site-packages/PySide6/Qt6Core.dll")
+    assert window_bundle.left_out(f"{above}/site-packages/PySide6/translations/qt_de.qm")
+
+
 def test_an_empty_folder_is_no_build(tmp_path, capsys):
     assert window_bundle.main(["check", str(tmp_path / "nothing")]) == 1
     assert "no such folder" in capsys.readouterr().err

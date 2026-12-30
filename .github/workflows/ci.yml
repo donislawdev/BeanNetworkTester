@@ -663,7 +663,9 @@ jobs:
           python-version: "3.15"
           check-latest: true  # newest 3.15.x, not the runner image's cached one
       - name: Runtime dependencies (hash-pinned)
-        run: pip install --require-hashes --only-binary :all: -r requirements.txt -r requirements-gui.txt
+        # In a block: ": " inside a plain one-line value is not YAML, and then no job of this file starts.
+        run: |
+          pip install --require-hashes --only-binary :all: -r requirements.txt -r requirements-gui.txt
       - name: The kernel the capture runs on
         run: uname -r
       - name: Real capture inside a network namespace of its own

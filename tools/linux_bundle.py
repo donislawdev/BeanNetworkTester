@@ -92,6 +92,13 @@ def libraries(folder):
     return sorted(found)
 
 
+def links(folder):
+    """The places of every link under ``folder``, to a file or to a folder, relative to it."""
+    return sorted(os.path.relpath(os.path.join(base, name), folder)
+                  for base, dirs, files in os.walk(folder) for name in (*dirs, *files)
+                  if os.path.islink(os.path.join(base, name)))
+
+
 def glibc_of(data):
     """The newest glibc the bytes of a program or library ask for, as (2, 35), or None."""
     asked = [tuple(int(part) for part in one.split(b".")) for one in re.findall(rb"\0GLIBC_(\d+(?:\.\d+)+)(?=\0)", data)]
@@ -131,8 +138,7 @@ def problems(folder):
              for name in names if taken_from_system(name)]
     wrong += [f"carries {name}, which the program never uses"
               for name in names if not_needed(name)]
-    wrong += [f"has a link {place} to a file that is not there"
-              for place in places if not os.path.exists(os.path.join(folder, place))]
+    wrong += [f"has a link {place}, and a package of PyPI or npm cannot hold one" for place in links(folder)]
     wrong += _strangers(folder, places)
     wrong += _too_new(folder)
     missing = [f"does not carry {part}" for part in MUST_CARRY
