@@ -15,7 +15,7 @@ from beantester.presets import PRESETS
 from beantester.scenario import parse_scenario
 from beantester.settings import DEFAULT_SETTINGS, apply_settings
 from beantester.targeting import ProcessTargeting
-from beantester.window.core import counters, keys, last_programs, networks, questions, session, summary
+from beantester.window.core import counters, keys, last_programs, networks, questions, session, state, summary
 from beantester.window.core.events import event_key, note_of
 
 
@@ -252,7 +252,7 @@ def test_what_an_assistant_tests_is_not_remembered(program, monkeypatch):
     assert program.last_programs.targets == []
 
 
-# -- favourites, folded groups ------------------------------------------------------------------------------------- #
+# -- favourites, open cards ------------------------------------------------------------------------------------- #
 def test_favourites_keep_their_order_their_new_name_and_the_next_start(tmp_path):
     with rig.running(tmp_path) as program:
         nets = program.networks
@@ -263,45 +263,71 @@ def test_favourites_keep_their_order_their_new_name_and_the_next_start(tmp_path)
         assert nets.favourites() == ["Office", "presets.good_wifi", "presets.lte"]
         nets.rename("Office", "Home")
         nets.star("presets.lte", False)
-        nets.shelf.fold("level_1", True)
+        program.open_cards.put("link_more", True)
         with open(program.ui.path, encoding="utf-8") as file:
             kept = json.load(file)
-        assert (kept[networks.FAVOURITES], kept[networks.FOLDED]) == (["presets.good_wifi", "Home"], ["level_1"]), \
+        assert (kept[networks.FAVOURITES], kept[state.OPEN_CARDS]) == (["presets.good_wifi", "Home"], ["link_more"]), \
             "at once, not when the program closes: it may never get to that"
     with rig.running(tmp_path) as program:
         nets = program.networks
-        assert nets.favourites() == ["Home", "presets.good_wifi"] and nets.shelf.is_folded("level_1")
+        assert nets.favourites() == ["Home", "presets.good_wifi"] and program.open_cards.has("link_more")
         nets.delete("Home")
         nets.save("Home", program.form.values)
         assert nets.favourites() == ["presets.good_wifi"], "another network of an old name is another network"
         program.forget_layout()
-        assert not nets.shelf.is_folded("level_1") and nets.favourites() == ["presets.good_wifi"]
+        assert not program.open_cards.has("link_more") and nets.favourites() == ["presets.good_wifi"]
+
+
+def test_the_few_networks_on_the_page(program):
+    nets = program.networks
+    assert nets.quick("") == list(networks.QUICK) and set(networks.QUICK) < set(PRESETS)
+    assert list(networks.QUICK) == [name for name in PRESETS if name in networks.QUICK], "from the best to the worst"
+    assert nets.quick("presets.modem56k") == [*networks.QUICK[:-1], "presets.modem56k"], "the chosen one is always there"
+    nets.save("Office", program.form.values)
+    assert nets.quick("")[:2] == ["presets.perfect", "Office"] and len(nets.quick("")) == len(networks.QUICK)
+    nets.star("presets.satellite", True)
+    assert nets.quick("")[:3] == ["presets.perfect", "presets.satellite", "Office"]
+    for name in PRESETS:
+        nets.star(name, True)
+    assert set(nets.quick("Office")) == {*PRESETS, "Office"}, "who marks all of them wants all of them"
+    assert nets.quick("a network that is gone") == nets.quick("")
+
+
+def test_a_mark_moves_nothing_and_a_search_finds_by_every_word(program):
+    told = []
+    program.networks.changed.connect(lambda: told.append(1))
+    program.networks.star("presets.cafe", True)
+    assert told == [], "a list put in another order at once would jump under the pointer"
+    program.networks.save("Office wifi", program.form.values)
+    assert program.networks.found(["wifi", "office"]) == ["Office wifi"] and told == [1]
+    assert program.networks.found(["wifi"])[0] == "Office wifi" and program.networks.found(["no such"]) == []
+    assert len(program.networks.found([])) <= networks.MOST_FOUND
 
 
 ODD = [None, 7, "", {"a": 1}, ["x"], "no such network", "x" * 10_000, "presets.cafe", "presets.cafe", "a.exe\nb"]
 
 
 def test_lists_edited_by_hand_are_read_as_far_as_they_make_sense(tmp_path):
-    data = json.dumps({networks.FAVOURITES: ODD, networks.FOLDED: ODD, last_programs.KEY: ODD}).encode()
+    data = json.dumps({networks.FAVOURITES: ODD, state.OPEN_CARDS: ODD, last_programs.KEY: ODD}).encode()
     with rig.running(tmp_path, ui=data) as program:
         assert program.networks.favourites() == ["presets.cafe"]
         assert program.last_programs.targets == ["no such network", "presets.cafe", "presets.cafe", "a.exe\nb"]
         program.last_programs.note("b.exe")
         program.networks.star("presets.cafe", False)
-        program.networks.shelf.fold("yours", True)
-        assert program.networks.favourites() == [] and program.networks.shelf.is_folded("yours")
+        program.open_cards.put("call", True)
+        assert program.networks.favourites() == [] and program.open_cards.has("call")
 
 
 @pytest.mark.parametrize("change", [
-    lambda program: program.networks.star("presets.cafe", True), lambda program: program.networks.shelf.fold("level_1", True),
+    lambda program: program.networks.star("presets.cafe", True), lambda program: program.open_cards.put("call", True),
     lambda program: program.tools.shelf.star("ping", True),
-    lambda program: program.last_programs.note("a.exe")], ids=["favourite", "folded", "favourite tool", "last program"])
+    lambda program: program.last_programs.note("a.exe")], ids=["favourite", "open card", "favourite tool", "last program"])
 def test_what_could_not_be_saved_is_said_and_kept_until_the_end(program, monkeypatch, change):
     monkeypatch.setattr(program.ui, "persist", lambda: "the disk is full")
     change(program)
     program.settle()
     assert program.log.tail(1)[0].endswith(f"{T('dialogs.not_saved')}: the disk is full")
-    assert [bool(program.networks.favourites()), program.networks.shelf.is_folded("level_1"),
+    assert [bool(program.networks.favourites()), program.open_cards.has("call"),
             bool(program.tools.favourites()), bool(program.last_programs.targets)].count(True) == 1, (
         "it holds while the program is open")
 

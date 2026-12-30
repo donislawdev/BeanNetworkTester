@@ -1,38 +1,49 @@
-"""The networks to choose from: the favourites, a person's own, then the ready ones, best to worst."""
+"""The networks to choose from: a few on the page, and all of them in a window of their own.
+
+Nothing moves under a person's hand: a star marks a favourite where it stands, and the favourites come to the
+front the next time a list is opened.
+"""
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ...fields import FIELD_DEFS
 from ...i18n import T
+from ...presets import PRESETS
 from ...settings import non_profile_active
 from ..core import questions
 from ..core.networks import shown_name
 from ..core.summary import network_line
 from ..look.theme import theme
 from ..widgets.ask import AskFirst, AskName
-from ..widgets.base import Icon, px
-from ..widgets.boxes import Card, Grid, Group
+from ..widgets.base import Icon, label, px, row
+from ..widgets.boxes import Card, Grid
 from ..widgets.buttons import Button
-from ..widgets.popup import Menu
+from ..widgets.inputs import SearchInput
+from ..widgets.popup import Menu, Modal
+from ..widgets.scroll import Scroll
 from ..widgets.tiles import Meter, Tile
-
-MOST_OWN = 8            # own networks on screen before "Show all"
 
 
 class OwnNetworks:
     """What a person does with the networks of their own: the three dots of a tile and "Save"."""
 
-    def __init__(self, program, owner):
-        self.program, self.owner = program, owner
+    def __init__(self, program, owner, after=None):
+        """``after()``: one was renamed, replaced or deleted."""
+        self.program, self.owner, self.after = program, owner, after or (lambda: None)
         self.form, self.networks = program.form, program.networks
 
     def tile(self, name):
-        own, liked = self.networks.own(name), self.networks.is_favourite(name)
+        own = self.networks.own(name)
         out = Tile(shown_name(name), network_line(self.program, name),
                    "bookmark" if own else questions.NETWORK_ICONS.get(name, "wifi"),
                    menu=(lambda: self._menu(name)) if own else None,
-                   star=(liked, lambda: self.networks.star(name, not liked)))
+                   star=(self.networks.is_favourite(name), lambda: self._star(name, out.star)))
         out.clicked.connect(lambda _on=False: self.program.choose_network(name))
         return out
+
+    def _star(self, name, star):
+        self.networks.star(name, not self.networks.is_favourite(name))
+        star.put(self.networks.is_favourite(name))
 
     def _menu(self, name):
         menu = Menu(self.owner)
@@ -55,11 +66,13 @@ class OwnNetworks:
         if AskFirst(self.owner.window(), T("win.net.replace_title"), T("win.net.replace_about", name=name),
                     T("win.ask.replace"), "save").answer():
             self._keep(name)
+            self.after()
 
     def save(self):
         labels = set(non_profile_active(self.form.values))      # the registry's own, not the names of this window
         left_out = questions.names_of({field.key for field in FIELD_DEFS if field.label in labels})
-        name = AskName(self.owner.window(), T("win.net.save_title"), T("win.net.save_about"), "", self._check,
+        about = T("win.net.save_about", yours=T("win.net.yours"))
+        name = AskName(self.owner.window(), T("win.net.save_title"), about, "", self._check,
                        left_out and T("win.net.left_out", names=questions.few(left_out, 4))).answer()
         if name:
             self._keep(name)
@@ -72,6 +85,7 @@ class OwnNetworks:
             self.networks.rename(old, new)
             if was:
                 self.program.choose_network(new)
+            self.after()
 
     def _check(self, text, old=None):
         fault, there = self.networks.fault(text), self.networks.own(text.strip()) and text.strip() != old
@@ -84,47 +98,53 @@ class OwnNetworks:
                     T("buttons.delete")).answer():
             self.networks.delete(name)
             self.form.recheck_network()
+            self.after()
 
 
 class TilesCard(Card):
-    """Tiles of networks. ``fill`` draws them anew: the page calls it after one was saved, renamed, deleted or
-    marked. Not a listener: a card is built again on its own, for another unit, and would leave one behind."""
+    """Tiles of networks. ``fill`` draws them anew: the page calls it after one was saved, renamed or deleted, and
+    when a card with other favourites is looked at again. Not a listener: a card is built again on its own, for
+    another unit, and would leave one behind."""
 
-    def __init__(self, program, title, about=""):
-        super().__init__(title, about)
-        self.program, self.form, self.own = program, program.form, OwnNetworks(program, self)
-        self.blocks, self.tiles = [], {}
-        self.inside = []                    # (a group, the names in it)
+    def __init__(self, program, title="", about="", trailing=None, after=None):
+        super().__init__(title, about, trailing)
+        self.program, self.form, self.own = program, program.form, OwnNetworks(program, self, after)
+        self.blocks, self.tiles, self.liked = [], {}, []
+        self.rows = self.add(QVBoxLayout())
+        self.body.addStretch(1)         # room that is left stays below them
         self.fill()
 
     def fill(self):
         held = next(((name, part) for name, tile in self.tiles.items() for part, widget in tile.parts().items()
                      if widget is not None and widget.hasFocus()), None)
         for block in self.blocks:
-            self.body.removeWidget(block)
+            self.rows.removeWidget(block)
             block.hide()
             block.deleteLater()
-        self.blocks, self.tiles = [], {}
+        self.blocks, self.tiles, self.liked = [], {}, self.program.networks.favourites()
         self.put()
         self.refresh(None)
         if held and held[0] in self.tiles:      # the keyboard stays with the network it was at
-            self._keyboard_to(*held)
+            tile = self.tiles[held[0]]
+            (tile.parts()[held[1]] or tile).setFocus(Qt.FocusReason.OtherFocusReason)
 
-    def _keyboard_to(self, name, part):
-        """Or to the heading of the folded group the network went into."""
-        at = next((group.head for group, names in self.inside if group.folded and name in names), None)
-        if at is None:
-            at = self.tiles[name].parts()[part] or self.tiles[name]
-            at.show()
-        at.setFocus(Qt.FocusReason.OtherFocusReason)
+    def look_again(self):
+        """It comes back to the screen: another favourite may have been marked in the meantime."""
+        if self.liked != self.program.networks.favourites():
+            self.fill()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not event.spontaneous():         # the window coming back from the task bar is no new look at the list
+            self.look_again()
 
     def _tiles(self, names):
         tiles = {name: self.own.tile(name) for name in names}
         self.tiles.update(tiles)
-        return tiles.values()
+        return list(tiles.values())
 
     def _add(self, block):
-        self.body.addWidget(block)
+        self.rows.addWidget(block)
         block.show()
         self.blocks.append(block)
 
@@ -137,47 +157,28 @@ class TilesCard(Card):
 
 
 class NetworksCard(TilesCard):
-    """Every network: the favourites, a person's own, then the program's list in its order."""
+    """The few a person needs most, and the way to all of them. The values of the link stand right below, so
+    this card stays short however many networks there are."""
 
     def __init__(self, program):
-        self.all = False                    # every own network on screen, not only the first few
-        super().__init__(program, T("win.net.which"), T("win.net.which_about"))
+        self.every = Button(" ", "list", tip=T("win.net.all_tip"), on_click=self._open)
+        super().__init__(program, T("win.net.which"), T("win.net.which_about"), self.every)
 
     def put(self):
-        self.inside = []
-        networks, chosen = self.program.networks, self.form.profile
-        liked = networks.favourites()
-        mine = [name for name in networks.names() if name not in liked]
-        shown = mine if self.all else mine[:MOST_OWN]
-        if chosen in mine and chosen not in shown:
-            shown[-1] = chosen              # the chosen one is never among the hidden
-        words = T("win.net.fewer") if self.all else T("win.net.show_all", n=len(mine))
-        more = [Button(words, look="inline", on_click=self._flip)] if len(mine) > MOST_OWN else []
-        self._group("favourites", Icon("star_on", "accent_text"), T("win.net.favourites"), liked)
-        self._group("yours", Icon("bookmark", "accent_text"), T("win.net.yours"), shown, more)
-        for words, level, names in questions.network_parts():
-            self._group(f"level_{level}", Meter(level), T(words), [name for name in names if name not in liked])
+        networks = self.program.networks
+        self.every.dress(text=T("win.net.all", n=len(networks.names()) + len(PRESETS)))
+        self._add(Grid(self._tiles(networks.quick(self.form.profile)), "tile_width", gap="space_s"))
 
-    def _group(self, group_id, mark, title, names, more=()):
-        if names:
-            networks = self.program.networks
-            group = Group(mark, title, self._tiles(names), networks.shelf.is_folded(group_id),
-                          lambda folded: networks.shelf.fold(group_id, folded), more)
-            self.inside.append((group, names))
-            self._add(group)
-
-    def _flip(self):
-        self.all = not self.all
-        self.fill()
+    def _open(self):
+        AllNetworks(self.window(), self.program).exec()
+        self.look_again()
 
     def refresh(self, _keys):
         chosen = self.form.profile
-        if self.program.networks.own(chosen) and chosen not in self.tiles:
-            self.fill()
+        if chosen not in self.tiles and self.program.networks.get(chosen):
+            self.fill()                 # it was chosen among all of them, or by a file
             return
         super().refresh(_keys)
-        for group, names in self.inside:
-            group.say_chosen(shown_name(chosen) if chosen in names else "")
 
 
 class FoundCard(TilesCard):
@@ -190,3 +191,65 @@ class FoundCard(TilesCard):
 
     def put(self):
         self._add(Grid(self._tiles(self.find()), "tile_width", gap="space_s", balance=False))
+
+
+class EveryNetwork(TilesCard):
+    """All of them under headings, or what a search left. ``done()``: one was chosen."""
+
+    def __init__(self, program, done):
+        self.done, self.words = done, []
+        super().__init__(program, after=self.fill)
+        self.setProperty("kind", "")            # the window it stands in is the card
+        self.body.setContentsMargins(0, 0, px("space_s"), 0)
+
+    def look_for(self, text):
+        self.words = text.casefold().split()
+        self.fill()
+
+    def _tiles(self, names):
+        tiles = super()._tiles(names)
+        for tile in tiles:
+            tile.clicked.connect(lambda _on=False: self.done())
+        return tiles
+
+    def put(self):
+        networks, liked = self.program.networks, self.liked
+        if self.words:
+            found = networks.found(self.words)
+            self._add(Grid(self._tiles(found), "tile_width", gap="space_s", balance=False) if found
+                      else label(T("win.net.none_found"), ink="muted"))
+            return
+        self._group(Icon("star_on", "accent_text"), T("win.net.favourites"), liked)
+        self._group(Icon("bookmark", "accent_text"), T("win.net.yours"),
+                    [name for name in networks.names() if name not in liked])
+        for words, level, names in questions.network_parts():
+            self._group(Meter(level), T(words), [name for name in names if name not in liked])
+
+    def _group(self, mark, title, names):
+        if names:
+            head = QWidget()
+            head.setLayout(row(mark, label(title, role="strong"), stretch_last=True))
+            head.layout().setContentsMargins(0, px("space_m") if self.blocks else 0, 0, 0)
+            self._add(head)
+            self._add(Grid(self._tiles(names), "tile_width", gap="space_s", balance=False))
+
+
+class AllNetworks(Modal):
+    """Every network there is. A press on one chooses it and closes the window."""
+
+    def __init__(self, parent, program):
+        super().__init__(parent, T("win.net.which"))
+        self.resize(px("networks_width"), min(px("networks_height"), parent.height()))
+        self.search = SearchInput(T("win.net.find"), "aside_width")
+        self.list = EveryNetwork(program, self.accept)
+        self.search.asked.connect(self.list.look_for)
+        self.search.returnPressed.connect(self._first)
+        self.box.addWidget(self.search)
+        self.box.addWidget(Scroll(self.list, steady=True), 1)
+        self.search.setFocus()
+
+    def _first(self):
+        """Enter: the first one a search found."""
+        self.search.settle()
+        if self.list.words and self.list.tiles:
+            next(iter(self.list.tiles.values())).click()

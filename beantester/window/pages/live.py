@@ -1,18 +1,20 @@
-"""The session: the speed now, what was damaged, the facts for a report of a bug, and what happened when."""
+"""The session: the speed now and what was damaged, what happened when, the facts for a report of a bug."""
 from functools import partial
 
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ...i18n import T
 from ...utils import human_bytes
-from ..core import counters, files
+from ..core import counters, export, files
 from ..core.tables import EVENTS, arrangement, keep_arrangement
-from ..widgets.base import Icon, Sentence, label, pairs, px, row
-from ..widgets.boxes import Card, Columns, Flow, Grid
+from ..widgets.base import Icon, Sentence, label, px, row
+from ..widgets.boxes import Card, Flow, Grid
 from ..widgets.buttons import Button
 from ..widgets.chart import Legend, LineChart
+from ..widgets.copying import Facts
 from ..widgets.figures import Counters, Stat
 from ..widgets.inputs import SearchInput
+from ..widgets.popup import MenuButton
 from ..widgets.table import DataTable, table_card
 from ..widgets.tabs import TabbedPage
 from .covers import Covers
@@ -30,7 +32,7 @@ STATS = (("down", "stats.download", "arrow_down", NOW, "tips.stat_down"),
 
 
 class Overview(QWidget):
-    """Large numbers, the chart, the counters, the facts of the session."""
+    """Large numbers, the chart, the counters."""
 
     def __init__(self, program):
         super().__init__()
@@ -38,7 +40,7 @@ class Overview(QWidget):
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(px("space_m"))
-        self.stats = {name: Stat(T(title), icon, T(since), T(tip) if tip else "")
+        self.stats = {name: Stat(T(title), icon, T(since), T(tip) if tip else "", program.copy)
                       for name, title, icon, since, tip in STATS}
         box.addWidget(Grid(self.stats.values(), "stat_width"))
         self.why, self.covers = Sentence(ink="text_soft"), Covers(program)
@@ -50,44 +52,21 @@ class Overview(QWidget):
         chart = Card(T("win.live.speed"), T("win.live.speed_about"), self.legend)
         self.chart = chart.add(LineChart(counters.THROUGHPUT, lambda: self.samples.history, T("win.live.no_line")), 1)
         box.addWidget(chart, 1)
-        self.groups = [Counters(T(title), T(about), [(key, T(name), T(counters.tip(tip))) for key, name, tip in lines])
+        self.groups = [Counters(T(title), T(about), [(key, T(name), T(counters.tip(tip))) for key, name, tip in lines],
+                                program.copy)
                        for title, about, lines in counters.groups()]
         box.addWidget(Grid(self.groups, "aside_width"))
-        box.addWidget(self._details())
         program.prefs.changed.connect(lambda _key: self._units())
-        program.host.changed.connect(self._facts)
         self._units()
-
-    def _details(self):
-        """The facts, in two columns, and what can be done with them."""
-        program, found = self.program, counters.all_facts(self.program)
-        self.facts = {name: Sentence(EMPTY) for name, _title, _said, _tip in found}
-        lines = [(label(T(title), ink="muted", tip=T(tip) if tip else ""), self.facts[name])
-                 for name, title, _said, tip in found]
-        half = (len(lines) + 1) // 2
-        card = Card(T("win.live.details"), T("win.live.details_about"),
-                    Button(T("win.live.copy"), "copy", tip=T("win.live.copy_tip"),
-                           on_click=lambda: program.copy(counters.as_text(program), T("win.live.details"))))
-        card.add(Columns([pairs(lines[:half]), pairs(lines[half:])], "facts_width"))
-        self.report = Button(T("buttons.save_repro"), "save", tip=T("tips.save_repro"),
-                             on_click=lambda: files.save_report(program))
-        card.add(Flow(self.report, Button(T("buttons.copy_cli"), "code", tip=T("tips.copy_cli"),
-                                              on_click=lambda: files.copy_command(program)), gap="space_s"))
-        return card
 
     def _units(self):
         prefs = self.program.prefs
         self.chart.read_in(prefs.unit, prefs.factor, prefs.figure, prefs["chart_seconds"])
         self.tick()
 
-    def _facts(self):
-        for name, _title, said, _tip in counters.all_facts(self.program):
-            self.facts[name].put(said)
-
     def tick(self):
         samples, prefs, session = self.samples, self.program.prefs, self.program.session
         live = self.chart.live = session.running
-        self.program.host.look()
         now = [prefs.speed(value) for value in samples.rates() or ()] if live else []
         now = now or ["", ""]
         self.chart.update()
@@ -103,8 +82,6 @@ class Overview(QWidget):
         self.covers.refresh()
         for group in self.groups:
             group.put(samples.stats if began else None)
-        self.report.setEnabled(session.engine.effective_seed() is not None)
-        self._facts()
 
     def _why(self, began):
         stats = self.samples.stats
@@ -113,6 +90,37 @@ class Overview(QWidget):
             return T("win.live.all_through" if began else "win.live.no_session")
         said = T("win.live.why", why=why)
         return f"{said} {T('win.live.why_limit')}" if counters.limit_explains(stats) else said
+
+
+class Details(QWidget):
+    """What a person puts into a report of a bug: each value to copy, and all of it at once."""
+
+    def __init__(self, program):
+        super().__init__()
+        self.program = program
+        named = {name: (name, T(title), T(tip) if tip else "") for name, title, _said, tip in counters.all_facts(program)}
+        self.cards = [Facts(T(title), [named[name] for name in names], program.copy) for title, names in counters.FACTS]
+        self.report = Button(T("buttons.save_repro"), "save", tip=T("tips.save_repro"),
+                             on_click=lambda: files.save_report(program))
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(px("space_m"))
+        box.addWidget(Flow(Button(T("win.live.copy_all"), "copy", tip=T("win.live.copy_tip"),
+                                  on_click=lambda: program.copy(counters.as_text(program), T("win.live.details"))),
+                           Button(T("buttons.copy_cli"), "code", tip=T("tips.copy_cli"),
+                                  on_click=lambda: files.copy_command(program)), self.report, gap="space_s"))
+        box.addWidget(Grid(self.cards, "details_width", balance=False))
+        box.addStretch(1)
+        program.prefs.changed.connect(lambda _key: self.tick())
+        program.host.changed.connect(self.tick)
+        self.tick()
+
+    def tick(self):
+        self.program.host.look()
+        said = {name: words for name, _title, words, _tip in counters.all_facts(self.program)}
+        for card in self.cards:
+            card.put(said)
+        self.report.setEnabled(self.program.session.engine.effective_seed() is not None)
 
 
 class EventList(QWidget):
@@ -190,13 +198,20 @@ class LivePage(TabbedPage):
     def __init__(self, window):
         program = self.program = window.program
         super().__init__(((T("win.live.overview"), partial(Overview, program)),
-                          (T("app.subtabs.events"), partial(EventList, program))))
+                          (T("app.subtabs.events"), partial(EventList, program)),
+                          (T("win.live.details"), partial(Details, program))))
         self.reset = Button(T("win.card.reset_now"), "cut", tip=T("tips.reset_now"), on_click=program.session.reset_now)
         self.mark = Button(T("buttons.mark_bug"), "target", tip=T("win.note.mark_tip"), on_click=self._mark)
-        self.export = Button(T("buttons.export_csv"), "save", tip=T("tips.export_csv"),
-                             on_click=lambda: files.save_counters(program))
+        self.export = MenuButton(T("buttons.export_csv"), self._exports, tip=T("win.export.tip"))
         self.head_actions = (self.reset, self.mark, self.export)
         self.tabs.pick(0)
+
+    def _exports(self):
+        """Every kind there is, those without anything to save yet greyed out."""
+        program = self.program
+        return [*((T(f"win.export.{kind}"), partial(export.save, program, kind) if export.there_is(program, kind) else None)
+                  for kind in export.KINDS),
+                None, (T("win.export.append", file=files.STATS_FILE), partial(files.add_counters, program))]
 
     def _mark(self):
         """At once, and only then the words: a bug does not wait for a sentence."""

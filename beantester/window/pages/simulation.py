@@ -2,27 +2,24 @@
 from PySide6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
 
 from ...i18n import T
-from ...presets import PRESETS
 from ..core import questions, summary
 from ..core.form import LOCKS
-from ..core.networks import shown_name
 from ..widgets.base import label, px, row
 from ..widgets.boxes import Card, Columns
 from ..widgets.inputs import SearchInput
 from ..widgets.scroll import Scroll, beside
 from ..widgets.tabs import Tabs, tab_line
 from .aside import Aside
-from .fields import FormGrid, LinkGrid
+from .fields import FormGrid, LinkGrid, Rare
 from .networks import FoundCard, NetworksCard, TilesCard
 from .scenario import ScenarioCard
 
-MOST_FOUND = 24         # networks a search puts on screen: more letters leave fewer
 SUMMARY, FOUND = len(questions.TABS), len(questions.TABS) + 1       # after the tabs of the form
 
 
 class LinkCard(Card):
-    def __init__(self, program):
-        self.grid = LinkGrid(program)
+    def __init__(self, program, opened=False):
+        self.grid = LinkGrid(program, opened)
         super().__init__(T("win.card.link"), T("win.card.link_about"), self.grid.asym.widget)
         self.add(self.grid)
         self.refresh = self.grid.refresh
@@ -37,7 +34,32 @@ class SectionCard(Card):
         self.refresh = self.form_grid.refresh
 
 
-SHAPED = {"profiles": NetworksCard, "link": LinkCard, "scenario": ScenarioCard}
+class RareCard(Card):
+    """The same, folded away until a person needs it."""
+
+    def __init__(self, program, section_id, opened=False):
+        super().__init__()
+        side, air = px("space_l"), px("space_m")
+        self.body.setContentsMargins(side, air, side, air)
+        items = questions.section_items(section_id)
+        self.part = self.add(Rare(program, section_id, list(map(T, questions.CARDS[section_id])),
+                                  [key for item in items for key in questions.item_keys(item)],
+                                  lambda: FormGrid(program, items), opened))
+        self.refresh, self.open = self.part.refresh, self.part.open
+
+    @property
+    def form_grid(self):
+        return self.part.inside
+
+
+def card_of(program, section_id, opened):
+    """``opened``: also a card that is folded for most people. Somebody looks for it by its name."""
+    if section_id in questions.RARE:
+        return RareCard(program, section_id, opened)
+    if section_id == "link":
+        return LinkCard(program, opened)
+    shaped = {"profiles": NetworksCard, "scenario": ScenarioCard}
+    return shaped[section_id](program) if section_id in shaped else SectionCard(program, section_id)
 
 
 class SimulationPage(QWidget):
@@ -143,8 +165,8 @@ class SimulationPage(QWidget):
         self.stack.setCurrentIndex(at)
         self._to_where_it_was(at)
 
-    def _cards(self, sections):
-        return [SHAPED[one](self.program) if one in SHAPED else SectionCard(self.program, one) for one in sections]
+    def _cards(self, sections, opened=False):
+        return [card_of(self.program, one, opened) for one in sections]
 
     def _column(self, at, cards):
         inner = QWidget()
@@ -171,7 +193,7 @@ class SimulationPage(QWidget):
         self._counts()
 
     def _networks_changed(self):
-        """A person saved, renamed or deleted one of their own, or marked a favourite."""
+        """A person saved, renamed or deleted one of their own."""
         found = self.built[FOUND]
         if found is not None and any(isinstance(card, FoundCard) for card in found) != bool(self._found_networks()):
             self._look_for(self.search.text())          # the first one a search finds, or the last one is gone
@@ -198,16 +220,17 @@ class SimulationPage(QWidget):
     # -- finding a setting ------------------------------------------------------ #
     def open_card(self, section):
         """Somebody elsewhere in the window named a card: its tab."""
-        self.tabs.pick(questions.tab_of(section))
+        at = questions.tab_of(section)
+        self.tabs.pick(at)
+        if section in questions.RARE:
+            self.built[at][questions.TABS[at].sections.index(section)].open()
 
     def to_search(self):
         self.search.setFocus()
         self.search.selectAll()
 
     def _found_networks(self):
-        words = self.search.text().casefold().split()
-        return [name for name in (*self.program.networks.names(), *PRESETS)
-                if all(word in shown_name(name).casefold() for word in words)][:MOST_FOUND]
+        return self.program.networks.found(self.search.text().casefold().split())
 
     def _look_for(self, text):
         words = text.casefold().split()
@@ -215,7 +238,7 @@ class SimulationPage(QWidget):
             self.tabs.pick(self.shown)
             return
         self.tabs.pick(-1)
-        cards = self._cards(questions.found_cards(words))
+        cards = self._cards(questions.found_cards(words), opened=True)
         if self._found_networks():
             cards.insert(0, FoundCard(self.program, self._found_networks))
         self.built[FOUND] = self._column(FOUND, cards)

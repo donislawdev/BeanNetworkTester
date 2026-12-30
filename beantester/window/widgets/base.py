@@ -1,9 +1,10 @@
 """What every part of the window is made of: sizes by name, tooltips, labels, icons, rows."""
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QFontMetrics, QPainter
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QWidget
 
 from ..look.theme import theme
+from .floating import tips
 
 
 def px(name):
@@ -29,14 +30,21 @@ def tip_html(text, title=""):
     longest = max(text_width(line, role="font_tip") for line in (text or title).split("\n"))
     longest = max(longest, text_width(title, True, "font_tip"))
     name = f'<p style="margin:0 0 {px(4)}px 0"><b>{title.translate(SAFE)}</b></p>' if title and text else ""
-    body = (text or title).translate(SAFE)
+    body, soft = (text or title).translate(SAFE), 'class="said" ' if name else ""
     return (f'<table cellspacing="0" cellpadding="0" width="{min(longest + px(6), px("tip_width"))}"><tr><td>'
-            f'{name}<p style="margin:0;line-height:130%">{body}</p></td></tr></table>')
+            f'{name}<p {soft}style="margin:0;line-height:130%">{body}</p></td></tr></table>')
+
+
+def show_tip(widget, words):
+    """``words`` as ``tip_html`` makes them, "" = none. The card they stand on is ``floating.Tips``."""
+    widget.setToolTip(words)
+    if words:
+        tips.watch(widget)
 
 
 def set_tip(widget, text, title=""):
     """The one way to give anything a tooltip. A screen reader gets the plain words."""
-    widget.setToolTip(tip_html(text, title))
+    show_tip(widget, tip_html(text, title))
     widget.setAccessibleDescription(text)
 
 
@@ -200,7 +208,9 @@ class Icon(QWidget):
 
 class KeyRing:
     """The ring around what has the keyboard - only when the keyboard put it there."""
-    ring = False
+    ring = kept = False
+    BY_KEYS = (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason, Qt.FocusReason.ShortcutFocusReason)
+    BY_ITSELF = (Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason)
 
     def edge(self, on, hot=False):
         """The name of the colour of a tile's line: the keyboard first, then the choice, then the pointer."""
@@ -211,13 +221,17 @@ class KeyRing:
         return "text_muted" if hot else "line"
 
     def focusInEvent(self, event):
-        self.ring = event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,
-                                       Qt.FocusReason.ShortcutFocusReason)
+        """Back from a menu or from a small window it is what it was before: a click that opened one leaves no ring."""
+        self.set_ring(event.reason() in self.BY_KEYS or (event.reason() in self.BY_ITSELF and self.kept))
         super().focusInEvent(event)
 
     def focusOutEvent(self, event):
-        self.ring = False
+        self.kept = self.ring and event.reason() in self.BY_ITSELF
+        self.set_ring(False)
         super().focusOutEvent(event)
+
+    def set_ring(self, on):
+        self.ring = on
 
 
 def row(*widgets, gap="space_s", stretch_last=False):
@@ -234,23 +248,6 @@ def row(*widgets, gap="space_s", stretch_last=False):
     if stretch_last:
         box.addStretch(1)
     return box
-
-
-def pairs(rows, gap="space_l"):
-    """Two columns that belong together, line by line: (name, widget with its value). A name longer than
-    names may be goes on in a second line, so the value always has room."""
-    out = QWidget()
-    grid = QGridLayout(out)
-    grid.setContentsMargins(0, 0, 0, 0)
-    grid.setHorizontalSpacing(px(gap))
-    grid.setColumnStretch(1, 1)
-    wide = min(px("label_most"), max(name.sizeHint().width() for name, _value in rows))
-    for line, (name, value) in enumerate(rows):
-        name.setWordWrap(True)
-        name.setFixedWidth(wide)
-        grid.addWidget(name, line, 0, Qt.AlignmentFlag.AlignTop)
-        grid.addWidget(value, line, 1)
-    return out
 
 
 def rule():

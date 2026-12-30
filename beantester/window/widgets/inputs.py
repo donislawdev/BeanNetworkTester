@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QComboBox, QLineEdit, QSizePolicy
 
 from ..look.theme import theme
 from .base import px, set_tip, text_width
+from .floating import tips
 
 
 class Sized:
@@ -126,6 +127,7 @@ class Choice(Sized, QComboBox):
         set_tip(self, tip, name if tip else "")
         self.size_up(width)
         self.setMaxVisibleItems(14)
+        tips.watch(self.view().viewport())      # its lines may have tips of their own
 
     def offer(self, choices):
         """[(value, words)]; what was chosen stays chosen while it is still on the list. Tells nobody, and

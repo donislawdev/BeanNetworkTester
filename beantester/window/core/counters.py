@@ -3,9 +3,10 @@ from ... import capture_backend
 from ...damage import IMPAIRMENT_DROP_KEYS, impairment_loss_pct
 from ...gui import scope
 from ...i18n import T
-from ...utils import bytes_to_mb, human_duration
+from ...utils import bytes_to_mb
 from .form import NARROWS
 from .specs import Chart, Series
+from .times import lasted
 
 THROUGHPUT = Chart("throughput", (Series("down", "stats.download", "chart_down"),
                                   Series("up", "stats.upload", "chart_up")))
@@ -102,6 +103,13 @@ def all_facts(program):
             ("ipv4", "session.private_ipv4", host.ipv4, ""), ("ipv6", "session.private_ipv6", host.ipv6, "")]
 
 
+# What stands together on the page of the details: (its title, the ids of ``all_facts``)
+FACTS = (("tools.group.computer", ("host", "ipv4", "ipv6")),
+         ("app.subtabs.session", ("start", "stop", "elapsed", "seed", "capture", "affected")),
+         ("win.live.traffic", ("eff_loss", "peak_rate", "avg_rate", "data_down", "data_up", "data_total", "peak_queue",
+                               "driver_wait")))
+
+
 def as_text(program):
     """The facts and every counter, for a report of a bug: line by line, as the page says them."""
     lines = [f"{T(title)}: {said}" for _name, title, said, _tip in all_facts(program)]
@@ -118,10 +126,13 @@ def session_facts(program):
     began = bool(info["start"])
     waited = stats.get("driver_wait_peak_ms", 0.0)
     down, up = (bytes_to_mb(samples.count(key)) for key in ("bytes_in", "bytes_out"))
+
+    def speed(pair):
+        return prefs.both(pair) if pair else "-"
     found = [
         ("start", "session.start", info["start"] or "-", ""),
         ("stop", "session.stop", info["stop"] or "-", ""),
-        ("elapsed", "session.duration", human_duration(info["elapsed"]), ""),
+        ("elapsed", "session.duration", lasted(info["elapsed"]), ""),
         ("seed", "session.seed", "-" if info["seed"] is None else str(info["seed"]), "tips.eff_seed"),
         ("capture", "session.capture",
          T("session.capture_narrowed" if info["narrowed"] else "session.capture_all"),
@@ -129,8 +140,8 @@ def session_facts(program):
         ("affected", "win.live.affected", "-" if samples.affected is None else f"{samples.affected:,}",
          "win.tip.affected"),
         ("eff_loss", "session.eff_loss", f"{lost_percent(stats):.1f}%", "tips.eff_loss"),
-        ("peak_rate", "session.peak_rate", prefs.both(samples.peak()), "tips.peak_rate"),
-        ("avg_rate", "session.avg_rate", prefs.both(samples.average()), "tips.avg_rate"),
+        ("peak_rate", "session.peak_rate", speed(samples.peak()), "tips.peak_rate"),
+        ("avg_rate", "session.avg_rate", speed(samples.average()), "tips.avg_rate"),
         ("data_down", "session.down_mb", f"{down:.2f}", "tips.data_down"),
         ("data_up", "session.up_mb", f"{up:.2f}", "tips.data_up"),
         ("data_total", "session.total_mb", f"{down + up:.2f}", "tips.data_total"),

@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QPushButton, QSizePolicy, QWidget
 
 from ...i18n import T
 from ..look.theme import theme
-from .base import KeyRing, pill, px, rounded, set_tip, text_width, tip_html
+from .base import KeyRing, pill, px, rounded, set_tip, show_tip, text_width, tip_html
 from .buttons import Sign
 
 
@@ -129,7 +129,7 @@ class Tile(KeyRing, QPushButton):
                            self.height() - self.star.height() - px("space_xs"))
             room = self.star.x() - px("space_m")
         cut = cut or self.lines == 1 and text_width(self.facts, role="font_caption") > room
-        self.setToolTip(tip_html(self.facts, self.title) if cut else "")
+        show_tip(self, tip_html(self.facts, self.title) if cut else "")
 
     def paintEvent(self, _event):
         painter = QPainter(self)
@@ -155,7 +155,7 @@ class Tile(KeyRing, QPushButton):
             words.setWidth(words.width() - self._mark_room())
         painter.setPen(theme.color("text_soft" if on or self.lines > 1 else "text_muted"))
         below = QRectF(gap, self._facts_top(), self.width() - 2 * gap, self.height() - self._facts_top() - px(6))
-        if self.star and not self.star.isHidden():
+        if self.star:                   # its room is kept while it is not there, or the words would jump
             below.setRight(self.star.x())
         if self.lines > 1:
             painter.drawText(below, Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, self.facts)

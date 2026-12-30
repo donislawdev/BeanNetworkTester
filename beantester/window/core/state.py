@@ -17,7 +17,6 @@ from .form import Form
 from .host import Host
 from .last_programs import LastPrograms
 from .log import Log
-from .networks import FOLDED as FOLDED_NETWORKS
 from .networks import Networks, shown_name
 from .notify import Notifier
 from .pages import PAGES, PLACES, place_of
@@ -28,6 +27,7 @@ from .session import Session
 from .shared import SharedApp
 from .support import Support
 from .tables import OWN_TABLES, TABLES
+from .shelf import Kept
 from .toolbox import FOLDED as FOLDED_TOOLS
 from .toolbox import Toolbox
 from .warnings import Warnings
@@ -36,7 +36,8 @@ TICK_MS = 500
 CLOCK_WINDOW = "countdown_window"
 CLOSING = "window.close"            # where a fault of the end is said to be from
 # What of the layout the settings file remembers. The page is not in it: the person is on one now.
-LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort", FOLDED_NETWORKS, FOLDED_TOOLS)
+OPEN_CARDS = "open_cards"
+LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort", OPEN_CARDS, FOLDED_TOOLS)
 
 
 class State:
@@ -59,6 +60,7 @@ class State:
         self.events, self.host = Events(self), Host(self)
         self.warnings = Warnings(self)
         self.tools = Toolbox(self)
+        self.open_cards = Kept(self.ui, self.keep_ui, OPEN_CARDS)   # rarely needed parts a person keeps open
         self.app = SharedApp(self)
         self.support = Support(self, counts=open_divert is None)
         self.may_capture = self._rights()
@@ -188,8 +190,13 @@ class State:
 
     def copy(self, text, name):
         """Onto the clipboard, and the log says ``name`` was copied - or that it was not."""
+        self.log.say(f"{T('log.copied')}: {name}" if self.to_clipboard(text) else T("win.log.not_copied"))
+
+    def to_clipboard(self, text):
+        """Said where the person has just pressed: nobody looks for it in the log at the bottom."""
         done = self.desk.copy(text)
-        self.log.say(f"{T('log.copied')}: {name}" if done else T("win.log.not_copied"))
+        self.desk.tell(T("win.copied") if done else T("win.log.not_copied"), done)
+        return done
 
     def follow(self, page):
         """Opens a page of the web in the browser. Returns "", or why there is nothing to see there, with the

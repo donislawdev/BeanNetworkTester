@@ -438,8 +438,13 @@ def test_every_tool_opens_from_its_tile_and_the_way_back_is_there(window):
 
 def test_a_favourite_stands_once_and_first_and_the_menu_of_every_tool_knows_it(window):
     page = list_of(window)
+    where = {name: tile.mapTo(page, QPoint()) for name, tile in page.tiles.items()}
     page.tiles["compare"].star.click()
     rulers.wait()
+    assert page.tiles["compare"].star.on and where == {
+        name: tile.mapTo(page, QPoint()) for name, tile in page.tiles.items()}, "nothing jumps under the pointer"
+    open_tool(window, "ping")
+    page = list_of(window)
     assert len(page.tiles) == len(TOOLS) and page.tiles["compare"].mapTo(page, QPoint()).y() < min(
         tile.mapTo(page, QPoint()).y() for name, tile in page.tiles.items() if name != "compare")
     view = open_tool(window, "ping")

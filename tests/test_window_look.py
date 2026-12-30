@@ -10,6 +10,7 @@ import ctypes
 import inspect
 import os
 import random
+import re
 import sys
 import threading
 from importlib import import_module
@@ -31,6 +32,7 @@ from beantester.window.core.specs import Chart, Column, Series, Table  # noqa: E
 from beantester.window.look.palette import DEFAULT, read_themes  # noqa: E402
 from beantester.window.look.theme import OWN_SIGNS, SYSTEM, theme  # noqa: E402
 from beantester.window.widgets import chart as charts  # noqa: E402
+from beantester.window.widgets import floating  # noqa: E402
 from beantester.window.widgets import table as tables_widget  # noqa: E402
 from beantester.window.widgets.base import (  # noqa: E402
     ElidedLabel,
@@ -63,7 +65,10 @@ PAIRS = (
     + [("text", s, 4.5) for s in ("warn_soft", "bad_soft", "good_soft", "accent_soft", "control", "control_hover")]
     + [(c, "card", 3.0) for c in ("chart_down", "chart_up")]
     + [("text", "nav_on", 4.5), ("accent_text", "nav_on", 3.0), ("text_soft", "nav_hover", 4.5)]
-    + [("tip_text", "tip", 7.0), ("accent_text", "nav", 4.5)]
+    + [("tip_text", "tip", 7.0), ("tip_soft", "tip", 4.5), ("accent_text", "nav", 4.5)]
+    + [(c, "tip", 3.0) for c in ("good", "warn")]
+    + [("on_start", s, 4.5) for s in ("start", "start_hover", "start_down")]
+    + [("start", s, 3.0) for s in ("window", "card")]
     + [("give", s, 4.5) for s in ("nav", "nav_hover", "control", "card")])
 THEMES = read_themes()
 
@@ -108,6 +113,28 @@ def test_a_theme_file_can_only_set_what_a_theme_may(tmp_path, wrong):
     (tmp_path / "mine.json").write_text(json.dumps({**good, **wrong}), encoding="utf-8")
     with pytest.raises(ValueError):
         read_themes(tmp_path)
+
+
+def tips_nobody_draws(folder):
+    """The files that give a thing a tip and never tell ``floating.tips`` to look at it. Qt would then show its own
+    one: square, in the colours of the system."""
+    found = set()
+    for path in glob.glob(os.path.join(folder, "**", "*.py"), recursive=True):
+        source = open(path, encoding="utf-8").read()
+        if re.search(r"\bsetToolTip\(|if role == .*ToolTipRole", source) and "tips.watch(" not in source:
+            found.add(os.path.basename(path))
+    return found
+
+
+def test_every_tip_is_a_card_of_ours(tmp_path):
+    assert tips_nobody_draws(WINDOW) - {"floating.py"} == set()
+    (tmp_path / "bad.py").write_text("button.setToolTip('Words')", encoding="utf-8")
+    assert tips_nobody_draws(tmp_path) == {"bad.py"}
+    rig.app()
+    box = Choice([("a", "A")])
+    box.setItemData(0, "What A does", Qt.ItemDataRole.ToolTipRole)
+    assert floating.tips._of(box.view().viewport(), box.view().visualRect(box.model().index(0, 0)).center())[0] == "What A does"
+    rig.bury(box)
 
 
 # -- views name no raw value ------------------------------------------------------------------------------- #
@@ -184,8 +211,9 @@ def test_the_check_of_raw_values_can_fail():
 
 # -- the catalogue ----------------------------------------------------------------------------------------- #
 # Not on the page: a base that is not drawn by itself, or a part of one that is there.
-PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "Explain",
-         "TabbedPage", "Star", "Line", "Trouble", "Number", "Ready"}
+PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "KeysList",
+         "TabbedPage", "Star", "Line", "Trouble", "Number", "Ready", "Glide", "Floating", "Balloon", "Tips",
+         "ColumnsPanel", "OffersCopy", "CounterLine", "KeyCaps"}
 
 
 def components():
@@ -687,11 +715,11 @@ def test_a_number_gets_the_room_of_its_signs_not_of_their_count(holder):
 def test_a_switch_that_is_hidden_on_its_way_ends_where_it_is_told_to(holder):
     switch = put(holder, Switch("x"))
     switch.setChecked(True)
-    assert switch._move.state() == switch._move.State.Running or theme.calm
+    assert switch.knob.state() == switch.knob.State.Running or theme.calm
     switch.hide()
     switch.setChecked(False)
     rulers.wait(400)
-    assert switch.knob == 0.0
+    assert switch.knob.at == 0.0
 
 
 def test_a_list_filled_by_the_program_stays_silent_for_the_one_who_asked():

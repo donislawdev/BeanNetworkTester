@@ -1,16 +1,20 @@
 """Small windows: one asks for a name, one asks before something is lost, one says what went wrong."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel
+from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
 from ...i18n import T
 from .base import label, px, row, set_ink
-from .boxes import Banner
+from .boxes import Banner, Card
 from .buttons import Button, Sign
 from .inputs import Input
+from .keycaps import KeyLines
 from .popup import Modal
 from .reading import Reading
+from .scroll import Scroll
 
 CLOSE = "buttons.close"
+UNBOUNDED = (1 << 24) - 1       # QWIDGETSIZE_MAX, which PySide6 does not name
+OF_SCREEN = 0.9                 # the most of the screen a page of help takes
 
 
 class Small(Modal):
@@ -152,18 +156,43 @@ class Offer(Small):
         self.fit() if said else self.accept()
 
 
+class KeysList(Card):
+    """Shortcuts and what they do."""
+
+    def __init__(self, title, lines):
+        super().__init__(title)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Maximum)
+        self.setFixedWidth(px("text_width"))
+        self.add(KeyLines(lines))
+
+    def height_now(self):
+        """The words go on in a second line where they need to: Qt has to be asked for that."""
+        return self.layout().totalHeightForWidth(self.width()) if self.layout().hasHeightForWidth() \
+            else self.sizeHint().height()
+
+
 class Explain(Modal):
-    """A page of help. ``read()`` instead of ``text`` = the words need a moment to be found. ``parts`` go below the
-    text (``Reading.put``). ``link``: (words, tip, what it does) of the way to more of it. That says "" or why
+    """A page of help, as high as its words need while the screen has room for that. ``read()`` instead of
+    ``text`` = the words need a moment to be found. ``named``: see ``Reading``. ``keys``: (heading, [(keys, what
+    they do)]), beside the words. ``link``: (words, tip, what it does) of the way to more of it. That says "" or why
     there is nothing to see."""
 
-    def __init__(self, parent, title, text="", read=None, parts=(), link=None):
+    def __init__(self, parent, title, text="", read=None, named=("", ""), keys=None, link=None):
         super().__init__(parent, title)
-        self.resize(px("help_width"), px("dialog_height"))
-        view = Reading()
-        view.put(text or T("win.pick.reading"), parts)
+        self.view = view = Reading(text or T("win.pick.reading"), named)
         view.setAccessibleName(title)
-        self.box.addWidget(view, 1)
+        self.keys = KeysList(*keys) if keys else None
+        self.main = view                        # it scrolls by itself, and with the keys beside it they scroll together
+        if keys:
+            both = QWidget()
+            both.setLayout(row(gap="space_xl"))
+            both.layout().setContentsMargins(0, 0, 0, 0)
+            both.layout().addWidget(view, 1, Qt.AlignmentFlag.AlignTop)
+            both.layout().addWidget(self.keys, 0, Qt.AlignmentFlag.AlignTop)
+            view.whole = True
+            self.main = Scroll(both)
+        self.box.addWidget(self.main, 1)
+        self.waits = read is not None
         close = Button(T(CLOSE), look="go", on_click=self.accept)
         close.setDefault(True)
         self.trouble = Trouble()
@@ -172,6 +201,24 @@ class Explain(Modal):
         self.box.addLayout(row(*((self.more,) if link else ()), None, close))
         if read is not None:
             self.read_aside(read, lambda words, fault: view.put(fault or words))
+        self.fit()
+
+    def fit(self):
+        """A short text in a high window looks as if something were missing."""
+        wide = px("manual_width" if self.keys else "help_width")
+        self.setMinimumWidth(px("help_width"))
+        most = self.parentWidget().screen().availableGeometry() if self.parentWidget() else None
+        if most is not None:
+            wide = min(wide, most.width())
+        for part in self.findChildren(QWidget):
+            part.ensurePolished()               # before that it does not know its letters
+        inner = wide - 2 * px("space_l") - (self.keys.width() + px("space_xl") if self.keys else 0)
+        words = px("dialog_height") if self.waits else self.view.height_at(inner)
+        self.main.setFixedHeight(max(words, self.keys.height_now() if self.keys else 0))
+        high = self.box.totalHeightForWidth(wide)       # with the heading, the buttons and the room between
+        self.main.setMinimumHeight(px("facts_least"))   # from here on it takes the room there is, and scrolls
+        self.main.setMaximumHeight(UNBOUNDED)
+        self.resize(wide, high if most is None else min(high, round(most.height() * OF_SCREEN)))
 
 
 class HelpButton(Sign):

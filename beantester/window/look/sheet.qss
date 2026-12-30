@@ -1,6 +1,5 @@
 /* The look of every standard control, once. Names after a dollar sign are tokens of the theme and of sizes.json. */
 QMainWindow, QDialog, QStackedWidget, QWidget#page { background: $window; }
-QToolTip { background: $tip; color: $tip_text; border: 1px solid $tip_line; padding: ${space_xs}px ${space_s}px; font-size: ${font_tip}px; }
 
 QFrame#rail { background: $nav; border: none; border-right: 1px solid $line_soft; }
 QFrame#session { background: $card; border: none; border-bottom: 1px solid $line_soft; }
@@ -24,44 +23,47 @@ QPushButton[look] { background: $control; color: $text; border: 1px solid $line;
   min-height: ${control_inner}px; padding: 0 ${space_l}px; }
 QPushButton[look]:hover { background: $control_hover; }
 QPushButton[look]:pressed { background: $control_down; }
-QPushButton[look]:focus { border: 1px solid $focus; }
-QPushButton[look="primary"], QPushButton[look="danger"] { font-weight: 600; min-height: ${action_inner}px; padding: 0 ${space_xl}px; }
+QPushButton[look][ring="true"] { border: 1px solid $focus; }
+QPushButton[look="primary"], QPushButton[look="start"], QPushButton[look="danger"] { font-weight: 600; min-height: ${action_inner}px; padding: 0 ${space_xl}px; }
 QPushButton[look="primary"] { background: $accent; color: $on_accent; border-color: $accent; }
 QPushButton[look="primary"]:hover { background: $accent_hover; border-color: $accent_hover; }
 QPushButton[look="primary"]:pressed { background: $accent_down; border-color: $accent_down; }
+QPushButton[look="start"] { background: $start; color: $on_start; border-color: $start; }
+QPushButton[look="start"]:hover { background: $start_hover; border-color: $start_hover; }
+QPushButton[look="start"]:pressed { background: $start_down; border-color: $start_down; }
 QPushButton[look="danger"] { background: $danger; color: $on_danger; border-color: $danger; }
 QPushButton[look="danger"]:hover { background: $danger_hover; border-color: $danger_hover; }
-QPushButton[look="primary"]:focus, QPushButton[look="danger"]:focus { border: 2px solid $text; }
+QPushButton[look="primary"][ring="true"], QPushButton[look="start"][ring="true"], QPushButton[look="danger"][ring="true"] { border: 2px solid $text; }
 QPushButton[look="quiet"] { background: transparent; border-color: transparent; color: $text_soft; padding: 0 ${space_m}px; }
 QPushButton[look="quiet"]:hover { background: $control; color: $text; }
-QPushButton[look="quiet"]:focus { border-color: $focus; }
+QPushButton[look="quiet"][ring="true"] { border-color: $focus; }
 QPushButton[look="link"] { background: transparent; border-color: transparent; color: $accent_text; padding: 0 ${space_xs}px; }
 QPushButton[look="back"] { background: transparent; border-color: transparent; color: $accent_text; padding: 0; }
 QPushButton[look="back"]:hover { color: $accent_hover; }
-QPushButton[look="back"]:focus { border-color: $focus; }
+QPushButton[look="back"][ring="true"] { border-color: $focus; }
 QPushButton[look="link"]:hover { color: $accent_hover; }
-QPushButton[look="link"]:focus { border-color: $focus; }
+QPushButton[look="link"][ring="true"] { border-color: $focus; }
 QPushButton[look="give"] { color: $give; }
 QPushButton[look="big"] { min-height: ${action_inner}px; }
 QPushButton[look="go"] { background: $accent; color: $on_accent; border-color: $accent; font-weight: 600; }
 QPushButton[look="go"]:hover { background: $accent_hover; border-color: $accent_hover; }
 QPushButton[look="go"]:pressed { background: $accent_down; border-color: $accent_down; }
-QPushButton[look="go"]:focus { border: 2px solid $text; padding: 0 ${space_l_less}px; min-height: ${control_inner_focus}px; }
+QPushButton[look="go"][ring="true"] { border: 2px solid $text; padding: 0 ${space_l_less}px; min-height: ${control_inner_focus}px; }
 QDialog QPushButton[look="danger"] { min-height: ${control_inner}px; padding: 0 ${space_l}px; }
-QDialog QPushButton[look="danger"]:focus { padding: 0 ${space_l_less}px; min-height: ${control_inner_focus}px; }
-QPushButton[look]:disabled, QPushButton[look="primary"]:disabled, QPushButton[look="danger"]:disabled {
+QDialog QPushButton[look="danger"][ring="true"] { padding: 0 ${space_l_less}px; min-height: ${control_inner_focus}px; }
+QPushButton[look]:disabled, QPushButton[look="primary"]:disabled, QPushButton[look="start"]:disabled, QPushButton[look="danger"]:disabled {
   color: $text_disabled; background: $card_alt; border-color: $line_soft; }
 QPushButton[look="quiet"]:disabled, QPushButton[look="link"]:disabled, QPushButton[look="inline"]:disabled { background: transparent; border-color: transparent; color: $text_disabled; }
 QPushButton[look="inline"] { background: transparent; border-color: transparent; color: $accent_text; padding: 0; min-height: ${mini}px; text-align: left; }
 QPushButton[look="inline"]:hover { text-decoration: underline; }
-QPushButton[look="fold"] { background: transparent; border-color: transparent; padding: 0; min-height: ${mini}px; text-align: left; font-weight: 600; }
+QPushButton[look="fold"] { background: transparent; border-color: transparent; border-left-width: 0; padding: 0; min-height: ${mini}px; text-align: left; font-weight: 600; }
 QPushButton[look="fold"]:hover { color: $accent_text; }
 QPushButton[look="mini"], QPushButton[look="star"] { background: transparent; border-color: transparent; min-height: 0; padding: 0; }
 QPushButton[look="mini"]:hover, QPushButton[look="star"]:hover { background: $control_hover; }
 QPushButton[look="chip"] { background: transparent; color: $text_soft; min-height: 0; padding: 0 ${space_s}px; font-size: ${font_caption}px; }
 QPushButton[look="chip"]:hover { background: $control; color: $text; }
 QPushButton[look="chip"]:checked { background: $accent_soft; color: $text; border-color: $accent; }
-QPushButton[look="chip"]:focus { border-color: $focus; }
+QPushButton[look="chip"][ring="true"] { border-color: $focus; }
 QPushButton::menu-indicator { width: 0; }
 
 QLineEdit, QComboBox { background: $input; color: $text; border: 1px solid $control_edge; border-radius: ${radius_control}px;

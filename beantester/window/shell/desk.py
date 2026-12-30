@@ -7,6 +7,8 @@ from PySide6.QtWidgets import QApplication, QFileDialog
 
 from ...i18n import T
 from ..widgets.ask import AskFirst, AskName, Offer, Tell
+from ..widgets.base import tip_html
+from ..widgets.floating import say_here
 
 
 class WindowDesk(QObject):
@@ -35,6 +37,10 @@ class WindowDesk(QObject):
         clipboard = QGuiApplication.clipboard()
         clipboard.setText(text)
         return clipboard.text() == text
+
+    def tell(self, words, good=True):
+        """Over the window that is in front: a small one can be open over this one."""
+        say_here(QApplication.activeModalWidget() or self.window, tip_html(words), good)
 
     def flash(self):
         QApplication.alert(self.window)

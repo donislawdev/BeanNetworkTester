@@ -45,6 +45,12 @@
   "nav_hover": "#122012",
   "tip": "#123018",
   "tip_text": "#D9FFDD",
-  "tip_line": "#4FA35B"
+  "tip_line": "#4FA35B",
+  "tip_soft": "#A9E8B1",
+  "shadow": "#000000",
+  "start": "#4AF26B",
+  "start_hover": "#7CF795",
+  "start_down": "#35D856",
+  "on_start": "#031006"
  }
 }

@@ -20,6 +20,7 @@ from ..core.pages import FOOTER, LINKS, LISTED, PAGES, PLACES, place_of
 from ..core.prefs import NORMAL, SCALES
 from ..core.state import CLOCK_WINDOW, TICK_MS
 from ..look.theme import theme
+from ..widgets.floating import inside, main_room, room_at
 from ..widgets.ask import Explain
 from ..widgets.base import px
 from ..widgets.buttons import Sign
@@ -29,7 +30,7 @@ from .frame import Notices, PageFrame
 from .keymap import Keymap
 from .log_panel import LogPanel
 from .rail import Rail
-from .screens import Screens, inside, main_room, room_at
+from .screens import Screens
 from .session_bar import SessionBar
 
 HIDDEN_MS = 1000                # minimised: only the history of the speed is kept going

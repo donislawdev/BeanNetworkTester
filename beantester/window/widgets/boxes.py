@@ -1,11 +1,12 @@
 """What holds other parts: cards, banners, grids and columns that follow the width."""
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QBoxLayout, QFrame, QGridLayout, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout,
+                               QWidget)
 
 from ...i18n import T
 from ..look.theme import theme
-from .base import ElidedLabel, Icon, label, px, rounded, row
+from .base import ElidedLabel, Icon, label, px, rounded, row, set_ink
 from .buttons import Button, Fold, Sign
 from .tiles import Tile
 
@@ -343,6 +344,64 @@ class Group(QWidget):
     def say_chosen(self, words):
         self.chosen = words
         self.inside.setText(words if self.folded else "")
+
+
+class Folding(QWidget):
+    """A part most people leave alone: one line until it is opened. The line says what is inside, and when
+    something is set there, what. The inside is made when it is first opened."""
+
+    def __init__(self, title, about, make, on_open, opened=False):
+        """``make()``: the widget inside. ``on_open(opened)``: a person pressed the line."""
+        super().__init__()
+        self.about, self.make, self.on_open, self.inside = about, make, on_open, None
+        self.head = Fold(title, (T("win.card.fold"), T("win.card.unfold")), self._pressed)
+        self.words = ElidedLabel(about, ink="muted")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.box = QVBoxLayout(self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(px("space_s"))
+        line = row(self.head, self.words, gap="space_m")
+        line.setStretch(1, 1)
+        self.box.addLayout(line)
+        self.head.put(True)
+        if opened:
+            self.open()
+
+    @property
+    def opened(self):
+        return not self.head.folded
+
+    def open(self, on=True):
+        if on and self.inside is None:
+            self.inside = self.make()
+            self.inside.setCursor(Qt.CursorShape.ArrowCursor)
+            self.box.addWidget(self.inside)
+        self.head.put(not on)
+        if self.inside is not None:
+            self.inside.setVisible(on)
+
+    def _pressed(self, folded):
+        self.open(not folded)
+        self.on_open(not folded)
+        if not folded:                  # it can grow past the lower edge of the page
+            QTimer.singleShot(0, self, self._into_sight)
+
+    def _into_sight(self):
+        at = self.parentWidget()
+        while at is not None and not isinstance(at, QScrollArea):
+            at = at.parentWidget()
+        if at is not None:
+            at.ensureWidgetVisible(self, 0, px("space_l"))
+
+    def mouseReleaseEvent(self, event):
+        """The whole line opens it, not only its first words."""
+        if event.button() == Qt.MouseButton.LeftButton and event.position().y() < self.words.geometry().bottom():
+            self.head.click()
+
+    def say(self, words):
+        """``words``: what is set inside, "" for nothing."""
+        self.words.setText(words or self.about)
+        set_ink(self.words, "accent" if words else "muted")
 
 
 class Columns(QWidget):

@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QFrame
 from ...i18n import T
 from ..widgets.base import Icon, Value, px, row
 from ..widgets.buttons import Button
-from .screens import inside, main_room, room_at
+from ..widgets.floating import inside, main_room, room_at
 
 PLACE = "overlay.pos"
 MARKED_MS = 1500                # how long the button says that it was done

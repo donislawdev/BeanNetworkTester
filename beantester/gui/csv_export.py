@@ -118,6 +118,7 @@ def _ask_with_tk(parent, title, folder, name, ext):
 
 
 def export_stats(app):
+    """True = the line is in the file."""
     snap = app.engine.stats_snapshot()
     info = app.engine.session_info()
     session_cells = [session_value(k, info)
@@ -147,8 +148,10 @@ def export_stats(app):
         # The WHOLE path, not just the file name: these files no longer sit next to
         # the executable, so the name alone would leave the user hunting for them.
         app.log(f"{T('log.stats_saved_to')} {CSV_FILE}")
+        return True
     except Exception as e:
         app.log(f"{T('log.csv_error')}: {e}")
+        return False
 
 # Mirrors the table's columns so the export is the table, on disk. Raw bytes,
 # not KB: a CSV is read by a spreadsheet or a script, where exact, summable
@@ -186,7 +189,7 @@ def export_connections(app):
 
     The display row-limit is a rendering cap, not part of what the user asked
     to see, so the export carries every filtered row - sorted the same way the
-    table is. The file is written whole or not at all (``_replace_csv``): it is a
+    table is. The file is written whole or not at all (``replace_csv``): it is a
     snapshot of "the connections as they are now", not an append log like the
     stats CSV. Where: the person says (``ask_path``).
 
@@ -256,7 +259,7 @@ def _write_connections_now(app, payload):
         now=now, proc_map=proc_map, limit=0)
     path = payload["path"]
     try:
-        _replace_csv(path, CONN_CSV_HEADER, (_connection_cells(c, now, proc_map) for c in rows))
+        replace_csv(path, CONN_CSV_HEADER, (_connection_cells(c, now, proc_map) for c in rows))
     except Exception as e:
         crashlog.note(e, "gui.csv_export")
         app.log(f"{T('log.csv_error')}: {e}")
@@ -283,7 +286,7 @@ def _connection_cells(c, now, proc_map):
         c.get("ice") or "", scoped_packets(c))]
 
 
-def _replace_csv(path, header, rows):
+def replace_csv(path, header, rows):
     """Put a CSV of ``header`` and ``rows`` at ``path`` whole, or leave the one
     there as it was. Raises what went wrong, with nothing left behind.
 
@@ -351,12 +354,12 @@ def _start(app, lock, default, write, args, name):
 
 def _write_table(app, lock, saved_key, header, items, cells, path):
     """Worker thread: one Tools-tab table to its file, a row of ``cells(item)`` each, and the
-    log line that says so. The connections snapshot's write (``_replace_csv``), so a failure
+    log line that says so. The connections snapshot's write (``replace_csv``), so a failure
     leaves a file that was there whole. The rows are made in here too: one that cannot be is
     said in the log like any other failure, and the lock is let go."""
     try:
         rows = [cells(item) for item in items]
-        _replace_csv(path, header, rows)
+        replace_csv(path, header, rows)
         app.log(f"{T(saved_key)} {path} ({len(rows)})")
     except Exception as e:
         crashlog.note(e, "gui.csv_export")

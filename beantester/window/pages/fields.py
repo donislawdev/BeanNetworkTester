@@ -3,7 +3,7 @@ setting is one line in fields.py and no code here."""
 from functools import lru_cache
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
 
 from ... import fields as registry
 from ...filters import CLI_FILTERS
@@ -11,11 +11,11 @@ from ...i18n import T, field_name
 from ...settings import DEFAULT_SETTINGS
 from ..core import programs, questions
 from ..core.form import FIELDS, NEEDS, read
-from ..core.summary import filter_name, shown
+from ..core.summary import filter_name, set_in, shown
 from ..look.theme import theme
 from ..widgets.ask import HelpButton
 from ..widgets.base import ElidedLabel, Icon, label, px, row, set_tip, text_width, tip_html
-from ..widgets.boxes import Columns
+from ..widgets.boxes import Folding
 from ..widgets.buttons import Button, CheckBox, Sign, Switch
 from ..widgets.chips import Chips
 from ..widgets.inputs import Choice, Input
@@ -288,10 +288,30 @@ class FormGrid(QWidget):
                 one.refresh()
 
 
-class LinkBlock(QWidget):
-    """One group of the link: names on the left, download and upload side by side, a word of help."""
+class Rare(Folding):
+    """A part of the form that is folded away until a person needs it. It opens by itself for a mistake in it."""
 
-    def __init__(self, program, title, rows):
+    def __init__(self, program, name, words, keys, make, opened=False):
+        """``name``: what it is remembered by. ``words``: its title and what is inside. ``make()``: that."""
+        self.program, self.keys = program, set(keys)
+        super().__init__(*words, make, lambda on: program.open_cards.put(name, on),
+                         opened or program.open_cards.has(name))
+        self.refresh(None)
+
+    def refresh(self, keys):
+        if keys is not None and self.inside is not None:
+            self.inside.refresh(keys)
+        if keys is None or keys & self.keys or not keys:
+            if self.keys & set(self.program.form.faults) and not self.opened:
+                self.open()
+            self.say(set_in(self.program, self.keys))
+
+
+class LinkBlock(QWidget):
+    """Rows of the link: names on the left, download and upload side by side, a word of help."""
+
+    def __init__(self, program, rows, headed=True):
+        """``headed``: with the names of the two directions above."""
         super().__init__()
         self.program, self.form, self.bound, self.speeds = program, program.form, [], None
         self.grid = QGridLayout(self)
@@ -300,10 +320,13 @@ class LinkBlock(QWidget):
         self.grid.setVerticalSpacing(px("space_row"))
         self.grid.setColumnMinimumWidth(0, label_column())
         self.grid.setColumnStretch(3, 1)
-        self.grid.addWidget(label(T(title), role="strong"), 0, 0)
+        self.same = []                  # (an upload field, the words in its place while it only repeats download)
         for column, (icon, text) in enumerate((("arrow_down", "win.link.download"), ("arrow_up", "win.link.upload")), 1):
-            self.grid.addLayout(row(Icon(icon, "text_muted", "icon_small"), label(T(text), role="caption", ink="muted"),
-                                    gap="space_xs", stretch_last=True), 0, column)
+            self.grid.setColumnMinimumWidth(column, px("number_width"))
+            if headed:
+                self.grid.addLayout(row(Icon(icon, "text_muted", "icon_small"),
+                                        label(T(text), role="caption", ink="muted"),
+                                        gap="space_xs", stretch_last=True), 0, column)
         for down, up, name, about in rows:
             self._put(down, up, field_name(name), about)
 
@@ -315,6 +338,11 @@ class LinkBlock(QWidget):
                 side = T("win.link.download" if key == down else "win.link.upload")
                 self.bound.append(Bound(self.form, key, name=f"{name}, {side}" if up else name))
                 self.grid.addWidget(self.bound[-1].widget, line, column)
+        if up and FIELDS[up].mirror_of:
+            words = ElidedLabel(T("win.link.same"), ink="muted", role="caption")
+            words.setFixedSize(px("number_width"), px("control_height"))
+            self.grid.addWidget(words, line, 2)
+            self.same.append((self.bound[-1], words))
         mark = None if up else help_button(FIELDS[down])
         if mark is not None:
             self.grid.addWidget(mark, line, 2, Qt.AlignmentFlag.AlignLeft)
@@ -330,6 +358,10 @@ class LinkBlock(QWidget):
         for one in self.bound:
             if keys is None or keys & set(one.keys):
                 one.refresh()
+        for field, words in self.same:
+            alone = self.form.dormant(field.key)
+            field.widget.setVisible(not alone)
+            words.setVisible(alone)
         if self.speeds is not None:
             self._convert()
 
@@ -342,15 +374,24 @@ class LinkBlock(QWidget):
                       if prefs.factor != 1 and any(pair) else about)
 
 
-class LinkGrid(Columns):
+class LinkGrid(QWidget):
     """What the link does. ``asym`` is the box for the card's corner."""
 
-    def __init__(self, program):
+    def __init__(self, program, opened=False):
+        super().__init__()
         self.asym = Bound(program.form, "asym")
-        super().__init__([LinkBlock(program, *group) for group in questions.LINK_ROWS], "form_width")
+        self.first = LinkBlock(program, questions.LINK_FIRST)
+        self.more = Rare(program, "link_more", (T("win.link.more"), T("win.link.more_about")),
+                         questions.link_keys(questions.LINK_MORE),
+                         lambda: LinkBlock(program, questions.LINK_MORE, headed=False), opened)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(px("space_s"))
+        box.addWidget(self.first)
+        box.addWidget(self.more)
         self.refresh(None)
 
     def refresh(self, keys):
         self.asym.refresh()
-        for block in self.widgets:
-            block.refresh(keys)
+        self.first.refresh(keys)
+        self.more.refresh(keys)

@@ -141,7 +141,7 @@ def test_favourites_stand_in_the_order_of_the_list_and_are_kept(tmp_path):
         program.tools.shelf.fold("home", True)
     with rig.running(tmp_path) as program:
         assert [tool.id for tool in program.tools.favourites()] == ["ping", "compare"]
-        assert program.tools.shelf.is_folded("home") and not program.networks.shelf.is_folded("home")
+        assert program.tools.shelf.is_folded("home") and not program.open_cards.has("home")
         program.tools.shelf.star("ping", False)
         assert [tool.id for tool in program.tools.favourites()] == ["compare"]
 

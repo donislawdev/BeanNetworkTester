@@ -14,9 +14,9 @@ from ..core.specs import Ask, Chart, Series
 from ..core.tables import EVENTS
 from ..look.icons import FILL, STROKE
 from ..look.theme import theme
-from ..widgets.ask import AskFirst, AskName, AskNote, HelpButton, Offer, Tell
+from ..widgets.ask import AskFirst, AskName, AskNote, Explain, HelpButton, Offer, Tell
 from ..widgets.asks import Asks, Named
-from ..widgets.base import ElidedLabel, Icon, Sentence, Value, label, pairs, px, row
+from ..widgets.base import ElidedLabel, Icon, Sentence, Value, label, px, row, tip_html
 from ..widgets.boxes import (
     BANNER,
     Banner,
@@ -26,6 +26,7 @@ from ..widgets.boxes import (
     Columns,
     Empty,
     Flow,
+    Folding,
     Grid,
     Group,
     Together,
@@ -35,11 +36,14 @@ from ..widgets.chart import Legend, LineChart
 from ..widgets.checks import Checks
 from ..widgets.chips import Chips
 from ..widgets.chords import KeyBox
+from ..widgets.copying import CopySign, Facts
 from ..widgets.facts import Fact
 from ..widgets.figures import Counters, Figures, Share, Stat
+from ..widgets.floating import say_here
 from ..widgets.inputs import Choice, Input, SearchInput
+from ..widgets.keycaps import KeyLines
 from ..widgets.pick import PickNames
-from ..widgets.popup import Menu
+from ..widgets.popup import Menu, MenuButton
 from ..widgets.reading import Reading
 from ..widgets.scroll import FitScroll
 from ..widgets.setting import Code, Setting
@@ -52,7 +56,7 @@ LINK = "+30 ms"
 LONG = "A very long text that takes even more room in another language and still has to fit"
 PATH = "/a/path/without/a/single/space" * 6
 ANSWERS = Chart("answers", (Series("ms", "win.live.waiting", "chart_down"),), "ms", dots=True)
-LOOKS = ("primary", "go", "", "quiet", "link", "back", "give", "inline", "danger")
+LOOKS = ("start", "primary", "big", "go", "", "quiet", "link", "back", "give", "inline", "danger")
 QUESTIONS = (Ask("address", "Address", hint="A name or an address"),
              Ask("ports", "Ports", echo=lambda text: f"{len(text)} letters", ready=(("Usual ones", "", "80, 443"),)),
              Ask("list", LONG, 1, lambda: ((1, "First"), (2, LONG)), width="choice_width"),
@@ -83,8 +87,7 @@ class CataloguePage(QWidget):
             build(card)
             box.addWidget(card)
 
-    @staticmethod
-    def _buttons(card):
+    def _buttons(self, card):
         grid = QGridLayout()
         grid.setHorizontalSpacing(px("space_m"))
         for line, look in enumerate(LOOKS):
@@ -101,7 +104,11 @@ class CataloguePage(QWidget):
         card.add(row(Sign("question", "Help"), _off(Sign("cross", "Disabled")), Favourite("Not one", False, lambda: None),
                      Favourite("A favourite", True, lambda: None), Fold("Shown", tips, lambda _folded: None), folded,
                      Fold("A few more words", tips, lambda _folded: None, quiet=True),
+                     CopySign(self.program.copy, "A value", lambda: "42"),
+                     MenuButton("With a menu", lambda: [("A line", lambda: None), None, (LONG, None)]),
                      stretch_last=True))
+        card.add(row(*(Button(words, on_click=lambda words=words, good=good: say_here(self.window(), tip_html(words), good))
+                       for words, good in (("Copied", True), (LONG, False))), stretch_last=True))
 
     @staticmethod
     def _inputs(card):
@@ -211,6 +218,11 @@ class CataloguePage(QWidget):
             group = Group(Icon("bookmark"), title, [Tile("Inside", LINK, "wifi")], folded, lambda _folded: None)
             group.say_chosen("Chosen inside" if title is not LONG else LONG)
             card.add(group)
+        for title, opened, words in (("A part that is folded", False, ""), ("Something is set inside", False, LONG),
+                                     ("An open one", True, "120 ms"), (LONG, False, LONG)):
+            part = Folding(title, LONG, lambda: label("What is inside"), lambda _opened: None, opened)
+            part.say(words)
+            card.add(part)
         looks = [ThemeTile(name, one) for name, one in theme.themes.items()] + [
             ThemeTile(LONG, theme.themes["light"], theme.themes["dark"])]
         looks[0].setChecked(True)
@@ -222,9 +234,8 @@ class CataloguePage(QWidget):
         tile.set_mark("Running")
         return tile
 
-    @staticmethod
-    def _figures(card):
-        stats = [Stat("Ordinary", "arrow_down", "now"), Stat("Nothing", "queue", "since the start"),
+    def _figures(self, card):
+        stats = [Stat("Ordinary", "arrow_down", "now", copy=self.program.copy), Stat("Nothing", "queue", "since the start"),
                  Stat(LONG, "file", LONG)]
         stats[0].put("1,234,567 KB/s")
         stats[2].put("99,999,999.99 MB/s")
@@ -234,9 +245,13 @@ class CataloguePage(QWidget):
             card.add(figures)
             figures.put([("Lost", "9 of 30 (30.0%)", before, "What it is"), ("Average", "-", "", ""),
                          (LONG, LONG, before and LONG, ""), ("The next one", "2 ms", "", "")])
-        counted = Counters("Counters", LONG, [("some", "Some", ""), ("none", "None", ""), ("many", LONG, LONG)])
+        counted = Counters("Counters", LONG, [("some", "Some", ""), ("none", "None", ""), ("many", LONG, LONG)],
+                           self.program.copy)
         counted.put({"some": 7, "many": 123_456_789_012})
-        card.add(counted)
+        facts = Facts("Values to take away", [("one", "A name", "What it is"), ("none", "Nothing", ""), ("long", LONG, "")],
+                      self.program.copy)
+        facts.put({"one": "192.0.2.1", "long": LONG})
+        card.add(Grid([counted, facts], "facts_width"))
         card.add(Sentence("Words that change while a session runs. " * 4))
         for wide in ("aside_width", "number_width"):        # the same words with room and without
             running = Value(grows=False)
@@ -248,19 +263,17 @@ class CataloguePage(QWidget):
 
     @staticmethod
     def _texts(card):
-        help_page = Reading()
+        help_page = Reading(f"{LONG}.\n\n    A step to the right - {LONG}. {LONG}.\n        Two steps - {PATH}\n\n"
+                            f"1. <A name> stands out. {LONG}. {LONG}.\n2. The second step.\n\n"
+                            "    10.0.0.0/16     with 10.0.5.7    letters of one width", named=("<", ">"))
         help_page.setAccessibleName("Words to read")
-        help_page.put(f"{LONG}.\n\n    A step to the right - {LONG}. {LONG}.\n        Two steps - {PATH}\n\n"
-                      "    10.0.0.0/16     with 10.0.5.7    letters of one width",
-                      [("Shortcuts", [("F1", "Help"), ("Ctrl+Shift+PageDown", LONG)])])
         help_page.setFixedHeight(px("dialog_height"))
         card.add(help_page)
         for role in ("title", "heading", "strong", "", "caption", "figure"):
             card.add(label(f"{role or 'ordinary'}: Zażółć gęślą jaźń, Ünïcode 0123456789", role=role))
         card.add(row(*(label(ink or "text", ink=ink) for ink in ("", "soft", "muted", "accent", "good", "warn", "bad")),
                      stretch_last=True, gap="space_l"))
-        card.add(pairs([(label("Ctrl+F", role="strong"), label("Search on this page", ink="soft")),
-                        (label(LONG, role="strong", wrap=True), label(LONG, ink="soft", wrap=True))], "space_xl"))
+        card.add(KeyLines([("F1", "Help"), ("Ctrl++", "The plus is a key too"), ("Ctrl+Shift+PageDown", LONG)]))
         card.add(ElidedLabel(LONG + ". " + LONG + ". " + LONG + "."))
         card.add(FitScroll(label("Words in room that scrolls when it is low. " + LONG, wrap=True), "facts_least"))
         for said in (("Latency", "120 ms"), ("Changed", "9 %", (), True), (LONG, "1 ms"), ("Programs", LONG),
@@ -296,6 +309,9 @@ class CataloguePage(QWidget):
                      Button("An offer", on_click=lambda: Offer(
                          self.window(), "Something to take or to leave", LONG + ".",
                          ("Go there", LONG, lambda: f"It did not open: {PATH}"), LONG + ".").exec()),
+                     Button("A page of help", on_click=lambda: Explain(
+                         self.window(), "What it is for", f"1. {LONG}.\n2. {LONG}.",
+                         keys=("Shortcuts", [("F1", "Help"), ("Ctrl+Shift+PageDown", LONG)])).exec()),
                      Button("A fault", on_click=lambda: Tell(self.window(), "It did not work", LONG + ".").show_now()),
                      stretch_last=True))
 
@@ -314,6 +330,7 @@ class CataloguePage(QWidget):
     def _tables(self, card):
         table = DataTable(EVENTS, self.program.copy)
         table.setFixedHeight(px("chart_height"))
+        card.add(row(table.columns_button(), stretch_last=True))
         card.add(table)
         card.add(Empty("chart", "Nothing here yet", LONG, Button("What to do", look="go")))
 

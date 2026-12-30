@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   moment was marked, if sounds are on.
 - **AI assistants see how many connections the traffic you chose has**, so they notice sooner that a
   test reaches nothing.
+- **Copy one value, and choose what to export from Live.** Each detail of the session has a copy
+  button, and so has each counter when you point at it. "Export CSV" lets you choose the counters, the
+  speed over time or the events, and still adds a line with the counters to the file that grows.
 
 ### Changed
 
@@ -23,8 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   which programs, "Live" has the charts and the counters, and connections and tools have pages of
   their own. Settings offer seven themes, a size of the interface and a size of the text. F1 explains
   the page you are on. Your settings and the profiles you saved stay.
-- **Two tools have clearer names.** "Port check" is now "Is a port free?", and "Sockets" is now "Ports
-  in use".
+- **Two tools have clearer names.** "Port check" is now "Is a port free?", and "Sockets" is now "Open
+  sockets".
+- **Times read better.** A session of several days shows "3 d 2:12:05" instead of 74 hours, and one
+  shorter than a minute shows tenths of a second.
 - **The Linux package starts on older systems**: Ubuntu 22.04, Debian 12 and others with glibc 2.35 or
   newer. The last version needed glibc 2.38.
 

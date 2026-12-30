@@ -170,7 +170,7 @@ class SharedApp:
         return self.program.connections.names
 
     def copy_to_clipboard(self, text):
-        self.program.desk.copy(text)
+        self.program.to_clipboard(text)
 
     def flash(self):
         self.program.desk.flash()

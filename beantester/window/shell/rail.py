@@ -53,7 +53,8 @@ class RailItem(KeyRing, QPushButton):
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        on, side, middle = self.isChecked(), px("rail_icon"), self.width() / 2
+        on, middle = self.isChecked(), self.width() / 2
+        side = px("rail_icon_folded" if self.folded else "rail_icon")
         if on or self.underMouse() or self.ring:
             painter.setPen(theme.color("focus") if self.ring else Qt.PenStyle.NoPen)
             painter.setBrush(theme.color("nav_on" if on else "nav_hover"))
@@ -68,7 +69,8 @@ class RailItem(KeyRing, QPushButton):
             self.icon_name, "accent_text" if on else self.ink, side, self.devicePixelRatioF()))
         if self.live:
             painter.setBrush(theme.color("good"))
-            painter.drawEllipse(QRectF(middle + side / 2 + 1, max(1, air - 1), px("dot"), px("dot")))
+            beside = min(middle + side / 2 + 1, self.width() - px("dot") - 1)       # folded, it stands on the icon
+            painter.drawEllipse(QRectF(beside, max(1, air - 1), px("dot"), px("dot")))
         if self.folded:
             return
         painter.setFont(theme.font("font_caption", bold=on))
@@ -113,6 +115,8 @@ class Rail(QFrame):
         self.folder.fold(True, "rail_fold")
         name = "unfold" if on else "fold"
         self.folder.dress(T(f"win.rail.{name}"), name, T(f"win.rail.{name}_tip"), "Ctrl+B")
+        side = px("space_xs") if on else self.gap()
+        self.layout().setContentsMargins(side, px("rail_top"), side, px("space_s"))
         self.setFixedWidth(px("rail_width_folded") if on else self.wide)
 
     @staticmethod

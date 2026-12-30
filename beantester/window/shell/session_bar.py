@@ -33,7 +33,7 @@ class SessionBar(QFrame):
         self.back = Button(T(DISCARD), look="quiet", on_click=self.form.take_back)
         set_tip(self.back, T("win.bar.discard_tip"), T(DISCARD))      # its words can go, see _fit
         self.back.setAccessibleName(T(DISCARD))
-        self.main = Button(T("win.bar.start"), "play", "primary", on_click=self.session.toggle)
+        self.main = Button(T("win.bar.start"), "play", "start", on_click=self.session.toggle)
         self.main.setMinimumWidth(px("big_button"))
         words = QVBoxLayout()
         words.setSpacing(px("space_line"))
@@ -136,9 +136,8 @@ class SessionBar(QFrame):
         self.back.setVisible(pending or (live and faults))
         if live:
             self.main.dress("danger", text=T("win.bar.stop"))
-        else:       # quiet when a page has a button of its own, a field needs a correction, or it would do nothing
-            loud = summary.would_change(self.program) and not self.quiet and not faults
-            self.main.dress("primary" if loud else "big", text=T("win.bar.start"))
+        else:       # quiet only where another button is the one of the page, or a field needs a correction first
+            self.main.dress("big" if self.quiet or faults else "start", text=T("win.bar.start"))
         self.main.setEnabled(self.session.running or (self.session.state == STOPPED and not faults))
         self.signs[self.main] = "stop" if live else "play"
         self._measure()

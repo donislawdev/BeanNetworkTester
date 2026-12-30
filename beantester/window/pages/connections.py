@@ -4,9 +4,10 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 from ...i18n import T
 from ...utils import human_bytes
 from ..core import files, rows
+from ..core.session import STOPPED
 from ..core.tables import arrangement, connection_table, keep_arrangement
 from ..widgets.ask import HelpButton
-from ..widgets.base import Value, label, px, row
+from ..widgets.base import Icon, Sentence, Value, label, px, row
 from ..widgets.buttons import Button, CheckBox
 from ..widgets.inputs import SearchInput
 from ..widgets.scroll import beside
@@ -41,12 +42,20 @@ class ConnectionsPage(QWidget):
         box.setSpacing(px("space_m"))
         box.addLayout(row(self.search, HelpButton("dialogs.conn_search_help_title", "win.conn.help"), self.hold, None,
                           self.count, self.table.columns_button(), gap="space_m"))
+        self.of_last = Sentence(T("win.conn.of_last"), ink="text_soft")
+        said = row(Icon("info", "accent_text", "icon_small"), self.of_last)
+        said.setStretch(1, 1)
+        self.note = QWidget()
+        said.setContentsMargins(0, 0, 0, 0)
+        self.note.setLayout(said)
+        box.addWidget(self.note)
         box.addWidget(table_card(self.table), 1)
         below = row(self.sums, self.covers, gap="space_l")
         below.setStretch(1, 1)
         box.addLayout(below)
         self.listed.changed.connect(self._changed)
         self.program.prefs.changed.connect(lambda key: self.listed.recount() if key == SETTING else None)
+        self.program.session.changed.connect(self._say_whose)
         self.listed.ask()
         self._changed()
 
@@ -78,6 +87,7 @@ class ConnectionsPage(QWidget):
             self.search.put(listed.query)
         self.table.put(listed.rows, self._why_empty())
         self.export.setEnabled(bool(listed.total))
+        self._say_whose()
         found, total, limit = len(listed.rows), listed.total, listed.limit
         limited = found == limit < listed.matched
         words = "conns.shown_of_limited" if limited else "conns.shown_of"
@@ -86,6 +96,10 @@ class ConnectionsPage(QWidget):
         self.sums.put(T("conns.totals", down=human_bytes(sums["down"]), up=human_bytes(sums["up"]),
                         total=human_bytes(sums["total"])) if total else "")
         self.covers.refresh()
+
+    def _say_whose(self):
+        """The next session begins with an empty list: said while there is still time to save this one."""
+        self.note.setVisible(bool(self.listed.total) and self.program.session.state == STOPPED)
 
     def _why_empty(self):
         if self.listed.total:

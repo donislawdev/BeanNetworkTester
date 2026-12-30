@@ -119,6 +119,11 @@ def facts(program):
     return out
 
 
+def set_in(program, keys):
+    """What is set in a part of the form that is folded away, in one line. "" = nothing."""
+    return ", ".join(f"{fact.name} {fact.value}" for fact in facts(program) if fact.on and keys & set(fact.keys))
+
+
 def counts(found):
     """How many of ``facts`` are set on each tab."""
     return [sum(fact.on and fact.tab == at for fact in found) for at in range(len(questions.TABS))]

@@ -41,9 +41,15 @@
   "chart_grid": "#29303B",
   "nav_on": "#1F3049",
   "nav_hover": "#1C2028",
-  "tip": "#3A465B",
+  "tip": "#2B3341",
   "tip_text": "#FFFFFF",
-  "tip_line": "#7788A4",
-  "give": "#FF8FB1"
+  "tip_line": "#4A5669",
+  "give": "#FF8FB1",
+  "tip_soft": "#CDD5E0",
+  "shadow": "#000000",
+  "start": "#45BF6C",
+  "start_hover": "#5BCF80",
+  "start_down": "#3AAC5F",
+  "on_start": "#04170B"
  }
 }

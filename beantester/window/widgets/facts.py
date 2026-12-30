@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QWidget
 
 from ...i18n import T
 from ..look.theme import theme
-from .base import px, row, set_tip, text_width, tip_html
+from .base import px, row, set_tip, show_tip, text_width, tip_html
 from .buttons import Sign
 
 
@@ -64,7 +64,7 @@ class Fact(QWidget):
 
     def refit(self):
         cut = self._rooms() != self._wanted()
-        self.setToolTip(tip_html(self._whole(), self.said[0]) if cut else "")
+        show_tip(self, tip_html(self._whole(), self.said[0]) if cut else "")
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

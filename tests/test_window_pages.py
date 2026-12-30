@@ -49,12 +49,13 @@ from beantester.window.pages import settings as settings_page  # noqa: E402
 from beantester.window.pages import simulation as simulation_page  # noqa: E402
 from beantester.window.pages.fields import LinkBlock  # noqa: E402
 from beantester.window.pages.simulation import SimulationPage  # noqa: E402
-from beantester.window.shell.screens import SETTLE_MS, inside, room_at  # noqa: E402
+from beantester.window.shell.screens import SETTLE_MS  # noqa: E402
 from beantester.window.shell.window import Window  # noqa: E402
 from beantester.window.widgets.ask import AskFirst, AskName, Explain, Offer  # noqa: E402
 from beantester.window.widgets.base import ElidedLabel, text_width  # noqa: E402
 from beantester.window.widgets.buttons import Button, Switch  # noqa: E402
 from beantester.window.widgets.chords import sequences  # noqa: E402
+from beantester.window.widgets.floating import inside, room_at  # noqa: E402
 from beantester.window.widgets.inputs import Choice, Input  # noqa: E402
 from beantester.window.widgets.pick import PickNames  # noqa: E402
 from beantester.window.widgets.popup import Menu, Modal  # noqa: E402
@@ -145,10 +146,12 @@ def test_buttons_with_no_room_beside_each_other_go_on_in_the_next_line(tmp_path)
         many = len(frame.actions)
         assert places("Short") == (many, 1)
         assert places("Words of a language that says it at length, longer than half of this window")[1] == many
-        window.pages["live"][0].parts[0].report.setText("What a language that says things at length calls a report")
+        page = window.pages["live"][0]
+        page.tabs.pick(2)
+        page.parts[2].report.setText("What a language that says things at length calls a report")
         window.resize(window.width() + 1, window.height())
         rulers.wait(100)
-        assert rulers.faults(window) == [], "two buttons under the facts made the page wider than the window"
+        assert rulers.faults(window) == [], "three buttons over the details made the page wider than the window"
 
 
 # -- the keyboard ------------------------------------------------------------------------------------------ #
@@ -540,7 +543,7 @@ def test_a_closed_window_or_menu_is_gone(tmp_path, monkeypatch):
     with rig.shown(tmp_path) as window:
         view = open_page(window, "connections")
         before = left(window)
-        for opens in (lambda: view.table.column_menu().open_at(window),
+        for opens in (lambda: view.table.column_menu(0, window).open_at(window),
                       lambda: AskFirst(window, "A", "b", "c").answer(), lambda: AskName(window, "A", "b", "", lambda _: ("", "", "Save")).answer(),
                       lambda: Explain(window, "A", "b").exec(), lambda: PickNames(window, "A", "b", lambda: ["x"], "c").picked()):
             QTimer.singleShot(0, lambda: [one.reject() for one in window.findChildren(Modal)])

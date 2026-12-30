@@ -18,12 +18,13 @@ from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 from beantester.i18n import T  # noqa: E402
+from beantester.presets import PRESETS  # noqa: E402
 from beantester.window.core import networks, questions  # noqa: E402
 from beantester.window.core.events import MARKED  # noqa: E402
 from beantester.window.core.pages import tool_page  # noqa: E402
 from beantester.window.pages import about  # noqa: E402
 from beantester.window.pages.fields import ReadyValues, RecentPrograms  # noqa: E402
-from beantester.window.pages.networks import NetworksCard  # noqa: E402
+from beantester.window.pages.networks import AllNetworks, NetworksCard  # noqa: E402
 from beantester.window.shell import desk  # noqa: E402
 from beantester.window.shell.session_bar import SessionBar  # noqa: E402
 from beantester.window.widgets.base import px, text_width  # noqa: E402
@@ -79,84 +80,184 @@ def test_the_star_is_there_for_a_hand_and_for_the_keyboard(tmp_path):
         rulers.wait()
         now = card(window).tiles["presets.lte"]
         assert window.program.networks.favourites() == ["presets.lte"]
-        assert now is not tile and now.star.hasFocus(), "the keyboard went along with the network"
+        assert now is tile and now.star.hasFocus() and now.star.on, "marked where it stands"
         QTest.keyClick(now.star, Qt.Key.Key_Space)
         rulers.wait()
         assert window.program.networks.favourites() == [] and card(window).tiles["presets.lte"].star.hasFocus()
 
 
-def test_a_favourite_stands_once_and_on_top(tmp_path):
+def test_a_mark_stays_where_it_is_until_the_list_is_opened_again(tmp_path):
+    """Everything on the page stands still under the hand that marks."""
     with rig.shown(tmp_path) as window:
         window.program.choose_network("presets.cafe")
-        point_at(card(window).tiles["presets.cafe"])
-        press(card(window).tiles["presets.cafe"].star)
-        first, names = card(window).inside[0]
-        assert names == ["presets.cafe"] and first.head.text() and card(window).tiles["presets.cafe"].isChecked()
-        assert sum("presets.cafe" in inside for _group, inside in card(window).inside) == 1
-        assert rulers.faults(window) == []
-
-
-def test_a_folded_group_says_what_is_chosen_in_it(tmp_path):
-    with rig.shown(tmp_path) as window:
-        window.program.choose_network("presets.cafe")
-        group = next(group for group, names in card(window).inside if "presets.cafe" in names)
-        assert group.inside.text() == "", "the network itself can be seen"
-        press(group.head)
-        assert not group.grid.isVisible() and "Cafe" in group.inside.text()
-        window.program.choose_network("presets.terrible")
-        assert group.inside.text() == ""
-        assert rulers.faults(window) == []
-        window._put_away()
-        window._build_again()
         rulers.wait()
-        assert [group.folded for group, _names in card(window).inside] == [False, True, False]
+        before = {name: tile.geometry() for name, tile in card(window).tiles.items()}
+        tile = card(window).tiles["presets.terrible"]
+        point_at(tile)
+        press(tile.star)
+        assert tile.star.on and window.program.networks.favourites() == ["presets.terrible"]
+        assert card(window).tiles["presets.terrible"] is tile
+        assert {name: one.geometry() for name, one in card(window).tiles.items()} == before
+        page(window).tabs.pick(1)
+        page(window).tabs.pick(0)
+        rulers.wait()
+        assert list(card(window).tiles)[:2] == ["presets.perfect", "presets.terrible"], "now it stands in front"
+        assert len(card(window).tiles) == len(before) and rulers.faults(window) == []
 
 
-def test_the_keyboard_goes_to_the_heading_of_a_folded_group_its_network_went_into(tmp_path):
-    ui = json.dumps({networks.FOLDED: ["favourites"], networks.FAVOURITES: ["presets.lte"]}).encode()
-    with rig.shown(tmp_path, ui=ui) as window:
-        window.activateWindow()
+def test_the_words_of_a_tile_do_not_move_when_the_pointer_comes(tmp_path):
+    with rig.shown(tmp_path) as window:
         tile = card(window).tiles["presets.cafe"]
-        tile.setFocus(Qt.FocusReason.TabFocusReason)
-        QTest.keyClick(tile, Qt.Key.Key_Tab)
-        QTest.keyClick(tile.star, Qt.Key.Key_Space)
-        rulers.wait()
-        group, names = card(window).inside[0]
-        assert set(names) == {"presets.lte", "presets.cafe"} and group.folded and group.head.hasFocus()
-        QTest.keyClick(group.head, Qt.Key.Key_Space)
-        rulers.wait()
-        assert card(window).tiles["presets.cafe"].isVisible(), "one press away"
+        without = tile.grab().toImage()
+        point_at(tile)
+        assert tile.star.isVisible()
+        tile.star.hide()
+        with_pointer = tile.grab().toImage()
+        edge = tile.star.geometry().left() * without.devicePixelRatio()
+        def words(picture):
+            """Where the letters begin and end. The colour under them is another one now."""
+            ink = [(x, y) for x in range(4, int(edge)) for y in range(4, picture.height() - 4)
+                   if picture.pixelColor(x, y).lightness() > 200]
+            return [(min(line), max(line)) for line in zip(*ink, strict=True)], len(ink) > 50
+        assert words(without) == words(with_pointer) and words(without)[1]
 
 
-def test_a_long_name_in_a_folded_heading_does_not_push_the_page_wide(tmp_path):
+def test_a_network_that_is_not_on_the_page_gets_a_place_when_it_is_chosen(tmp_path):
+    with rig.shown(tmp_path) as window:
+        assert "presets.modem56k" not in card(window).tiles
+        window.program.choose_network("presets.modem56k")
+        rulers.wait()
+        assert card(window).tiles["presets.modem56k"].isChecked() and len(card(window).tiles) == len(networks.QUICK)
+        press(card(window).tiles["presets.lte"])
+        assert "presets.modem56k" in card(window).tiles, "no tile goes away while others are pressed"
+        assert rulers.faults(window) == []
+
+
+def test_the_window_with_all_networks_finds_chooses_and_closes(tmp_path):
+    with rig.shown(tmp_path) as window:
+        program = window.program
+        for at in range(12):
+            program.networks.save(f"Own {at:02}", {**program.form.values, "loss": at})
+        program.networks.star("Own 11", True)
+        made = AllNetworks(window, program)
+        made.show()
+        rulers.wait()
+        assert set(made.list.tiles) == {*PRESETS, *(f"Own {at:02}" for at in range(12))}
+        assert list(made.list.tiles)[0] == "Own 11", "the favourites stand in front"
+        assert rulers.faults(made) == []
+        made.search.setText("own 1")
+        made.search.settle()
+        rulers.wait()
+        assert set(made.list.tiles) == {"Own 01", "Own 10", "Own 11"}
+        made.search.setText("no such network")
+        made.search.settle()
+        rulers.wait()
+        assert made.list.tiles == {} and T("win.net.none_found") in [one.text() for one in made.findChildren(QLabel)]
+        QTest.keyClick(made.search, Qt.Key.Key_Return)
+        assert made.isVisible(), "nothing was found, so nothing was chosen"
+        made.search.setText("satellite geo")
+        QTest.keyClick(made.search, Qt.Key.Key_Return)
+        assert program.form.profile == "presets.satellite" and not made.isVisible()
+        rig.bury(made)
+
+
+def test_a_long_name_does_not_push_the_page_wide(tmp_path):
     name = "A network of our own with a name as long as it may be, 60 li"
     assert len(name) == networks.LONGEST
     with rig.shown(tmp_path, (800, 700)) as window:
+        wide = card(window).minimumSizeHint().width()
         window.program.networks.save(name, {**window.program.form.values, "loss": 7})
         window.program.choose_network(name)
         rulers.wait()
-        wide = card(window).minimumSizeHint().width()
-        group = next(group for group, names in card(window).inside if name in names)
-        press(group.head)
-        assert group.inside.text() == name and card(window).minimumSizeHint().width() == wide
-        group.setFixedWidth(group.head.width() + group.inside.fontMetrics().horizontalAdvance(name) // 2)
-        rulers.wait()
-        assert name in group.inside.toolTip(), "what is cut can be read in the tip"
+        assert card(window).tiles[name].isChecked() and card(window).minimumSizeHint().width() == wide
+        rulers.wait(200)
         assert rulers.faults(window) == []
 
 
-def test_a_search_finds_a_network_in_a_folded_group_and_can_mark_it(tmp_path):
-    ui = json.dumps({networks.FOLDED: ["level_1", "level_2", "level_3"]}).encode()
-    with rig.shown(tmp_path, ui=ui) as window:
-        page(window).search.setText("cafe")
+def test_a_search_finds_a_network_that_is_not_on_the_page_and_can_mark_it(tmp_path):
+    with rig.shown(tmp_path) as window:
+        page(window).search.setText("modem")
         rulers.wait(400)
         found = page(window).built[-1][0]
-        tile = found.tiles["presets.cafe"]
+        tile = found.tiles["presets.modem56k"]
         assert tile.isVisible()
         point_at(tile)
         press(tile.star)
-        assert found.tiles["presets.cafe"].star.on and page(window).search.text() == "cafe"
-        assert window.program.networks.favourites() == ["presets.cafe"]
+        assert tile.star.on and page(window).search.text() == "modem"
+        assert window.program.networks.favourites() == ["presets.modem56k"]
+
+
+# -- parts that are one line until they are opened ------------------------------------------------------------------- #
+def part_of(window, section):
+    at = questions.tab_of(section)
+    page(window).tabs.pick(at)
+    rulers.wait()
+    return page(window).built[at][questions.TABS[at].sections.index(section)]
+
+
+def test_a_rare_card_is_one_line_that_says_what_is_set_inside(tmp_path):
+    with rig.shown(tmp_path) as window:
+        form, flapping = window.program.form, part_of(window, "flapping")
+        assert not flapping.part.opened and flapping.form_grid is None, "it is not even made before somebody opens it"
+        assert flapping.part.words.text() == T(questions.CARDS["flapping"][1])
+        low = flapping.height()
+        QTest.mouseClick(flapping.part.words, LEFT)
+        rulers.wait()
+        assert flapping.part.opened and flapping.height() > 2 * low and window.program.open_cards.has("flapping")
+        assert rulers.faults(window) == []
+        form.put("flap_period", "20")
+        press(flapping.part.head)
+        assert not flapping.part.opened and flapping.height() == low
+        assert "20" in flapping.part.words.text() and flapping.part.words.property("ink") == "accent"
+        form.put("flap_period", "0")
+        assert flapping.part.words.text() == T(questions.CARDS["flapping"][1])
+
+
+def test_a_card_that_was_left_open_is_open_the_next_time(tmp_path):
+    ui = json.dumps({"open_cards": ["schedule", "link_more", None, 7]}).encode()
+    with rig.shown(tmp_path, ui=ui) as window:
+        assert part_of(window, "schedule").part.opened and not part_of(window, "flapping").part.opened
+        assert part_of(window, "link").grid.more.opened and rulers.faults(window) == []
+
+
+def test_a_folded_card_opens_for_who_names_it_and_for_a_mistake(tmp_path):
+    with rig.shown(tmp_path) as window:
+        page(window).open_card("payload")
+        assert part_of(window, "payload").part.opened and not window.program.open_cards.has("payload")
+        page(window).search.setText(T("win.card.call").lower())
+        rulers.wait(400)
+        found = page(window).built[-1]
+        assert [one.part.opened for one in found if hasattr(one, "part")] == [True], "a search shows what it found"
+        page(window).search.setText("")
+        window.program.form.put("rate_schedule", "nonsense")
+        assert part_of(window, "schedule").part.opened, "a mistake is never hidden"
+
+
+def test_what_download_already_says_is_not_repeated_for_upload(tmp_path):
+    with rig.shown(tmp_path) as window:
+        first = part_of(window, "link").grid.first
+        fields = {one.key: one.widget for one in first.bound if hasattr(one, "key")}
+        words = [label for _field, label in first.same]
+        assert fields["up"].isVisible(), "a speed limit is asked for each way"
+        assert not fields["latency_up"].isVisible() and all(one.isVisible() for one in words)
+        room = fields["latency"].geometry(), words[0].geometry().left()
+        window.program.form.put("asym", True)
+        rulers.wait()
+        assert fields["latency_up"].isVisible() and not any(one.isVisible() for one in words)
+        assert (fields["latency"].geometry(), fields["latency_up"].geometry().left()) == room, "nothing moves"
+        assert rulers.faults(window) == []
+
+
+@pytest.mark.parametrize("tab", range(len(questions.TABS)))
+def test_a_tab_of_the_form_fits_the_window_the_program_opens(tmp_path, tab):
+    """Scrolling for the usual settings is what the folding is for. The bar appears for the rare ones only."""
+    with rig.shown(tmp_path) as window:
+        window.program.choose_network("presets.cafe")
+        page(window).tabs.pick(tab)
+        rulers.wait(50)
+        inner = page(window).stack.currentWidget()
+        beyond = inner.verticalScrollBar().maximum() - px("space_xl")       # the empty room after the last card
+        assert beyond <= 0, f"{beyond} dots of the tab are below the edge"
 
 
 def test_the_found_networks_go_and_come_back_with_their_names(tmp_path):
@@ -176,19 +277,6 @@ def test_the_found_networks_go_and_come_back_with_their_names(tmp_path):
         rulers.wait()
         assert set(page(window).built[-1][0].tiles) == {"Lab two"}
         assert page(window).search.text() == "lab" and rulers.faults(window) == []
-
-
-def test_all_own_networks_are_there_whatever_is_marked(tmp_path):
-    with rig.shown(tmp_path) as window:
-        program = window.program
-        for at in range(12):
-            program.networks.save(f"Own {at:02}", {**program.form.values, "loss": at})
-        program.networks.star("Own 11", True)
-        program.choose_network("Own 10")
-        rulers.wait()
-        assert {"Own 11", "Own 10"} <= set(card(window).tiles) and "Own 09" not in card(window).tiles
-        press(next(more for group, _names in card(window).inside for more in group.more))
-        assert {f"Own {at:02}" for at in range(12)} <= set(card(window).tiles)
 
 
 # -- own values back, the bar that was read ------------------------------------------------------------------------ #
@@ -277,17 +365,20 @@ def test_a_name_that_gives_way_to_the_mark_can_be_read_in_the_tip():
     rig.bury(tile)
 
 
-def test_start_is_the_loud_button_only_when_it_would_do_something(tmp_path):
+def test_start_is_green_unless_a_mistake_has_to_be_corrected_first(tmp_path):
     with rig.shown(tmp_path) as window:
         program, bar, aside = window.program, window.bar, page(window).aside
         look = lambda: bar.main.property("look")
-        assert look() != "primary" and aside.note.text() == T("win.sum.empty")
+        assert look() == "start" and aside.note.text() == T("win.sum.empty")
         program.form.put("target", "chrome.exe")
         rulers.wait()
-        assert look() != "primary" and aside.note.text() == T("win.sum.not_enough") and bar.main.isEnabled()
+        assert look() == "start" and aside.note.text() == T("win.sum.not_enough") and bar.main.isEnabled()
+        program.form.put("latency", "abc")
+        rulers.wait()
+        assert look() == "big", "the field in red comes first"
         program.choose_network("presets.cafe")
         rulers.wait()
-        assert look() == "primary" and not aside.note.isVisible()
+        assert look() == "start" and not aside.note.isVisible()
 
 
 # -- ready values under a field ---------------------------------------------------------------------------------------- #

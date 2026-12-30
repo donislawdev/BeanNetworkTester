@@ -21,6 +21,8 @@ from ...utils import formula_safe
 from ..look.theme import theme
 from ..words import capital, one_line, short
 from .base import px, text_width, tip_html
+from .columns_panel import ColumnsPanel
+from .floating import tips
 from .boxes import Card, Empty
 from .buttons import Button
 from .popup import Menu
@@ -231,6 +233,7 @@ class DataTable(QWidget):
 
     def _set_up_head(self, head):
         head.setFixedHeight(px("header_height"))
+        tips.watch(head.viewport())
         head.setSectionsMovable(True)
         head.setHighlightSections(False)
         head.setSectionsClickable(self.table.sorts)
@@ -316,45 +319,47 @@ class DataTable(QWidget):
         self._fit()
 
     def columns_button(self):
-        """Opens the same list as a right click on a heading, for a person who does not know of that one."""
+        """Opens the panel that a right click on a heading leads to, for a person who does not know of that one."""
         button = Button(T("win.table.columns"), "columns", tip=T("win.table.columns_tip"),
-                        on_click=lambda: self.column_menu().open_at(button))
+                        on_click=lambda: ColumnsPanel(self).open_at(button))
         return button
 
-    def _head_menu(self, at):
-        self.column_menu(self._head().logicalIndexAt(at)).open_at(self._head().mapToGlobal(at))
+    def title_of(self, key):
+        return self.model.titles[self.keys.index(key)]
 
-    def column_menu(self, column=-1):
-        """The columns to show, and what can be done with the one it was opened on."""
-        menu, layout = Menu(self), self.layout_now()
-        last_one = len(self.keys) - len(layout.hidden) <= 1         # a table without columns shows nothing
+    def _head_menu(self, at):
+        where = self._head().mapToGlobal(at)
+        self.column_menu(self._head().logicalIndexAt(at), where).open_at(where)
+
+    def column_menu(self, column, where):
+        """What can be done with the column it was opened on, and the way to all of them."""
+        menu, layout, lines = Menu(self), self.layout_now(), []
         if column >= 0:
             key = self.keys[column]
-            hide = menu.addAction(T("menu.hide_column", column=self.model.titles[column]))
-            hide.setEnabled(not last_one)
-            hide.triggered.connect(lambda: self._show_column(key, False))
+            last_one = len(self.keys) - len(layout.hidden) <= 1     # a table without columns shows nothing
+            lines.append((T("menu.hide_column", column=self.title_of(key)),
+                          None if last_one else lambda: self.show_column(key, False)))
             for words, step in (("menu.column_left", -1), ("menu.column_right", 1)):
                 order = stepped(layout.order, layout.hidden, key, step)
-                move = menu.addAction(T(words))
-                move.setEnabled(order != layout.order)
-                move.triggered.connect(lambda _c=False, order=order: self._rearranged(layout._replace(order=order)))
-            menu.addSeparator()
-        for key in layout.order:
-            tick = menu.addAction(self.model.titles[self.keys.index(key)])
-            tick.setCheckable(True)
-            tick.setChecked(key not in layout.hidden)
-            tick.setEnabled(key in layout.hidden or not last_one)
-            tick.toggled.connect(lambda on, key=key: self._show_column(key, on))
-        menu.addSeparator()
-        menu.addAction(T("menu.reset_widths")).triggered.connect(
-            lambda: self._rearranged(self.layout_now()._replace(widths={})))
-        menu.addAction(T("menu.reset_columns")).triggered.connect(
-            lambda: self._rearranged(Layout(tuple(self.keys), self.off)))
+                lines.append((T(words), None if order == layout.order else
+                              lambda order=order: self._rearranged(layout._replace(order=order))))
+            lines.append(None)
+        lines += [(T("menu.choose_columns"), lambda: ColumnsPanel(self).open_at(where)), None,
+                  (T("menu.reset_widths"), self.own_widths), (T("menu.reset_columns"), self.as_at_first)]
+        menu.put(lines)
         return menu
 
-    def _show_column(self, key, on):
+    def show_column(self, key, on):
         layout = self.layout_now()
         self._rearranged(layout._replace(hidden=layout.hidden - {key} if on else layout.hidden | {key}))
+
+    def own_widths(self):
+        """Every column as wide as the program makes it."""
+        self._rearranged(self.layout_now()._replace(widths={}))
+
+    def as_at_first(self):
+        """The columns that are shown before anybody chose, in their order and width."""
+        self._rearranged(Layout(tuple(self.keys), self.off))
 
     def _tell_chosen(self, on_choose):
         if self.by_itself:
@@ -483,15 +488,7 @@ class DataTable(QWidget):
             lines = self.actions(self.model.rows[index.row()], self.keys[at], self.model.titles[at], text)
         if lines:
             menu.addSeparator()
-        for line in lines:
-            if line is None:
-                menu.addSeparator()
-                continue
-            words, work = line
-            action = menu.addAction(words)
-            action.setEnabled(work is not None)
-            if work is not None:
-                action.triggered.connect(lambda _c=False, work=work: work())
+        menu.put(lines)
         return menu
 
     def copy_rows(self, header=False):

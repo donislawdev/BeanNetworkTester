@@ -32,7 +32,9 @@
   "nav_on": "#E9D3B4",
   "nav_hover": "#E2D5BB",
   "give": "#A02456",
-  "tip": "#3B3120",
-  "tip_line": "#3B3120"
+  "tip": "#FFFBF1",
+  "tip_text": "#2E2618",
+  "tip_soft": "#4E4430",
+  "tip_line": "#CDBE9D"
  }
 }

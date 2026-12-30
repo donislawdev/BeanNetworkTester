@@ -1,12 +1,13 @@
 """Numbers that change while a session runs: one large, or a list of them with their names."""
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ...i18n import T
 from ..look.theme import theme
-from .base import Icon, Value, label, pill, px, row, set_ink, set_tip
+from .base import Icon, Value, label, pill, px, row, set_ink, set_tip, text_width
 from .boxes import Card, Flow
+from .copying import OffersCopy
 
 
 class Share(QWidget):
@@ -38,10 +39,10 @@ class Share(QWidget):
             pill(painter, whole)
 
 
-class Stat(Card):
-    """One number, what it is, and since when."""
+class Stat(OffersCopy, Card):
+    """One number, what it is, and since when. ``copy(text, name)`` puts the number on the clipboard."""
 
-    def __init__(self, title, icon, since, tip=""):
+    def __init__(self, title, icon, since, tip="", copy=None):
         super().__init__()
         set_tip(self, tip, title if tip else "")
         self.value = Value("-", "font_figure", bold=True)
@@ -50,6 +51,8 @@ class Stat(Card):
         self.add(self.value)
         self.add(label(since, ink="muted", role="caption"))
         self.body.setSpacing(px("space_line"))
+        if copy is not None:
+            self.offer(copy, title, lambda: self.value.text)
 
 
 class Number(QWidget):
@@ -101,22 +104,35 @@ class Figures(Flow):
         self.refit()
 
 
+class CounterLine(OffersCopy, QWidget):
+    """A name and its number, at the two ends of a line."""
+
+    def __init__(self, name, tip, copy=None):
+        super().__init__()
+        self.caption, self.value = label(name, ink="muted", tip=tip), Value("0", ink="text_muted", right=True)
+        box = row(self.caption, self.value, gap="space_s")
+        box.setStretch(1, 1)
+        self.setLayout(box)
+        if copy is not None:
+            self.offer(copy, name, lambda: self.value.text.replace(",", ""))
+
+    def sign_at(self):
+        """Before the number, where there is nothing else."""
+        used = text_width(self.value.text)
+        return QPoint(self.width() - used - self.sign.width() - px("space_xs"), (self.height() - self.sign.height()) // 2)
+
+
 class Counters(Card):
     """Counters in groups. A zero is dimmed: what happened stands out from what did not."""
 
-    def __init__(self, title, about, lines):
+    def __init__(self, title, about, lines, copy=None):
         """``lines``: (key, name, tip)."""
         super().__init__(title, about)
         self.lines = {}
-        grid = QGridLayout()
-        grid.setVerticalSpacing(px("space_xs"))
-        for at, (key, name, tip) in enumerate(lines):
-            value, caption = Value("0", ink="text_muted", right=True), label(name, ink="muted", tip=tip)
-            grid.addWidget(caption, at, 0)
-            grid.addWidget(value, at, 1)
-            self.lines[key] = (caption, value)
-        grid.setColumnStretch(0, 1)
-        self.add(grid)
+        self.body.setSpacing(px("space_xs"))
+        for key, name, tip in lines:
+            line = self.add(CounterLine(name, tip, copy))
+            self.lines[key] = (line.caption, line.value)
         self.body.addStretch(1)
 
     def put(self, stats):
