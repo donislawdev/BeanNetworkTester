@@ -145,6 +145,7 @@ class ToolState:
         self.asked = {ask.key: ask.start for ask in self.ASKS}
         self.wrong = {}                 # a question -> ``Said``: what is wrong with its answer
         self.broken = None              # ``Said``: why the work failed
+        self.halted = False             # did a person press the button in the middle of the work?
         self.tables = ()                # ``specs.Table`` of its results, in the order they are read
         self.orders = {}                # id of a table -> (its column, from the largest?)
         self.chosen = {}                # id of a table -> the key of the row whose details are shown
@@ -198,7 +199,7 @@ class ToolState:
         """Reads the answers and starts, unless one of them is wrong."""
         if self.working:
             return
-        self.wrong, self.broken = {}, None
+        self.wrong, self.broken, self.halted = {}, None, False
         self.begin()
         self.tell()
 
@@ -210,6 +211,7 @@ class ToolState:
 
     def halt(self):
         """The button, in the middle of the work."""
+        self.halted = True
         self.stop()
         self.tell()
 
@@ -263,6 +265,11 @@ class ToolState:
     @property
     def working(self):
         return False
+
+    @property
+    def achieved(self):
+        """The work is over. Did it do what it was asked for?"""
+        return not (self.wrong or self.broken)
 
     @property
     def live(self):
@@ -433,6 +440,10 @@ class JobState(ToolState):
     @property
     def stopping(self):
         return self.working and self.progress.stopped
+
+    @property
+    def achieved(self):
+        return super().achieved and not self.left
 
     @property
     def done(self):

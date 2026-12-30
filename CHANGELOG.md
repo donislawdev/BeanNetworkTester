@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **Copy one value, and choose what to export from Live.** Each detail of the session has a copy
   button, and so has each counter when you point at it. "Export CSV" lets you choose the counters, the
   speed over time or the events, and still adds a line with the counters to the file that grows.
+- **One question about support, once.** On the 14th different day you use the program, after you finish
+  something in it, a window asks whether you would like to support its development. It never asks when
+  the program starts, and it does not come back. The days are counted only on your computer and are
+  sent nowhere.
 
 ### Changed
 

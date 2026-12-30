@@ -174,9 +174,13 @@ class SharedApp:
 
     def exported(self, fault):
         """From the thread that wrote a CSV file. "" = it is there."""
-        desk = self.program.desk
-        self.program.hand_over(lambda: desk.fault(T("log.csv_error"), fault) if fault
-                               else desk.tell(T("win.export.saved")))
+        def say():
+            if fault:
+                self.program.desk.fault(T("log.csv_error"), fault)
+            else:
+                self.program.desk.tell(T("win.export.saved"))
+                self.program.support.did(by_hand=True)
+        self.program.hand_over(say)
 
     def flash(self):
         self.program.desk.flash()
