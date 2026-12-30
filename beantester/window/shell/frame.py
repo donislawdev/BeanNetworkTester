@@ -26,7 +26,7 @@ class PageFrame(QWidget):
         box.setSpacing(px("space_l"))
         words = QVBoxLayout()
         words.setSpacing(px("space_line"))
-        self.title, self.actions = label(T(page.title), role="title"), actions
+        self.title, self.offers = label(T(page.title), role="title"), actions
         self.whole = [(self.title, *marks)]     # the lines that are read whole, whatever stands beside them
         if back:
             self.whole.append((Button(back[0], "left", "back", on_click=back[1]),))
@@ -47,7 +47,7 @@ class PageFrame(QWidget):
         the buttons stand under the title, in as many lines as their words need in this language."""
         super().resizeEvent(event)
         self.about.setVisible(self.height() >= px("about_least"))
-        needs = max(map(_wide, self.whole)) + sum(px("space_s") + part.sizeHint().width() for part in self.actions)
+        needs = max(map(_wide, self.whole)) + sum(px("space_s") + part.sizeHint().width() for part in self.offers)
         fits = needs <= self.width() - 2 * px("space_xl")
         self.head.setDirection(QBoxLayout.Direction.LeftToRight if fits else QBoxLayout.Direction.TopToBottom)
 

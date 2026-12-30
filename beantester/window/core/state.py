@@ -36,8 +36,8 @@ TICK_MS = 500
 CLOCK_WINDOW = "countdown_window"
 CLOSING = "window.close"            # where a fault of the end is said to be from
 # What of the layout the settings file remembers. The page is not in it: the person is on one now.
-OPEN_CARDS = "open_cards"
-LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort", OPEN_CARDS, FOLDED_TOOLS)
+OPEN_CARDS, FOLDED_RAIL = "open_cards", "folded_rail"
+LAYOUT = ("main_window", "overlay.pos", "conn_sort", "event_sort", OPEN_CARDS, FOLDED_TOOLS, FOLDED_RAIL)
 
 
 class State:
@@ -228,7 +228,7 @@ class State:
         return False
 
     def forget_layout(self):
-        """Where the window stood, the page it was on, how the tables were arranged and sorted."""
+        """Where the window stood, what was folded or open in it, how the tables were arranged and sorted."""
         if not self.desk.sure(T("dialogs.reset_layout_title"), T("win.set.reset_ask"), T("win.set.reset")):
             return
         for key in LAYOUT:

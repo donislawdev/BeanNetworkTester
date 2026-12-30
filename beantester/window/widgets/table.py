@@ -172,17 +172,17 @@ class Heads(QHeaderView):
 
     def __init__(self, view, model, edge):
         super().__init__(Qt.Orientation.Horizontal, view)
-        self.model, self.edge = model, edge
+        self.told_by, self.edge = model, edge
 
     def paintSection(self, painter, rect, section):
         painter.save()
         super().paintSection(painter, rect, section)
         painter.restore()
-        column = self.model.table.columns[section]
-        arrow = self.model.arrow(column)
+        column = self.told_by.table.columns[section]
+        arrow = self.told_by.arrow(column)
         if not arrow:
             return
-        words, wide = (text_width(text, True, "font_caption") for text in (self.model.titles[section], arrow))
+        words, wide = (text_width(text, True, "font_caption") for text in (self.told_by.titles[section], arrow))
         words = min(words, rect.width() - 2 * self.edge)        # a narrow column shows less of its title
         gap = self.edge + words + px(3)
         at = rect.right() + 1 - gap - wide if column.number else rect.left() + gap
@@ -209,7 +209,7 @@ class DataTable(QWidget):
 
     def __init__(self, table, copy, on_sort=None, icon="list", actions=None, on_choose=None):
         super().__init__()
-        self.table, self.on_sort, self.actions, self.copy = table, on_sort, actions, copy
+        self.table, self.on_sort, self.row_actions, self.copy = table, on_sort, actions, copy
         self.model = Rows(table)
         self.keys = [column.key for column in table.columns]
         self.off = frozenset(column.key for column in table.columns if not column.shown)
@@ -513,8 +513,8 @@ class DataTable(QWidget):
         menu.addAction(T("menu.copy_with_headers")).triggered.connect(lambda: self.copy_rows(header=True))
         at = index.column()
         lines = ()
-        if self.actions is not None:
-            lines = self.actions(self.model.rows[index.row()], self.keys[at], self.model.titles[at], text)
+        if self.row_actions is not None:
+            lines = self.row_actions(self.model.rows[index.row()], self.keys[at], self.model.titles[at], text)
         if lines:
             menu.addSeparator()
         menu.put(lines)

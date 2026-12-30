@@ -318,7 +318,7 @@ class Rare(Folding):
         self.refresh(None)
 
     def refresh(self, keys):
-        if keys is not None and self.inside is not None:
+        if self.inside is not None:
             self.inside.refresh(keys)
         if keys is None or keys & self.keys or not keys:
             if self.keys & set(self.program.form.faults) and not self.opened:

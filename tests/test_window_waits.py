@@ -1,6 +1,8 @@
 """What a person changed while a session runs and has not applied yet: seen at the field, on the tab and in its tip,
 and gone as soon as the session has it. And what stands on a page only where a person can answer it.
 """
+import json
+
 import pytest
 import window_rig as rig
 
@@ -205,3 +207,26 @@ def test_a_speed_is_also_said_as_the_networks_say_it(tmp_path):
             window.program.form.put_all({"down": down, "up": up})
             rulers.wait()
             assert (words.text() != about) == bool(said) and said in words.text(), (down, up, words.text())
+
+
+@pytest.mark.parametrize("card, key, value, other", [("link_more", "jitter", "40", "55"),
+                                                     ("flapping", "flap_period", "20", "35")])
+def test_the_mark_goes_from_a_field_in_a_folded_card_as_well(tmp_path, card, key, value, other):
+    """The inside of a card that folds away is made late, and it has to hear of the session like everything else."""
+    ui = json.dumps({"open_cards": [card]}).encode()
+    with rig.shown(tmp_path, ui=ui) as window:
+        program = window.program
+        program.form.put(key, value)
+        field, _at = bound(window, key)
+        program.session.start()
+        rig.until(lambda: program.session.running, lambda: alive(window))
+        assert not ink_of(field, "warn")
+        program.form.put(key, other)
+        assert ink_of(field, "warn"), "changed, and the session does not have it"
+        program.session.apply()
+        assert not ink_of(field, "warn"), "the session has it now"
+        program.form.put(key, value)
+        assert ink_of(field, "warn")
+        program.session.stop()
+        rig.until(lambda: program.session.state == "stopped", lambda: alive(window))
+        assert not ink_of(field, "warn"), "nothing runs, so nothing waits"

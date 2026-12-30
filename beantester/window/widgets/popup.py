@@ -5,8 +5,8 @@ closed, so a day of asking and choosing leaves nothing behind.
 """
 import threading
 
-from PySide6.QtCore import QPoint, QTimer
-from PySide6.QtWidgets import QDialog, QMenu, QVBoxLayout
+from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtWidgets import QDialog, QMenu, QPushButton, QVBoxLayout
 from shiboken6 import isValid
 
 from ... import crashlog
@@ -68,11 +68,23 @@ class Modal(QDialog):
         self.setWindowTitle(APP_NAME)
         self.setAccessibleName(title)
         self.about = title
+        self.answers = None             # has it a button of its own for Enter? Known when it is first shown
         self.box = QVBoxLayout(self)
         gap = px("space_l")
         self.box.setContentsMargins(gap, gap, gap, gap)
         self.box.setSpacing(px("space_m"))
         self.box.addWidget(label(title, role="heading", wrap=True))
+
+    def showEvent(self, event):
+        """Before Qt chooses a button for Enter, which would be the first one there is."""
+        if self.answers is None:
+            self.answers = any(button.isDefault() for button in self.findChildren(QPushButton))
+        super().showEvent(event)
+
+    def keyPressEvent(self, event):
+        """Enter that nothing in the window took. A button the keyboard went to has taken it already."""
+        if self.answers or event.key() not in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            super().keyPressEvent(event)
 
     def read_aside(self, read, put):
         """``read()`` may take its time, so it runs in a thread; then ``put(answer, fault)`` here.

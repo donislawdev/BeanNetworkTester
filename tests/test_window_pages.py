@@ -137,13 +137,13 @@ def test_buttons_with_no_room_beside_each_other_go_on_in_the_next_line(tmp_path)
         frame = window.pages["live"][1]
 
         def places(words):
-            for button in frame.actions:
+            for button in frame.offers:
                 button.setText(words)
             window.resize(window.width() + 1, window.height())
             rulers.wait()
             assert rulers.faults(window) == []
-            return len({button.x() for button in frame.actions}), len({button.y() for button in frame.actions})
-        many = len(frame.actions)
+            return len({button.x() for button in frame.offers}), len({button.y() for button in frame.offers})
+        many = len(frame.offers)
         assert places("Short") == (many, 1)
         assert places("Words of a language that says it at length, longer than half of this window")[1] == many
         page = window.pages["live"][0]

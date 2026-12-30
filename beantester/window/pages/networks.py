@@ -186,11 +186,11 @@ class FoundCard(TilesCard):
 
     def __init__(self, program, find):
         """``find()``: their names now. With none left the page is laid out anew, without this card."""
-        self.find = find
+        self.found = find
         super().__init__(program, T("win.net.found"))
 
     def put(self):
-        self._add(Grid(self._tiles(self.find()), "tile_width", gap="space_s", balance=False))
+        self._add(Grid(self._tiles(self.found()), "tile_width", gap="space_s", balance=False))
 
 
 class EveryNetwork(TilesCard):

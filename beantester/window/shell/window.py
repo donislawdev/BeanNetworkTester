@@ -18,7 +18,7 @@ from ..core.desk import Desk
 from ..core.help import opened as help_of
 from ..core.pages import FOOTER, LINKS, LISTED, PAGES, PLACES, place_of
 from ..core.prefs import NORMAL, SCALES
-from ..core.state import CLOCK_WINDOW, TICK_MS
+from ..core.state import CLOCK_WINDOW, FOLDED_RAIL, TICK_MS
 from ..look.theme import theme
 from ..widgets.floating import inside, main_room, room_at
 from ..widgets.ask import Explain
@@ -34,7 +34,7 @@ from .screens import Screens
 from .session_bar import SessionBar
 
 HIDDEN_MS = 1000                # minimised: only the history of the speed is kept going
-PLACE, FOLDED_RAIL = "main_window", "folded_rail"
+PLACE = "main_window"
 EDGE = 40                       # dots of a screen a window leaves free
 CAPTION_COLOR = 35              # DWMWA_CAPTION_COLOR: the bar with the title, on Windows 11
 
