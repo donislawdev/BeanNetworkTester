@@ -330,8 +330,8 @@ MUTATIONS = [
         # row-by-row CSV write, on a table that may hold 200 000 flows.
         "label": "gui: the connection export is run inline instead of started",
         "file": "beantester/gui/csv_export.py",
-        "old": "    worker.start()\n    return worker",
-        "new": "    worker.run()\n    return worker",
+        "old": "name=\"conns-csv\", daemon=True)\n    worker.start()\n",
+        "new": "name=\"conns-csv\", daemon=True)\n    worker.run()\n",
         "test": "test_the_connection_export_does_not_run_on_the_ui_thread",
     },
     {
@@ -836,8 +836,8 @@ MUTATIONS = [
         # file sat next to the exe, and nothing else on screen names the directory.
         "label": "csv: the export log names the file but not where it went",
         "file": "beantester/gui/csv_export.py",
-        "old": "app.log(f\"{T('log.conns_saved_to')} {path} ({len(rows)})\")",
-        "new": "app.log(f\"{T('log.conns_saved_to')} {os.path.basename(path)} ({len(rows)})\")",
+        "old": "_written(app, f\"{T('log.conns_saved_to')} {path} ({len(rows)})\")",
+        "new": "_written(app, f\"{T('log.conns_saved_to')} {os.path.basename(path)} ({len(rows)})\")",
         "test": "test_both_exports_tell_the_user_the_whole_path",
     },
     {

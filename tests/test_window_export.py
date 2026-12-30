@@ -4,6 +4,7 @@ of the Live page, what is said after something was copied or saved. No toolkit h
 import csv
 import os
 import re
+import threading
 
 import pytest
 import window_rig as rig
@@ -40,6 +41,16 @@ def after(program):
 def last_word(program):
     program.settle()                    # the log takes what was said with the next turn of the window
     return program.log.tail(1)[0]
+
+
+def saved(program, kind):
+    """Saved, written and told of: the worker's end comes to the window with its next turn."""
+    worker = export.save(program, kind)
+    if worker is not None:
+        worker.join(20)
+        assert not worker.is_alive()
+    program.settle()
+    return worker is not None and not program.desk.faults
 
 
 # -- how long ---------------------------------------------------------------------------------------------------- #
@@ -117,7 +128,7 @@ def read(path):
 @pytest.mark.parametrize("kind", export.KINDS)
 def test_every_kind_is_saved_where_the_person_wants(after, tmp_path, kind):
     path = after.desk.path = str(tmp_path / "out.csv")
-    assert export.there_is(after, kind) and export.save(after, kind)
+    assert export.there_is(after, kind) and saved(after, kind)
     head, *rows = read(path)
     assert head == list(export.KINDS[kind][1]) and rows and all(len(line) == len(head) for line in rows)
     assert after.desk.told == [(T("win.export.saved"), True)] and path in last_word(after)
@@ -126,13 +137,13 @@ def test_every_kind_is_saved_where_the_person_wants(after, tmp_path, kind):
 
 def test_the_files_hold_what_the_page_shows(after, tmp_path):
     after.desk.path = str(tmp_path / "out.csv")
-    export.save(after, "counters")
+    saved(after, "counters")
     kept = dict(read(after.desk.path)[1:])
     assert kept[csv_export.CSV_COLUMNS.get("seen", "seen")] == str(after.samples.stats["seen"]) and set(csv_export.CSV_SESSION_COLUMNS.values()) <= set(kept)
-    export.save(after, "speed")
+    saved(after, "speed")
     assert [(float(down), float(up)) for _at, down, up in read(after.desk.path)[1:]] == [
         (pytest.approx(down, abs=0.051), pytest.approx(up, abs=0.051)) for _at, down, up in after.samples.history]
-    export.save(after, "events")
+    saved(after, "events")
     assert [line[2] for line in read(after.desk.path)[1:]] == [
         kind for _at, _stamp, kind, _words in after.session.engine.events.snapshot()]
 
@@ -144,7 +155,7 @@ def test_a_file_reads_the_same_in_every_language(after, tmp_path):
     for code in ("en", "pl", "ja"):
         set_language(code)
         try:
-            export.save(after, "events")
+            saved(after, "events")
             found.append(read(after.desk.path))
         finally:
             set_language("en")
@@ -155,7 +166,7 @@ def test_words_that_a_spreadsheet_would_calculate_stay_words(after, tmp_path, mo
     after.desk.path = str(tmp_path / "out.csv")
     monkeypatch.setattr(after.session.engine.events, "snapshot",
                         lambda: [(1.0, "12:00:00", "BUG", "=HYPERLINK(\"http://example.invalid\")")])
-    export.save(after, "events")
+    saved(after, "events")
     assert not read(after.desk.path)[1][3].startswith("=")
 
 
@@ -165,7 +176,7 @@ def test_nothing_is_offered_before_there_is_something(program):
 
 def test_who_changes_their_mind_gets_no_file_and_no_word(after, tmp_path):
     after.desk.path = ""
-    assert not export.save(after, "speed") and after.desk.told == after.desk.faults == []
+    assert not saved(after, "speed") and after.desk.told == after.desk.faults == []
 
 
 def test_a_file_that_cannot_be_written_is_said_and_the_old_one_stays(after, tmp_path, monkeypatch):
@@ -175,10 +186,38 @@ def test_a_file_that_cannot_be_written_is_said_and_the_old_one_stays(after, tmp_
 
     def full(*_args, **_kw):
         raise OSError("the disk is full")
-    monkeypatch.setattr(export, "KINDS", {"speed": (*export.KINDS["speed"][:2], full)})
-    assert not export.save(after, "speed")
+    monkeypatch.setattr(csv_export, "write_atomically", full)
+    assert not saved(after, "speed")
     assert after.desk.faults == [(T("log.csv_error"), "the disk is full")] and after.desk.told == []
     assert path.read_text(encoding="utf-8") == "mine"
+
+
+def test_a_slow_disk_does_not_hold_the_window(after, tmp_path, monkeypatch):
+    after.desk.path = str(tmp_path / "out.csv")
+    go_on, real = threading.Event(), csv_export.write_atomically
+    monkeypatch.setattr(csv_export, "write_atomically", lambda *args, **kw: go_on.wait(120) and real(*args, **kw))
+    worker = export.save(after, "speed")
+    after.settle()
+    assert worker.is_alive() and after.desk.told == [], "it is not said before it is there"
+    go_on.set()
+    worker.join(20)
+    after.settle()
+    assert after.desk.told == [(T("win.export.saved"), True)]
+
+
+def test_the_connections_say_where_the_person_looks_that_they_are_saved(after, tmp_path, monkeypatch):
+    """The same for every table of a tool: all of them end in ``csv_export._written``."""
+    after.desk.path = str(tmp_path / "out.csv")
+    files.save_connections(after)
+    rig.until(lambda: after.desk.told, after.settle)
+    assert after.desk.told == [(T("win.export.saved"), True)] and len(read(after.desk.path)) > 1
+
+    def full(*_args, **_kw):
+        raise OSError("the disk is full")
+    monkeypatch.setattr(csv_export, "write_atomically", full)
+    csv_export.export_sockets(after.app, [])
+    rig.until(lambda: after.desk.faults, after.settle)
+    assert after.desk.faults == [(T("log.csv_error"), "the disk is full")] and len(after.desk.told) == 1
 
 
 def test_a_line_of_the_counters_is_added_to_the_file_that_grows(after, tmp_path):

@@ -9,7 +9,6 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QLabel, QLineEdit, QScrollArea, QTableView,
                                QWidget)
 
-from beantester.window.look.theme import theme
 from beantester.window.widgets.base import ElidedLabel, Sentence, Value, text_width
 from beantester.window.widgets.buttons import CheckBox
 from beantester.window.widgets.table import DataTable
@@ -132,14 +131,10 @@ def sticks_out(root):
 
 
 def bad_tips(root):
-    """Qt draws plain text as one line as wide as the screen, and nothing may be wider than the token."""
-    out = []
-    for widget in _look(root).every:
-        tip = widget.toolTip()
-        if tip and (not tip.startswith("<table")
-                    or int(tip.split('width="')[1].split('"')[0]) > theme.size("tip_width")):
-            out.append(tip[:60])
-    return out
+    """Words that did not go through ``base.tip_html`` could be markup from outside. How wide the card gets is
+    measured on the card, in ``test_window_takes.py``."""
+    return [widget.toolTip()[:60] for widget in _look(root).every
+            if widget.toolTip() and not widget.toolTip().startswith("<p ")]
 
 
 RULERS = (cut_numbers, cut_words, cut_cells, cut_tiles, sideways, squeezed, sticks_out, bad_tips)

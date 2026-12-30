@@ -11,7 +11,7 @@ import window_rig as rig
 rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
-from PySide6.QtCore import Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QPoint, QPointF, Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QFontMetricsF  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QLabel  # noqa: E402
@@ -224,6 +224,28 @@ def test_the_name_of_a_button_stands_out_and_loses_its_quotation_marks(window):
         drawn.append((parts.fragment().text(), parts.fragment().charFormat().fontWeight() > 500))
         parts += 1
     assert drawn == [("Press ", False), ("Start", True), (" now", False)]
+
+
+@pytest.mark.parametrize("beside", [None, ("Keys", [("F1", "Help")])])
+def test_a_page_of_help_scrolls_by_the_wheel_and_by_the_keys(window, beside):
+    """With the shortcuts beside the words both scroll together, and the words must not keep the wheel to themselves."""
+    made = Explain(window, "A", "A line of words.\n\n" * 60, keys=beside)
+    made.show()
+    made.resize(made.width(), px("dialog_height") // 2)
+    made.activateWindow()
+    rulers.wait(20)
+    bar, seen = made.main.verticalScrollBar(), []
+    # as from the system: a wheel event that is only sent to a widget goes to nobody above it
+    over = made.view.viewport().mapTo(made, QPoint(20, 20))
+    for act in (lambda: QTest.wheelEvent(made.windowHandle(), QPointF(over), QPoint(0, -120)),
+                lambda: QTest.keyClick(made.view, Qt.Key.Key_PageDown),
+                lambda: QTest.keyClick(made.view, Qt.Key.Key_Down)):
+        bar.setValue(0)
+        act()
+        rulers.wait(5)
+        seen.append(bar.value())
+    assert min(seen) > 0, seen
+    rig.bury(made)
 
 
 def test_a_page_of_help_is_as_high_as_its_words_need(window):

@@ -91,6 +91,43 @@ def test_the_real_library_says_that_nobody_answers(monkeypatch):
         screen.arguments(QT, {"DISPLAY": ":987"})
 
 
+class _X11:
+    """libX11 with a compositor (``owner``) or without one."""
+
+    def __init__(self, owner=0, display=5):
+        self.owner, self.display, self.asked, self.open = owner, display, [], 0
+
+    def XOpenDisplay(self, _name):
+        self.open += bool(self.display)
+        return self.display
+
+    def XCloseDisplay(self, _display):
+        self.open -= 1
+
+    def XDefaultScreen(self, _display):
+        return 1
+
+    def XInternAtom(self, _display, name, only_if_there):
+        self.asked.append((name, only_if_there))
+        return 300
+
+    def XGetSelectionOwner(self, _display, atom):
+        return self.owner if atom == 300 else pytest.fail("asked for another name")
+
+
+@pytest.mark.parametrize("lib, wanted", [(_X11(owner=9), True), (_X11(owner=0), False), (_X11(display=None), False)])
+def test_a_desktop_without_a_compositor_gets_plain_boxes(lib, wanted):
+    assert screen.sees_through("xcb", lambda: lib) is wanted
+    assert lib.open == 0 and lib.asked in ([(b"_NET_WM_CM_S1", 0)], [])
+
+
+def test_only_x11_is_asked_for_a_compositor():
+    def load():
+        raise OSError("no libX11 here")
+    assert screen.sees_through("windows", load) and screen.sees_through("wayland", load)
+    assert not screen.sees_through("xcb", load), "a plain box looks right everywhere"
+
+
 # -- what a person reads ----------------------------------------------------------------------------------- #
 def ended(monkeypatch, capsys, error):
     """The program started without options, and a window that ends with ``error``."""

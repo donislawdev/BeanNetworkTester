@@ -13,6 +13,7 @@ COLUMNS = re.compile("[^ ] {3,}[^ ]")       # words that stand in columns
 STEP = re.compile(r"\d+[.] ")               # how a step of a list begins
 INDENT = 4                                  # signs of one step to the right in a text
 LINE = 125                                  # percent of the height of a letter
+SCROLLING = {Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown, Qt.Key.Key_Home, Qt.Key.Key_End}
 
 
 class Reading(QTextEdit):
@@ -67,6 +68,19 @@ class Reading(QTextEdit):
         super().resizeEvent(event)
         if self.whole:
             self.setFixedHeight(self.height_at(event.size().width()))
+
+    def wheelEvent(self, event):
+        """What is as high as its words has nowhere to scroll: that is for whoever holds it."""
+        if self.whole:
+            event.ignore()
+        else:
+            super().wheelEvent(event)
+
+    def keyPressEvent(self, event):
+        if self.whole and event.key() in SCROLLING and not event.modifiers():
+            event.ignore()
+        else:
+            super().keyPressEvent(event)
 
     @staticmethod
     def _circle():

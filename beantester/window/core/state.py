@@ -130,6 +130,11 @@ class State:
             self.settled.popleft()()
         self.log.settle()               # what the two above said
 
+    def hand_over(self, call):
+        """From any thread: ``call()`` on the window's thread, with its next turn."""
+        self.settled.append(call)
+        self.desk.wake()
+
     def tick(self):
         """Never raises: a broken tick must not leave a window that stopped looking at its session.
 

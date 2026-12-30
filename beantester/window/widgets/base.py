@@ -4,7 +4,7 @@ from PySide6.QtGui import QFontMetrics, QPainter
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QWidget
 
 from ..look.theme import theme
-from .floating import tips
+from .floating import LEADING, tips
 
 
 def px(name):
@@ -20,19 +20,13 @@ SAFE = str.maketrans({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\n
 
 
 def tip_html(text, title=""):
-    """A tooltip a person can read: the name in bold, then lines of a width the eye can follow.
-
-    Qt wraps only rich text, and draws plain text as one line as long as the screen. Every sign
-    with a meaning in HTML is replaced, because a text can come from the network.
-    """
+    """The words of a tip: the name in bold, the rest under it. ``floating.Balloon`` gives the lines a width the
+    eye can follow. Every sign with a meaning in HTML is replaced, because a text can come from the network."""
     if not text and not title:
         return ""
-    longest = max(text_width(line, role="font_tip") for line in (text or title).split("\n"))
-    longest = max(longest, text_width(title, True, "font_tip"))
     name = f'<p style="margin:0 0 {px(4)}px 0"><b>{title.translate(SAFE)}</b></p>' if title and text else ""
     body, soft = (text or title).translate(SAFE), 'class="said" ' if name else ""
-    return (f'<table cellspacing="0" cellpadding="0" width="{min(longest + px(6), px("tip_width"))}"><tr><td>'
-            f'{name}<p {soft}style="margin:0;line-height:130%">{body}</p></td></tr></table>')
+    return f'{name}<p {soft}style="margin:0;line-height:{LEADING}%">{body}</p>'
 
 
 def show_tip(widget, words):

@@ -6,7 +6,6 @@ spreadsheet or a script, on another computer too.
 import os
 import time
 
-from ... import crashlog
 from ...gui import csv_export
 from ...i18n import T, translate
 from ...paths import user_data_dir
@@ -51,18 +50,11 @@ def there_is(program, kind):
 
 
 def save(program, kind):
-    """Asks where and writes. True = it is there."""
+    """Asks where, and has it written aside. Returns the worker, or None when the person changed their mind."""
     name, columns, rows = KINDS[kind]
     path = csv_export.ask_path(program.app, os.path.join(user_data_dir(), name))
     if not path:
-        return False
-    try:
-        csv_export.replace_csv(path, columns, ([formula_safe(cell) for cell in line] for line in rows(program)))
-    except Exception as error:
-        crashlog.note(error, "window.export")
-        program.log.say(f"{T('log.csv_error')}: {error}")
-        program.desk.fault(T("log.csv_error"), str(error))
-        return False
-    program.log.say(T("win.export.saved_to", path=path))
-    program.desk.tell(T("win.export.saved"))
-    return True
+        return None
+    # taken here: the session goes on, and what it adds must not get into the middle of the list
+    lines = [[formula_safe(cell) for cell in line] for line in rows(program)]
+    return csv_export.write_aside(program.app, path, columns, lines, T("win.export.saved_to", path=path))

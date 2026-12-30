@@ -39,6 +39,7 @@ def running_icon(icon):
 def dress(app, prefs):
     """The theme, the letters of the language and the two sizes a person chose."""
     theme.start(app, prefs["theme"] or DEFAULT)
+    theme.blends = screen.sees_through(app.platformName())
     theme.write_in(app, current_language())
     theme.set_scale(app, prefs["interface_size"] / 100, prefs["text_size"] / 100)
 

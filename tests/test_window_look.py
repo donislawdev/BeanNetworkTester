@@ -684,7 +684,7 @@ def test_the_rulers_of_room_can_fail(holder):
 def test_a_tooltip_is_never_markup_from_outside(holder):
     box = put(holder, CheckBox("x"))
     box.setToolTip("plain text")
-    assert rulers.bad_tips(holder), "a line as wide as the screen would look right"
+    assert rulers.bad_tips(holder), "it would be drawn as markup"
     box.setToolTip(tip_html("<b>x</b> " * 40, "<i>y</i>"))
     assert not rulers.bad_tips(holder)
     assert "<b>x" not in box.toolTip() and "<i>y" not in box.toolTip()

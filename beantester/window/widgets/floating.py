@@ -4,8 +4,10 @@ something was done, a panel of choices. All of them are one card with round corn
 Qt has a tooltip of its own, a square one that only its style sheet can touch. This one is asked for in the
 same way (``setToolTip``, the ``ToolTipRole`` of a model), so nothing that has a tip knows about it.
 """
+import math
+
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, QTimer, QVariantAnimation, Qt
-from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QTextDocument
+from PySide6.QtGui import QColor, QCursor, QFontMetricsF, QGuiApplication, QPainter, QTextDocument, QTextOption
 from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QWidget
 from shiboken6 import isValid
 
@@ -14,6 +16,7 @@ from ..look.theme import theme
 SAID_MS = 1600                  # how long "Copied" stays
 LOOK_MS = 120                   # how often a tip asks whether the pointer is still there
 SHADOW = 10                     # dots around the card
+LEADING = 130                   # how high a line of a tip is, in percent of its letters
 GONE = {QEvent.Type.Leave, QEvent.Type.MouseButtonPress, QEvent.Type.Wheel, QEvent.Type.KeyPress, QEvent.Type.Hide,
         QEvent.Type.WindowDeactivate}
 
@@ -74,13 +77,14 @@ class Floating(QWidget):
 
     def __init__(self, parent, flags):
         super().__init__(parent, flags | Qt.WindowType.FramelessWindowHint | Qt.WindowType.NoDropShadowWindowHint)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        if theme.blends:
+            self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.fill, self.line = "tip", "tip_line"
         self.seen = Glide(self)
 
     @staticmethod
     def shadow():
-        return theme.size(SHADOW)
+        return theme.size(SHADOW) if theme.blends else 0
 
     def appear(self, anchor, above=False):
         """Beside ``anchor``, a part of the screen."""
@@ -94,6 +98,11 @@ class Floating(QWidget):
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if not theme.blends:            # a plain box: round corners and a shadow would stand on black
+            painter.fillRect(self.rect(), theme.color(self.line))
+            painter.fillRect(self.rect().adjusted(1, 1, -1, -1), theme.color(self.fill))
+            self.draw(painter, QRectF(self.rect()))
+            return
         painter.setOpacity(self.seen.at)
         far, side = self.shadow(), theme.corner("radius_tile")
         card = QRectF(self.rect()).adjusted(far, far, -far, -far)
@@ -127,7 +136,13 @@ class Balloon(Floating):
         self.text.setDefaultFont(theme.font("font_tip"))
         self.text.setDefaultStyleSheet(f"* {{ color: {theme.active['colors']['tip_text']} }}"
                                        f".said {{ color: {theme.active['colors']['tip_soft']} }}")
+        how = self.text.defaultTextOption()     # an address or a path has no spaces to be broken at
+        how.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
+        self.text.setDefaultTextOption(how)
         self.text.setHtml(words)
+        self.text.setTextWidth(min(math.ceil(self.text.idealWidth()), theme.size("tip_width")))
+        # Qt puts the room between the lines under each of them, so one line would stand too high on its card
+        self.down = QFontMetricsF(self.text.defaultFont()).height() * (LEADING - 100) / 200
         self.lead = theme.size("icon_small") + theme.size("space_s") if icon else 0
         around, size = 2 * self.shadow(), self.text.size()
         self.setFixedSize(round(size.width()) + self.lead + 2 * theme.size("space_m") + around,
@@ -138,7 +153,7 @@ class Balloon(Floating):
         if self.icon:
             painter.drawPixmap(round(left), round(card.center().y() - side / 2),
                                theme.pixmap(self.icon, self.ink, side, self.devicePixelRatioF()))
-        painter.translate(left + self.lead, card.top() + theme.size("space_s"))
+        painter.translate(left + self.lead, card.top() + theme.size("space_s") + self.down)
         self.text.drawContents(painter)
 
 
@@ -215,6 +230,8 @@ def say_here(window, words, good=True):
     """A word about what a press has just done, where the person looks: at the pointer, or in the middle of the
     window when the keys did it and the pointer is somewhere else."""
     tips.hide()
+    for said in window.findChildren(Balloon, options=Qt.FindChildOption.FindDirectChildrenOnly):
+        said.hide()                     # the word before this one, which waits for its end
     pointer = QCursor.pos()
     pressed = window.childAt(window.mapFromGlobal(pointer))
     if pressed is not None and pressed.focusPolicy() != Qt.FocusPolicy.NoFocus \

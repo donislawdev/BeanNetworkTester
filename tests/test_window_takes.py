@@ -16,7 +16,8 @@ from beantester.i18n import T  # noqa: E402
 from beantester.window.core import counters, export  # noqa: E402
 from beantester.window.widgets import floating  # noqa: E402
 from beantester.window.widgets.ask import Explain  # noqa: E402
-from beantester.window.widgets.base import tip_html  # noqa: E402
+from beantester.window.look.theme import theme  # noqa: E402
+from beantester.window.widgets.base import text_width, tip_html  # noqa: E402
 from beantester.window.widgets.buttons import Button, CheckBox  # noqa: E402
 from beantester.window.widgets.columns_panel import ColumnsPanel  # noqa: E402
 from beantester.window.widgets.copying import Facts  # noqa: E402
@@ -109,6 +110,28 @@ def test_the_word_that_it_is_copied_appears_and_goes_by_itself(window, monkeypat
     assert balloons() == []
 
 
+def test_one_word_at_a_time(window):
+    for _press in range(3):
+        window.program.copy("x", "A value")
+    assert len(balloons()) == 1, "three on top of each other have the shadow of three"
+
+
+def test_where_nothing_can_be_seen_through_the_card_is_a_plain_box(window, monkeypatch):
+    """X11 without a compositor. What should be clear around round corners would come out black."""
+    soft = Balloon(window, tip_html("Copied"))
+    monkeypatch.setattr(theme, "blends", False)
+    plain = Balloon(window, tip_html("Copied"))
+    assert not plain.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    assert soft.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground) and plain.width() < soft.width()
+    picture = plain.grab().toImage()
+    corners = {picture.pixelColor(x, y).name() for x in (0, picture.width() - 1) for y in (0, picture.height() - 1)}
+    assert corners == {theme.color("tip_line").name()}
+    panel = ColumnsPanel(table_of(window))
+    assert not panel.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+    for made in (soft, plain, panel):
+        rig.bury(made)
+
+
 def test_what_went_wrong_does_not_look_like_a_success(window, monkeypatch):
     monkeypatch.setattr(window.program.desk, "copy", lambda _text: False)
     window.program.copy("x", "A value")
@@ -146,6 +169,31 @@ def test_a_tip_is_a_card_of_ours_and_goes_when_the_pointer_does(window):
     button.setToolTip("")
     ask_tip(button)
     assert balloons() == []
+
+
+@pytest.mark.parametrize("words, title", [("One line", ""), ("One line", "Its name"), ("Many words of a tip " * 30, "Its name"),
+                                          ("x" * 400, ""), ("", "Only a name"), ("first\nsecond\nthird", "")])
+def test_a_tip_is_as_wide_as_the_eye_can_follow_and_as_high_as_its_words(window, words, title):
+    balloon = Balloon(window, tip_html(words, title))
+    assert balloon.width() <= theme.size("tip_width") + 2 * balloon.shadow() + 2 * theme.size("space_m")
+    longest = max(text_width(line, role="font_tip") for line in (words or title).split("\n"))
+    lines = max(1, longest / theme.size("tip_width"), words.count("\n") + 1)
+    assert balloon.text.size().height() >= lines * theme.font("font_tip").pixelSize()
+    if longest < theme.size("tip_width"):
+        assert balloon.text.size().width() < longest + 60, "a short one has a short card"
+    rig.bury(balloon)
+
+
+def test_the_words_stand_in_the_middle_of_their_card(window):
+    """Measured on the picture. Letters without ends above or below the line, so the ink is lower by a part of it."""
+    balloon = Balloon(window, tip_html("HHHH"))
+    balloon.seen.at = 1.0
+    picture, ratio = balloon.grab().toImage(), balloon.devicePixelRatioF()
+    ink, middle = theme.color("tip_text").lightness(), balloon.height() * ratio / 2
+    rows = [y for y in range(picture.height()) if any(
+        abs(picture.pixelColor(x, y).lightness() - ink) < 40 for x in range(picture.width()))]
+    assert rows and abs((rows[0] + rows[-1]) / 2 - middle) <= 1.5 * ratio
+    rig.bury(balloon)
 
 
 def test_a_tip_does_not_outlive_the_page_it_is_about(window):
