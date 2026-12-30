@@ -73,7 +73,7 @@ class GeneralCard(Card):
     def __init__(self, window, title, keys):
         super().__init__(T(title))
         self.window_, self.program, self.prefs = window, window.program, window.program.prefs
-        self.again = {}                     # key -> shows the value in force
+        self.again, self.lines = {}, {}     # key -> shows the value in force, key -> its line
         self.own = {"theme": self._theme, "language": self._language, "text_size": self._text_size,
                     "interface_size": self._interface_size, "reset_layout": self._reset_layout,
                     "narrow_filter": self._narrow_filter}      # more than a value of its kind
@@ -82,7 +82,8 @@ class GeneralCard(Card):
         for at, key in enumerate(shown):
             if at:
                 self.add(rule())
-            self.add(self._one(key))
+            self.lines[key] = self._one(key)
+            self.add(self.lines[key])
         self.program.prefs.changed.connect(self._pref_changed)
 
     def _pref_changed(self, key):
@@ -203,6 +204,14 @@ class CardsTab(Scroll):
         box.addStretch(1)
         super().__init__(inner, steady=True)
         self.ticking = [card.tick for card in cards if hasattr(card, "tick")]
+        self.lines = {key: line for card in cards for key, line in getattr(card, "lines", {}).items()}
+
+    def point_at(self, key):
+        """Brings a setting into sight, with the keyboard on it: its frame says which one was meant."""
+        line = self.lines[key]
+        self.widget().adjustSize()          # a page that was just built has no places yet
+        self.ensureWidgetVisible(line)
+        line.control.setFocus()
 
     def tick(self):
         for tick in self.ticking:
@@ -218,3 +227,8 @@ class SettingsPage(TabbedPage):
             (T("prefs.group_assistants"), lambda: CardsTab(PermissionsCard(program), AppsCard(program)))),
             to_edge=True)
         self.tabs.pick(0)
+
+    def open_card(self, key):
+        """Somebody elsewhere in the window named a setting of the first tab."""
+        self.tabs.pick(0)
+        self.parts[0].point_at(key)

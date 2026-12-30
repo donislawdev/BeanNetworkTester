@@ -433,27 +433,31 @@ def test_root_gets_no_window_for_files_on_the_desktop_of_a_person(tmp_path, monk
 
 
 def test_the_buttons_of_the_bar_give_way_one_after_another_and_stay_so(tmp_path):
-    """First the words of the way back, then the icons. What went does not come and go on every tick."""
+    """First the words of the way back, then those of the mark, then the icons, and last the words of Apply. What went
+    does not come and go on every tick, and the button that ends the session keeps its words."""
     with rig.shown(tmp_path) as window:
         play(window)
         window.program.form.put("loss", "3")
         bar = SessionBar(window.program)
         bar.show()
-        seen = []
+        seen, least = [], (False, False, False, True, False)        # Apply is its sign alone
         for wide in range(900, 400, -10):
             bar.resize(wide, window.bar.height())
             looks = set()
             for _tick in range(3):
                 bar.clock()
                 rulers.wait()
-                looks.add((bool(bar.back.text()), not bar.apply.icon().isNull(), not bar.main.icon().isNull()))
+                looks.add((*(bool(one.text()) for one in (bar.back, bar.mark, bar.apply)),
+                           *(not one.icon().isNull() for one in (bar.apply, bar.main))))
+                assert bar.main.text() == T("win.bar.stop")
             assert len(looks) == 1, f"{wide}: the bar changes on every tick"
             now = looks.pop()
             seen += [now] if now not in seen else []
             whole = bar.state.says() in (bar.state.text, *bar.state.shorter)
-            assert whole or now == (False, False, False), f"{wide}: the time is cut, and a button has room to give"
+            assert whole or now == least, f"{wide}: the time is cut, and a button has room to give"
             assert bar.state.says() != bar.state.shorter[2] or not now[0], f"{wide}: words of the time went first"
-        assert seen == [(True, True, True), (False, True, True), (False, False, False)]
+        assert seen == [(True, True, True, True, True), (False, True, True, True, True),
+                        (False, False, True, True, True), (False, False, True, False, False), least]
         bar.hide()
         rig.bury(bar)
 
@@ -564,8 +568,8 @@ def test_the_moment_is_marked_at_once_and_the_words_come_after(tmp_path):
     with rig.shown(tmp_path) as window:
         program = window.program
         program.go("live")
-        live = window.pages["live"][0]
-        assert not live.mark.isEnabled()
+        mark = window.bar.mark
+        assert not mark.isVisible()
         play(window)
         seen = []
 
@@ -575,9 +579,9 @@ def test_the_moment_is_marked_at_once_and_the_words_come_after(tmp_path):
             QTest.keyClicks(asking.field, "the photo did not load")
             QTest.keyClick(asking.field, Qt.Key.Key_Return)
         with in_the_question(write):
-            press(live.mark)
+            press(mark)
         with in_the_question(lambda asking: QTest.keyClick(asking, Qt.Key.Key_Escape)):
-            press(live.mark)
+            press(mark)
         assert len(seen[0]) == 1, "it stood in the list before a letter was typed"
         assert sorted(event[3] for event in program.events.look() if event[2] == "BUG") == [
             MARKED, "the photo did not load"], "closing the question loses nothing"
@@ -595,7 +599,7 @@ def test_a_note_can_be_written_changed_and_taken_away_in_the_list(tmp_path):
         live.tabs.pick(1)
         rulers.wait()
         events = live.parts[1]
-        assert not events.note.isEnabled(), "no row is chosen"
+        assert events.note.isEnabled(), "no row is chosen, so it is for the last bug"
         rows = events.table.model.rows
         at = next(at for at, event in enumerate(rows) if event[2] == "BUG")
         events.table.view.selectRow(0 if at else 1)
@@ -624,7 +628,7 @@ def test_a_note_for_a_session_that_is_over_is_given_back_not_lost(tmp_path):
             asking.field.setText("written slowly")
             press(asking.yes)
         with in_the_question(slow):
-            press(window.pages["live"][0].mark)
+            press(window.bar.mark)
         title, text = window.program.desk.faults[-1]
         assert "written slowly" in text and title
         assert not [event for event in program.events.look() if event[2] == "BUG"]
@@ -663,7 +667,9 @@ def test_the_smallest_window_says_that_a_session_runs_beside_its_buttons(tmp_pat
         clock, bare = program.session.clock(), program.session.clock(bare=True)
         assert bar.state.shorter[1:] == (clock, bare) and bare in clock
         assert bare in bar.state.says(), "nothing on the bar says that a session runs"
-        assert bar.back.accessibleName() == T("win.bar.discard") and (bar.back.text() or not bar.back.icon().isNull())
+        for button, name in ((bar.back, "win.bar.discard"), (bar.apply, "buttons.apply"), (bar.mark, "win.bug.mark")):
+            assert button.accessibleName() == T(name) and (button.text() or not button.icon().isNull())
+        assert bar.main.text() == T("win.bar.stop"), "the one that ends the session is never only a sign"
         for wide in range(800, 1921, 56):           # up to Full HD
             window.resize(wide, 480)
             rulers.wait()

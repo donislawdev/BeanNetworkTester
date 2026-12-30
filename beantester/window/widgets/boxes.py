@@ -55,8 +55,10 @@ BANNER = {"info": ("info", "accent_text", "accent_soft"), "good": ("check", "goo
 class Banner(QFrame):
     """A message that stays until it is no longer true. Colour, icon AND words."""
 
-    def __init__(self, kind="info", text="", action="", on_click=None, below=False, on_close=None, close_tip=""):
-        """``on_close``: a cross at its end, for one a person may put away."""
+    def __init__(self, kind="info", text="", action="", on_click=None, below=False, on_close=None, close_tip="",
+                 ways=()):
+        """``on_close``: a cross at its end, for one a person may put away. ``ways``: [(words, what it does)] of
+        several things a person can do about it, side by side under the words."""
         super().__init__()
         self.kind = kind
         # one line with a button beside it stands in the middle; a longer text begins beside its icon
@@ -76,6 +78,8 @@ class Banner(QFrame):
         if action:                                  # below: the box is narrow, the words need its width
             self.go = Button(action, look="inline", on_click=on_click)
             (side if below else box).addWidget(self.go, 0, middle | Qt.AlignmentFlag.AlignLeft)
+        if ways:
+            side.addWidget(Flow(*(Button(words, look="inline", on_click=act) for words, act in ways), gap="space_l"))
         side.addStretch(1)
         if on_close:
             self.cross = Sign("cross", close_tip or T("buttons.close"), on_close)

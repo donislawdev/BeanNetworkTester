@@ -5,8 +5,8 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ...i18n import T
 from ...utils import human_bytes
-from ..core import counters, export, files
-from ..core.tables import EVENTS, arrangement, keep_arrangement
+from ..core import counters, export, files, report
+from ..core.tables import arrangement, events_table, keep_arrangement
 from ..widgets.base import Icon, Sentence, label, px, row
 from ..widgets.boxes import Card, Flow, Grid
 from ..widgets.buttons import Button
@@ -18,9 +18,10 @@ from ..widgets.popup import MenuButton
 from ..widgets.table import DataTable, table_card
 from ..widgets.tabs import TabbedPage
 from .covers import Covers
-from .notes import write_note
 
 EMPTY = "-"
+
+MOST_BUGS = 20                  # on the card of the details. The Events tab has all of them
 
 
 class Overview(QWidget):
@@ -91,6 +92,8 @@ class Details(QWidget):
         super().__init__()
         self.program = program
         named = {name: (name, T(title), T(tip) if tip else "") for name, title, _said, tip in counters.all_facts(program)}
+        self.network = Facts(T("win.story.title"), (), program.copy)
+        self.bugs = Facts(T("win.story.bugs"), (), program.copy, "bug_name")
         self.cards = [Facts(T(title), [named[name] for name in names], program.copy) for title, names in counters.FACTS]
         self.report = Button(T("buttons.save_repro"), "save", tip=T("tips.save_repro"),
                              on_click=lambda: files.save_report(program))
@@ -101,7 +104,7 @@ class Details(QWidget):
                                   on_click=lambda: program.copy(counters.as_text(program), T("win.live.details"))),
                            Button(T("buttons.copy_cli"), "code", tip=T("tips.copy_cli"),
                                   on_click=lambda: files.copy_command(program)), self.report, gap="space_s"))
-        box.addWidget(Grid(self.cards, "details_width", balance=False))
+        box.addWidget(Grid([self.network, self.bugs, *self.cards], "details_width", balance=False))
         box.addStretch(1)
         program.prefs.changed.connect(lambda _key: self.tick())
         program.host.changed.connect(self.tick)
@@ -112,6 +115,11 @@ class Details(QWidget):
         said = {name: words for name, _title, words, _tip in counters.all_facts(self.program)}
         for card in self.cards:
             card.put(said)
+        story = self.program.story
+        self.network.tell(story.simulated())
+        bugs, more = story.marked(MOST_BUGS)
+        left = T("win.bug.more", n=more) if more else ""
+        self.bugs.tell(bugs, left if bugs else T("win.bug.none", button=T("win.bug.mark")))
         self.report.setEnabled(self.program.session.engine.effective_seed() is not None)
 
 
@@ -125,11 +133,13 @@ class EventList(QWidget):
         self.search.put(self.events.query)
         self.search.asked.connect(self._look_for)
         self.count = label("", ink="muted")
-        self.table = DataTable(EVENTS, program.copy, self._order, "list", self._actions)
+        spec = events_table(program)
+        self.table = DataTable(spec, program.copy, self._order, "list", self._actions)
         self.table.view.selectionModel().selectionChanged.connect(lambda *_: self._chosen())
         self.note = Button(T("win.note.write"), "pen", tip=T("win.note.write_tip"), on_click=self._write)
         self.table.set_sort(self.events.sort, self.events.descending)
-        self.table.arrange(arrangement(program, EVENTS), lambda layout: keep_arrangement(program, EVENTS, layout))
+        self.table.arrange(arrangement(program, spec), lambda layout: keep_arrangement(program, spec, layout))
+        self.table.view.doubleClicked.connect(self._twice)
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(px("space_m"))
@@ -140,10 +150,18 @@ class EventList(QWidget):
         self._chosen()
 
     def _marked(self):
-        """The bug moment that is chosen, when it is one and alone."""
+        """The bug that is chosen, or the last one: right after it was seen nobody should have to look for its row."""
         chosen = self.table.chosen_rows()
-        event = self.table.model.rows[chosen[0]] if len(chosen) == 1 else None
-        return event if event is not None and event[2] == "BUG" else None
+        if chosen:
+            event = self.table.model.rows[chosen[0]]
+            return event if len(chosen) == 1 and event[2] == "BUG" else None
+        bugs = self.program.story.bugs()
+        return bugs[-1] if bugs else None
+
+    def _twice(self, index):
+        event = self.table.model.rows[index.row()]
+        if event[2] == "BUG":
+            self._write(event)
 
     def _chosen(self):
         self.note.setEnabled(self._marked() is not None)
@@ -154,7 +172,7 @@ class EventList(QWidget):
     def _write(self, event=None):
         event = event or self._marked()
         if event is not None:
-            write_note(self, self.program, event)
+            self.events.write(event)
             self.tick()
 
     def _look_for(self, text):
@@ -182,6 +200,7 @@ class EventList(QWidget):
             self.shown = rows
             nothing = (T("win.empty.no_event"), T("win.empty.no_match")) if self.events.total else None
             self.table.put(rows, nothing)
+            self._chosen()
             self.count.setText(T("conns.shown_of", shown=f"{len(rows):,}", total=f"{self.events.total:,}")
                                if self.events.total else "")
 
@@ -193,9 +212,9 @@ class LivePage(TabbedPage):
                           (T("app.subtabs.events"), partial(EventList, program)),
                           (T("win.live.details"), partial(Details, program))))
         self.reset = Button(T("win.card.reset_now"), "cut", "harm", T("tips.reset_now"), program.session.reset_now)
-        self.mark = Button(T("buttons.mark_bug"), "target", tip=T("win.note.mark_tip"), on_click=self._mark)
+        self.report = Button(T("win.report.copy"), "copy", tip=T("win.report.tip"), on_click=partial(report.copy, program))
         self.export = MenuButton(T("buttons.export_csv"), self._exports, tip=T("win.export.tip"))
-        self.head_actions = (self.reset, self.mark, self.export)
+        self.head_actions = (self.reset, self.report, self.export)
         self.tabs.pick(0)
 
     def _exports(self):
@@ -205,19 +224,12 @@ class LivePage(TabbedPage):
                   for kind in export.KINDS),
                 None, (T("win.export.append", file=files.STATS_FILE), partial(files.add_counters, program))]
 
-    def _mark(self):
-        """At once, and only then the words: a bug does not wait for a sentence."""
-        event = self.program.session.mark()
-        if event is not None:
-            write_note(self, self.program, event, fresh=True)
-            super().tick()
-
     def to_search(self):
         self.tabs.pick(1)
         self.parts[1].to_search()
 
     def tick(self):
-        for button in (self.reset, self.mark):
-            button.setEnabled(self.program.session.running)
+        self.reset.setEnabled(self.program.session.running)
+        self.report.setEnabled(report.there_is(self.program))
         self.export.setEnabled(bool(self.program.samples.stats))
         super().tick()

@@ -6,7 +6,7 @@ from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import QApplication, QFileDialog
 
 from ...i18n import T
-from ..widgets.ask import AskFirst, AskName, Offer, Tell
+from ..widgets.ask import AskFirst, AskName, AskNote, Offer, Tell
 from ..widgets.base import tip_html
 from ..widgets.floating import say_here
 
@@ -60,6 +60,9 @@ class WindowDesk(QObject):
 
     def name(self, title, text, now):
         return AskName(self.window, title, text, now, lambda _typed: ("", "", T("win.ask.save"))).answer()
+
+    def note(self, title, text, now, longest):
+        return AskNote(self.window, title, text, now, longest).answer()
 
     def save_path(self, title, folder, name, ext):
         dialog = self._files(title, folder, ext)

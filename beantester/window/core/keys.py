@@ -35,7 +35,8 @@ _TAKEN = {**{key: page.title for key, page in OPENS.items()},
           **{key: fixed.does or PAGES[fixed.act].title for fixed in FIXED for key in fixed.keys}}
 # What an action is called here, where the registry's name speaks of the old window.
 _NAMES = {"start_stop": "win.keys.start_stop", "save": "win.keys.save", "load": "win.keys.load",
-          "next_tab": "win.keys.next", "prev_tab": "win.keys.previous", "countdown_window": "win.keys.clock"}
+          "next_tab": "win.keys.next", "prev_tab": "win.keys.previous", "countdown_window": "win.keys.clock",
+          "mark_bug": "win.bug.mark"}
 # What a person can change: the names of the preferences that hold the keys.
 HERE = tuple(hotkeys.pref_key(action.id) for action in hotkeys.WINDOW_ACTIONS)
 EVERYWHERE = {hotkeys.global_pref_key(action.id): action.id for action in hotkeys.GLOBAL_ACTIONS}
@@ -43,8 +44,11 @@ _GLOBAL = {action.id: action for action in hotkeys.GLOBAL_ACTIONS}
 
 
 def chord(program, action):
-    """The keys of one action of the window now, "" = none."""
-    return program.prefs[hotkeys.pref_key(action)]
+    """The keys that call one action of the window now, "" = none. Two actions can hold the same ones: a file edited
+    by hand, or keys that came with a new action after a person had given them to an older one. The first has them."""
+    keys = program.prefs[hotkeys.pref_key(action)]
+    first = next(one.id for one in hotkeys.WINDOW_ACTIONS if program.prefs[hotkeys.pref_key(one.id)] == keys)
+    return keys if first == action else ""
 
 
 def name(key):
@@ -121,6 +125,17 @@ def standing(program, action):
         return T(_FAILED_BECAUSE.get(result.detail, "shortcuts.status_failed"), detail=result.detail), "bad"
     key, ink = _SAID[result.status]
     return T(key), ink
+
+
+def everywhere(program):
+    """[(keys, what they do)] of the shortcuts that work from any program now. A desktop that gives the keys itself
+    says which ones it gave."""
+    out = []
+    for key, action in EVERYWHERE.items():
+        result = global_shortcuts.results(program.app).get(action)
+        if program.prefs[global_shortcuts.ENABLED] and result is not None and result.status == common.OK:
+            out.append((result.detail or program.prefs[key], name(key)))
+    return out
 
 
 def waits(program, action):

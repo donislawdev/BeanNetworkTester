@@ -1,0 +1,126 @@
+"""What a session did, from its start to its end: which network it imitated, with which values and whose traffic,
+after every change, and which bugs a person marked on the way.
+
+The one place that knows it. The details of the session, the list of events and the text for a report of a bug all
+read it here, so they cannot tell three different stories. It is kept until the next session starts.
+"""
+from dataclasses import dataclass
+
+from ...i18n import T
+from . import questions
+from .events import note_of
+from .networks import shown_name
+from .summary import values_of
+from .times import face
+
+MOST = 300                      # changes that are remembered: the start, the ones a bug was marked in, the last ones
+SAID_APART = frozenset(("target", "seed", "duration"))     # these have a line of their own wherever a session is told
+EMPTY = "-"
+
+
+@dataclass(frozen=True, eq=False)
+class Stage:
+    """The session between two changes."""
+    at: float                   # seconds since the start
+    network: str                # the ready network or a person's own one, "" = values nobody gave a name
+    settings: dict
+
+
+@dataclass(frozen=True)
+class Bug:
+    number: int                 # the first one of the session is 1
+    stage: Stage                # what ran when it was seen
+
+
+class Story:
+    def __init__(self, program):
+        self.program = program
+        self.stages, self.scenario = [], ""
+        self.changes = 0        # all there were, also those no longer in ``stages``
+        self.version = 0        # moves with every change, for whoever keeps the words
+        self._bugs = {}         # (seconds, date and time) of its event -> Bug
+
+    # -- told by the session ---------------------------------------------------------------------------------- #
+    def begin(self, settings, scenario=""):
+        self.stages, self.scenario = [self._stage(0.0, settings)], scenario
+        self._bugs, self.changes = {}, 0
+        self.version += 1
+
+    def change(self, at, settings):
+        self.stages.append(self._stage(at, settings))
+        self.changes += 1
+        self.version += 1
+        if len(self.stages) > MOST:
+            told = [one.stage for one in self._bugs.values()]
+            spare = next((place for place, one in enumerate(self.stages[:-1]) if place and one not in told), None)
+            if spare is not None:
+                del self.stages[spare]
+
+    def mark(self, event):
+        """A bug was marked, now. Twice within a hundredth of a second is one press."""
+        self._bugs.setdefault(tuple(event[:2]), Bug(len(self._bugs) + 1, self.stages[-1]))
+        self.version += 1
+
+    def _stage(self, at, settings):
+        return Stage(at, self.program.form.network_of(settings), dict(settings))
+
+    # -- read --------------------------------------------------------------------------------------------------- #
+    @property
+    def told(self):
+        """Has there been a session?"""
+        return bool(self.stages)
+
+    def begun_at(self, at):
+        """The part of the session that began ``at`` so many seconds after its start. None = it is not remembered."""
+        return next((one for one in reversed(self.stages) if one.at == at), None)
+
+    def about(self, event):
+        """What is known of a bug besides its note."""
+        return self._bugs.get(tuple(event[:2]))
+
+    def bugs(self):
+        """[event] of the bugs, in the order they were marked."""
+        return [event for event in self.program.session.engine.events.snapshot()
+                if event[2] == "BUG" and self.about(event) is not None]
+
+    # -- in words ----------------------------------------------------------------------------------------------- #
+    def network(self, stage):
+        """What was imitated, by its name."""
+        if self.scenario:
+            return self.scenario
+        if not self.program.form.anything_set(stage.settings):
+            return T("win.story.watched")
+        return shown_name(stage.network) if stage.network else T("win.story.own")
+
+    def values(self, stage):
+        """[(id, name, value)] of everything that was set."""
+        return [one for one in values_of(self.program, stage.settings) if one[0] not in SAID_APART]
+
+    def in_line(self, stage):
+        """"Weak WiFi: Latency 80 ms, Loss 2%"."""
+        said = ", ".join(f"{name} {value}" for _key, name, value in self.values(stage))
+        network = self.network(stage)
+        return f"{network}: {said}" if said else network
+
+    def simulated(self):
+        """[(id, name, what it says, tip)] of the network, as it was last."""
+        if not self.told:
+            return [("network", T("win.tab.network"), EMPTY, "")]
+        stage = self.stages[-1]
+        out = [("network", T("win.tab.network"), self.network(stage), "")]
+        out += [(key, name, value, "") for key, name, value in self.values(stage)]
+        out.append(("whose", T("win.story.whose"), questions.whose(stage.settings), ""))
+        if self.changes:
+            out.append(("changes", T("win.story.changes"), str(self.changes), T("win.story.changes_tip")))
+        return out
+
+    def bug(self, event):
+        """"Bug 2: The photo did not load"."""
+        name, note = T("win.bug.number", n=self.about(event).number), note_of(event)
+        return f"{name}: {note}" if note else f"{name}, {T('win.bug.no_note')}"
+
+    def marked(self, most):
+        """([(id, name, what it says, tip)] of the last ``most`` bugs, how many came before them)."""
+        found = self.bugs()
+        return [(f"bug.{event[0]}", f"{T('win.bug.number', n=self.about(event).number)}  ·  {face(event[0])}",
+                 note_of(event) or T("win.bug.no_note"), "") for event in found[-most:]], max(0, len(found) - most)

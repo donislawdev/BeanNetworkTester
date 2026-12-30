@@ -378,13 +378,15 @@ commande a les mêmes bornes : `--loss 250` est une erreur.
 - **Événements** - quand la session a démarré, s'est arrêtée, a changé ou a atteint l'étape suivante
   d'un scénario, et les bugs que vous avez marqués. **Écrire une note** ajoute vos mots à une
   marque.
-- **Détails de la session** - le nom et les adresses de cet ordinateur, la graine, la durée et la
-  quantité de données. Chaque valeur se copie séparément. **Copier la commande CLI** donne la
-  commande qui répète la session, et **Enregistrer le rapport de reproduction...** écrit un fichier
-  pour la personne qui corrigera le bug.
+- **Détails de la session** - le réseau imité avec ses valeurs, les bugs que vous avez marqués avec vos
+  notes, la graine, la durée, la quantité de données, ainsi que le nom et les adresses de cet
+  ordinateur. Chaque valeur se copie séparément. **Copier la commande CLI** donne la commande qui
+  répète la session, et **Enregistrer le rapport de reproduction...** écrit un fichier pour la personne
+  qui corrigera le bug.
 
-**Marquer le moment du bug** note l'heure à laquelle vous avez vu un bug. **Rompre les connexions
-TCP** ferme les connexions TCP ouvertes, pour voir si un programme se reconnecte tout seul.
+**Marquer un bug** est en haut de chaque page pendant une session. Ce bouton note l'heure à laquelle
+vous avez vu un bug et vous permet d'ajouter quelques mots. **Copier pour le rapport de bug** copie un
+texte à coller dans votre outil de suivi des bugs. **Rompre les connexions TCP** ferme les connexions TCP ouvertes, pour voir si un programme se reconnecte tout seul.
 **Exporter en CSV** enregistre les compteurs, le débit au fil du temps ou les événements.
 
 ### Connexions
@@ -457,6 +459,7 @@ sur cet ordinateur seulement et ne sont envoyés nulle part.
 | `Ctrl+F` | Rechercher sur cette page |
 | `Ctrl+L` | Afficher ou masquer le journal |
 | `Ctrl+B` | Replier ou déplier le panneau de gauche |
+| `Ctrl+M` | Marquer un bug pendant une session |
 | `Ctrl+T` | Afficher ou masquer la petite fenêtre de session (elle est là pendant une session) |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Plus grand, plus petit, taille normale |
 | `F1` | Aide de cette page |
@@ -1173,8 +1176,11 @@ Conçu pour que, après un bug, vous puissiez recréer exactement les mêmes con
   l'application voulait envoyer avant que la perte et les limites soient soustraites.)
 - **Événements** - avec l'heure de chacun : démarrage, réglages modifiés, étapes de scénario, connexions
   rompues et les bugs que vous avez marqués, avec vos notes.
-- **Marquer le moment du bug** - cliquez exactement au moment où vous voyez le bug. L'heure est
-  notée, et vous pouvez ajouter quelques mots.
+- **Marquer un bug** - cliquez exactement au moment où vous voyez le bug. L'heure est notée, et vous
+  pouvez ajouter quelques mots.
+- **Copier pour le rapport de bug** - un texte pour votre outil de suivi des bugs : le réseau avec ses
+  valeurs, chaque changement avec son heure, vos bugs avec les notes et la commande qui répète la
+  session. Le nom et les adresses de cet ordinateur n'y figurent pas.
 - **Enregistrer le rapport de reproduction...** - un seul fichier JSON qui contient tout : graine,
   tous les réglages, compteurs, métriques, journal d'événements, connexions et une **commande CLI
   prête à l'emploi** qui recrée les conditions. Il consigne aussi **la file WinDivert derrière

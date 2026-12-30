@@ -117,15 +117,16 @@ def all_facts(program):
 
 
 # What stands together on the page of the details: (its title, the ids of ``all_facts``)
-FACTS = (("tools.group.computer", ("host", "ipv4", "ipv6")),
-         ("app.subtabs.session", ("start", "stop", "elapsed", "seed", "capture", "affected")),
+FACTS = (("app.subtabs.session", ("start", "stop", "elapsed", "seed", "capture", "affected")),
          ("win.live.traffic", ("eff_loss", "peak_rate", "avg_rate", "data_down", "data_up", "data_total", "peak_queue",
-                               "driver_wait")))
+                               "driver_wait")),
+         ("tools.group.computer", ("host", "ipv4", "ipv6")))
 
 
 def as_text(program):
     """The facts and every counter, for a report of a bug: line by line, as the page says them."""
-    lines = [f"{T(title)}: {said}" for _name, title, said, _tip in all_facts(program)]
+    lines = [f"{title}: {said}" for _name, title, said, _tip in program.story.simulated()]
+    lines += ["", *(f"{T(title)}: {said}" for _name, title, said, _tip in all_facts(program))]
     lines += ["", f"{T('stats.packets')}: {program.samples.count('seen')}"]
     lines += [f"{T(name)}: {program.samples.stats.get(key, 0)}" for _title, _about, found in groups()
               for key, name, _tip in found]

@@ -52,6 +52,7 @@ HANDLERS = {
     "next_tab": lambda app: _step_page(app, 1),
     "prev_tab": lambda app: _step_page(app, -1),
     "settings": lambda app: app.open_window("settings"),
+    "mark_bug": lambda app: app.mark_bug(),
     "countdown_window": lambda app: session_feedback.toggle_window(app),
     "clear_log": lambda app: app.clear_log(),
 }

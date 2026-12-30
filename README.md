@@ -500,13 +500,15 @@ limits: `--loss 250` is an error.
   a chart of the speed, and every counter. [What the counters mean](#statistics-what-the-counters-mean).
 - **Events** - when the session started, stopped, changed or reached the next step of a scenario,
   and the bug moments you marked. **Write a note** adds your words to a bug moment.
-- **Session details** - this computer's name and addresses, the seed, the length and the amount of
-  data. Each value can be copied alone. **Copy CLI command** gives you the command that repeats
-  the session, and **Save repro report...** writes a file for whoever will fix the bug.
+- **Session details** - the imitated network with its values, the bugs you marked with your notes, the
+  seed, the length, the amount of data, and this computer's name and addresses. Each value can be
+  copied alone. **Copy CLI command** gives you the command that repeats the session, and **Save repro
+  report...** writes a file for whoever will fix the bug.
 
-**Mark bug moment** writes down the time at which you saw a bug. **Break TCP connections now** ends
-the open TCP connections, so you can see whether a program connects again by itself. **Export CSV**
-saves the counters, the speed over time or the events.
+**Mark bug** is at the top of every page while a session runs. It writes down the time at which you
+saw a bug and lets you add a few words. **Copy for bug report** copies a text to paste into your bug
+tracker. **Break TCP connections now** ends the open TCP connections, so you can see whether a program
+connects again by itself. **Export CSV** saves the counters, the speed over time or the events.
 
 ### Connections
 
@@ -577,6 +579,7 @@ sent nowhere.
 | `Ctrl+F` | Search on this page |
 | `Ctrl+L` | Show or hide the log |
 | `Ctrl+B` | Fold or unfold the panel on the left |
+| `Ctrl+M` | Mark a bug while a session runs |
 | `Ctrl+T` | Show or hide the small session window (it shows while a session runs) |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Bigger, smaller, normal size |
 | `F1` | Help for this page |
@@ -1467,8 +1470,11 @@ Designed so that after a bug you can recreate exactly the same conditions:
   "attempted MB" - how much the app wanted to send before loss/limits are subtracted.)
 - **Events** - with the time of each: start, changed settings, scenario steps, broken connections, and
   your bug moments with your notes.
-- **Mark bug moment** - press it exactly when you see the bug. It writes down the time, and you can
-  add a few words.
+- **Mark bug** - press it exactly when you see the bug. It writes down the time, and you can add a
+  few words.
+- **Copy for bug report** - a text for your bug tracker: the network with its values, every change with
+  its time, your bugs with the notes, and the command that repeats the session. The name and the
+  addresses of this computer are not in it.
 - **Save repro report...** - a single JSON file with the lot: seed, all settings, counters,
   metrics, event log, connections and a **ready CLI command** that recreates the conditions.
   It also records **the WinDivert queue the session ran behind** (`session.driver_queue`: length,

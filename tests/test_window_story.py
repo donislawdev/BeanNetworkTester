@@ -1,0 +1,263 @@
+"""What a session is told as: its network, its changes and its bugs, on the screen and in the text for a bug tracker."""
+import re
+import time
+from types import SimpleNamespace
+
+import pytest
+import window_rig as rig
+from fuzzing import inputs
+from hypothesis import given
+from hypothesis import strategies as st
+
+from beantester import appinfo
+from beantester.gui import session_repro
+from beantester.i18n import T, set_language
+from beantester.repro import session_command
+from beantester.window.core import counters, report, story
+from beantester.window.core.networks import shown_name
+from beantester.window.words import closed, sentences
+
+WEAK, SLOW = "presets.weak_wifi", "presets.3g"
+
+
+@pytest.fixture
+def program(tmp_path):
+    with rig.running(tmp_path) as made:
+        set_language("en")
+        yield made
+
+
+def play(program, network=WEAK, **typed):
+    if network:
+        program.choose_network(network)
+    for key, value in typed.items():
+        program.form.put(key, value)
+    program.session.start()
+    program.session.wait()
+    assert program.session.running, program.session.fault
+    program.tick()
+
+
+def end(program):
+    program.session.stop()
+    program.session.wait()
+
+
+def mark(program, note=None):
+    program.desk.typed = note
+    time.sleep(0.02)            # an event knows its time to a hundredth of a second
+    program.events.mark()
+    return program.story.bugs()[-1]
+
+
+def lines(program):
+    return report.for_bug(program).splitlines()
+
+
+# -- the text for a bug tracker ------------------------------------------------------------------------------- #
+def test_nothing_is_told_before_the_first_session(program):
+    assert not report.there_is(program) and report.for_bug(program) == ""
+    assert [said for _id, _name, said, _tip in program.story.simulated()] == ["-"]
+
+
+def test_a_session_nobody_changed_says_its_network_value_by_value(program):
+    play(program, target="game.exe", seed="7")
+    mark(program, "the photo did not load")
+    mark(program)
+    end(program)
+    said = lines(program)
+    assert said[0] == f"{appinfo.APP_NAME} {appinfo.__version__}"
+    for line in ("- Network: Weak WiFi", "- Latency: 80 ms", "- Loss: 2%", "- Affected traffic: Only game.exe"):
+        assert said.count(line) == 1, line
+    bugs = said[said.index(f"{T('win.story.bugs')}:") + 1:][:2]
+    assert [re.sub(r"\d+:\d\d", "TIME", line) for line in bugs] == [
+        "- TIME  Bug 1: the photo did not load", "- TIME  Bug 2, no note"]
+    assert said[-1] == session_command(program.session.engine, session_repro.settings_of(program.app)) and "--seed 7" in said[-1]
+
+
+def test_above_every_bug_stands_the_network_it_was_seen_in(program):
+    """Also when the change came within the same hundredth of a second, which is as exact as an event is."""
+    play(program, latency="33")
+    mark(program, "before")
+    time.sleep(0.02)            # two marks within a hundredth of a second are one press
+    program.choose_network(SLOW)
+    program.session.apply()
+    program.desk.typed = "after"
+    program.events.mark()
+    end(program)
+    said = lines(program)
+    course = said[said.index(T("win.report.course")) + 1:said.index(T("win.report.repeat")) - 1]
+    assert len(course) == 4
+    for line, word in zip(course, ("Custom values: ", "Bug 1: before", "3G network: ", "Bug 2: after"), strict=True):
+        assert word in line, course
+    assert "- Changes during the session: 1" in said and not any(line.startswith("- Network") for line in said)
+
+
+@pytest.mark.parametrize("changed, once", [({"loss": "9"}, True), ({"target": "other.exe"}, False)])
+def test_whose_traffic_it_was_is_said_once_unless_it_changed(program, changed, once):
+    play(program, target="game.exe")
+    for key, value in changed.items():
+        program.form.put(key, value)
+    program.session.apply()
+    said = lines(program)
+    assert ("- Affected traffic: Only game.exe" in said) == once
+    assert sum("Only game.exe" in line for line in said) == 1
+    assert any("Only other.exe" in line for line in said) != once
+
+
+def test_a_session_that_only_watches_says_so(program):
+    play(program, network=None)
+    assert f"- Network: {T('win.story.watched')}" in lines(program)
+
+
+def test_the_text_does_not_say_whose_computer_it_is(program):
+    """It goes to other people. "Copy all" has the name and the addresses, and says so."""
+    mine = program.host.name, program.host.ipv4, program.host.ipv6 = "PRIVATE-PC", "192.168.7.7", "fe80::7:7"
+    play(program)
+    mark(program, "the photo did not load")
+    assert all(one in counters.as_text(program) for one in mine), "nothing is checked below"
+    assert not any(one in report.for_bug(program) for one in mine)
+
+
+def test_a_copy_goes_to_the_clipboard_and_is_said(program):
+    play(program)
+    report.copy(program)
+    assert program.desk.clipboard == report.for_bug(program) and program.desk.told[-1][1]
+
+
+def test_a_new_session_begins_a_new_story(program):
+    play(program)
+    mark(program, "of the first")
+    end(program)
+    assert "of the first" in report.for_bug(program), "it stays until the next start"
+    play(program, network=SLOW)
+    text = report.for_bug(program)
+    assert "of the first" not in text and shown_name(SLOW) in text and program.story.bugs() == []
+    mark(program)
+    assert program.story.bug(program.story.bugs()[0]).startswith("Bug 1")
+
+
+def test_a_start_that_failed_leaves_the_story_of_the_last_session(program):
+    play(program)
+    end(program)
+    before = report.for_bug(program)
+
+    def broken():
+        raise OSError("no driver")
+    program.session.open_divert = broken
+    program.session.start()
+    program.session.wait()
+    assert program.session.fault and program.session.ended_after() == ""
+    assert program.story.told and before.splitlines()[2] in report.for_bug(program)
+
+
+def test_a_scenario_is_called_by_the_name_of_its_file(program):
+    program.story.begin(program.form.settings(), "bad_evening.json")
+    assert program.story.network(program.story.stages[0]) == "bad_evening.json"
+
+
+# -- the list of the events --------------------------------------------------------------------------------------- #
+def test_the_list_says_which_network_worked(program):
+    play(program)
+    mark(program, "the photo did not load")
+    program.choose_network(SLOW)
+    program.session.apply()
+    mark(program)
+    said = [program.events.said(event) for event in program.events.look() if event[2] in ("START", "BUG", "CHANGE")]
+    start, first, change, second = said
+    assert start.startswith("Weak WiFi: Speed limit") and first == "Bug 1: the photo did not load · Weak WiFi"
+    assert change.startswith("3G network: ") and second == "Bug 2, no note · 3G network"
+    program.events.query = "bug 1 weak"
+    assert len(program.events.look()) == 1, "a search finds what the list says"
+
+
+def test_a_bug_nobody_told_the_story_of_keeps_its_own_words(program):
+    """Events come from more places than the window: a line without a number is better than a fault."""
+    play(program)
+    event = program.session.engine.log_event("BUG", "events.bug_marker")
+    assert program.events.said(event) == T("events.bug_marker") and event not in program.story.bugs()
+
+
+def test_a_note_that_is_not_written_loses_no_bug(program):
+    play(program)
+    bug = mark(program, None)
+    assert program.story.bug(bug) == "Bug 1, no note"
+    program.desk.typed = "later"
+    program.events.write(bug)
+    assert program.story.bug(program.story.bugs()[0]) == "Bug 1: later"
+    assert program.desk.asked[-1].startswith("Bug 1. ")
+
+
+# -- what is remembered ------------------------------------------------------------------------------------------- #
+def told(settings=None):
+    """A story without a program around it. ``events`` = what the engine wrote down."""
+    events = []
+    form = SimpleNamespace(network_of=lambda values: values.get("name", ""), anything_set=lambda _values: True)
+    engine = SimpleNamespace(events=SimpleNamespace(snapshot=lambda: list(events)))
+    made = story.Story(SimpleNamespace(form=form, session=SimpleNamespace(engine=engine)))
+    made.begin(settings or {"name": "first"})
+    return made, events
+
+
+@inputs(150)
+@given(steps=st.lists(st.sampled_from(("change", "bug")), max_size=60), most=st.integers(2, 8))
+def test_no_bug_loses_its_network_however_long_the_session(steps, most):
+    made, events = told()
+    now, was, story_most = {"name": "first"}, {}, story.MOST
+    story.MOST = most
+    try:
+        for at, step in enumerate(steps, 1):
+            if step == "change":
+                now = {"name": f"network {at}"}
+                made.change(at / 100, now)
+            else:
+                events.append((at / 100, "2026-12-30 12:00:00", "BUG", "events.bug_marker"))
+                made.mark(events[-1])
+                was[at / 100] = now["name"]
+    finally:
+        story.MOST = story_most
+    assert [made.about(event).number for event in made.bugs()] == list(range(1, len(was) + 1))
+    assert {event[0]: made.about(event).stage.network for event in made.bugs()} == was
+    assert made.stages[0].network == "first" and made.stages[-1].network == now["name"]
+    assert made.changes == steps.count("change")
+    assert [one.at for one in made.stages] == sorted(one.at for one in made.stages)
+    assert all(made.about(event).stage in made.stages for event in made.bugs()), "it could not be drawn in the report"
+    assert len(made.stages) <= max(most, 2 + len(set(was.values())))
+
+
+def test_a_value_changed_later_does_not_change_the_story():
+    """The settings are the session's own object, and a later change writes into it."""
+    settings = {"name": "first"}
+    made, _events = told(settings)
+    settings["name"] = "changed"
+    assert made.stages[0].settings == {"name": "first"}
+
+
+# -- after a session ------------------------------------------------------------------------------------------------ #
+@pytest.mark.parametrize("network, normal", [(WEAK, True), (None, False)])
+def test_after_a_session_the_program_says_that_the_network_is_normal_again(program, network, normal):
+    session = program.session
+    assert session.ended_after() == session.normal_again() == "", "nothing has ended yet"
+    play(program, network=network)
+    assert session.ended_after() == "", "it runs"
+    end(program)
+    assert session.ended_after().startswith("Session ended after ")
+    assert bool(session.normal_again()) == normal, "a session that only watched changed nothing"
+    program.settle()
+    assert any(session.ended_after() in words for _time, words in program.log.lines), "the log says it as well"
+    play(program)
+    assert session.ended_after() == session.normal_again() == ""
+
+
+@pytest.mark.parametrize("language, end", [
+    ("en", "."), ("pl", "."), ("ko", "."), *((code, "\N{IDEOGRAPHIC FULL STOP}") for code in ("ja", "zh", "zh-Hant"))])
+def test_the_words_of_a_heading_end_as_a_sentence_of_their_language(language, end):
+    assert closed("It is over", language) == "It is over" + end
+
+
+@inputs(100)
+@given(parts=st.lists(st.sampled_from(("", "One.", "\N{HIRAGANA LETTER A}\N{IDEOGRAPHIC FULL STOP}", "Two.")), max_size=5))
+def test_sentences_stand_after_one_another(parts):
+    said = sentences(*parts)
+    assert said.replace(" ", "") == "".join(parts).replace(" ", "")
+    assert "  " not in said and said == said.strip() and "\N{IDEOGRAPHIC FULL STOP} " not in said

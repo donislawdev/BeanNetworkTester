@@ -314,6 +314,9 @@ WINDOW_ACTIONS = (
     Action("settings", "shortcuts.settings", "Ctrl+,"),
     Action("countdown_window", "shortcuts.countdown_window", "Ctrl+T"),
     Action("clear_log", "shortcuts.clear_log", ""),
+    # New ones at the end: when two actions have the same keys the first one listens, and a person can have given
+    # these keys to an older action before the new one came with them.
+    Action("mark_bug", "shortcuts.mark_bug", "Ctrl+M"),
 )
 
 

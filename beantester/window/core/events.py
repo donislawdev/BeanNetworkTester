@@ -1,11 +1,14 @@
 """The events of the session: which ones a person looks for, in what order."""
 import re
 
+from ...eventlog import NOTE_LONGEST
 from ...filters import CLI_FILTERS
 from ...i18n import T, current_language
 from ...utils import length_text
 from ...views import event_cells, sort_events
+from . import questions
 from .summary import filter_name
+from .times import face
 
 MARKED = "events.bug_marker"            # the text of a bug moment nobody wrote anything about
 
@@ -20,16 +23,28 @@ STARTED = re.compile(r"filter=(?P<filter>.*), seed=(?P<seed>-?\d+)(?:, duration=
 TRAFFIC = {driver: name for name, driver in CLI_FILTERS.items()}
 
 
-def described(event):
-    """The last cell: a sentence. A start is written down for a machine, with the filter of the driver. Here it is
-    said as in the form, and the file of the events keeps it as it is."""
-    words = event_cells(event)[3]
-    start = STARTED.fullmatch(words) if event[2] == "START" else None
+def described(event, story):
+    """The last cell: a sentence. A start and a change are written down for a machine, in English and with the filter
+    of the driver. Here they are said as in the form, a bug has its number, and all three name the network of that
+    moment. The file of the events keeps them as they are."""
+    words, kind = event_cells(event)[3], event[2]
+    if kind == "BUG":
+        known = story.about(event)
+        return f"{story.bug(event)} · {story.network(known.stage)}" if known else words
+    if kind == "CHANGE":
+        stage = story.begun_at(event[0])
+        return story.in_line(stage) if stage and not story.scenario else words
+    start = STARTED.fullmatch(words) if kind == "START" else None
     if start is None:
         return words
     traffic = TRAFFIC.get(start["filter"])
-    said = [filter_name(traffic) if traffic else f"{T('win.fact.captured')}: {T('session.capture_narrowed')}",
-            f"{T('win.fact.seed')}: {start['seed']}"]
+    stage = story.begun_at(0.0)
+    said = [story.in_line(stage), questions.whose(stage.settings)] if stage else []
+    if not traffic:
+        said.append(f"{T('win.fact.captured')}: {T('session.capture_narrowed')}")
+    elif not stage:     # otherwise the kind of traffic is a value of its own there, and all of it is nothing to tell
+        said.append(filter_name(traffic))
+    said.append(f"{T('win.fact.seed')}: {start['seed']}")
     if start["seconds"]:
         said.append(f"{T('session.duration')}: {length_text(float(start['seconds']))}")
     return " · ".join(said)
@@ -60,15 +75,34 @@ class Events:
         """The rows now. Decided again only when there is a new event, or something else was asked for."""
         log = self.program.session.engine.events
         # the language too: a search and an order by words go by what the cells say
-        made_from = log.version, self.query, self.sort, self.descending, current_language()
+        made_from = log.version, self.program.story.version, self.query, self.sort, self.descending, current_language()
         if made_from != self._from:
             events = log.snapshot()
             self._from, self.total = made_from, len(events)
             words = self.query.casefold().split()
             found = [event for event in events if self._says(event, words)] if words else events
             self.rows = sort_events(found, self.sort, self.descending) if self.sort != "desc" else \
-                sorted(found, key=lambda event: described(event).lower(), reverse=self.descending)
+                sorted(found, key=lambda event: self.said(event).lower(), reverse=self.descending)
         return self.rows
+
+    def mark(self):
+        """A bug was seen: the moment at once, and only then the words. A bug does not wait for a sentence."""
+        event = self.program.session.mark()
+        if event is not None:
+            self.write(event, fresh=True)
+
+    def write(self, event, fresh=False):
+        """Asks for the words of ``event`` and keeps them. ``fresh``: it was marked by the press that asks. The
+        moment itself is saved before that, so closing the window loses nothing."""
+        program, had = self.program, note_of(event)
+        title = f"{T('win.bug.number', n=program.story.about(event).number)}. {T('win.note.title')}"
+        about = T("win.note.saved" if fresh else "win.note.about", time=face(event[0]))
+        words = program.desk.note(title, about, had, NOTE_LONGEST)
+        if words is not None and words != had and not self.note(event, words):
+            program.desk.fault(T("win.note.lost_title"), T("win.note.lost", words=words or "-"))
+
+    def said(self, event):
+        return described(event, self.program.story)
 
     def note(self, event, words):
         """Puts the words beside a bug moment, "" takes them away. False = it is not in the list any more,
@@ -76,7 +110,6 @@ class Events:
         log = self.program.session.engine.events
         return bool(log.annotate(event, words) or log.annotate(event, MARKED))
 
-    @staticmethod
-    def _says(event, words):
-        said = " ".join((*map(str, event_cells(event)[:3]), described(event))).casefold()
+    def _says(self, event, words):
+        said = " ".join((*map(str, event_cells(event)[:3]), self.said(event))).casefold()
         return all(word in said for word in words)

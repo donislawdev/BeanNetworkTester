@@ -1,6 +1,6 @@
 """Taking one value away: a small sign beside it, and the same under the right button."""
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QGridLayout
+from PySide6.QtWidgets import QGridLayout, QWidget
 
 from ...i18n import T
 from .base import Sentence, label, px
@@ -68,29 +68,56 @@ class Facts(Card):
     """Names, their values and a sign that copies each, line by line. The signs are always there: this card is
     what a person opens to take something away from it."""
 
-    def __init__(self, title, lines, copy):
-        """``lines``: (id, name, tip)."""
+    def __init__(self, title, lines, copy, names="fact_name"):
+        """``lines``: (id, name, tip). A card whose lines change is made without any and told them by ``tell``.
+        ``names``: the size of the column of the names."""
         super().__init__(title)
-        self.values, self.signs = {}, {}
-        grid = QGridLayout()
+        self.names = px(names)
+        self.copy, self.values, self.signs, self.lines, self.under = copy, {}, {}, None, None
+        self.nothing = label("", ink="muted", wrap=True)
+        self._lay(tuple(lines))
+        self.add(self.nothing)
+        self.nothing.hide()
+        self.body.addStretch(1)
+
+    def _lay(self, lines):
+        """The lines, new. A list as it was stays: it is told again with every tick."""
+        if lines == self.lines:
+            return
+        self.lines, self.values, self.signs = lines, {}, {}
+        old, self.under = self.under, QWidget()
+        grid = QGridLayout(self.under)
+        grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(px("space_m"))
         grid.setVerticalSpacing(px("space_line"))
         grid.setColumnStretch(1, 1)
-        top = Qt.AlignmentFlag.AlignTop
+        top = Qt.AlignmentFlag.AlignTop         # a name, a long value and its sign begin in one line
         for at, (key, name, tip) in enumerate(lines):
             value = self.values[key] = Sentence(EMPTY)
             caption = label(name, ink="muted", tip=tip, wrap=True)
-            caption.setFixedWidth(px("fact_name"))
-            sign = self.signs[key] = CopySign(copy, name, lambda value=value: value.text)
+            caption.setFixedWidth(self.names)
+            sign = self.signs[key] = CopySign(self.copy, name, lambda value=value: value.text)
             sign.dress(look="still")    # a column of them would be louder than the values
             room = sign.sizePolicy()
             room.setRetainSizeWhenHidden(True)      # a value that appears moves nothing
             sign.setSizePolicy(room)
-            grid.addWidget(caption, at, 0, Qt.AlignmentFlag.AlignVCenter)
-            grid.addWidget(value, at, 1, Qt.AlignmentFlag.AlignVCenter)
+            grid.addWidget(caption, at, 0, top)
+            grid.addWidget(value, at, 1, top)
             grid.addWidget(sign, at, 2, top)
-        self.add(grid)
-        self.body.addStretch(1)
+        if old is None:
+            self.add(self.under)
+        else:
+            self.body.replaceWidget(old, self.under)
+            old.hide()
+            old.deleteLater()
+        self.under.setVisible(bool(lines))
+
+    def tell(self, lines, below=""):
+        """``lines``: (id, name, what it says, tip). ``below``: a sentence under them, or instead of them."""
+        self._lay(tuple((key, name, tip) for key, name, _said, tip in lines))
+        self.put({key: said for key, _name, said, _tip in lines})
+        self.nothing.setText(below)
+        self.nothing.setVisible(bool(below))
 
     def put(self, said):
         """{id: its value}"""

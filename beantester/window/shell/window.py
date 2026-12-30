@@ -88,8 +88,8 @@ class Window(QMainWindow):
                 "save": lambda: files.save_settings(program), "load": lambda: files.open_settings(program),
                 "next_tab": lambda: self._step(1), "prev_tab": lambda: self._step(-1),
                 "settings": lambda: program.go("settings"), "countdown_window": program.toggle_clock,
-                "clear_log": program.log.clear, "help": self.help, "find": self.to_search, "log": self.toggle_log,
-                "rail": self.toggle_rail,
+                "mark_bug": program.events.mark, "clear_log": program.log.clear, "help": self.help,
+                "find": self.to_search, "log": self.toggle_log, "rail": self.toggle_rail,
                 "bigger": lambda: self.zoom(1), "smaller": lambda: self.zoom(-1), "normal": lambda: self.zoom(0),
                 "catalogue": lambda: program.go("catalogue")}
 
@@ -368,7 +368,7 @@ class Window(QMainWindow):
     def _small_clock(self):
         wanted = self.program.session.running and self.program.prefs[CLOCK_WINDOW]
         if wanted and self.small is None:
-            self.small = ClockWindow(self.program)
+            self.small = ClockWindow(self.program, self.write_last_note)
             self.small.show()
         elif not wanted:
             self._put_clock_away()
@@ -376,6 +376,18 @@ class Window(QMainWindow):
     def _marked(self):
         if self.small is not None:
             self.small.say_marked()
+        self._refresh(self.pages[self.program.page][0])
+
+    def write_last_note(self):
+        """Asked for in the small window, which stands over another program: this one comes to the front for it."""
+        bugs = self.program.story.bugs()
+        if bugs:
+            if self.isMinimized():
+                self.showNormal()
+            self.raise_()
+            self.activateWindow()
+            self.program.events.write(bugs[-1])
+            self._refresh(self.pages[self.program.page][0])
 
     def _put_clock_away(self):
         if self.small is not None:

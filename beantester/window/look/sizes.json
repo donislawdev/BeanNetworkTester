@@ -31,6 +31,7 @@
   "facts_least": 112,
   "facts_width": 400,
   "fact_name": 150,
+  "bug_name": 100,
   "details_width": 350,
   "log_height": 180,
   "window_min_width": 800,

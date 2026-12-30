@@ -369,7 +369,7 @@ def test_live_before_a_session_and_in_one(tmp_path):
             return lines + [stat.value.text for stat in overview.stats.values()]
 
         assert len(figures()) > 20 and set(figures()) == {"-"}, "a zero before a session would be a claim"
-        assert not live.reset.isEnabled() and not live.mark.isEnabled()
+        assert not live.reset.isEnabled() and not live.report.isEnabled()
         program.session.start()
         rig.until(lambda: program.samples.history, lambda: alive(window))
         assert "-" not in figures()

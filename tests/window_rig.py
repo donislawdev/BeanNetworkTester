@@ -103,6 +103,10 @@ class Told:
         self.asked.append(title)
         return self.typed
 
+    def note(self, title, _text, _now, _longest):
+        self.asked.append(title)
+        return self.typed
+
     def save_path(self, _title, _folder, _name, _ext):
         return self.path
 

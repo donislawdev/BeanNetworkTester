@@ -378,12 +378,15 @@ dieselben Grenzen: `--loss 250` ist ein Fehler.
 - **Ereignisse** - wann die Sitzung begann, endete, sich änderte oder den nächsten Schritt eines
   Szenarios erreichte, und die Fehlermomente, die Sie markiert haben. **Notiz schreiben** ergänzt
   einen Fehlermoment um Ihre Worte.
-- **Sitzungsdetails** - Name und Adressen dieses Computers, der Seed, die Dauer und die Datenmenge.
-  Jeder Wert lässt sich einzeln kopieren. **CLI-Befehl kopieren** gibt Ihnen den Befehl, der die
-  Sitzung wiederholt, und **Reproduktionsbericht speichern...** schreibt eine Datei für alle, die
-  den Fehler beheben werden.
+- **Sitzungsdetails** - das nachgeahmte Netzwerk mit seinen Werten, die markierten Fehler mit Ihren
+  Notizen, der Seed, die Dauer, die Datenmenge sowie Name und Adressen dieses Computers. Jeder Wert
+  lässt sich einzeln kopieren. **CLI-Befehl kopieren** gibt Ihnen den Befehl, der die Sitzung
+  wiederholt, und **Reproduktionsbericht speichern...** schreibt eine Datei für alle, die den Fehler
+  beheben werden.
 
-**Fehlermoment markieren** hält die Uhrzeit fest, zu der Sie einen Fehler gesehen haben.
+**Fehler markieren** steht oben auf jeder Seite, solange eine Sitzung läuft. Es hält die Uhrzeit
+fest, zu der Sie einen Fehler gesehen haben, und Sie können ein paar Worte ergänzen. **Für
+Fehlerbericht kopieren** kopiert einen Text, den Sie in Ihren Bugtracker einfügen können.
 **TCP-Verbindungen trennen** beendet die offenen TCP-Verbindungen, sodass Sie sehen, ob sich ein
 Programm von selbst neu verbindet. **CSV exportieren** speichert die Zähler, den Verlauf der
 Geschwindigkeit oder die Ereignisse.
@@ -459,6 +462,7 @@ diesem Computer gezählt und nirgendwohin gesendet.
 | `Ctrl+F` | Auf dieser Seite suchen |
 | `Ctrl+L` | Das Protokoll ein- oder ausblenden |
 | `Ctrl+B` | Die linke Leiste zusammen- oder aufklappen |
+| `Ctrl+M` | Einen Fehler markieren, solange eine Sitzung läuft |
 | `Ctrl+T` | Das kleine Sitzungsfenster ein- oder ausblenden (es erscheint, solange eine Sitzung läuft) |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Größer, kleiner, normale Größe |
 | `F1` | Hilfe zu dieser Seite |
@@ -1173,8 +1177,11 @@ So gestaltet, dass Sie nach einem Fehler genau dieselben Bedingungen wiederherst
   "attempted MB" - wie viel die App senden wollte, bevor Verlust und Limits abgezogen werden.)
 - **Ereignisse** - jedes mit seiner Uhrzeit: Start, geänderte Einstellungen, Szenarioschritte, getrennte
   Verbindungen und Ihre Fehlermomente mit Ihren Notizen.
-- **Fehlermoment markieren** - drücken Sie genau dann, wenn Sie den Fehler sehen. Die Uhrzeit wird
+- **Fehler markieren** - drücken Sie genau dann, wenn Sie den Fehler sehen. Die Uhrzeit wird
   festgehalten, und Sie können ein paar Worte ergänzen.
+- **Für Fehlerbericht kopieren** - ein Text für Ihren Bugtracker: das Netzwerk mit seinen Werten, jede
+  Änderung mit ihrer Uhrzeit, Ihre Fehler mit den Notizen und der Befehl, der die Sitzung wiederholt.
+  Name und Adressen dieses Computers stehen nicht darin.
 - **Reproduktionsbericht speichern...** - eine einzelne JSON-Datei mit allem: Seed, alle
   Einstellungen, Zähler, Metriken, Ereignisprotokoll, Verbindungen und ein **fertiger CLI-Befehl**,
   der die Bedingungen wiederherstellt. Sie hält auch **die WinDivert-Warteschlange fest, hinter der

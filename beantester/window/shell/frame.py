@@ -1,7 +1,10 @@
 """What stands around a page: its heading, and above it what a person must know whatever they look at."""
+from functools import partial
+
 from PySide6.QtWidgets import QBoxLayout, QVBoxLayout, QWidget
 
 from ...i18n import T
+from ..core.warnings import WAYS
 from ..widgets.base import label, px, row
 from ..widgets.boxes import Banner, Flow
 from ..widgets.buttons import Button
@@ -85,8 +88,9 @@ class Notices(QWidget):
         their reason does. Two can be put away: "it reaches everything" may be just what is wanted, and one long
         wait in the driver marks the whole session."""
         program = self.program
+        ways = [(T(words), partial(program.go, page, card)) for words, page, card in WAYS.get(name, ())]
         hide = {"on_close": lambda: program.warnings.close(name), "close_tip": T("win.warn.hide")}
         return {"fault": {"action": T("buttons.close"), "on_click": program.session.heard},
                 "reach": {"action": T("win.sum.choose_program"),
                           "on_click": lambda: program.go("simulation", "target_process"), **hide},
-                "driver": hide}.get(name, {})
+                "engine": {"ways": ways}, "driver": {"ways": ways, **hide}}.get(name, {})

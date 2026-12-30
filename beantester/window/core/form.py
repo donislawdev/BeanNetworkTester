@@ -96,7 +96,7 @@ class Form:
             self.faults.pop(key, None)
         touched |= self._drop_sleeping_faults()
         if any(key in SETTING_TO_PRESET for key in touched):
-            self.profile, self.lost = self._matching_network(self.values), None
+            self.profile, self.lost = self.network_of(self.values), None
         self.changed.emit(touched)
 
     def _copy_mirrors(self, switch):
@@ -132,7 +132,7 @@ class Form:
             except ValueError as fault:
                 self.faults[key], self.typed[key] = str(fault), str(value)
         touched |= self._drop_sleeping_faults()
-        self.profile = self._matching_network(self.values) if network is None else network
+        self.profile = self.network_of(self.values) if network is None else network
         if any(key in SETTING_TO_PRESET for key in touched):
             self.lost = lost
         self.changed.emit(touched)
@@ -187,7 +187,7 @@ class Form:
 
     def recheck_network(self):
         """One of the person's own networks is gone: these values may be nobody's now."""
-        self.profile = self._matching_network(self.values)
+        self.profile = self.network_of(self.values)
         self.changed.emit(set())
 
     # -- what it says ------------------------------------------------------------------------------ #
@@ -223,9 +223,9 @@ class Form:
 
     def playing(self):
         """The network the running session has, whatever the form says now. "" = values of a person's own."""
-        return "" if self.applied is None else self._matching_network(self.applied)
+        return "" if self.applied is None else self.network_of(self.applied)
 
-    def _matching_network(self, values):
+    def network_of(self, values):
         """The network these values are. The one chosen last wins, then the ready ones."""
         for name in (self.profile, *PRESETS, *self.networks.names()):
             stored = self.networks.get(name)
