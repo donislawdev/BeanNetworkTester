@@ -34,8 +34,8 @@ class ColumnsPanel(Floating):
             tick = self.boxes[key] = CheckBox(table.title_of(key), table.tip_of(key))
             tick.clicked.connect(lambda on, key=key: self._turn(key, on))
             grid.addWidget(tick, at % high, at // high)
-        self.scroll = Scroll(self.list)
-        box.addWidget(self.scroll)
+        self.area = Scroll(self.list)
+        box.addWidget(self.area)
         box.addSpacing(px("space_xs"))
         box.addLayout(row(Button(T("menu.reset_columns"), look="inline", on_click=lambda: self._do(table.as_at_first)),
                           Button(T("menu.reset_widths"), look="inline", on_click=lambda: self._do(table.own_widths)),
@@ -61,10 +61,10 @@ class ColumnsPanel(Floating):
         for tick in self.boxes.values():
             tick.ensurePolished()               # before that it does not know its letters
         whole = self.list.sizeHint()
-        self.scroll.setFixedSize(whole)
+        self.area.setFixedSize(whole)
         over = self.sizeHint().height() - most
         if over > 0:
-            self.scroll.setFixedSize(whole.width() + px("scroll_bar"), max(px("control_height"), whole.height() - over))
+            self.area.setFixedSize(whole.width() + px("scroll_bar"), max(px("control_height"), whole.height() - over))
 
     def open_at(self, where):
         """``where``: the button it belongs to, or a point of the screen."""

@@ -344,7 +344,7 @@ def test_the_panel_of_the_columns_fits_a_low_screen_and_says_what_a_column_is(wi
     panel.fit(10_000)
     whole = panel.sizeHint().height()
     panel.fit(whole - 150)
-    assert panel.sizeHint().height() == whole - 150 and panel.scroll.widget() is panel.list
+    assert panel.sizeHint().height() == whole - 150 and panel.area.widget() is panel.list
     assert all(bool(tick.toolTip()) == bool(table.tip_of(key)) for key, tick in panel.boxes.items())
     assert panel.boxes["ice"].toolTip()
     rig.bury(panel)
