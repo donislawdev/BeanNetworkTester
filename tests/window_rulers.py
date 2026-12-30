@@ -18,6 +18,16 @@ CONTROLS = (QAbstractButton, QLineEdit, QComboBox, QTableView)
 QT_OWN = ("QTableCornerButton", "QToolButton")          # parts Qt puts into its own widgets
 
 
+# A sentence, and how many dots it takes as the title of a column in Segoe UI, which the window is designed in
+SENTENCE, IN_SEGOE = "The quick brown fox jumps over the lazy dog", 239
+
+
+def wider_letters():
+    """How much wider this computer writes the title of a column than Windows does, 1 when not wider. A table may
+    need that much more room there, and no more."""
+    return max(1.0, text_width(SENTENCE, True, "font_caption") / IN_SEGOE)
+
+
 def wait(ms=0):
     """Lets the window work: 0 = only what is already waiting."""
     if not ms:

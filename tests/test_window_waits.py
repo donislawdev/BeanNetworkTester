@@ -161,8 +161,10 @@ def test_the_connections_need_no_scrolling_to_the_side(tmp_path, language):
         page = open_page(window, "connections")
         rig.until(lambda: len(program.connections.rows) > 20, lambda: alive(window))
         rulers.wait(50)
-        assert page.table.view.verticalScrollBar().maximum(), "without this bar the room is not the usual one"
-        assert page.table.view.horizontalScrollBar().maximum() == 0
+        view = page.table.view
+        assert view.verticalScrollBar().maximum(), "without this bar the room is not the usual one"
+        room, hidden = view.viewport().width(), view.horizontalScrollBar().maximum()
+        assert room + hidden <= room * rulers.wider_letters(), f"{hidden} dots stand outside of {room}"
 
 
 def last_line(tile):
