@@ -23,8 +23,8 @@ from fakes import ROOT
 rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
-from PySide6.QtCore import QRect, Qt  # noqa: E402
-from PySide6.QtGui import QColor, QFontDatabase, QImage, QPainter, QStandardItemModel  # noqa: E402
+from PySide6.QtCore import QEvent, QRect, Qt  # noqa: E402
+from PySide6.QtGui import QColor, QFontDatabase, QHelpEvent, QImage, QPainter, QStandardItemModel  # noqa: E402
 from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QStyleOptionComboBox, QVBoxLayout, QWidget  # noqa: E402
 
 from beantester.i18n import T, language_codes  # noqa: E402
@@ -134,8 +134,14 @@ def test_every_tip_is_a_card_of_ours(tmp_path):
     rig.app()
     box = Choice([("a", "A")])
     box.setItemData(0, "What A does", Qt.ItemDataRole.ToolTipRole)
-    assert floating.tips._of(box.view().viewport(), box.view().visualRect(box.model().index(0, 0)).center())[0] == "What A does"
-    rig.bury(box)
+    # as the system asks, of what the list itself has told ``tips`` to watch: nothing here does it for it
+    lines, at = box.view().viewport(), box.view().visualRect(box.model().index(0, 0)).center()
+    QApplication.sendEvent(lines, QHelpEvent(QEvent.Type.ToolTip, at, lines.mapToGlobal(at)))
+    try:
+        assert "What A does" in floating.tips.balloon.text.toPlainText()
+    finally:
+        floating.tips.hide()
+        rig.bury(box)
 
 
 # -- views name no raw value ------------------------------------------------------------------------------- #

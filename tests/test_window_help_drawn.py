@@ -192,6 +192,15 @@ def test_every_key_of_a_shortcut_is_drawn_apart(chord, keys):
     rig.app()
     caps = KeyCaps(chord)
     assert caps.keys == keys and caps.accessibleName() == chord
+    caps.resize(caps.sizeHint())
+    picture, begins = caps.grab().toImage(), 0
+    scale, ink = picture.devicePixelRatio(), theme.color("text").lightness() - 40
+    for wide in caps.widths():
+        inside = range(int((begins + 3) * scale), int((begins + wide - 3) * scale))
+        assert any(picture.pixelColor(x, y).lightness() > ink for x in inside
+                   for y in range(int(3 * scale), int(picture.height() - 3 * scale))), "an empty key says nothing"
+        begins += wide + px("space_xs")
+    assert begins - px("space_xs") == caps.width()
 
 
 def test_what_the_shortcuts_do_begins_at_one_place():

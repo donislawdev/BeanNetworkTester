@@ -19,6 +19,7 @@ import glob
 import os
 import re
 import unicodedata
+from itertools import pairwise
 
 from fakes import ROOT, check, repeated_sentences
 
@@ -314,7 +315,7 @@ def _bold_left_as_text(block):
     stands before it. It closes the same way from the other side. So ``**"Save"**`` is bold before a space and
     stays as asterisks before a letter, which is where Korean and Chinese put their next word."""
     block = re.sub(r"`[^`]*`", lambda code: "`" + "x" * (len(code[0]) - 2) + "`", block)
-    left, opened = [], False
+    left, opened, mark = [], False, None
     for mark in re.finditer(r"\*\*", block):
         outside, inside = block[:mark.start()][-1:] or " ", block[mark.end():][:1] or " "
         if opened:
@@ -322,6 +323,8 @@ def _bold_left_as_text(block):
         if inside.isspace() or not (inside.isalnum() or outside.isspace() or not outside.isalnum()):
             left.append(block[max(0, mark.start() - 20):mark.end() + 20])
         opened = not opened
+    if opened:                          # and nothing closes the last one
+        left.append(block[max(0, mark.start() - 20):mark.end() + 20])
     return left
 
 
@@ -329,7 +332,7 @@ def test_no_readme_shows_the_asterisks_of_its_bold():
     """The Korean README did in 19 places: a name in quotes or a link was bold, and the ending of the word
     followed at once. GitHub shows that as ``**`` around plain text. The canary: both ways it happens are
     caught, and the ways to write it that work are not."""
-    planted = ['**"\uc800\uc7a5"**\ub294 x', '\u7684**\u201c\u5b8c\u7f8e\u201d\u5f00\u59cb**', "**`.msi`**\ub294 x", "a ** b"]
+    planted = ['**"\uc800\uc7a5"**\ub294 x', '\u7684**\u201c\u5b8c\u7f8e\u201d\u5f00\u59cb**', "**`.msi`**\ub294 x", "a ** b", "a **b"]
     works = ['"**\uc800\uc7a5**"\ub294 x', '**"\uc800\uc7a5"** \ub294', "\u6309**\u5f00\u59cb**\u3002", "(**a**), **`x`**.", "`**` b"]
     check("canary: bold that is not drawn is found", all(map(_bold_left_as_text, planted)),
           f"({[text for text in planted if not _bold_left_as_text(text)]})")
@@ -338,6 +341,30 @@ def test_no_readme_shows_the_asterisks_of_its_bold():
     for path in sorted(glob.glob(os.path.join(ROOT, "README*.md"))):
         left = [hit for block in _prose_blocks(_read(path)) for hit in _bold_left_as_text(block)]
         check(f"{os.path.basename(path)}: every bold is drawn as bold", not left, f"({left[:4]})")
+
+
+def _refused_by_pip(text):
+    """Commands that install a file with hashes and, beside it, a package by its bare name. pip then asks for a
+    hash of every package and refuses the bare one."""
+    hashed = {os.path.basename(path) for path in glob.glob(os.path.join(ROOT, "requirements*.txt"))
+              if "--hash=" in _read(path)}
+    found = []
+    for line in re.findall(r"^.*\bpip install +(.*)$", text, re.M):
+        words = line.split(" #")[0].split()
+        files = {after for word, after in pairwise(words) if word == "-r"}
+        if files & hashed and [word for word in words if not word.startswith("-") and word not in files]:
+            found.append(line)
+    return found
+
+
+def test_no_document_tells_pip_what_it_refuses():
+    """Eight READMEs said ``pip install pyinstaller -r requirements.txt``: on a clean computer that stops at once."""
+    check("canary: a bare name beside a file with hashes",
+          _refused_by_pip("pip install pyinstaller -r requirements.txt") == ["pyinstaller -r requirements.txt"]
+          and not _refused_by_pip("pip install --require-hashes -r requirements.txt  # all of it\npip install pillow"))
+    for path in (*sorted(glob.glob(os.path.join(ROOT, "README*.md"))), os.path.join(ROOT, "CONTRIBUTING.md")):
+        wrong = _refused_by_pip(_read(path))
+        check(f"{os.path.basename(path)}: pip takes every command", not wrong, f"({wrong})")
 
 
 def _heading_anchor(heading):

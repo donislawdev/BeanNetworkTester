@@ -12,7 +12,7 @@ import window_rig as rig
 rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimer  # noqa: E402
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QEnterEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
@@ -105,21 +105,19 @@ def test_a_mark_stays_where_it_is_until_the_list_is_opened_again(tmp_path):
         assert len(card(window).tiles) == len(before) and rulers.faults(window) == []
 
 
-def test_the_words_of_a_tile_do_not_move_when_the_pointer_comes(tmp_path):
+def test_the_words_of_a_tile_do_not_move_when_its_star_comes(tmp_path):
+    """The star took its room only while it was there. Shown here as for a favourite and not by the pointer, which
+    also changes the colour under the words: like this everything beside the star has to be the very same."""
     with rig.shown(tmp_path) as window:
         tile = card(window).tiles["presets.cafe"]
+        tile.facts = "+150 ms and words " * 9       # they fill the line, so a star that took its room would cut them
         without = tile.grab().toImage()
-        point_at(tile)
+        assert not tile.star.isVisible()
+        tile.star.on = True
+        tile.show_star()
         assert tile.star.isVisible()
-        tile.star.hide()
-        with_pointer = tile.grab().toImage()
-        edge = tile.star.geometry().left() * without.devicePixelRatio()
-        def words(picture):
-            """Where the letters begin and end. The colour under them is another one now."""
-            ink = [(x, y) for x in range(4, int(edge)) for y in range(4, picture.height() - 4)
-                   if picture.pixelColor(x, y).lightness() > 200]
-            return [(min(line), max(line)) for line in zip(*ink, strict=True)], len(ink) > 50
-        assert words(without) == words(with_pointer) and words(without)[1]
+        beside = QRect(0, 0, int(tile.star.geometry().left() * without.devicePixelRatio()), without.height())
+        assert without.copy(beside) == tile.grab().toImage().copy(beside)
 
 
 def test_a_network_that_is_not_on_the_page_gets_a_place_when_it_is_chosen(tmp_path):

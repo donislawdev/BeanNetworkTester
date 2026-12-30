@@ -803,14 +803,17 @@ def test_the_pictures_of_the_window_are_not_stretched_on_any_page(built):
     square = 'assets/window-live.png" width="820" height="820"'
     check("a square picture would be noticed",
           stretched(square) == (["window-live.png"], [("window-live.png", "820", "820")]))
-    seen = {}
+    seen = {}                           # {a picture: the languages that show it}
     for rel in [p for p in written if p.endswith("index.html")]:
-        shown, wrong = stretched(_read(os.path.join(out, rel.replace("/", os.sep))))
+        page = _read(os.path.join(out, rel.replace("/", os.sep)))
+        shown, wrong = stretched(page)
         for name in shown:
-            seen[name] = seen.get(name, 0) + 1
+            seen.setdefault(name, set()).add(re.search(r'<html[^>]* lang="([^"]+)"', page)[1])
         check(f"{rel}: the pictures keep their shape", not wrong, f"({wrong}, the files: {shapes})")
-    check("every picture is shown in every language", set(seen) == set(files) and min(seen.values()) >= 22,
-          f"({seen})")
+    everywhere = set().union(*seen.values())
+    check("all the languages are looked at", len(everywhere) == len(build_site.load_registry(ROOT)["languages"]))
+    missing = {name: sorted(everywhere - seen.get(name, set())) for name in files}
+    check("every picture is shown in every language", not any(missing.values()), f"({missing})")
 
 
 def test_the_card_type_fits_the_shape_of_the_card_image(built):
