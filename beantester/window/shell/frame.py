@@ -66,7 +66,8 @@ class Notices(QWidget):
         self.refresh()
 
     def refresh(self):
-        wanted = {name: (kind, words) for name, kind, words in self.program.warnings.now}
+        """After the warnings changed, or the page."""
+        wanted = {name: (kind, words) for name, kind, words in self.program.warnings.on(self.program.page)}
         for name in [name for name, (said, _banner) in self.shown.items() if wanted.get(name) != said]:
             _said, banner = self.shown.pop(name)
             self.box.removeWidget(banner)

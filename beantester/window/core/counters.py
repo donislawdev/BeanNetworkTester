@@ -3,7 +3,7 @@ from ... import capture_backend
 from ...damage import IMPAIRMENT_DROP_KEYS, impairment_loss_pct
 from ...gui import scope
 from ...i18n import T
-from ...utils import bytes_to_mb
+from ...utils import human_bytes
 from .form import NARROWS
 from .specs import Chart, Series
 from .times import lasted
@@ -125,7 +125,7 @@ def session_facts(program):
     stats, prefs = samples.stats, program.prefs
     began = bool(info["start"])
     waited = stats.get("driver_wait_peak_ms", 0.0)
-    down, up = (bytes_to_mb(samples.count(key)) for key in ("bytes_in", "bytes_out"))
+    down, up = (samples.count(key) for key in ("bytes_in", "bytes_out"))
 
     def speed(pair):
         return prefs.both(pair) if pair else "-"
@@ -133,19 +133,19 @@ def session_facts(program):
         ("start", "session.start", info["start"] or "-", ""),
         ("stop", "session.stop", info["stop"] or "-", ""),
         ("elapsed", "session.duration", lasted(info["elapsed"]), ""),
-        ("seed", "session.seed", "-" if info["seed"] is None else str(info["seed"]), "tips.eff_seed"),
-        ("capture", "session.capture",
+        ("seed", "win.fact.seed", "-" if info["seed"] is None else str(info["seed"]), "tips.eff_seed"),
+        ("capture", "win.fact.captured",
          T("session.capture_narrowed" if info["narrowed"] else "session.capture_all"),
          "tips.session_capture"),
         ("affected", "win.live.affected", "-" if samples.affected is None else f"{samples.affected:,}",
          "win.tip.affected"),
-        ("eff_loss", "session.eff_loss", f"{lost_percent(stats):.1f}%", "tips.eff_loss"),
+        ("eff_loss", "win.live.lost", f"{lost_percent(stats):.1f}%", "tips.eff_loss"),
         ("peak_rate", "session.peak_rate", speed(samples.peak()), "tips.peak_rate"),
         ("avg_rate", "session.avg_rate", speed(samples.average()), "tips.avg_rate"),
-        ("data_down", "session.down_mb", f"{down:.2f}", "tips.data_down"),
-        ("data_up", "session.up_mb", f"{up:.2f}", "tips.data_up"),
-        ("data_total", "session.total_mb", f"{down + up:.2f}", "tips.data_total"),
-        ("peak_queue", "session.peak_queue", str(stats.get("peak_queue", 0)), ""),
-        ("driver_wait", "session.driver_wait", f"{waited:.2f} ms" if waited else "-", "tips.driver_wait"),
+        ("data_down", "win.col.down", human_bytes(down), "tips.data_down"),
+        ("data_up", "win.col.up", human_bytes(up), "tips.data_up"),
+        ("data_total", "win.live.data", human_bytes(down + up), "tips.data_total"),
+        ("peak_queue", "win.fact.peak_queue", f"{stats.get('peak_queue', 0):,}", ""),
+        ("driver_wait", "win.fact.driver_wait", f"{waited:.2f} ms" if waited else "-", "tips.driver_wait"),
     ]
     return found if began else [(name, title, "-", tip) for name, title, _said, tip in found]

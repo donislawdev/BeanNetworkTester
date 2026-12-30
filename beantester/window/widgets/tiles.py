@@ -95,9 +95,13 @@ class Tile(KeyRing, QPushButton):
     def _facts_top(self):
         return px(9) + px("icon") + px(2) + px(3)
 
+    def _facts_end(self, width):
+        """Where its facts end. The room of the star is kept while it is not there, or the words would jump."""
+        return width - (self.star.width() + px("space_xs") if self.star else px("space_m"))
+
     def height_at(self, width):
         """What a tile with several lines of facts needs when it is this wide."""
-        room = QRect(0, 0, width - 2 * px("space_m"), 10_000)
+        room = QRect(0, 0, self._facts_end(width) - px("space_m"), 10_000)
         words = QFontMetrics(theme.font("font_caption")).boundingRect(room, Qt.TextFlag.TextWordWrap, self.facts)
         return max(px(self.tall), self._facts_top() + words.height() + px(9))
 
@@ -127,7 +131,7 @@ class Tile(KeyRing, QPushButton):
         if self.star:
             self.star.move(self.width() - self.star.width() - px("space_xs"),
                            self.height() - self.star.height() - px("space_xs"))
-            room = self.star.x() - px("space_m")
+            room = self._facts_end(self.width()) - px("space_m")
         cut = cut or self.lines == 1 and text_width(self.facts, role="font_caption") > room
         show_tip(self, tip_html(self.facts, self.title) if cut else "")
 
@@ -154,9 +158,8 @@ class Tile(KeyRing, QPushButton):
             painter.drawText(words, Qt.AlignmentFlag.AlignRight | middle, self.mark)
             words.setWidth(words.width() - self._mark_room())
         painter.setPen(theme.color("text_soft" if on or self.lines > 1 else "text_muted"))
-        below = QRectF(gap, self._facts_top(), self.width() - 2 * gap, self.height() - self._facts_top() - px(6))
-        if self.star:                   # its room is kept while it is not there, or the words would jump
-            below.setRight(self.star.x())
+        below = QRectF(gap, self._facts_top(), self._facts_end(self.width()) - gap,
+                       self.height() - self._facts_top() - px(6))
         if self.lines > 1:
             painter.drawText(below, Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, self.facts)
         else:

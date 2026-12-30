@@ -174,7 +174,7 @@ def test_start_does_something_only_when_the_traffic_would_change(program, typed,
 def test_every_setting_says_something_when_it_is_empty(program):
     """"12 -> " would be a riddle."""
     for _tab, item in questions.items_by_tab():
-        said = questions.chosen(item, DEFAULT_SETTINGS) if item in questions.ONE_OF else summary._said(
+        said = questions.chosen(item, DEFAULT_SETTINGS) if item in questions.ONE_OF else summary.said(
             summary.FIELDS[item], DEFAULT_SETTINGS[item])
         assert said.strip(), item
 

@@ -10,7 +10,7 @@ import contextlib
 import time
 from copy import copy as still
 
-from PySide6.QtCore import QAbstractTableModel, QItemSelection, QItemSelectionModel, QModelIndex, Qt, QTimer
+from PySide6.QtCore import QAbstractTableModel, QItemSelection, QItemSelectionModel, QModelIndex, QRect, Qt, QTimer
 from PySide6.QtGui import QAction, QContextMenuEvent, QKeySequence
 from PySide6.QtWidgets import (QAbstractItemView, QHeaderView, QStackedLayout, QStyle, QStyledItemDelegate,
                                QTableView, QWidget)
@@ -82,17 +82,20 @@ class Rows(QAbstractTableModel):
             return None
         column = self.table.columns[section]
         if role == Qt.ItemDataRole.DisplayRole:
-            return self.titles[section] + self._arrow(column)
+            return self.titles[section]
+        if role == Qt.ItemDataRole.AccessibleTextRole:
+            return f"{self.titles[section]} {self.arrow(column)}".strip()
         if role == Qt.ItemDataRole.TextAlignmentRole:
             return RIGHT if column.number else LEFT
         if role == Qt.ItemDataRole.ToolTipRole and column.tip:
             return tip_html(T(column.tip), self.titles[section])
         return None
 
-    def _arrow(self, column):
+    def arrow(self, column):
+        """Beside the title of the column the rows are ordered by, "" for the others."""
         if column.key != self.sort_key:
             return ""
-        return "  ↓" if self.descending else "  ↑"
+        return "↓" if self.descending else "↑"
 
     def put(self, rows, first=0, last=-1):
         """New rows; ``first`` to ``last`` are on screen. A different number of rows adds or removes
@@ -163,6 +166,31 @@ class View(QTableView):
         self.open_menu(self.indexAt(at), self.mapToGlobal(at))
 
 
+class Heads(QHeaderView):
+    """The titles, and beside the one the rows are ordered by an arrow. It is drawn in the gap between two columns:
+    as a part of the title it moved the title with every click, and every column had to keep room for it."""
+
+    def __init__(self, view, model, edge):
+        super().__init__(Qt.Orientation.Horizontal, view)
+        self.model, self.edge = model, edge
+
+    def paintSection(self, painter, rect, section):
+        painter.save()
+        super().paintSection(painter, rect, section)
+        painter.restore()
+        column = self.model.table.columns[section]
+        arrow = self.model.arrow(column)
+        if not arrow:
+            return
+        words, wide = (text_width(text, True, "font_caption") for text in (self.model.titles[section], arrow))
+        words = min(words, rect.width() - 2 * self.edge)        # a narrow column shows less of its title
+        gap = self.edge + words + px(3)
+        at = rect.right() + 1 - gap - wide if column.number else rect.left() + gap
+        painter.setFont(theme.font("font_caption", True))
+        painter.setPen(theme.color("accent_text"))
+        painter.drawText(QRect(at, rect.top(), wide, rect.height()), Qt.AlignmentFlag.AlignVCenter, arrow)
+
+
 def table_card(table):
     """The card a table stands in: its lines go from edge to edge."""
     card = Card(padded=False)
@@ -199,6 +227,7 @@ class DataTable(QWidget):
         view.setAccessibleName(T(table.title))
         self.cells = Cells(view, self.model)
         view.setItemDelegate(self.cells)
+        view.setHorizontalHeader(Heads(view, self.model, self.cells.edge))
         self._set_up_view(view)
         self._set_up_head(view.horizontalHeader())
         copying = QAction(T("menu.copy_row"), view)
@@ -295,9 +324,9 @@ class DataTable(QWidget):
         self._keep()
 
     def _room(self, at):
-        """What the registry says, or more when the title with its arrow or a word it can say needs it."""
+        """What the registry says, or more when the title or a word it can say needs it."""
         column = self.table.columns[at]
-        title = text_width(self.model.titles[at] + "  ↓", True, "font_caption")
+        title = text_width(self.model.titles[at], True, "font_caption")
         longest = max((text_width(one() if callable(one) else T(one)) for one in column.says), default=0)
         return max(theme.words(column.width), max(title, longest + px(2)) + 2 * self.cells.edge)
 

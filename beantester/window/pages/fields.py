@@ -11,7 +11,7 @@ from ...i18n import T, field_name
 from ...settings import DEFAULT_SETTINGS
 from ..core import programs, questions
 from ..core.form import FIELDS, NEEDS, read
-from ..core.summary import filter_name, set_in, shown
+from ..core.summary import both_ways, filter_name, said, set_in, shown
 from ..look.theme import theme
 from ..widgets.ask import HelpButton
 from ..widgets.base import ElidedLabel, Icon, label, px, row, set_tip, text_width, tip_html
@@ -99,8 +99,12 @@ class Bound:
                 widget.put(form.typed[key] if fault else shown(self.field, value))
             widget.set_fault(fault)
         widget.blockSignals(blocked)
+        waits = not fault and not asleep and form.unapplied(key)
+        if not isinstance(widget, Switch):
+            widget.set_waits(waits)
         if not fault:
-            set_tip(widget, "\n\n".join(filter(None, (self.tip, T(why) if why else ""))), self.name)
+            still = T("win.field.waits", was=said(self.field, form.applied[key])) if waits else ""
+            set_tip(widget, "\n\n".join(filter(None, (still, self.tip, T(why) if why else ""))), self.name)
 
 
 class BoundOneOf:
@@ -127,7 +131,11 @@ class BoundOneOf:
         one = on[0] if on else ""
         self.widget.setCurrentIndex(self.widget.findData(one) if len(on) < 2 else -1)
         self.widget.blockSignals(blocked)
-        set_tip(self.widget, T(FIELDS[on[0]].tip) if on else "", self.name if on else "")
+        waits = any(self.form.unapplied(key) for key in self.keys)
+        self.widget.set_waits(waits)
+        still = T("win.field.waits", was=questions.chosen(self.item, self.form.applied)) if waits else ""
+        tip = "\n\n".join(filter(None, (still, T(FIELDS[on[0]].tip) if on else "")))
+        set_tip(self.widget, tip, self.name if tip else "")
 
 
 class PickPrograms:
@@ -234,6 +242,7 @@ class FormGrid(QWidget):
     def __init__(self, program, items):
         super().__init__()
         self.program, self.form, self.bound = program, program.form, []
+        self.around = []                # (a control, the words of its line)
         # a card of nothing but check boxes has no names to stand beside: they begin at its edge
         self.named = any(self._has_name(item) for item in items)
         self.grid = QGridLayout(self)
@@ -258,7 +267,10 @@ class FormGrid(QWidget):
             name = caption(one.name, "" if item in questions.ONE_OF else one.tip)
             name.setBuddy(one.widget)
         self.grid.addWidget(name, line, 0)          # Qt gives no gap beside an empty column
-        self.grid.addLayout(self._told(one.widget, item), line, 1)
+        told, words = self._told(one.widget, item)
+        self.grid.addLayout(told, line, 1)
+        self.around.append((one.widget, (name, words)))
+        self._dim()
         fault = FaultLine(self.form, *questions.item_keys(item), keys=one.keys)
         self.grid.addWidget(fault.widget, line + 1, 1)
         self.bound += [one, fault]
@@ -280,12 +292,19 @@ class FormGrid(QWidget):
         words = ElidedLabel(said, ink="muted", role="caption")
         out = row(widget, *([mark] if mark else ()), words)
         out.setStretch(out.count() - 1, 1)      # the control takes its own width, the words what is left
-        return out
+        return out, words
 
     def refresh(self, keys):
         for one in self.bound:
             if keys is None or keys & set(one.keys):
                 one.refresh()
+        self._dim()
+
+    def _dim(self):
+        """A control that sleeps, its name and what it does: one line, so all of it is grey."""
+        for control, words in self.around:
+            for one in words:
+                one.setEnabled(control.isEnabled())
 
 
 class Rare(Folding):
@@ -366,12 +385,14 @@ class LinkBlock(QWidget):
             self._convert()
 
     def _convert(self):
-        """The fields are in KB/s, the unit of the program. Another unit a person chose stands beside."""
+        """The fields are in KB/s, the unit of the program. The same in another unit stands beside: in the one a
+        person chose, or in the larger one the networks above are written in."""
         words, about = self.speeds
         prefs, values = self.program.prefs, self.form.values
         pair = values["down"], values["up"]
-        words.setText(f"{T('fields.rate_converted', value=prefs.both(pair))}  {about}"
-                      if prefs.factor != 1 and any(pair) else about)
+        said = both_ways(*map(prefs.short_speed, pair)) if prefs.factor == 1 else prefs.both(pair)
+        other = prefs.factor != 1 or any(prefs.short_speed(one) != prefs.speed(one) for one in pair)
+        words.setText(f"{T('fields.rate_converted', value=said)}  {about}" if other and any(pair) else about)
 
 
 class LinkGrid(QWidget):
@@ -381,7 +402,8 @@ class LinkGrid(QWidget):
         super().__init__()
         self.asym = Bound(program.form, "asym")
         self.first = LinkBlock(program, questions.LINK_FIRST)
-        self.more = Rare(program, "link_more", (T("win.link.more"), T("win.link.more_about")),
+        inside = ", ".join(field_name(name) for _down, _up, name, _about in questions.LINK_MORE)
+        self.more = Rare(program, "link_more", (T("win.link.more"), inside),
                          questions.link_keys(questions.LINK_MORE),
                          lambda: LinkBlock(program, questions.LINK_MORE, headed=False), opened)
         box = QVBoxLayout(self)

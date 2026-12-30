@@ -351,12 +351,8 @@ def test_the_warning_leads_to_the_choice_of_a_program(tmp_path):
         rig.until(lambda: "reach" in window.notices.shown, lambda: alive(window))
         assert not aside.reach.isVisible(), "the same warning twice on one page"
         assert T("buttons.apply") in aside.note.text() and aside.note.isVisible()
-        for page in ("live", "simulation"):             # from another page, and from its own
-            open_page(window, page)
-            window.pages["simulation"][0].tabs.pick(0)
-            QTest.mouseClick(window.notices.shown["reach"][1].go, Qt.MouseButton.LeftButton)
-            assert program.page == "simulation" and window.pages["simulation"][0].tabs.at == questions.tab_of(
-                "target_process")
+        QTest.mouseClick(window.notices.shown["reach"][1].go, Qt.MouseButton.LeftButton)
+        assert program.page == "simulation" and window.pages["simulation"][0].tabs.at == questions.tab_of("target_process")
         program.form.put("loss", "7")
         assert not aside.note.isVisible(), "the bar at the top says it now"
 
@@ -733,7 +729,7 @@ def test_a_field_never_shows_another_value_than_the_one_a_start_would_use(tmp_pa
             QTest.keyClicks(field, typed)
             assert field.text() == typed and form.raw()["latency"] in (500.0, "abc")
             form.clear()
-            assert field.hasFocus() and field.text() == "0" and field.property("fault") != "true"
+            assert field.hasFocus() and field.text() == "0" and field.property("fault") is not True
         form.clear()
         field = field_of(window, "latency")
         QTest.keyClicks(field, "1.")

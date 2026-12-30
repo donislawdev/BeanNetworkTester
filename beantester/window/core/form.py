@@ -282,13 +282,17 @@ class Form:
             return set()
         return {key for key in self.values if key not in UI_ONLY_KEYS and not self._as_applied((key,))}
 
+    def unapplied(self, key):
+        """Would "Apply changes" hand this one to the session?"""
+        return key not in UI_ONLY_KEYS and key not in self.fixed and self.waits((key,))
+
     def waits(self, keys):
         """Does one of these settings mean something else in the running session?"""
         return self.applied is not None and not self._as_applied(keys)
 
     def pending(self):
         """Keys of what "Apply changes" would hand to the session."""
-        return self._not_as_applied() - self.fixed
+        return {key for key in self.values if self.unapplied(key)}
 
     def waiting(self):
         """Keys of what only the next session will use."""

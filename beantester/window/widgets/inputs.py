@@ -4,7 +4,7 @@ from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QComboBox, QLineEdit, QSizePolicy
 
 from ..look.theme import theme
-from .base import px, set_tip, text_width
+from .base import px, set_state, set_tip, text_width
 from .floating import tips
 
 
@@ -19,6 +19,10 @@ class Sized:
 
     def sizeHint(self):
         return QSize(self.wanted, super().sizeHint().height())
+
+    def set_waits(self, on):
+        """It was changed, and the running session does not have it yet."""
+        set_state(self, "waits", on)
 
 
 class Input(Sized, QLineEdit):
@@ -44,10 +48,7 @@ class Input(Sized, QLineEdit):
             self.setCursorPosition(0)
 
     def set_fault(self, text):
-        if bool(text) != (self.property("fault") == "true"):
-            self.setProperty("fault", "true" if text else "false")
-            self.style().unpolish(self)
-            self.style().polish(self)
+        set_state(self, "fault", bool(text))
         set_tip(self, text or self.tip, self.name)
 
     def paintEvent(self, event):
@@ -148,8 +149,16 @@ class Choice(Sized, QComboBox):
             super().showPopup()
 
     def showPopup(self):
+        """The list is as wide as its longest line, so what the field had to shorten is read there whole."""
         self.opening.emit()
+        self.view().setMinimumWidth(max(self.width(), self.view().sizeHintForColumn(0) + 2 * px("space_m")))
         super().showPopup()
+
+    def initStyleOption(self, option):
+        """Qt cuts words that are too long in the middle of a letter."""
+        super().initStyleOption(option)
+        room = self.width() - px("control_height") - px("space_m")
+        option.currentText = self.fontMetrics().elidedText(option.currentText, Qt.TextElideMode.ElideRight, room)
 
     def choose(self, value):
         """Shows ``value`` and tells nobody; the first one when it is not on the list."""

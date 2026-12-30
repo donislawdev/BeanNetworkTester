@@ -66,12 +66,17 @@ def label(text="", role="", ink="", wrap=False, tip=""):
     return out
 
 
-def set_ink(widget, ink):
-    """Another role of colour, at the cost of a restyle only when it really changes."""
-    if widget.property("ink") != ink:
-        widget.setProperty("ink", ink)
+def set_state(widget, name, value):
+    """Something the style sheet draws by. It costs a restyle, so only when it really changes."""
+    if widget.property(name) != value:
+        widget.setProperty(name, value)
         widget.style().unpolish(widget)
         widget.style().polish(widget)
+
+
+def set_ink(widget, ink):
+    """Another role of colour."""
+    set_state(widget, "ink", ink)
 
 
 class Value(QWidget):

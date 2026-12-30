@@ -4,11 +4,12 @@ from PySide6.QtGui import QIcon, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QCheckBox, QPushButton, QSizePolicy
 
 from ..look.theme import theme
-from .base import KeyRing, pill, px, rounded, set_tip
+from .base import KeyRing, pill, px, rounded, set_state, set_tip
 from .floating import Glide
 
 
 ICON_INK = {"give": "give", "primary": "on_accent", "go": "on_accent", "danger": "on_danger", "start": "on_start",
+            "harm": "bad", "still": "text_muted",
             "link": "accent_text", "back": "accent_text", "inline": "accent_text", "star": "accent_text"}
 # A button is made before it stands in a window, so with the density of the main screen. The one it is shown
 # on, or moved to, can have another, and its icon would be a small picture made larger.
@@ -17,7 +18,7 @@ OTHER_SCREEN = (QEvent.Type.Show, QEvent.Type.DevicePixelRatioChange)
 
 class Button(KeyRing, QPushButton):
     """``look``: start (the one of the whole program), primary (one per page), go (the same beside a field), danger,
-    "" (ordinary), quiet, link."""
+    harm (an ordinary one that breaks something at once), "" (ordinary), quiet, link."""
 
     def __init__(self, text="", icon="", look="", tip="", on_click=None, icon_last=False):
         super().__init__(text)
@@ -49,9 +50,7 @@ class Button(KeyRing, QPushButton):
         """The style sheet draws it, so it has to hear of it."""
         if on != self.ring:
             self.ring = on
-            self.setProperty("ring", on)
-            self.style().unpolish(self)
-            self.style().polish(self)
+            set_state(self, "ring", on)
 
     def _make_room(self):
         """Between the icon and the words, when there are any."""
@@ -65,10 +64,8 @@ class Button(KeyRing, QPushButton):
             self._make_room()
         if icon is not None:
             self._icon = icon
-        if look is not None and look != self.property("look"):
-            self.setProperty("look", look)
-            self.style().unpolish(self)
-            self.style().polish(self)
+        if look is not None:
+            set_state(self, "look", look)
         self._draw_icon()
 
     def _draw_icon(self):
@@ -135,6 +132,7 @@ class CheckBox(KeyRing, QCheckBox):
     def __init__(self, text="", tip=""):
         super().__init__(text)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.waits = False
         policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
@@ -142,6 +140,12 @@ class CheckBox(KeyRing, QCheckBox):
         self.toggled.connect(self.drawn.go)
         if tip:
             set_tip(self, tip)
+
+    def set_waits(self, on):
+        """It was changed, and the running session does not have it yet."""
+        if on != self.waits:
+            self.waits = on
+            self.update()
 
     def sizeHint(self):
         width = self.fontMetrics().horizontalAdvance(self.text())
@@ -179,8 +183,8 @@ class CheckBox(KeyRing, QCheckBox):
             rounded(painter, box.adjusted(-0.5, -0.5, 0.5, 0.5), "radius_small")
             painter.setOpacity(1)
             tick(painter, box, self.drawn.at)
-        if self.ring:
-            painter.setPen(QPen(theme.color("focus"), 2))
+        if self.ring or self.waits and live:        # over the fill, so also around a ticked one
+            painter.setPen(QPen(theme.color("focus" if self.ring else "warn"), 2))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             rounded(painter, box, "radius_small")
         painter.setPen(theme.color("text" if self.isEnabled() else "text_disabled"))

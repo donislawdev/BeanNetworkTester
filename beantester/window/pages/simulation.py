@@ -3,7 +3,6 @@ from PySide6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
 
 from ...i18n import T
 from ..core import questions, summary
-from ..core.form import LOCKS
 from ..widgets.base import label, px, row
 from ..widgets.boxes import Card, Columns
 from ..widgets.inputs import SearchInput
@@ -96,7 +95,7 @@ class SimulationPage(QWidget):
         self.program.networks.changed.connect(self._networks_changed)
         self.program.last_programs.changed.connect(lambda: self._changed({"target"}))
         self.program.scenario.changed.connect(lambda: self._changed(frozenset()))
-        self.program.session.changed.connect(lambda: self._changed(LOCKS))
+        self.program.session.changed.connect(lambda: self._changed(None))     # what is locked, and what waits for it
         self.program.prefs.changed.connect(self._pref_changed)
         self.tabs.pick(0)
         self._counts()
@@ -187,6 +186,7 @@ class SimulationPage(QWidget):
 
     # -- after a change ----------------------------------------------------------- #
     def _changed(self, keys):
+        """``keys``: of the settings that changed, None = look at every one."""
         for cards in self.built:
             for card in cards or ():
                 card.refresh(keys)
@@ -213,9 +213,11 @@ class SimulationPage(QWidget):
     def _counts(self):
         self.aside.refresh()
         counts, wrong = summary.counts(self.aside.found), questions.tabs_of(self.form.faults)
+        waits = {fact.tab for fact in self.aside.found if fact.waits}
+        waits |= {SUMMARY} if waits else set()
         for at, (item, count) in enumerate(zip(self.tabs.items, (*counts, sum(counts)), strict=True)):
-            item.set_count(count, T("win.tab.wrong_here") if at in wrong else T("win.tab.set_here", n=count),
-                           at in wrong)
+            said = T("win.tab.waits_here") if at in waits else T("win.tab.set_here", n=count)
+            item.set_count(count, T("win.tab.wrong_here") if at in wrong else said, at in wrong, at in waits)
 
     # -- finding a setting ------------------------------------------------------ #
     def open_card(self, section):

@@ -37,13 +37,14 @@ class TabItem(KeyRing, QPushButton):
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self.count, self.wrong = 0, False
+        self.count, self.wrong, self.waits = 0, False, False
 
-    def set_count(self, count, tip, wrong=False):
-        """``wrong``: something in there needs a correction, and that matters more than how much is set."""
-        if (count, wrong) != (self.count, self.wrong):
-            self.count, self.wrong = count, wrong
-            set_tip(self, tip if count or wrong else "")
+    def set_count(self, count, tip, wrong=False, waits=False):
+        """``wrong``: something in there needs a correction, and that matters more than how much is set. ``waits``:
+        something in there was changed and is not applied yet, also when nothing is set any more."""
+        if (count, wrong, waits) != (self.count, self.wrong, self.waits):
+            self.count, self.wrong, self.waits = count, wrong, waits
+            set_tip(self, tip if count or wrong or waits else "")
             self.update()
 
     def sizeHint(self):
@@ -71,9 +72,9 @@ class TabItem(KeyRing, QPushButton):
             side = px("icon_small")
             painter.drawPixmap(words.left() + used + px(6), words.center().y() - side // 2 + 1,
                                theme.pixmap("alert", "bad", side, self.devicePixelRatioF()))
-        elif self.count:        # no number: "7" beside "Network" was read as seven networks
+        elif self.count or self.waits:      # no number: "7" beside "Network" was read as seven networks
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(theme.color("accent"))
+            painter.setBrush(theme.color("warn" if self.waits else "accent"))
             side = px("dot")
             pill(painter, QRectF(words.left() + used + px(6), words.center().y() - side // 2 + 1, side, side))
         if on:

@@ -25,7 +25,7 @@ rig.needs_qt()
 import window_rulers as rulers  # noqa: E402
 from PySide6.QtCore import QRect, Qt  # noqa: E402
 from PySide6.QtGui import QColor, QFontDatabase, QImage, QPainter, QStandardItemModel  # noqa: E402
-from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QVBoxLayout, QWidget  # noqa: E402
+from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QStyleOptionComboBox, QVBoxLayout, QWidget  # noqa: E402
 
 from beantester.i18n import T, language_codes  # noqa: E402
 from beantester.window.core.specs import Chart, Column, Series, Table  # noqa: E402
@@ -40,6 +40,7 @@ from beantester.window.widgets.base import (  # noqa: E402
     Sentence,
     Value,
     label,
+    px,
     row,
     text_width,
     tip_html,
@@ -211,7 +212,7 @@ def test_the_check_of_raw_values_can_fail():
 
 # -- the catalogue ----------------------------------------------------------------------------------------- #
 # Not on the page: a base that is not drawn by itself, or a part of one that is there.
-PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "KeysList",
+PARTS = {"KeyRing", "Sized", "Heads", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "KeysList",
          "TabbedPage", "Star", "Line", "Trouble", "Number", "Ready", "Glide", "Floating", "Balloon", "Tips",
          "ColumnsPanel", "OffersCopy", "CounterLine", "KeyCaps"}
 
@@ -571,6 +572,20 @@ def lines_read_before_it_opens(box):
     lines.rows.clear()
     box.sizeHint(), box.minimumSizeHint()
     return lines.rows
+
+
+def test_words_too_long_for_a_list_end_in_dots_and_are_whole_when_it_opens(holder):
+    words = "All the traffic of this computer, loopback included (TCP, UDP, ICMP)"
+    field = put(holder, Choice(((1, "Short"), (2, words)), "List"), wide=200)
+    said = QStyleOptionComboBox()
+    for value, shown in ((1, "Short"), (2, None)):
+        field.choose(value)
+        field.initStyleOption(said)
+        assert said.currentText == shown or shown is None and said.currentText.endswith("…")
+        assert text_width(said.currentText) < 200 - px("control_height")
+    field.showPopup()
+    assert field.view().width() >= text_width(words)
+    field.hidePopup()
 
 
 def test_a_closed_list_does_not_read_its_other_lines():

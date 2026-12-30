@@ -15,18 +15,24 @@ from types import SimpleNamespace
 
 import pytest
 import window_rig as rig
+from fuzzing import inputs
+from hypothesis import given
+from hypothesis import strategies as st
 
 from beantester import hotkeys, matchers
 from beantester.damage import IMPAIRMENT_DROP_KEYS
+from beantester.filters import CLI_FILTERS
 from beantester.gui import assistant_link
 from beantester.gui.pages.conns import COLUMNS as OLD_COLUMNS
 from beantester.gui.prefs import PREFS, ui_key
 from beantester.i18n import T, set_language
 from beantester.settings import DEFAULT_SETTINGS
 from beantester.synthetic import SyntheticDivert
-from beantester.window.core import (assistants, connections, counters, desk, files, keys, programs,
+from beantester.views import event_cells
+from beantester.window.core import (assistants, connections, counters, desk, export, files, keys, programs,
                                     questions, rows, samples,
                                     session, summary, tables)
+from beantester.window.core.events import described
 from beantester.window.core.networks import LONGEST, shown_name
 from beantester.window.core.pages import PAGES
 
@@ -153,7 +159,7 @@ def test_the_speed_limit_is_named_only_when_it_lost_the_most(lost, said):
     ("3%", "1%", "↓ 3%  ↑ 1%"), ("no limit", "5 KB/s", "↓ no limit  ↑ 5 KB/s"),
     ("no limit", "no limit", "↓ no limit  ↑ no limit")])
 def test_a_unit_stands_once_when_both_directions_have_it(down, up, said):
-    assert summary._both_ways(down, up) == said
+    assert summary.both_ways(down, up) == said
 
 
 def test_a_change_waits_until_it_is_applied(program):
@@ -830,6 +836,66 @@ def test_a_search_of_the_events_speaks_the_language_of_the_window(program):
         assert len(events.look()) == 1
     finally:
         set_language("en")
+
+
+def started(driver, seed=7, seconds=0.0):
+    """An event as ``engine.start`` writes it down."""
+    length = f", duration={seconds:g}s" if seconds else ""
+    return 0.0, "2026-12-30 08:00:00", "START", f"filter={driver}, seed={seed}{length}"
+
+
+def test_the_start_of_a_session_is_said_as_in_the_form(program):
+    """"filter=(tcp or udp or icmp...), seed=..." is for a machine. The file of the events keeps it."""
+    program.form.put("duration", "90")
+    play(program)
+    engine, events = program.session.engine, program.events
+    row = next(event for event in events.look() if event[2] == "START")
+    said = next(column.text(row) for column in tables.EVENTS.columns if column.key == "desc")
+    assert "filter=" in row[3], "the engine writes it another way now: nothing here is checked"
+    assert said == " · ".join((summary.filter_name(program.form.values["filter"]),
+                               f"{T('win.fact.seed')}: {engine.effective_seed()}", f"{T('session.duration')}: 1 min 30 s"))
+    events.query = "1 min 30"
+    assert row in events.look(), "found by what the cell says"
+    assert any("filter=" in line[3] for line in export.KINDS["events"][2](program))
+
+
+@inputs(200)
+@given(name=st.sampled_from(sorted(CLI_FILTERS)), seed=st.integers(-2**63, 2**63), seconds=st.floats(0, 1e9))
+def test_every_start_the_engine_can_write_is_read(name, seed, seconds):
+    said = described(started(CLI_FILTERS[name], seed, seconds))
+    assert said.startswith(f"{summary.filter_name(name)} · ") and str(seed) in said and "=" not in said
+    assert (T("session.duration") in said) == bool(seconds)
+
+
+@inputs(300)
+@given(kind=st.sampled_from(("START", "STOP", "CHANGE", "BUG")), words=st.text(max_size=80))
+def test_words_that_are_no_start_are_shown_as_they_are(kind, words):
+    event = 0.0, "", kind, words
+    assert described(event) == event_cells(event)[3]
+
+
+def test_a_narrowed_start_does_not_show_the_filter_of_the_driver():
+    said = described(started("(tcp or udp) and (ip.DstAddr == 10.0.0.1)"))
+    assert T("session.capture_narrowed") in said and "DstAddr" not in said and "7" in said
+
+
+def test_what_the_details_say_has_its_unit_beside_it(program):
+    """"Data down (MB)" above "0.00" said nothing for the first minute of a slow session."""
+    play(program)
+    found = {name: (T(title), said) for name, title, said, _tip in counters.session_facts(program)}
+    for name in ("data_down", "data_up", "data_total"):
+        title, said = found[name]
+        assert "(" not in title and said.split()[1] in ("B", "KB", "MB", "GB") and float(said.split()[0]) > 0
+    assert found["eff_loss"][0] == T("win.live.lost"), "one number has one name on this page"
+
+
+def test_a_warning_stands_where_it_can_be_answered(program):
+    program.warnings.now = (("reach", "warn", "every program"), ("fault", "bad", "it broke"))
+    assert program.warnings.everything
+    assert [name for name, *_ in program.warnings.on("simulation")] == ["reach", "fault"]
+    for page in PAGES:
+        assert ("fault", "bad", "it broke") in program.warnings.on(page), "a fault is said everywhere"
+        assert (len(program.warnings.on(page)) == 2) == (page == "simulation")
 
 
 def test_a_preference_survives_without_a_good_end(tmp_path):

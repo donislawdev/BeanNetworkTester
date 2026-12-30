@@ -98,7 +98,8 @@ class SessionBar(QFrame):
             title, ink, icon = title if live else T("win.bar.waits"), "bad", "alert"
         elif live and not pending and self.form.waiting():
             text = T("win.bar.next_start", names=questions.few(questions.names_of(self.form.waiting()), 4))
-        set_ink(self.what, "warn" if pending and not faults else "muted")
+        loud = pending or live and self.program.warnings.everything
+        set_ink(self.what, "warn" if loud and not faults else "muted")
         self.state.put(title, ink)
         self.clock()
         self.icon.show_icon(icon, "text_muted" if ink == "text" else ink)

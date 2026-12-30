@@ -56,7 +56,7 @@ LINK = "+30 ms"
 LONG = "A very long text that takes even more room in another language and still has to fit"
 PATH = "/a/path/without/a/single/space" * 6
 ANSWERS = Chart("answers", (Series("ms", "win.live.waiting", "chart_down"),), "ms", dots=True)
-LOOKS = ("start", "primary", "big", "go", "", "quiet", "link", "back", "give", "inline", "danger")
+LOOKS = ("start", "primary", "big", "go", "", "quiet", "link", "back", "give", "inline", "danger", "harm")
 QUESTIONS = (Ask("address", "Address", hint="A name or an address"),
              Ask("ports", "Ports", echo=lambda text: f"{len(text)} letters", ready=(("Usual ones", "", "80, 443"),)),
              Ask("list", LONG, 1, lambda: ((1, "First"), (2, LONG)), width="choice_width"),
@@ -117,12 +117,16 @@ class CataloguePage(QWidget):
         wrong.set_fault("This must be a number.")
         good = Input("ms", "number_width", name="Right", number=True)
         good.setText("999999.99")
+        late, later = Input("ms", "number_width", name="Not applied yet", number=True), Choice(((1, "Not applied yet"),), "List")
+        late.setText("300")
+        for one in (late, later):
+            one.set_waits(True)
         text = Input(placeholder="A hint in an empty field", name="Empty")
         long = Input(name="Long")
         long.put(LONG)
-        card.add(row(good, wrong, _off(Input("KB/s", "number_width", name="Disabled")), stretch_last=True, gap="space_m"))
+        card.add(row(good, late, wrong, _off(Input("KB/s", "number_width", name="Disabled")), stretch_last=True, gap="space_m"))
         card.add(row(text, long, SearchInput("Find"), stretch_last=True, gap="space_m"))
-        card.add(row(Choice(((1, "First"), (2, LONG)), "List"), _off(Choice(((1, "Disabled"),), "List")),
+        card.add(row(Choice(((1, "First"), (2, LONG)), "List"), later, _off(Choice(((1, "Disabled"),), "List")),
                      HelpButton("dialogs.match_help_title", "dialogs.match_help"), stretch_last=True, gap="space_m"))
         said = label("", ink="bad")
         box = KeyBox("Keys", "", lambda chord: chord and keys.hotkeys.check_window(chord),
@@ -142,12 +146,17 @@ class CataloguePage(QWidget):
     @staticmethod
     def _choices(card):
         on = CheckBox("Ticked", LONG + ". " + LONG + ".")
-        on.setChecked(True)
-        card.add(row(CheckBox("Empty"), on, _off(CheckBox("Disabled")), stretch_last=True, gap="space_xl"))
+        late = CheckBox("Not applied yet"), CheckBox("Ticked, not applied yet")
+        for one in late:
+            one.set_waits(True)
+        for one in (on, late[1]):
+            one.setChecked(True)
+        card.add(row(CheckBox("Empty"), *late, _off(CheckBox("Disabled")), on, stretch_last=True, gap="space_xl"))
         card.add(CheckBox(LONG + ". " + LONG + ". " + LONG))
-        tabs = Tabs(["Active", "Something is set", "Something is wrong", "Ordinary"])
+        tabs = Tabs(["Active", "Something is set", "Something is wrong", "Something waits", "Ordinary"])
         tabs.items[1].set_count(4, "4 settings")
         tabs.items[2].set_count(1, "Wrong", wrong=True)
+        tabs.items[3].set_count(0, "Not applied yet", waits=True)
         tabs.pick(0)
         card.add(tabs)
 

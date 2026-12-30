@@ -225,10 +225,10 @@ def test_a_wrong_answer_is_said_at_its_field_and_the_keyboard_goes_there(window)
     QTest.mouseClick(view.asks.button, Qt.MouseButton.LeftButton)
     rulers.wait()
     field = view.asks.fields["address"]
-    assert field.property("fault") == "true" and field.hasFocus() and view.answer.isVisible()
+    assert field.property("fault") is True and field.hasFocus() and view.answer.isVisible()
     assert view.verdict.text == view.state.faults["address"]
     QTest.keyClicks(field, "1")
-    assert field.property("fault") != "true" and not view.answer.isVisible()
+    assert field.property("fault") is not True and not view.answer.isVisible()
     ports = view.asks.fields["ports"]
 
     def lit():

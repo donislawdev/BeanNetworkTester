@@ -295,6 +295,7 @@ class Window(QMainWindow):
         self.stack.setCurrentWidget(frame)
         self.rail.mark(place_of(page.id))
         self.bar.on_page(page)
+        self.notices.refresh()
         if self.program.card and hasattr(view, "open_card"):
             view.open_card(self.program.card)
         self.program.card = ""

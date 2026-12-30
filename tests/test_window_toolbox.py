@@ -656,6 +656,8 @@ def test_the_numbers_of_a_ping_stand_beside_those_before_the_session_changed(pro
         T("win.ping.lost_of", lost=one.lost, sent=30, pct=f"{one.lost / 30 * 100:.1f}") for one in (now, before))
     assert said[T("win.ping.average")] == (f"{round(now.average())} ms", f"{round(before.average())} ms")
     assert T("tools.ping.part.none") in state.status() and T("tools.ping.part.start") in state.status()
+    assert state.verdict()[1] == T("tools.ping.verdict.some", target=state.named(), sent=30, lost=now.lost), \
+        "the sentence and the number under it are of the same pings"
     state.run.add(tool_answers.NOW + 60, state.run.results[-1].echo, (2, "STOP", ""), (3, "START", ""))
     assert state.figures()[0].value == "-", "the only ping of this part went before a change and came back after it"
     steady = put(program, "ping", "all").figures()

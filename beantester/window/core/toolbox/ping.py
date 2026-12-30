@@ -199,10 +199,12 @@ class State(ToolState):
         run = self.run
         if run is None or not run.sent:
             return None
-        said = {"target": self.named(), "sent": run.sent, "lost": run.lost}
-        if not run.lost:
+        now, _before = self._parts()
+        of = now.stats if now is not None and now.stats.sent else run       # of what the numbers under it are of
+        said = {"target": self.named(), "sent": of.sent, "lost": of.lost}
+        if not of.lost:
             return "good", T("tools.ping.verdict.all", **said)
-        return ("warn", T("tools.ping.verdict.some", **said)) if run.replies else ("bad", T("tools.ping.verdict.none", **said))
+        return ("warn", T("tools.ping.verdict.some", **said)) if of.replies else ("bad", T("tools.ping.verdict.none", **said))
 
     def _parts(self):
         """The part of the run that goes on and the one before it. Once the session changed, an average across

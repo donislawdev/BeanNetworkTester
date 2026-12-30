@@ -17,6 +17,10 @@ from .notify import Notifier
 ENGINE = (("drop_overflow", "warn.queue_overflow"), ("kernel_bypassed", "warn.ebpf_bypassed"),
           ("driver_dropped", "warn.ebpf_driver_dropped"), ("drop_send", "warn.send_failed"))
 
+# The bar at the top says this one on every page, in the same colour. As a banner, which takes room from the page, it
+# stands only where a person can answer it.
+ONLY_ON = {"reach": "simulation"}
+
 # These say that the session affects nothing yet, whatever its settings are.
 NOBODY = ("target", "call", "unused")
 
@@ -39,6 +43,15 @@ class Warnings:
     def close(self, name):
         self._closed.add(name)
         self.look()
+
+    def on(self, page):
+        """The ones to show above this page."""
+        return tuple(one for one in self.now if ONLY_ON.get(one[0], page) == page)
+
+    @property
+    def everything(self):
+        """Is every program affected, and nobody said that this is what they want?"""
+        return any(name == "reach" for name, _kind, _words in self.now)
 
     @property
     def idle(self):

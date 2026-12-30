@@ -13,6 +13,7 @@ QLabel[ink="accent"] { color: $accent_text; }
 QLabel[ink="good"] { color: $good; }
 QLabel[ink="warn"] { color: $warn; }
 QLabel[ink="bad"] { color: $bad; }
+QLabel[ink]:disabled { color: $text_disabled; }
 QLabel[role="title"] { font-size: ${font_title}px; font-weight: 600; }
 QLabel[role="heading"] { font-size: ${font_heading}px; font-weight: 600; }
 QLabel[role="strong"] { font-weight: 600; }
@@ -44,6 +45,8 @@ QPushButton[look="back"][ring="true"] { border-color: $focus; }
 QPushButton[look="link"]:hover { color: $accent_hover; }
 QPushButton[look="link"][ring="true"] { border-color: $focus; }
 QPushButton[look="give"] { color: $give; }
+QPushButton[look="harm"] { border-color: $bad; }
+QPushButton[look="harm"][ring="true"] { border-color: $focus; }
 QPushButton[look="big"] { min-height: ${action_inner}px; }
 QPushButton[look="go"] { background: $accent; color: $on_accent; border-color: $accent; font-weight: 600; }
 QPushButton[look="go"]:hover { background: $accent_hover; border-color: $accent_hover; }
@@ -51,15 +54,15 @@ QPushButton[look="go"]:pressed { background: $accent_down; border-color: $accent
 QPushButton[look="go"][ring="true"] { border: 2px solid $text; padding: 0 ${space_l_less}px; min-height: ${control_inner_focus}px; }
 QDialog QPushButton[look="danger"] { min-height: ${control_inner}px; padding: 0 ${space_l}px; }
 QDialog QPushButton[look="danger"][ring="true"] { padding: 0 ${space_l_less}px; min-height: ${control_inner_focus}px; }
-QPushButton[look]:disabled, QPushButton[look="primary"]:disabled, QPushButton[look="start"]:disabled, QPushButton[look="danger"]:disabled {
+QPushButton[look]:disabled, QPushButton[look="primary"]:disabled, QPushButton[look="start"]:disabled, QPushButton[look="danger"]:disabled, QPushButton[look="harm"]:disabled {
   color: $text_disabled; background: $card_alt; border-color: $line_soft; }
 QPushButton[look="quiet"]:disabled, QPushButton[look="link"]:disabled, QPushButton[look="inline"]:disabled { background: transparent; border-color: transparent; color: $text_disabled; }
 QPushButton[look="inline"] { background: transparent; border-color: transparent; color: $accent_text; padding: 0; min-height: ${mini}px; text-align: left; }
 QPushButton[look="inline"]:hover { text-decoration: underline; }
 QPushButton[look="fold"] { background: transparent; border-color: transparent; border-left-width: 0; padding: 0; min-height: ${mini}px; text-align: left; font-weight: 600; }
 QPushButton[look="fold"]:hover { color: $accent_text; }
-QPushButton[look="mini"], QPushButton[look="star"] { background: transparent; border-color: transparent; min-height: 0; padding: 0; }
-QPushButton[look="mini"]:hover, QPushButton[look="star"]:hover { background: $control_hover; }
+QPushButton[look="mini"], QPushButton[look="star"], QPushButton[look="still"] { background: transparent; border-color: transparent; min-height: 0; padding: 0; }
+QPushButton[look="mini"]:hover, QPushButton[look="star"]:hover, QPushButton[look="still"]:hover { background: $control_hover; }
 QPushButton[look="chip"] { background: transparent; color: $text_soft; min-height: 0; padding: 0 ${space_s}px; font-size: ${font_caption}px; }
 QPushButton[look="chip"]:hover { background: $control; color: $text; }
 QPushButton[look="chip"]:checked { background: $accent_soft; color: $text; border-color: $accent; }
@@ -69,6 +72,7 @@ QPushButton::menu-indicator { width: 0; }
 QLineEdit, QComboBox { background: $input; color: $text; border: 1px solid $control_edge; border-radius: ${radius_control}px;
   min-height: ${control_inner}px; padding: 0 ${space_s}px; selection-background-color: $accent; selection-color: $on_accent; }
 QLineEdit:hover, QComboBox:hover { border-color: $text_muted; }
+QLineEdit[waits="true"], QComboBox[waits="true"] { border: 2px solid $warn; padding: 0 ${space_s_less}px; min-height: ${control_inner_focus}px; }
 QLineEdit:focus, QComboBox:focus, QComboBox:on { border: 2px solid $accent; padding: 0 ${space_s_less}px; min-height: ${control_inner_focus}px; }
 QLineEdit:disabled, QComboBox:disabled { color: $text_disabled; background: $card; border-color: $line; }
 QLineEdit[fault="true"] { border: 2px solid $bad; padding: 0 ${space_s_less}px; min-height: ${control_inner_focus}px; }

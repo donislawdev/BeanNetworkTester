@@ -82,6 +82,7 @@ class Facts(Card):
             caption = label(name, ink="muted", tip=tip, wrap=True)
             caption.setFixedWidth(px("fact_name"))
             sign = self.signs[key] = CopySign(copy, name, lambda value=value: value.text)
+            sign.dress(look="still")    # a column of them would be louder than the values
             room = sign.sizePolicy()
             room.setRetainSizeWhenHidden(True)      # a value that appears moves nothing
             sign.setSizePolicy(room)

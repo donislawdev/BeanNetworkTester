@@ -200,7 +200,7 @@ class LivePage(TabbedPage):
         super().__init__(((T("win.live.overview"), partial(Overview, program)),
                           (T("app.subtabs.events"), partial(EventList, program)),
                           (T("win.live.details"), partial(Details, program))))
-        self.reset = Button(T("win.card.reset_now"), "cut", tip=T("tips.reset_now"), on_click=program.session.reset_now)
+        self.reset = Button(T("win.card.reset_now"), "cut", "harm", T("tips.reset_now"), program.session.reset_now)
         self.mark = Button(T("buttons.mark_bug"), "target", tip=T("win.note.mark_tip"), on_click=self._mark)
         self.export = MenuButton(T("buttons.export_csv"), self._exports, tip=T("win.export.tip"))
         self.head_actions = (self.reset, self.mark, self.export)

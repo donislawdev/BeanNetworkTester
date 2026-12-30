@@ -24,8 +24,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **The program has a new window.** Its pages stand in a panel on the left, which folds to icons when
   you want more room. "Simulation" is for choosing the network and says in words what will change for
   which programs, "Live" has the charts and the counters, and connections and tools have pages of
-  their own. Settings offer seven themes, a size of the interface and a size of the text. F1 explains
-  the page you are on. Your settings and the profiles you saved stay.
+  their own. A value you change during a session is marked until you apply it. Settings offer seven
+  themes, a size of the interface and a size of the text. F1 explains the page you are on. Your
+  settings and the profiles you saved stay.
 - **Two tools have clearer names.** "Port check" is now "Is a port free?", and "Sockets" is now "Open
   sockets".
 - **Times read better.** A session of several days shows "3 d 2:12:05" instead of 74 hours, and one
