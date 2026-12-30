@@ -613,7 +613,7 @@ def test_a_note_can_be_written_changed_and_taken_away_in_the_list(tmp_path):
             assert events.table.chosen_rows() == [at] and events.note.isEnabled(), "the row stays chosen"
         lines = [action.text() for action in events.table.row_menu(events.table.model.index(at, 0)).actions()]
         others = [action.text() for action in events.table.row_menu(events.table.model.index(not at, 0)).actions()]
-        assert events.note.text() in lines and events.note.text() not in others
+        assert T("win.note.write") in lines and T("win.note.write") not in others
 
 
 def test_a_note_for_a_session_that_is_over_is_given_back_not_lost(tmp_path):

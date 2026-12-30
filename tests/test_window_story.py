@@ -1,4 +1,5 @@
 """What a session is told as: its network, its changes and its bugs, on the screen and in the text for a bug tracker."""
+import platform
 import re
 import time
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ from beantester.i18n import T, set_language
 from beantester.repro import session_command
 from beantester.window.core import counters, report, story
 from beantester.window.core.networks import shown_name
+from beantester.window.core.times import face, moment
 from beantester.window.words import closed, sentences
 
 WEAK, SLOW = "presets.weak_wifi", "presets.3g"
@@ -86,11 +88,82 @@ def test_above_every_bug_stands_the_network_it_was_seen_in(program):
     program.events.mark()
     end(program)
     said = lines(program)
-    course = said[said.index(T("win.report.course")) + 1:said.index(T("win.report.repeat")) - 1]
+    course = said[said.index(T("win.report.course")) + 1:said.index(T("win.report.repeat_bugs", bugs="Bug 1")) - 1]
     assert len(course) == 4
     for line, word in zip(course, ("Custom values: ", "Bug 1: before", "3G network: ", "Bug 2: after"), strict=True):
         assert word in line, course
     assert "- Changes during the session: 1" in said and not any(line.startswith("- Network") for line in said)
+
+
+def commands(program):
+    """{what it repeats: the command} of the text."""
+    said = lines(program)
+    return {line: said[at + 1] for at, line in enumerate(said) if line.startswith("To repeat")}
+
+
+def test_a_command_brings_back_the_network_its_bug_was_seen_in(program):
+    """The session ended with another one: with that the first bug would not come back."""
+    play(program, seed="7")
+    mark(program)
+    program.choose_network(SLOW)
+    program.session.apply()
+    mark(program)
+    program.choose_network(WEAK)
+    program.session.apply()
+    mark(program)
+    found = commands(program)
+    assert list(found) == ["To repeat the network (Bug 1, Bug 3):", "To repeat the network (Bug 2):"]
+    first, second = found.values()
+    assert "--latency 80 " in first and "--latency 90 " in second and "--seed 7" in first and "--seed 7" in second
+    assert first == session_command(program.session.engine, session_repro.settings_of(program.app)), "as it ended"
+
+
+def test_a_session_nobody_marked_a_bug_in_has_one_command(program):
+    play(program)
+    program.choose_network(SLOW)
+    program.session.apply()
+    assert list(commands(program)) == [T("win.report.repeat")] and "--latency 90 " in commands(program)[T("win.report.repeat")]
+
+
+def test_the_steps_of_a_scenario_are_one_command(program):
+    """Its file has the changes, and one step alone would be another test."""
+    play(program)
+    program.story.scenario = "bad_evening.json"
+    mark(program)
+    program.choose_network(SLOW)
+    program.session.apply()
+    assert list(commands(program)) == [T("win.report.repeat")]
+
+
+@pytest.mark.parametrize("stats, said", [
+    ({"drop_overflow": 1200, "drop_send": 3}, "- Lost by this program: Queue overflow 1,200, Send failed 3"),
+    ({"drop_shutdown": 90, "drop_loss": 4}, None), ({}, None)])
+def test_who_reads_the_report_learns_that_the_program_lost_packets_too(program, stats, said):
+    play(program)
+    program.samples.stats = {"seen": 5000, "drop_rate": 900, **stats}
+    found = [line for line in lines(program) if line.startswith("- Lost by this program")]
+    assert found == ([said] if said else []), "what still waited at Stop is no fault"
+    assert counters.limit_explains(program.samples.stats) == (said is None), "nothing is normal about that"
+
+
+@inputs(200)
+@given(st.integers(0, 10**8))
+def test_a_clock_says_the_second_the_list_says(hundredths):
+    """A bug at 11.97 is "12.0" in the list of events. "0:11" beside it would be another one."""
+    at = hundredths / 100
+    assert moment(at) == face(float(f"{at:.1f}"))
+
+
+def test_the_moment_of_a_bug_is_the_same_wherever_it_is_said(program):
+    play(program)
+    event = (11.97, "2026-12-30 12:00:00", "BUG", "it broke")
+    program.story.bugs = lambda: [event]
+    program.story.mark(event)
+    abouts = []
+    program.desk.note = lambda _title, about, _now, _longest: abouts.append(about)
+    program.events.write(event)
+    assert "0:12" in program.story.marked(1)[0][0][1] and "- 0:12  Bug 1: it broke" in lines(program)
+    assert "0:12 after the start" in abouts[0]
 
 
 @pytest.mark.parametrize("changed, once", [({"loss": "9"}, True), ({"target": "other.exe"}, False)])
@@ -116,7 +189,7 @@ def test_the_text_does_not_say_whose_computer_it_is(program):
     play(program)
     mark(program, "the photo did not load")
     assert all(one in counters.as_text(program) for one in mine), "nothing is checked below"
-    assert not any(one in report.for_bug(program) for one in mine)
+    assert not any(one in report.for_bug(program) for one in (*mine, platform.node()))
 
 
 def test_a_copy_goes_to_the_clipboard_and_is_said(program):
@@ -247,6 +320,14 @@ def test_after_a_session_the_program_says_that_the_network_is_normal_again(progr
     assert any(session.ended_after() in words for _time, words in program.log.lines), "the log says it as well"
     play(program)
     assert session.ended_after() == session.normal_again() == ""
+
+
+def test_after_a_session_the_bar_says_how_many_bugs_wait_for_a_report(program):
+    play(program)
+    mark(program)
+    mark(program)
+    end(program)
+    assert program.session.ended_after().endswith(" · bugs marked: 2")
 
 
 @pytest.mark.parametrize("language, end", [

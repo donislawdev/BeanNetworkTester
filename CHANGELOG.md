@@ -16,8 +16,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   shortcut that works while another program is in front: `Alt+Shift+M` on Windows, `Ctrl+Alt+M` on
   Linux. A short sound says that the bug was marked, if sounds are on.
 - **One button copies what a bug report needs.** "Copy for bug report" on the Live page copies the
-  network with its values, every change with its time, your bugs with the notes, and the command that
-  repeats the session. The name and the addresses of your computer are not in it.
+  network with its values, every change with its time, your bugs with the notes, and a command for each
+  network a bug was seen in. The name and the addresses of your computer are not in it.
 - **You can look up later what was simulated.** Session details now begin with the network, its values
   and the bugs you marked, and "Copy all" takes them too. The list of events says which network ran
   from the start, after each change, and when you saw each bug.
@@ -46,8 +46,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   the log and the list of events said so. This notice and the others about lost packets now have
   buttons that lead to the two settings that help: the kind of traffic, and capturing only the servers
   you chose.
-- **After you stop a session, the program says that your network is back to normal**, and how long the
-  session was.
+- **After you stop a session, the program says that your network is back to normal**, how long the
+  session was and how many bugs you marked.
 - **Times read better.** A session of several days shows "3 d 2:12:05" instead of 74 hours, and one
   shorter than a minute shows tenths of a second.
 - **The Linux package starts on older systems**: Ubuntu 22.04, Debian 12 and others with glibc 2.35 or

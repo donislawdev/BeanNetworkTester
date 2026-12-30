@@ -1,4 +1,6 @@
 """Taking one value away: a small sign beside it, and the same under the right button."""
+from functools import partial
+
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtWidgets import QGridLayout, QWidget
 
@@ -68,11 +70,12 @@ class Facts(Card):
     """Names, their values and a sign that copies each, line by line. The signs are always there: this card is
     what a person opens to take something away from it."""
 
-    def __init__(self, title, lines, copy, names="fact_name"):
+    def __init__(self, title, lines, copy, names="fact_name", act=None):
         """``lines``: (id, name, tip). A card whose lines change is made without any and told them by ``tell``.
-        ``names``: the size of the column of the names."""
+        ``names``: the size of the column of the names. ``act``: (icon, words, what it does with the id of its line)
+        of a second sign in every line."""
         super().__init__(title)
-        self.names = px(names)
+        self.names, self.act = px(names), act
         self.copy, self.values, self.signs, self.lines, self.under = copy, {}, {}, None, None
         self.nothing = label("", ink="muted", wrap=True)
         self._lay(tuple(lines))
@@ -103,7 +106,13 @@ class Facts(Card):
             sign.setSizePolicy(room)
             grid.addWidget(caption, at, 0, top)
             grid.addWidget(value, at, 1, top)
-            grid.addWidget(sign, at, 2, top)
+            grid.addWidget(sign, at, 3, top)
+            if self.act:
+                icon, words, call = self.act
+                more = Sign(icon, words, partial(call, key))
+                more.setAccessibleName(f"{words}: {name}")
+                more.dress(look="still")
+                grid.addWidget(more, at, 2, top)
         if old is None:
             self.add(self.under)
         else:

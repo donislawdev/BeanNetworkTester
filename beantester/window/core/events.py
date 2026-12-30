@@ -8,7 +8,7 @@ from ...utils import length_text
 from ...views import event_cells, sort_events
 from . import questions
 from .summary import filter_name
-from .times import face
+from .times import moment
 
 MARKED = "events.bug_marker"            # the text of a bug moment nobody wrote anything about
 
@@ -95,8 +95,8 @@ class Events:
         """Asks for the words of ``event`` and keeps them. ``fresh``: it was marked by the press that asks. The
         moment itself is saved before that, so closing the window loses nothing."""
         program, had = self.program, note_of(event)
-        title = f"{T('win.bug.number', n=program.story.about(event).number)}. {T('win.note.title')}"
-        about = T("win.note.saved" if fresh else "win.note.about", time=face(event[0]))
+        title = f"{program.story.name(event)}. {T('win.note.title')}"
+        about = T("win.note.saved" if fresh else "win.note.about", time=moment(event[0]))
         words = program.desk.note(title, about, had, NOTE_LONGEST)
         if words is not None and words != had and not self.note(event, words):
             program.desk.fault(T("win.note.lost_title"), T("win.note.lost", words=words or "-"))

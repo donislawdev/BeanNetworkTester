@@ -19,6 +19,11 @@ def face(seconds, round_up=False):
     return T("win.time.days", days=days, time=f"{hours}:{rest // MINUTE:02d}:{rest % MINUTE:02d}")
 
 
+def moment(seconds):
+    """When an event was, on a clock. As the list of events rounds it: what is 12.0 there is 0:12 here."""
+    return face(round(seconds, 1))
+
+
 def lasted(seconds):
     """How long it took. Below a minute with a tenth: "0:00" would say that nothing happened."""
     value = max(0.0, float(seconds or 0))

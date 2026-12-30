@@ -93,7 +93,7 @@ class Details(QWidget):
         self.program = program
         named = {name: (name, T(title), T(tip) if tip else "") for name, title, _said, tip in counters.all_facts(program)}
         self.network = Facts(T("win.story.title"), (), program.copy)
-        self.bugs = Facts(T("win.story.bugs"), (), program.copy, "bug_name")
+        self.bugs = Facts(T("win.story.bugs"), (), program.copy, "bug_name", ("pen", T("win.note.write"), self._write))
         self.cards = [Facts(T(title), [named[name] for name in names], program.copy) for title, names in counters.FACTS]
         self.report = Button(T("buttons.save_repro"), "save", tip=T("tips.save_repro"),
                              on_click=lambda: files.save_report(program))
@@ -109,6 +109,13 @@ class Details(QWidget):
         program.prefs.changed.connect(lambda _key: self.tick())
         program.host.changed.connect(self.tick)
         self.tick()
+
+    def _write(self, name):
+        """A note for the bug of this line."""
+        event = self.program.story.named(name)
+        if event is not None:
+            self.program.events.write(event)
+            self.tick()
 
     def tick(self):
         self.program.host.look()
@@ -164,7 +171,9 @@ class EventList(QWidget):
             self._write(event)
 
     def _chosen(self):
-        self.note.setEnabled(self._marked() is not None)
+        event, words = self._marked(), T("win.note.write")
+        self.note.setEnabled(event is not None)
+        self.note.dress(text=words if event is None else f"{words} · {self.program.story.name(event)}")
 
     def _actions(self, event, _column, _title, _said):
         return ((T("win.note.write"), lambda: self._write(event)),) if event[2] == "BUG" else ()

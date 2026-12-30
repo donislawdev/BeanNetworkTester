@@ -8,7 +8,7 @@ from ...gui import session_repro
 from ...i18n import T
 from ...repro import session_command
 from . import counters, questions
-from .times import face, lasted
+from .times import lasted, moment
 
 
 def there_is(program):
@@ -28,14 +28,26 @@ def for_bug(program):
         lines += ["", T("win.report.course"), *_course(story, bugs)]
     elif bugs:
         lines += ["", f"{T('win.story.bugs')}:", *(_line(event[0], story.bug(event)) for event in bugs)]
-    settings = session_repro.settings_of(program.app)
-    if settings is not None:
-        lines += ["", T("win.report.repeat"), session_command(program.session.engine, settings)]
+    for said, command in _commands(program, bugs):
+        lines += ["", said, command]
     return "\n".join(lines)
 
 
+def _commands(program, bugs):
+    """(what it repeats, the command). A session has one, and one that was changed has one for every network a bug was
+    seen in: the last network would not show the bug of the first. A scenario brings its own changes along."""
+    story, engine = program.story, program.session.engine
+    if story.changes and bugs and not story.scenario:
+        seen = {}
+        for event in bugs:
+            seen.setdefault(session_command(engine, story.about(event).stage.settings), []).append(story.name(event))
+        return [(T("win.report.repeat_bugs", bugs=questions.few(names, 4)), command) for command, names in seen.items()]
+    settings = session_repro.settings_of(program.app)
+    return [] if settings is None else [(T("win.report.repeat"), session_command(engine, settings))]
+
+
 def _line(at, said):
-    return f"- {face(at)}  {said}"
+    return f"- {moment(at)}  {said}"
 
 
 def _facts(program):
@@ -50,6 +62,9 @@ def _facts(program):
     yield T("session.duration"), lasted(info["elapsed"])
     lost, why = f"{counters.lost_percent(stats):.1f}%", counters.why_lost(stats)
     yield T("win.live.lost"), f"{lost} ({why})" if why else lost
+    own = counters.own_loss(stats)
+    if own:                 # who reads the report must know that not all of it was the network
+        yield T("win.count.own"), own
 
 
 def _one_target(story):

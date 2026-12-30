@@ -1133,8 +1133,8 @@ Projetado para que, depois de um bug, você possa recriar exatamente as mesmas c
 - **Marcar bug** - clique exatamente quando você vir o bug. A hora é anotada, e você pode acrescentar
   algumas palavras.
 - **Copiar para o relatório do bug** - um texto para o seu sistema de bugs: a rede com os seus valores,
-  cada mudança com a sua hora, os bugs com as notas e o comando que repete a sessão. O nome e os
-  endereços deste computador não estão nele.
+  cada mudança com a sua hora, os bugs com as notas e um comando para cada rede em que um bug foi visto.
+  O nome e os endereços deste computador não estão nele.
 - **Salvar relatório de reprodução...** - um único arquivo JSON com tudo: semente, todas as
   configurações, contadores, métricas, registro de eventos, conexões e um **comando de CLI pronto**
   que recria as condições. Ele também registra **a fila do WinDivert atrás da qual a sessão rodou**

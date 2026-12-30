@@ -25,14 +25,14 @@ class ClockWindow(QFrame):
         self.program, self.grip = program, None
         self.setWindowTitle(T("win.bar.running"))
         self.words = Value(program.session.clock(), "font_heading", bold=True)
-        self.mark = Button(T("win.bug.mark"), "target", "big", T("win.clock.mark_tip"), program.session.mark)
+        self.mark = Button(T("win.bug.mark"), "bug", "big", T("win.clock.mark_tip"), program.session.mark)
         self.stop = Button(T("win.bar.stop"), "stop", "danger", on_click=program.session.stop)
         self.write = Sign("pen", T("win.clock.note"), on_note)
         self.write.setEnabled(bool(program.story.bugs()))       # grey, not hidden: nothing here may move
         for button in (self.mark, self.write, self.stop):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.done = QTimer(self, singleShot=True, interval=MARKED_MS)
-        self.done.timeout.connect(lambda: self.mark.dress("big", "target", T("win.bug.mark")))
+        self.done.timeout.connect(lambda: self.mark.dress("big", "bug", T("win.bug.mark")))
         box = row(Icon("dot", "good"), self.words, self.mark, self.write, self.stop, gap="space_m")
         gap = px("space_m")
         box.setContentsMargins(gap, px("space_s"), gap, px("space_s"))

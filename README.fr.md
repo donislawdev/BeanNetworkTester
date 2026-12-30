@@ -1179,8 +1179,8 @@ Conçu pour que, après un bug, vous puissiez recréer exactement les mêmes con
 - **Marquer un bug** - cliquez exactement au moment où vous voyez le bug. L'heure est notée, et vous
   pouvez ajouter quelques mots.
 - **Copier pour le rapport de bug** - un texte pour votre outil de suivi des bugs : le réseau avec ses
-  valeurs, chaque changement avec son heure, vos bugs avec les notes et la commande qui répète la
-  session. Le nom et les adresses de cet ordinateur n'y figurent pas.
+  valeurs, chaque changement avec son heure, vos bugs avec les notes et une commande pour chaque réseau
+  où un bug a été vu. Le nom et les adresses de cet ordinateur n'y figurent pas.
 - **Enregistrer le rapport de reproduction...** - un seul fichier JSON qui contient tout : graine,
   tous les réglages, compteurs, métriques, journal d'événements, connexions et une **commande CLI
   prête à l'emploi** qui recrée les conditions. Il consigne aussi **la file WinDivert derrière

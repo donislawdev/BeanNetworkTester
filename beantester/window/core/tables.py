@@ -118,8 +118,9 @@ def connection_table(program):
         empty_title="win.empty.connections", empty_text="win.empty.press_start")
 
 
-EVENT_INKS = {"BUG": "warn", "START": "good", "STOP": "text_muted", "RESET": "warn", "CHANGE": "accent",
-              "WARN": "bad"}
+# red is for what a person looks for here, blue for what they did, yellow for what the program warns of
+EVENT_INKS = {"BUG": "bad", "START": "good", "STOP": "text_muted", "RESET": "accent", "CHANGE": "accent",
+              "WARN": "warn"}
 
 
 def _event(at):

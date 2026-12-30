@@ -148,8 +148,12 @@ class Session:
         return time if bare else T(words, time=time)
 
     def ended_after(self):
-        """The last session, in the window's life and until the next one starts. "" = there was none."""
-        return "" if self.lasted is None else T("win.bar.ended", time=lasted(self.lasted))
+        """The last session, in the window's life and until the next one starts. "" = there was none. The bugs too:
+        this is when a person sits down to report them."""
+        if self.lasted is None:
+            return ""
+        said, bugs = T("win.bar.ended", time=lasted(self.lasted)), self.program.story.bug_count
+        return f"{said} · {T('win.bar.marked', n=bugs)}" if bugs else said
 
     def normal_again(self):
         """The answer to "is it over?". "" where the session only watched, so nothing had to come back."""

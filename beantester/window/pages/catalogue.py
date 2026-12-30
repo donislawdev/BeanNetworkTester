@@ -264,7 +264,8 @@ class CataloguePage(QWidget):
         facts = Facts("Values to take away", [("one", "A name", "What it is"), ("none", "Nothing", ""), ("long", LONG, "")],
                       self.program.copy)
         facts.put({"one": "192.0.2.1", "long": LONG})
-        told, untold = (Facts("Lines that come and go", (), self.program.copy, "bug_name") for _ in range(2))
+        told, untold = (Facts("Lines that come and go", (), self.program.copy, "bug_name",
+                              ("pen", "Write a note", lambda _key: None)) for _ in range(2))
         told.tell([("one", "Bug 1  ·  0:11", LONG, ""), ("two", "Bug 2  ·  1:02:03", "No note", "")], "Earlier ones: 5.")
         untold.tell((), "There is nothing here yet, and this says what to do about it.")
         card.add(Grid([counted, facts, told, untold], "facts_width"))

@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QBoxLayout, QVBoxLayout, QWidget
 
 from ...i18n import T
 from ..core.warnings import WAYS
-from ..widgets.base import label, px, row
+from ..widgets.base import label, px, row, text_width
 from ..widgets.boxes import Banner, Flow
 from ..widgets.buttons import Button
 from ..widgets.scroll import Scroll
@@ -29,7 +29,7 @@ class PageFrame(QWidget):
         box.setSpacing(px("space_l"))
         words = QVBoxLayout()
         words.setSpacing(px("space_line"))
-        self.title, self.offers = label(T(page.title), role="title"), actions
+        self.title, self.offers = label(T(page.title), role="title"), Flow(*actions, gap="space_s")
         self.whole = [(self.title, *marks)]     # the lines that are read whole, whatever stands beside them
         if back:
             self.whole.append((Button(back[0], "left", "back", on_click=back[1]),))
@@ -37,7 +37,7 @@ class PageFrame(QWidget):
         words.addLayout(row(*self.whole[0], stretch_last=True))
         self.about = label(T(page.about), ink="muted", wrap=True)
         words.addWidget(self.about)
-        self.head = row(words, *([Flow(*actions, gap="space_s")] if actions else ()))
+        self.head = row(words, *([self.offers] if actions else ()))
         self.head.setStretch(0, 1)
         self.head.setContentsMargins(gap, 0, gap, 0)
         box.addLayout(self.head)
@@ -47,10 +47,14 @@ class PageFrame(QWidget):
 
     def resizeEvent(self, event):
         """In a low window the room is for the page: what it is for was read the first time. In a narrow one
-        the buttons stand under the title, in as many lines as their words need in this language."""
+        the buttons stand under the title, in as many lines as their words need in this language. So they do when
+        the words beside them would be left with a strip."""
         super().resizeEvent(event)
-        self.about.setVisible(self.height() >= px("about_least"))
-        needs = max(map(_wide, self.whole)) + sum(px("space_s") + part.sizeHint().width() for part in self.offers)
+        told = self.height() >= px("about_least")
+        self.about.setVisible(told)
+        words = min(text_width(self.about.text()), px("about_width")) if told else 0
+        beside = px("space_s") + self.offers.sizeHint().width() if self.offers.widgets else 0
+        needs = max(words, *map(_wide, self.whole)) + beside
         fits = needs <= self.width() - 2 * px("space_xl")
         self.head.setDirection(QBoxLayout.Direction.LeftToRight if fits else QBoxLayout.Direction.TopToBottom)
 

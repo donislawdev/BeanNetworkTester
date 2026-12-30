@@ -212,8 +212,12 @@ class Flow(QWidget):
 
     def sizeHint(self):
         shown = self._shown()
-        wide = sum(self._size(widget).width() for widget in shown) + self.gap * (len(shown) - 1)
-        return QSize(max(0, wide), self.height())
+        wide = sum(self._size(widget).width() + self._after(widget) for widget in shown)
+        return QSize(wide - self._after(shown[-1]) if shown else 0, self.height())
+
+    def _after(self, widget):
+        """The gap behind it. Wider behind what breaks something: a slip beside the next one must not press it."""
+        return self.gap + (px("space_l") if widget.property("look") == "harm" else 0)
 
     def minimumSizeHint(self):
         return QSize(max((widget.minimumSizeHint().width() for widget in self._shown()), default=0), self.height())
@@ -228,7 +232,7 @@ class Flow(QWidget):
                 lines.append([])
                 at = 0
             lines[-1].append((widget, at, QSize(wide, size.height())))
-            at += wide + self.gap
+            at += wide + self._after(widget)
         return lines
 
     def refit(self):

@@ -1473,8 +1473,8 @@ Designed so that after a bug you can recreate exactly the same conditions:
 - **Mark bug** - press it exactly when you see the bug. It writes down the time, and you can add a
   few words.
 - **Copy for bug report** - a text for your bug tracker: the network with its values, every change with
-  its time, your bugs with the notes, and the command that repeats the session. The name and the
-  addresses of this computer are not in it.
+  its time, your bugs with the notes, and a command for each network a bug was seen in. The name and
+  the addresses of this computer are not in it.
 - **Save repro report...** - a single JSON file with the lot: seed, all settings, counters,
   metrics, event log, connections and a **ready CLI command** that recreates the conditions.
   It also records **the WinDivert queue the session ran behind** (`session.driver_queue`: length,

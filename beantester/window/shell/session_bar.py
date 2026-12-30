@@ -35,7 +35,7 @@ class SessionBar(QFrame):
         self.back = Button(T(DISCARD), look="quiet", on_click=self.form.take_back)
         set_tip(self.back, T("win.bar.discard_tip"), T(DISCARD))      # its words can go, see _fit
         self.back.setAccessibleName(T(DISCARD))
-        self.mark = Button(T(MARK), "target", "big", on_click=program.events.mark)
+        self.mark = Button(T(MARK), "bug", "big", on_click=program.events.mark)
         self.mark.setAccessibleName(T(MARK))
         self.main = Button(T("win.bar.start"), "play", "start", on_click=self.session.toggle)
         self.main.setMinimumWidth(px("big_button"))
@@ -127,7 +127,7 @@ class SessionBar(QFrame):
         if one is self.back:
             return ("", T(DISCARD)) if given_up < 1 else ("back", "")
         if one is self.mark:
-            return "target", T(MARK) if given_up < 2 else ""
+            return "bug", T(MARK) if given_up < 2 else ""
         if one is self.apply and given_up > 3:
             return "check", ""
         icon, words = ("check", T(APPLY)) if one is self.apply else self.big

@@ -77,9 +77,17 @@ def why_lost(stats, most=3):
     return ", ".join([*said, T("win.why.other", n=f"{rest:,}")] if rest else said)
 
 
+def own_loss(stats):
+    """"Queue overflow 120": what this program lost while it worked, "" = nothing. What still waited when the session
+    was stopped is no fault of a session."""
+    return ", ".join(f"{T(name)} {stats[key]:,}" for key, name, _tip in groups()[-1][2]
+                     if stats.get(key) and key != "drop_shutdown")
+
+
 def limit_explains(stats):
-    """Is the speed limit the largest reason? A person who set 3% of loss and reads 40% looks for a fault."""
-    return max(IMPAIRMENT_DROP_KEYS, key=lambda key: stats.get(key, 0)) == "drop_rate" and stats.get("drop_rate", 0) > 0
+    """Is the speed limit the largest reason? A person who set 3% of loss and reads 40% looks for a fault. Not while
+    the program itself loses packets: "this is normal" would be the wrong answer then."""
+    return not own_loss(stats) and max(IMPAIRMENT_DROP_KEYS, key=lambda key: stats.get(key, 0)) == "drop_rate" and stats.get("drop_rate", 0) > 0
 
 
 # What the numbers and the rows are OF. Said only when it is not simply all the traffic there is.

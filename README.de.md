@@ -1180,8 +1180,8 @@ So gestaltet, dass Sie nach einem Fehler genau dieselben Bedingungen wiederherst
 - **Fehler markieren** - drücken Sie genau dann, wenn Sie den Fehler sehen. Die Uhrzeit wird
   festgehalten, und Sie können ein paar Worte ergänzen.
 - **Für Fehlerbericht kopieren** - ein Text für Ihren Bugtracker: das Netzwerk mit seinen Werten, jede
-  Änderung mit ihrer Uhrzeit, Ihre Fehler mit den Notizen und der Befehl, der die Sitzung wiederholt.
-  Name und Adressen dieses Computers stehen nicht darin.
+  Änderung mit ihrer Uhrzeit, Ihre Fehler mit den Notizen und ein Befehl für jedes Netzwerk, in dem ein
+  Fehler auftrat. Name und Adressen dieses Computers stehen nicht darin.
 - **Reproduktionsbericht speichern...** - eine einzelne JSON-Datei mit allem: Seed, alle
   Einstellungen, Zähler, Metriken, Ereignisprotokoll, Verbindungen und ein **fertiger CLI-Befehl**,
   der die Bedingungen wiederherstellt. Sie hält auch **die WinDivert-Warteschlange fest, hinter der

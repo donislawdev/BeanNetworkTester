@@ -1149,8 +1149,8 @@ Diseñado para que, tras un error, se puedan recrear exactamente las mismas cond
 - **Marcar fallo** - púlselo justo cuando vea el error. Anota la hora, y se pueden añadir unas
   palabras.
 - **Copiar para el informe del fallo** - un texto para el gestor de incidencias: la red con sus valores,
-  cada cambio con su hora, los fallos con sus notas y el comando que repite la sesión. No incluye el
-  nombre ni las direcciones de este equipo.
+  cada cambio con su hora, los fallos con sus notas y un comando para cada red en la que se vio un
+  fallo. No incluye el nombre ni las direcciones de este equipo.
 - **Guardar informe de reproducción...** - un único archivo JSON con todo: semilla, todos los ajustes,
   contadores, métricas, registro de eventos, conexiones y un **comando de CLI listo** que recrea las
   condiciones. También registra **la cola de WinDivert detrás de la que se ejecutó la sesión**

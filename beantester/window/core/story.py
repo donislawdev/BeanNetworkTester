@@ -6,12 +6,13 @@ read it here, so they cannot tell three different stories. It is kept until the 
 """
 from dataclasses import dataclass
 
-from ...i18n import T
+from ...i18n import T, current_language
+from ..words import capital
 from . import questions
 from .events import note_of
 from .networks import shown_name
 from .summary import values_of
-from .times import face
+from .times import moment
 
 MOST = 300                      # changes that are remembered: the start, the ones a bug was marked in, the last ones
 SAID_APART = frozenset(("target", "seed", "duration"))     # these have a line of their own wherever a session is told
@@ -83,6 +84,10 @@ class Story:
         return [event for event in self.program.session.engine.events.snapshot()
                 if event[2] == "BUG" and self.about(event) is not None]
 
+    @property
+    def bug_count(self):
+        return len(self._bugs)
+
     # -- in words ----------------------------------------------------------------------------------------------- #
     def network(self, stage):
         """What was imitated, by its name."""
@@ -114,13 +119,26 @@ class Story:
             out.append(("changes", T("win.story.changes"), str(self.changes), T("win.story.changes_tip")))
         return out
 
+    def name(self, event):
+        """"Bug 2"."""
+        return T("win.bug.number", n=self.about(event).number)
+
     def bug(self, event):
         """"Bug 2: The photo did not load"."""
-        name, note = T("win.bug.number", n=self.about(event).number), note_of(event)
-        return f"{name}: {note}" if note else f"{name}, {T('win.bug.no_note')}"
+        note = note_of(event)
+        return f"{self.name(event)}: {note}" if note else f"{self.name(event)}, {T('win.bug.no_note')}"
 
     def marked(self, most):
-        """([(id, name, what it says, tip)] of the last ``most`` bugs, how many came before them)."""
-        found = self.bugs()
-        return [(f"bug.{event[0]}", f"{T('win.bug.number', n=self.about(event).number)}  ·  {face(event[0])}",
-                 note_of(event) or T("win.bug.no_note"), "") for event in found[-most:]], max(0, len(found) - most)
+        """([(id, name, what it says, tip)] of the last ``most`` bugs, how many came before them). With the network
+        of each when there was more than one: the last one stands right beside them."""
+        found, out = self.bugs(), []
+        for event in found[-most:]:
+            words = note_of(event) or capital(T("win.bug.no_note"), current_language())
+            if self.changes:
+                words += f" · {self.network(self.about(event).stage)}"
+            out.append((self.name(event), f"{self.name(event)}  ·  {moment(event[0])}", words, ""))
+        return out, max(0, len(found) - most)
+
+    def named(self, name):
+        """The event of the bug with this id of ``marked``, None = it is not in the list any more."""
+        return next((event for event in self.bugs() if self.name(event) == name), None)

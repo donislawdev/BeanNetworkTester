@@ -17,9 +17,10 @@ from beantester.window.core.events import note_of  # noqa: E402
 from beantester.window.core.pages import PLACES  # noqa: E402
 from beantester.window.core.warnings import LESS_WORK  # noqa: E402
 from beantester.window.pages.live import MOST_BUGS  # noqa: E402
+from beantester.window.shell.frame import PageFrame  # noqa: E402
 from beantester.window.widgets.base import px  # noqa: E402
 from beantester.window.widgets.boxes import Card, Grid  # noqa: E402
-from beantester.window.widgets.buttons import Button  # noqa: E402
+from beantester.window.widgets.buttons import Button, Sign  # noqa: E402
 
 LEFT, WEAK, SLOW = Qt.MouseButton.LeftButton, "presets.weak_wifi", "presets.3g"
 
@@ -115,7 +116,7 @@ def test_the_keys_of_the_mark_work_on_every_page_and_are_told(tmp_path, answers)
 
 # -- the details ------------------------------------------------------------------------------------------------ #
 def test_the_details_begin_with_the_network_and_its_bugs(tmp_path, answers):
-    words, _asked = answers
+    words, asked = answers
     with rig.shown(tmp_path) as window:
         program, details = window.program, live(window, 2)
         assert details.findChild(Grid).shown == [details.network, details.bugs, *details.cards]
@@ -129,6 +130,11 @@ def test_the_details_begin_with_the_network_and_its_bugs(tmp_path, answers):
         rulers.alive(window)
         assert [value.text for value in details.bugs.values.values()] == ["the photo did not load"]
         assert not details.bugs.nothing.isVisible() and rulers.faults(window) == []
+        words[:] = ["the photo did not load, twice"]
+        pens = [one for one in details.bugs.findChildren(Sign) if one.accessibleName().startswith(T("win.note.write"))]
+        press(pens[0])
+        assert len(pens) == 1 and asked[-1][0].startswith("Bug 1. ") and asked[-1][1] == "the photo did not load"
+        assert [value.text for value in details.bugs.values.values()] == ["the photo did not load, twice"], "at once"
         lines = details.network.under, details.bugs.under
         rulers.alive(window)
         assert (details.network.under, details.bugs.under) == lines, "drawn anew with every tick, under the pointer"
@@ -137,6 +143,8 @@ def test_the_details_begin_with_the_network_and_its_bugs(tmp_path, answers):
         rulers.alive(window)
         said = {key: value.text for key, value in details.network.values.items()}
         assert said["network"] == "3G network" and said["latency"] == "90 ms" and said["changes"] == "1"
+        assert [value.text for value in details.bugs.values.values()] == ["the photo did not load, twice · Weak WiFi"], \
+            "the network beside it is not the one of the bug any more"
         details.network.signs["latency"].click()
         assert QApplication.clipboard().text() == "90 ms"
         assert rulers.faults(window) == []
@@ -155,6 +163,16 @@ def test_a_session_full_of_bugs_does_not_fill_the_page(tmp_path):
         assert said == [f"seen {at}" for at in range(5, MOST_BUGS + 5)], "the last ones"
         assert T("win.bug.more", n=5) == details.bugs.nothing.text() and details.bugs.nothing.isVisible()
         assert rulers.faults(window) == []
+
+
+def test_what_breaks_connections_stands_apart_from_what_copies(tmp_path):
+    with rig.shown(tmp_path) as window:
+        live(window, 0)
+        page = window.pages["live"][0]
+        ends = [one.mapTo(window, one.rect().topRight()).x() for one in (page.reset, page.report)]
+        begins = [one.mapTo(window, QPoint()).x() for one in (page.report, page.export)]
+        harm, usual = (begin - end - 1 for end, begin in zip(ends, begins, strict=True))
+        assert usual == px("space_s") and harm == px("space_s") + px("space_l")
 
 
 def test_the_text_for_a_report_is_one_press_away_during_a_session_and_after_it(tmp_path, answers):
@@ -185,6 +203,7 @@ def test_a_note_is_for_the_chosen_bug_or_for_the_last_one(tmp_path, answers):
             press(window.bar.mark)
         end(window)
         assert not events.table.chosen_rows() and events.note.isEnabled()
+        assert events.note.text() == "Write a note · Bug 2", "which one it is for"
         words[:] = ["the last one"]
         press(events.note)
         assert asked[-1][0].startswith("Bug 2. ")
@@ -200,7 +219,9 @@ def test_a_note_is_for_the_chosen_bug_or_for_the_last_one(tmp_path, answers):
         twice(rows["START"])
         assert len(asked) == before and not events.note.isEnabled(), "a start takes no note"
         words[:] = ["the first one"]
+        assert events.note.text() == "Write a note"
         twice(rows["BUG"])
+        assert events.note.text() == "Write a note · Bug 1"
         assert asked[-1][0].startswith("Bug 1. ")
         assert [note_of(event) for event in program.story.bugs()] == ["the first one", "the last one"]
 
@@ -236,6 +257,22 @@ def test_after_stop_the_bar_says_that_it_is_over_and_the_network_is_normal(tmp_p
         assert bar.state.text == window.program.session.ended_after() != ""
         assert bar.what.text().startswith(T("win.bar.normal")) and "Weak WiFi" in bar.what.text(), "and what a start does"
         assert bar.main.text() == T("win.bar.start") and rulers.faults(window) == []
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr", "ru"])
+def test_the_words_of_a_page_are_no_strip_beside_its_buttons(tmp_path, language):
+    """Three buttons with long names stood beside the words of Live, and those took six lines of three words."""
+    with rig.shown(tmp_path, (800, 560), language) as window:
+        window.program.go("live")
+        rulers.wait()
+        frame = next(one for one in window.findChildren(PageFrame) if one.isVisible())
+        for wide in range(800, 1361, 40):
+            window.resize(wide, 560)
+            rulers.wait()
+            assert frame.about.isVisible(), "the window is high enough for it"
+            lines = frame.about.height() / frame.about.fontMetrics().lineSpacing()
+            assert lines < 3.5, f"{wide}: {lines:.1f} lines"
+            assert rulers.faults(window) == [], wide
 
 
 # -- the program does not keep up ---------------------------------------------------------------------------------- #
