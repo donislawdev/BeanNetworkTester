@@ -6,9 +6,9 @@
 <section>
   <h2>În fereastră</h2>
   <ol class="steps">
-    <li>Setează <strong>{{app.fields.target_process}}</strong> pe aplicația ta.</li>
-    <li>Completează <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> sau pe amândouă, în KB/s. Lasă un câmp la 0 ca să nu atingi acel sens.</li>
-    <li>Apasă <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Setează <strong>{{app.win.name.target}}</strong> pe aplicația ta.</li>
+    <li>Completează <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> sau pe amândouă, în KB/s. Lasă un câmp la 0 ca să nu atingi acel sens.</li>
+    <li>Apasă <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>Coada contează cât limita</h2>
-  <p>O limită de viteză are nevoie de un loc unde să pună pachetele care nu încap încă. Aceasta este setarea <strong>{{app.fields.buffer}}</strong>, în milisecunde, și se comportă ca o coadă la casă:</p>
+  <p>O limită de viteză are nevoie de un loc unde să pună pachetele care nu încap încă. Aceasta este setarea <strong>{{app.win.link.buffer}}</strong>, în milisecunde, și se comportă ca o coadă la casă:</p>
   <ul>
     <li><strong>O coadă scurtă</strong> înseamnă că pachetele sunt aruncate imediat ce linia e plină. Aplicația vede pierderi și reacționează repede.</li>
     <li><strong>O coadă lungă</strong> înseamnă că nimic nu se aruncă, dar totul așteaptă. Aplicația vede conexiunea tot mai lentă, în loc să cadă, efect pe care îl are o linie de acasă congestionată și motivul pentru care un apel video se degradează cât timp continuă o descărcare.</li>

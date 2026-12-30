@@ -11,17 +11,17 @@
     <tr><td><code>delay 100ms</code></td><td>{{app.fields.latency}}</td><td><code>--latency 100</code></td></tr>
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <ul>
-    <li><strong>Mất gói theo chuỗi.</strong> Giá trị tương quan trong netem không phải độ dài chuỗi. {{app.fields.loss_burst}} là số gói mất liên tiếp trung bình, tương đương gần nhất.</li>
-    <li><strong>Đảo thứ tự.</strong> Không có tỷ lệ phần trăm đảo thứ tự. Một xung đột biến làm trễ một gói để các gói gửi sau vượt qua nó, và bộ đếm gói bị đảo thứ tự ở trang {{app.app.tabs.statistics}} cho biết điều đó có thật sự xảy ra không.</li>
-    <li><strong>Kích thước hàng đợi.</strong> limit của netem đếm theo gói. {{app.fields.buffer}} là một khoảng thời gian tính bằng mili giây.</li>
+    <li><strong>Mất gói theo chuỗi.</strong> Giá trị tương quan trong netem không phải độ dài chuỗi. {{app.win.link.loss_burst}} là số gói mất liên tiếp trung bình, tương đương gần nhất.</li>
+    <li><strong>Đảo thứ tự.</strong> Không có tỷ lệ phần trăm đảo thứ tự. Một xung đột biến làm trễ một gói để các gói gửi sau vượt qua nó, và bộ đếm gói bị đảo thứ tự ở trang {{app.win.page.live}} cho biết điều đó có thật sự xảy ra không.</li>
+    <li><strong>Kích thước hàng đợi.</strong> limit của netem đếm theo gói. {{app.win.link.buffer}} là một khoảng thời gian tính bằng mili giây.</li>
   </ul>
 </section>
 
@@ -52,7 +52,7 @@
     <tr><td>LTE</td><td>{{app.presets.lte}}</td></tr>
     <tr><td>WiFi</td><td>{{app.presets.good_wifi}}</td></tr>
     <tr><td>Very Bad Network</td><td>{{app.presets.terrible}}</td></tr>
-    <tr><td>Edge</td><td>Không có hồ sơ tương ứng. Hãy tự nhập giới hạn tốc độ và độ trễ, rồi lưu thành hồ sơ riêng bằng nút {{app.buttons.save_as}}.</td></tr>
+    <tr><td>Edge</td><td>Không có hồ sơ tương ứng. Hãy tự nhập giới hạn tốc độ và độ trễ, rồi lưu thành hồ sơ riêng bằng nút {{app.win.sum.save}}.</td></tr>
   </table>
   <p>Các con số không phải của Apple, vì vậy hãy coi một hồ sơ là điểm xuất phát. Mọi giá trị mà một hồ sơ đặt đều được liệt kê ở <a href="../bang-tra-cuu/">trang tham chiếu</a>.</p>
 </section>

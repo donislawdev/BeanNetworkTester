@@ -403,7 +403,7 @@ def test_the_connection_export_does_not_run_on_the_ui_thread():
 
 
 def test_a_csv_is_written_under_a_name_of_its_own_and_never_through_a_link(tmp_path):
-    """Both exports' one write (``csv_export._replace_csv``). The temp file was
+    """Both exports' one write (``csv_export.replace_csv``). The temp file was
     ``<file>.tmp``, a name known in advance: a link put there sent the write -
     root's, under sudo - wherever it pointed. Now the name is made by the call
     (``mkstemp``) and written through its own descriptor. A failure keeps the
@@ -422,7 +422,7 @@ def test_a_csv_is_written_under_a_name_of_its_own_and_never_through_a_link(tmp_p
         planted = []                            # no right to make links here (Windows)
     else:
         planted = ["conns.csv.tmp"]
-    m._replace_csv(str(path), ["a", "b"], iter([["1", "2"]]))
+    m.replace_csv(str(path), ["a", "b"], iter([["1", "2"]]))
     assert path.read_bytes() == b"a,b\r\n1,2\r\n", path.read_bytes()
     assert victim.read_text(encoding="utf-8") == "keep", "written through the link"
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
@@ -433,7 +433,7 @@ def test_a_csv_is_written_under_a_name_of_its_own_and_never_through_a_link(tmp_p
         raise ValueError("a row that cannot be written")
 
     with pytest.raises(ValueError):
-        m._replace_csv(str(path), ["a", "b"], broken())
+        m.replace_csv(str(path), ["a", "b"], broken())
     assert path.read_bytes() == b"a,b\r\n1,2\r\n", "the previous export was touched"
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted(
         ["conns.csv", "victim.txt", *planted]), "a half-written file was left"

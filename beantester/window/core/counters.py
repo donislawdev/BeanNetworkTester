@@ -3,15 +3,25 @@ from ... import capture_backend
 from ...damage import IMPAIRMENT_DROP_KEYS, impairment_loss_pct
 from ...gui import scope
 from ...i18n import T
-from ...utils import bytes_to_mb, human_duration
+from ...utils import human_bytes
 from .form import NARROWS
 from .specs import Chart, Series
+from .times import lasted
 
 THROUGHPUT = Chart("throughput", (Series("down", "stats.download", "chart_down"),
                                   Series("up", "stats.upload", "chart_up")))
 
+NOW, TOTAL = "win.live.now", "win.live.total"
+# The large numbers: (id, name, icon, since when, its tip or "")
+LARGE = (("down", "stats.download", "arrow_down", NOW, "tips.stat_down"),
+         ("up", "stats.upload", "arrow_up", NOW, "tips.stat_up"),
+         ("queue", "win.live.waiting", "queue", NOW, "tips.stat_queue"),
+         ("seen", "stats.packets", "nodes", TOTAL, "tips.stat_seen"),
+         ("lost", "win.live.lost", "alert", TOTAL, "tips.eff_loss"),
+         ("data", "win.live.data", "file", TOTAL, ""))
+
 # (heading, one sentence, ((counter, name, the end of its tip's key), ...))
-_GROUPS = (
+GROUPS = (
     ("win.count.random", "win.count.random_about", (
         ("drop_loss", "win.count.loss", "loss"), ("loss_bursts", "win.count.runs", "loss_runs"),
         ("corrupted", "stats.corrupted", "corrupted"), ("duplicated", "stats.duplicated", "duplicated"),
@@ -27,15 +37,15 @@ _GROUPS = (
         ("drop_overflow", "stats.overflow", "overflow"), ("drop_send", "stats.send_failed", "send_failed"),
         ("drop_shutdown", "stats.shutdown_dropped", "shutdown"))),
 )
-_OVERLOAD = (("kernel_bypassed", "stats.kernel_bypassed", "kernel_bypassed"),
-             ("driver_dropped", "stats.driver_dropped", "driver_dropped"))
+OVERLOAD = (("kernel_bypassed", "stats.kernel_bypassed", "kernel_bypassed"),
+            ("driver_dropped", "stats.driver_dropped", "driver_dropped"))
 
 
 def groups():
     """The counters of this system: only Linux counts what its driver let past or dropped."""
-    *others, (title, about, own) = _GROUPS
+    *others, (title, about, own) = GROUPS
     if capture_backend.current().counts_overload:
-        own += _OVERLOAD
+        own += OVERLOAD
     return (*others, (title, about, own))
 
 
@@ -58,9 +68,13 @@ def lost_percent(stats):
 
 
 def why_lost(stats, most=3):
-    """"2,828 over the speed limit, 294 lost at random": the largest reason first."""
-    found = sorted(((stats.get(key, 0), key) for key in IMPAIRMENT_DROP_KEYS), reverse=True)
-    return ", ".join(T(WHY_LOST[key], n=f"{count:,}") for count, key in found[:most] if count)
+    """"2,828 over the speed limit, 294 lost at random": the largest reason first, and the numbers add up to
+    what was lost. A single reason too many is named too, "other reasons" would be as long."""
+    found = sorted(((stats[key], key) for key in IMPAIRMENT_DROP_KEYS if stats.get(key)), reverse=True)
+    named = found if len(found) <= most + 1 else found[:most]
+    said = [T(WHY_LOST[key], n=f"{count:,}") for count, key in named]
+    rest = sum(count for count, _key in found[len(named):])
+    return ", ".join([*said, T("win.why.other", n=f"{rest:,}")] if rest else said)
 
 
 def limit_explains(stats):
@@ -102,6 +116,13 @@ def all_facts(program):
             ("ipv4", "session.private_ipv4", host.ipv4, ""), ("ipv6", "session.private_ipv6", host.ipv6, "")]
 
 
+# What stands together on the page of the details: (its title, the ids of ``all_facts``)
+FACTS = (("tools.group.computer", ("host", "ipv4", "ipv6")),
+         ("app.subtabs.session", ("start", "stop", "elapsed", "seed", "capture", "affected")),
+         ("win.live.traffic", ("eff_loss", "peak_rate", "avg_rate", "data_down", "data_up", "data_total", "peak_queue",
+                               "driver_wait")))
+
+
 def as_text(program):
     """The facts and every counter, for a report of a bug: line by line, as the page says them."""
     lines = [f"{T(title)}: {said}" for _name, title, said, _tip in all_facts(program)]
@@ -117,24 +138,27 @@ def session_facts(program):
     stats, prefs = samples.stats, program.prefs
     began = bool(info["start"])
     waited = stats.get("driver_wait_peak_ms", 0.0)
-    down, up = (bytes_to_mb(samples.count(key)) for key in ("bytes_in", "bytes_out"))
+    down, up = (samples.count(key) for key in ("bytes_in", "bytes_out"))
+
+    def speed(pair):
+        return prefs.both(pair) if pair else "-"
     found = [
         ("start", "session.start", info["start"] or "-", ""),
         ("stop", "session.stop", info["stop"] or "-", ""),
-        ("elapsed", "session.duration", human_duration(info["elapsed"]), ""),
-        ("seed", "session.seed", "-" if info["seed"] is None else str(info["seed"]), "tips.eff_seed"),
-        ("capture", "session.capture",
+        ("elapsed", "session.duration", lasted(info["elapsed"]), ""),
+        ("seed", "win.fact.seed", "-" if info["seed"] is None else str(info["seed"]), "tips.eff_seed"),
+        ("capture", "win.fact.captured",
          T("session.capture_narrowed" if info["narrowed"] else "session.capture_all"),
          "tips.session_capture"),
         ("affected", "win.live.affected", "-" if samples.affected is None else f"{samples.affected:,}",
          "win.tip.affected"),
-        ("eff_loss", "session.eff_loss", f"{lost_percent(stats):.1f}%", "tips.eff_loss"),
-        ("peak_rate", "session.peak_rate", prefs.both(samples.peak()), "tips.peak_rate"),
-        ("avg_rate", "session.avg_rate", prefs.both(samples.average()), "tips.avg_rate"),
-        ("data_down", "session.down_mb", f"{down:.2f}", "tips.data_down"),
-        ("data_up", "session.up_mb", f"{up:.2f}", "tips.data_up"),
-        ("data_total", "session.total_mb", f"{down + up:.2f}", "tips.data_total"),
-        ("peak_queue", "session.peak_queue", str(stats.get("peak_queue", 0)), ""),
-        ("driver_wait", "session.driver_wait", f"{waited:.2f} ms" if waited else "-", "tips.driver_wait"),
+        ("eff_loss", "win.live.lost", f"{lost_percent(stats):.1f}%", "tips.eff_loss"),
+        ("peak_rate", "session.peak_rate", speed(samples.peak()), "tips.peak_rate"),
+        ("avg_rate", "session.avg_rate", speed(samples.average()), "tips.avg_rate"),
+        ("data_down", "win.col.down", human_bytes(down), "tips.data_down"),
+        ("data_up", "win.col.up", human_bytes(up), "tips.data_up"),
+        ("data_total", "win.live.data", human_bytes(down + up), "tips.data_total"),
+        ("peak_queue", "win.fact.peak_queue", f"{stats.get('peak_queue', 0):,}", ""),
+        ("driver_wait", "win.fact.driver_wait", f"{waited:.2f} ms" if waited else "-", "tips.driver_wait"),
     ]
     return found if began else [(name, title, "-", tip) for name, title, _said, tip in found]

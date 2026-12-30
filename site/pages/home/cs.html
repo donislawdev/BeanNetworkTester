@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Živý ping, který při běhu nástroje ztrácí pakety a získává zpoždění">
-  <figcaption>Přidání zpoždění a ztráty paketů do běžícího spojení.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Stránka {{app.win.page.simulation}}: karty hotových sítí, jako je 4G, slabá WiFi a vlak, a pod nimi rychlost, zpoždění a ztráty"></a>
+  <figcaption>Vyberte síť, kterou chcete napodobit, podle potřeby změňte její hodnoty a spusťte relaci.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Stáhněte zip ze stránky vydání a rozbalte ho kdekoli.</li>
     <li>Spusťte <code>BeanNetworkTester.exe</code>. Práva správce si vyžádá sám, protože je zachytávání provozu potřebuje.</li>
-    <li>Vyberte hotový profil, například „{{app.presets.3g}}“, stiskněte {{app.buttons.start}} a používejte svou aplikaci.</li>
+    <li>Vyberte hotovou síť, například „{{app.presets.3g}}“, stiskněte
+    <strong>{{app.win.bar.start}}</strong> a používejte svou aplikaci.</li>
   </ol>
   <p>Běží i v Linuxu, z balíčku .tar.gz. Stránka <a href="simulace-site-v-linuxu/">Špatná síť v Linuxu</a> říká, co potřebuje a co je tam jinak.</p>
   <p>Ve stejném souboru je textový režim, takže celé to běží i v pipeline. Stačí jediný příkaz, abyste ověřili, že vaše služba přežije 10 % ztrátu paketů:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Síťové nástroje ve stejném okně</h2>
-  <p>Karta {{app.app.tabs.tools}} odpovídá na otázky, které přicházejí před testem a po něm, bez instalace dalšího programu:</p>
+  <p>Stránka {{app.app.tabs.tools}} odpovídá na otázky, které přicházejí před testem a po něm, bez instalace dalšího programu:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="neprerusovany-ping/">nepřerušovaný ping</a> s grafem, jitterem a ztrátou paketů.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="skener-portu/">skener portů TCP a UDP</a> pro jiný počítač.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="test-typu-nat/">test typu NAT</a> a kontrola serveru TURN, přes který jdou vaše hovory.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> a <strong>{{app.tools.portcheck.tab}}</strong>: <a href="ktery-program-pouziva-port/">který program drží port</a> na tomto počítači a jestli je port volný.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="Stránka {{app.app.tabs.tools}}: nástroje ve skupinách, každý s jednou větou o tom, co dělá"></a>
+    <figcaption>Nástroje nepotřebují relaci. Žádný nic neposílá, dokud nestisknete jeho tlačítko.</figcaption>
+  </figure>
   <p>Přecházíte z jiného nástroje? Podívejte se na stránky o <a href="alternativa-ke-clumsy/">Clumsy</a>, <a href="netem-pro-windows/">netem</a> a <a href="alternativa-k-newt/">NEWT</a>.</p>
 </section>
 

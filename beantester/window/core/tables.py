@@ -4,7 +4,7 @@ from ...i18n import T
 from ...utils import human_bytes
 from ...views import (average_speed, avg_packet_bytes, connection_proc, day_or_time, event_cells, loss_share,
                       loss_text, network_of, scope_share, share_text)
-from .events import event_key
+from .events import described, event_key
 from .specs import Column, Table
 
 NO_NAME = "?"                   # the program of a connection the system would not name
@@ -82,24 +82,24 @@ def connection_table(program):
 
     return Table(
         "connections", "app.tabs.connections", (
-            Column("proc", "win.col.program", lambda row: _named(row, listed.names), 120, tip="win.col.program_tip"),
+            Column("proc", "win.col.program", lambda row: _named(row, listed.names), 108, tip="win.col.program_tip"),
             Column("pid", "conns.pid", lambda row: str(row.get("pid") or ""), 74, True, "tips.col_pid", False),
             Column("proto", "win.col.proto", lambda row: str(row.get("proto", "IP")), 84, tip="tips.col_proto"),
             Column("ice", "conns.ice", lambda row: str(row.get("ice") or ""), 70, tip="tips.col_ice", shown=False),
-            Column("remote_ip", "win.col.remote_ip", lambda row: str(row.get("remote_ip") or ""), 150,
+            Column("remote_ip", "win.col.remote_ip", lambda row: str(row.get("remote_ip") or ""), 132,
                    tip="tips.col_remote_ip"),
             Column("net", "win.col.net", network, 100, tip="tips.col_net", shown=False),
             Column("remote_port", "win.col.remote_port", lambda row: port_text(row, "remote_port"), 90, True,
                    "tips.col_remote_port"),
             Column("local_port", "win.col.local_port", lambda row: port_text(row, "local_port"), 90, True,
                    "tips.col_local_port"),
-            Column("packets", "stats.packets", lambda row: f"{row.get('packets') or 0:,}", 90, True, "tips.col_packets"),
-            Column("scoped", "win.col.scoped", _share, 90, tip="tips.col_scoped"),
+            Column("packets", "stats.packets", lambda row: f"{row.get('packets') or 0:,}", 84, True, "tips.col_packets"),
+            Column("scoped", "win.col.scoped", _share, 80, tip="tips.col_scoped"),
             Column("dropped", "win.col.dropped", lambda row: f"{row.get('dropped') or 0:,}", 90, True, "tips.col_dropped"),
             Column("loss", "win.col.loss", lambda row: f"{loss_text(row)}%", 100, True, "tips.col_loss",
                    ink=lambda row: "warn" if loss_share(row) > MUCH else ""),
-            Column("down", "win.col.down", lambda row: human_bytes(row.get("sent_in", 0)), 104, True, "tips.col_down"),
-            Column("up", "win.col.up", lambda row: human_bytes(row.get("sent_out", 0)), 104, True, "tips.col_up"),
+            Column("down", "win.col.down", lambda row: human_bytes(row.get("sent_in", 0)), 92, True, "tips.col_down"),
+            Column("up", "win.col.up", lambda row: human_bytes(row.get("sent_out", 0)), 92, True, "tips.col_up"),
             Column("kb", "win.col.total", lambda row: human_bytes(row.get("sent", 0)), 96, True, "tips.col_kb", False),
             Column("down_seen", "win.col.down_seen", lambda row: human_bytes(row.get("bytes_in", 0)), 110, True,
                    "tips.col_down_seen", False),
@@ -132,6 +132,6 @@ EVENTS = Table(
         Column("time", "win.col.event_time", _event(1), 185, tip="tips.col_event_time"),
         Column("type", "win.col.event_type", _event(2), 110, tip="tips.col_event_type",
                ink=lambda event: EVENT_INKS.get(str(event[2]), "")),
-        Column("desc", "win.col.event_desc", _event(3), 420, tip="tips.col_event_desc")),
+        Column("desc", "win.col.event_desc", described, 420, tip="tips.col_event_desc")),
     row_key=event_key, sort="t", descending=False, fills="desc",
     empty_title="win.empty.events", empty_text="win.empty.events_text")

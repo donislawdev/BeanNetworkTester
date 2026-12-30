@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>Quali porte di un altro computer rispondono?</h1>
-  <p class="lead">Uno scanner di porte chiede a un computer, porta per porta, se lì risponde qualcosa. Lo strumento {{app.tools.portscan.tab}} della scheda {{app.app.tabs.tools}} lo fa su TCP e UDP, da una finestra, su Windows e su Linux, e dice in parole semplici cosa significa il risultato. Scansiona solo computer che hai il permesso di testare: i software di sicurezza e gli amministratori di rete possono vedere una scansione.</p>
+  <p class="lead">Uno scanner di porte chiede a un computer, porta per porta, se lì risponde qualcosa. Lo strumento {{app.tools.portscan.tab}} della pagina {{app.app.tabs.tools}} lo fa su TCP e UDP, da una finestra, su Windows e su Linux, e dice in parole semplici cosa significa il risultato. Scansiona solo computer che hai il permesso di testare: i software di sicurezza e gli amministratori di rete possono vedere una scansione.</p>
 </section>
 
 <section>
   <h2>Come avviare una scansione</h2>
   <ol>
-    <li>Apri la scheda {{app.app.tabs.tools}}, poi {{app.tools.group.network}} e {{app.tools.portscan.tab}}.</li>
-    <li>Scrivi l'indirizzo o il nome del computer e le porte come le scrivi nella pagina di controllo: <code>22</code>, <code>80, 443</code> o <code>8000-8100</code>. Oppure riempile con <strong>{{app.tools.portscan.common}}</strong> (servizi comuni e server di sviluppo), <strong>{{app.tools.portscan.well_known}}</strong> o <strong>{{app.tools.portscan.all}}</strong>.</li>
+    <li>Apri la pagina {{app.app.tabs.tools}}, poi {{app.tools.group.network}} e {{app.tools.portscan.tab}}.</li>
+    <li>Scrivi l'indirizzo o il nome del computer e le porte come le scrivi nella pagina
+    {{app.win.page.simulation}}: <code>22</code>, <code>80, 443</code> o <code>8000-8100</code>.
+    Oppure riempile con <strong>{{app.tools.portscan.common}}</strong> (servizi comuni e server di
+    sviluppo), <strong>{{app.tools.portscan.well_known}}</strong> o
+    <strong>{{app.tools.portscan.all}}</strong>.</li>
     <li>Spunta <strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong> o entrambi e premi <strong>{{app.tools.portscan.scan}}</strong>. <strong>{{app.tools.common.stop}}</strong> la termina prima, con le porte già interrogate.</li>
   </ol>
   <p>Le porte vicine con la stessa risposta condividono una riga, accanto al servizio che la porta porta di solito, e una riga sopra la tabella dice cosa significa il risultato.</p>

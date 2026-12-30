@@ -6,9 +6,9 @@
 <section>
   <h2>ウィンドウでの手順</h2>
   <ol class="steps">
-    <li><strong>{{app.fields.target_process}}</strong>にアプリを指定します。</li>
-    <li><strong>{{app.fields.download}}</strong>、<strong>{{app.fields.upload}}</strong>、またはその両方をKB/sで入力します。フィールドを0のままにすると、その方向には手を加えません。</li>
-    <li><strong>{{app.buttons.start}}</strong>を押します。</li>
+    <li><strong>{{app.win.name.target}}</strong>にアプリを指定します。</li>
+    <li><strong>{{app.win.link.download}}</strong>、<strong>{{app.win.link.upload}}</strong>、またはその両方をKB/sで入力します。フィールドを0のままにすると、その方向には手を加えません。</li>
+    <li><strong>{{app.win.bar.start}}</strong>を押します。</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>制限と同じくらい、キューが重要</h2>
-  <p>速度制限には、まだ流せないパケットを置いておく場所が必要です。それが<strong>{{app.fields.buffer}}</strong>の設定で、単位はミリ秒、スーパーのレジの列のように振る舞います：</p>
+  <p>速度制限には、まだ流せないパケットを置いておく場所が必要です。それが<strong>{{app.win.link.buffer}}</strong>の設定で、単位はミリ秒、スーパーのレジの列のように振る舞います：</p>
   <ul>
     <li><strong>短いキュー</strong>は、回線がいっぱいになるとすぐパケットが捨てられることを意味します。アプリはパケットロスを見て、素早く反応します。</li>
     <li><strong>長いキュー</strong>は、何も捨てられない代わりに、すべてが待たされることを意味します。アプリが見るのは失敗ではなく、接続がどんどん遅くなる様子です。混雑した家庭用回線で起きる現象であり、ダウンロード中にビデオ通話の品質が落ちる理由でもあります。</li>

@@ -19,20 +19,20 @@
   <table>
     <tr><th>NEWTでは</th><th>ウィンドウの設定</th><th>フラグ</th></tr>
     <tr><td>遅延（Latency）</td><td>{{app.fields.latency}}。遅延を揺らすなら{{app.fields.jitter}}も</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>帯域（Bandwidth）</td><td>{{app.fields.download}}、{{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>キュー（Queue）</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>パケットロス（Packet loss）</td><td>{{app.fields.loss}}。ロスを連続させるなら{{app.fields.loss_burst}}も</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>帯域（Bandwidth）</td><td>{{app.win.link.download}}、{{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>キュー（Queue）</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>パケットロス（Packet loss）</td><td>{{app.fields.loss}}。ロスを連続させるなら{{app.win.link.loss_burst}}も</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>順序の入れ替え（Reordering）</td><td>{{app.fields.spike_prob}}、{{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>エラー（Errors）</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>切断と再接続</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>IPアドレスでのフィルター</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>プロトコルでのフィルター</td><td>{{app.frames.traffic}}：{{app.filters.tcp}}、{{app.filters.udp}}、{{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>切断と再接続</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>IPアドレスでのフィルター</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>プロトコルでのフィルター</td><td>{{app.win.name.filter}}：{{app.filters.tcp}}、{{app.filters.udp}}、{{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>速度。</strong>速度制限フィールドの単位はKB/sで、K = 1024です。122は約1 Mbit/s、1221は約10 Mbit/sです。より長い表は<a href="../windows-de-netem/">netemのページ</a>にあります。</li>
-    <li><strong>キュー。</strong>{{app.fields.buffer}}はミリ秒の時間で、パケット数ではありません。</li>
-    <li><strong>順序の入れ替え。</strong>入れ替えの割合を指定する項目はありません。スパイクは1つのパケットだけを止め、あとから送ったパケットに追い越させます。実際に起きたかどうかは{{app.app.tabs.statistics}}ページの入れ替えカウンターで確認できます。</li>
-    <li><strong>両方向。</strong>どの値も行きと帰りの両方にかかるので、<code>--latency 100</code> でpingは約200 ms増えます。方向ごとに別の値にするには、{{app.fields.asym}}にチェックを入れるか、<code>--asym</code> と <code>-up</code> で終わるフラグを付けます。</li>
+    <li><strong>キュー。</strong>{{app.win.link.buffer}}はミリ秒の時間で、パケット数ではありません。</li>
+    <li><strong>順序の入れ替え。</strong>入れ替えの割合を指定する項目はありません。スパイクは1つのパケットだけを止め、あとから送ったパケットに追い越させます。実際に起きたかどうかは{{app.win.page.live}}ページの入れ替えカウンターで確認できます。</li>
+    <li><strong>両方向。</strong>どの値も行きと帰りの両方にかかるので、<code>--latency 100</code> でpingは約200 ms増えます。方向ごとに別の値にするには、{{app.win.name.asym}}にチェックを入れるか、<code>--asym</code> と <code>-up</code> で終わるフラグを付けます。</li>
   </ul>
   <p>典型的なNEWTの回線を1つのコマンドにし、1つのプログラムに2分間だけ向けた例です。</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

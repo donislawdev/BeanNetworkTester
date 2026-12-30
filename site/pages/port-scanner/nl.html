@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>Welke poorten van een andere computer antwoorden?</h1>
-  <p class="lead">Een poortscanner vraagt een computer, poort voor poort, of daar iets antwoordt. Het hulpmiddel {{app.tools.portscan.tab}} op het tabblad {{app.app.tabs.tools}} doet dat via TCP en UDP, vanuit een venster, op Windows en op Linux, en zegt in gewone woorden wat het resultaat betekent. Scan alleen computers die je mag testen: beveiligingssoftware en netwerkbeheerders kunnen een scan zien.</p>
+  <p class="lead">Een poortscanner vraagt een computer, poort voor poort, of daar iets antwoordt. Het hulpmiddel {{app.tools.portscan.tab}} op de pagina {{app.app.tabs.tools}} doet dat via TCP en UDP, vanuit een venster, op Windows en op Linux, en zegt in gewone woorden wat het resultaat betekent. Scan alleen computers die je mag testen: beveiligingssoftware en netwerkbeheerders kunnen een scan zien.</p>
 </section>
 
 <section>
   <h2>Zo start je een scan</h2>
   <ol>
-    <li>Open het tabblad {{app.app.tabs.tools}}, dan {{app.tools.group.network}} en {{app.tools.portscan.tab}}.</li>
-    <li>Typ het adres of de naam van de computer en de poorten zoals je ze op de bedieningspagina typt: <code>22</code>, <code>80, 443</code> of <code>8000-8100</code>. Of vul ze in met <strong>{{app.tools.portscan.common}}</strong> (gangbare diensten en ontwikkelservers), <strong>{{app.tools.portscan.well_known}}</strong> of <strong>{{app.tools.portscan.all}}</strong>.</li>
+    <li>Open de pagina {{app.app.tabs.tools}}, dan {{app.tools.group.network}} en {{app.tools.portscan.tab}}.</li>
+    <li>Typ het adres of de naam van de computer en de poorten zoals je ze op de pagina
+    {{app.win.page.simulation}} typt: <code>22</code>, <code>80, 443</code> of
+    <code>8000-8100</code>. Of vul ze in met <strong>{{app.tools.portscan.common}}</strong>
+    (gangbare diensten en ontwikkelservers), <strong>{{app.tools.portscan.well_known}}</strong> of
+    <strong>{{app.tools.portscan.all}}</strong>.</li>
     <li>Vink <strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong> of beide aan en druk op <strong>{{app.tools.portscan.scan}}</strong>. <strong>{{app.tools.common.stop}}</strong> stopt eerder, met de poorten die al gevraagd zijn.</li>
   </ol>
   <p>Naburige poorten met hetzelfde antwoord delen één rij, naast de dienst die de poort meestal draagt, en een regel boven de tabel zegt wat het resultaat betekent.</p>

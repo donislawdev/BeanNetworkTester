@@ -13,6 +13,7 @@ from ...paths import user_data_dir
 from ...settings import DEFAULT_SETTINGS, load_config_file, save_config_file
 
 JSON = ".json"
+STATS_FILE = os.path.basename(csv_export.CSV_FILE)
 
 
 def _failed(program, words):
@@ -70,8 +71,10 @@ def copy_command(program):
     session_repro.copy_command(program.app)
 
 
-def save_counters(program):
-    csv_export.export_stats(program.app)
+def add_counters(program):
+    """One more line in the one file that grows, for a sheet that compares moments."""
+    if csv_export.export_stats(program.app):
+        program.desk.tell(T("win.export.added"))
 
 
 def save_connections(program):

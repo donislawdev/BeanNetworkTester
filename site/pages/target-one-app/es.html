@@ -5,7 +5,7 @@
 
 <section>
   <h2>Por proceso</h2>
-  <p>Escribe un nombre en <strong>{{app.fields.target_process}}</strong>, o pasa <code>--target</code>. Un nombre solo coincide como fragmento, así que <code>chrome</code> cubre <code>chrome.exe</code>:</p>
+  <p>Escribe un nombre en <strong>{{app.win.name.target}}</strong>, o pasa <code>--target</code>. Un nombre solo coincide como fragmento, así que <code>chrome</code> cubre <code>chrome.exe</code>:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>Sigue el árbol de procesos, algo que importa para todo lo que lanza procesos hijos: un navegador abre un proceso por pestaña, y esos también se ven afectados.</p>
   <p>El campo admite más de un nombre, y más de un tipo de cosa a la vez:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>La advertencia que no debes ignorar</h2>
-  <p>Empieza con el deterioro activado, sin nada a lo que apuntar y sin límite de tiempo, y tanto la ventana como la línea de comandos lo dicen: esto afecta a todas las conexiones de esta máquina. Es una advertencia, no una negativa: a veces es justo lo que quieres. Si no lo es, fija un objetivo o un <code>--duration</code>, y {{app.buttons.stop}} siempre lo deja todo como estaba.</p>
+  <p>Empieza con el deterioro activado, sin nada a lo que apuntar y sin límite de tiempo, y tanto la ventana como la línea de comandos lo dicen: esto afecta a todas las conexiones de esta máquina. Es una advertencia, no una negativa: a veces es justo lo que quieres. Si no lo es, fija un objetivo o un <code>--duration</code>, y <strong>{{app.win.bar.stop}}</strong> siempre lo deja todo como estaba.</p>
 </section>
 
 <section class="closing">

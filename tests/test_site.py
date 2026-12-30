@@ -94,9 +94,9 @@ def _sandbox(base):
     # The scenarios page reads the shipped corpus, so a sandbox without it is not a
     # copy of the real inputs.
     shutil.copytree(os.path.join(ROOT, "scenarios"), os.path.join(root, "scenarios"))
-    # The statistics page reads the window's counter grid, its connection columns and
-    # the CSV headers from their source files.
-    for relpath in (build_site.STATS_PAGE, build_site.CONNS_PAGE, build_site.CSV_EXPORT):
+    # The reference pages read the cards of the settings page and the CSV headers from
+    # their source files.
+    for relpath in (build_site.SETTINGS_PAGE, build_site.CSV_EXPORT):
         target = os.path.join(root, relpath.replace("/", os.sep))
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copyfile(os.path.join(ROOT, relpath.replace("/", os.sep)), target)
@@ -783,28 +783,37 @@ def test_the_card_image_reports_the_size_the_file_really_has(built):
               f'content="{height}"' in page, f"({height})")
 
 
-def test_the_demo_recording_is_not_stretched_on_any_page(built):
-    """Every page types the recording's width and height, so the text below does not jump
-    while the file loads. A new recording of another shape is drawn stretched until all of
-    them are changed."""
+def test_the_pictures_of_the_window_are_not_stretched_on_any_page(built):
+    """Every page types a picture's width and height, so the text below does not jump while
+    the file loads. A new picture of another shape is drawn stretched until all of them are
+    changed."""
     out, written = built
-    with open(os.path.join(ROOT, "docs", "demo.gif"), "rb") as handle:
-        head = handle.read(10)
-    width, height = (int.from_bytes(head[at:at + 2], "little") for at in (6, 8))
+    files = {os.path.basename(asset["target"]): os.path.join(ROOT, asset["source"])
+             for asset in build_site.load_registry(ROOT)["assets"] if "/window-" in asset["source"]}
+    check("there are pictures of the window", len(files) >= 3, f"({sorted(files)})")
+    shapes = {name: build_site._png_size(path) for name, path in files.items()}
 
     def stretched(page):
-        sizes = re.findall(r'assets/demo[.]gif" width="([0-9]+)" height="([0-9]+)"', page)
-        return len(sizes), [(w, h) for w, h in sizes if int(h) != round(int(w) * height / width)]
+        """(the pictures of the window on a page, those whose typed size has another shape)."""
+        shown = re.findall(r'assets/(window-[a-z]+[.]png)"[^>]*?width="([0-9]+)" height="([0-9]+)"', page)
+        return [name for name, *_ in shown], [
+            (name, w, h) for name, w, h in shown
+            if name not in shapes or int(h) != round(int(w) * shapes[name][1] / shapes[name][0])]
 
-    square = 'assets/demo.gif" width="820" height="820"'
-    check("a square picture would be noticed", stretched(square) == (1, [("820", "820")]))
-    pages = 0
+    square = 'assets/window-live.png" width="820" height="820"'
+    check("a square picture would be noticed",
+          stretched(square) == (["window-live.png"], [("window-live.png", "820", "820")]))
+    seen = {}                           # {a picture: the languages that show it}
     for rel in [p for p in written if p.endswith("index.html")]:
-        shown, wrong = stretched(_read(os.path.join(out, rel.replace("/", os.sep))))
-        pages += shown
-        check(f"{rel}: the recording keeps its shape", not wrong,
-              f"({wrong} for a {width}x{height} file)")
-    check("the recording is on the home page of every language", pages >= 22, f"({pages})")
+        page = _read(os.path.join(out, rel.replace("/", os.sep)))
+        shown, wrong = stretched(page)
+        for name in shown:
+            seen.setdefault(name, set()).add(re.search(r'<html[^>]* lang="([^"]+)"', page)[1])
+        check(f"{rel}: the pictures keep their shape", not wrong, f"({wrong}, the files: {shapes})")
+    everywhere = set().union(*seen.values())
+    check("all the languages are looked at", len(everywhere) == len(build_site.load_registry(ROOT)["languages"]))
+    missing = {name: sorted(everywhere - seen.get(name, set())) for name in files}
+    check("every picture is shown in every language", not any(missing.values()), f"({missing})")
 
 
 def test_the_card_type_fits_the_shape_of_the_card_image(built):
@@ -1192,23 +1201,23 @@ def test_every_syntax_example_says_what_the_parser_does():
 
 
 def test_every_counter_column_and_csv_column_is_explained():
-    """The statistics page explains every counter of the window's grid, every column of
-    the Connections tab and every column of the connections CSV, and no sentence is left
-    for one that is gone. The registries are read from source, as the builder reads them."""
-    cells = (build_site._literal(ROOT, build_site.STATS_PAGE, "CELLS")
-             + build_site._literal(ROOT, build_site.STATS_PAGE, "OVERLOAD_CELLS"))
-    columns = build_site._literal(ROOT, build_site.CONNS_PAGE, "COLUMNS")
+    """The statistics page explains every number of the Live page, every column of the
+    Connections page and every column of the connections CSV, and no sentence is left
+    for one that is gone."""
+    shown = {key for _title, found in build_site.live_counters() for key, _name, _tip in found}
+    check("the counters only Linux has are among them", {"kernel_bypassed", "driver_dropped"} <= shown)
+    columns = {column.key for column in build_site.connection_columns()}
     header = build_site._literal(ROOT, build_site.CSV_EXPORT, "CONN_CSV_HEADER")
     strings = _site_strings("en")
     counters = {k[len("counter."):] for k in strings if k.startswith("counter.")}
     written = {k[len("column."):] for k in strings if k.startswith("column.")}
     own = {k[len("csv.conn."):] for k in strings if k.startswith("csv.conn.")}
-    check("every counter, and no other", counters == {c[0] for c in cells},
-          f"({sorted(counters ^ {c[0] for c in cells})})")
-    check("every column, and no other", written == set(columns), f"({sorted(written ^ set(columns))})")
+    check("every counter, and no other", counters == shown, f"({sorted(counters ^ shown)})")
+    written.discard("hidden")       # the sentence of every column a person has to turn on
+    check("every column, and no other", written == columns, f"({sorted(written ^ columns)})")
     mapped = set(build_site.CONN_CSV_TABLE_COLUMN)
     check("the CSV map names only real CSV and table columns",
-          mapped <= set(header) and set(build_site.CONN_CSV_TABLE_COLUMN.values()) <= set(columns),
+          mapped <= set(header) and set(build_site.CONN_CSV_TABLE_COLUMN.values()) <= columns,
           f"({sorted(mapped - set(header))})")
     check("every CSV column is a table column or has its own sentence, never both",
           own == set(header) - mapped, f"({sorted(own ^ (set(header) - mapped))})")
@@ -1251,16 +1260,12 @@ def test_every_explanation_was_read_against_the_program_text_it_explains():
           f"python tools/build_site.py --stamp-sources)")
 
 
-def test_the_explanation_fingerprint_moves_with_the_program_text(tmp_path):
+def test_the_explanation_fingerprint_moves_with_the_program_text(tmp_path, monkeypatch):
     """Canary for the check above: a changed tooltip changes that setting's fingerprint
     and no other, and a fingerprint that never moved would let every change through."""
     import json as jsonlib
     os.makedirs(os.path.join(str(tmp_path), "lang"))
     shutil.copytree(os.path.join(ROOT, "scenarios"), os.path.join(str(tmp_path), "scenarios"))
-    for relpath in (build_site.STATS_PAGE, build_site.CONNS_PAGE):
-        target = os.path.join(str(tmp_path), relpath.replace("/", os.sep))
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copyfile(os.path.join(ROOT, relpath.replace("/", os.sep)), target)
     strings = jsonlib.load(open(os.path.join(ROOT, "lang", "en.json"), encoding="utf-8"))
     path = os.path.join(str(tmp_path), "lang", "en.json")
     with open(path, "w", encoding="utf-8") as handle:
@@ -1273,13 +1278,9 @@ def test_the_explanation_fingerprint_moves_with_the_program_text(tmp_path):
     shipped = os.path.join(str(tmp_path), "scenarios", "cafe-wifi.json")
     with open(shipped, "a", encoding="utf-8") as handle:
         handle.write("\n")
-    # A literal read from the window's source, edited between two calls on the same
-    # root: a reader that kept the first answer would miss the change.
-    stats = os.path.join(str(tmp_path), build_site.STATS_PAGE.replace("/", os.sep))
-    with open(stats, encoding="utf-8", newline="") as handle:
-        source = handle.read()
-    with open(stats, "w", encoding="utf-8", newline="") as handle:
-        handle.write(source.replace('"tips.stat_seen"', '"tips.stat_queue"', 1))
+    # A counter that explains itself with another text.
+    monkeypatch.setattr(build_site.counters, "LARGE", tuple(
+        (*large[:4], "tips.stat_queue") if large[0] == "seen" else large for large in build_site.counters.LARGE))
     after = build_site.doc_sources(str(tmp_path))
     moved = sorted(key for key in before if before[key] != after[key])
     check("only what changed moves",
@@ -1847,8 +1848,8 @@ def test_the_workflow_rebuilds_when_any_source_of_the_page_changes(tmp_path):
     check("the generator's program imports are found", "beantester/presets.py" in program,
           f"(found {program})")
     needed += program
-    # The window's sources read as text for the statistics page count the same way.
-    needed += [build_site.STATS_PAGE, build_site.CONNS_PAGE, build_site.CSV_EXPORT]
+    # The sources read as text for the reference pages count the same way.
+    needed += [build_site.SETTINGS_PAGE, build_site.CSV_EXPORT]
     patterns = _filter_patterns(text)
     for entry in needed:
         files = _files_behind(entry)
@@ -1878,8 +1879,8 @@ def _program_modules(builder_text):
     import ast
     found = []
     for node in ast.walk(ast.parse(builder_text)):
-        if isinstance(node, ast.ImportFrom) and node.module == "beantester":
-            found += ["beantester/%s.py" % alias.name for alias in node.names]
+        if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "beantester":
+            found += ["%s/%s.py" % (node.module.replace(".", "/"), alias.name) for alias in node.names]
     return sorted(found)
 
 

@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>Met het tabblad {{app.app.tabs.tools}}</h2>
-  <p>Het tabblad <strong>{{app.app.tabs.tools}}</strong> beantwoordt dezelfde vragen zonder console:</p>
+  <h2>Met de pagina {{app.app.tabs.tools}}</h2>
+  <p>De pagina <strong>{{app.app.tabs.tools}}</strong> beantwoordt dezelfde vragen zonder console:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> toont elke TCP- en UDP-socket op de computer, zoals <code>netstat -ano</code>: wat luistert, wat verbonden is, de status en het programma dat hem bezit. Een sessie is niet nodig. Zoek met <code>lport:8080</code> of <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> stelt de vraag die je server stelde: kan een programma deze poort gebruiken? Typ 8080, een lijst zoals <code>80, 443</code> of een bereik zoals <code>9000-9100</code> en druk op <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> controleert elke poort van 1 tot en met 65535. Elke poort wordt geprobeerd voor TCP en UDP, op IPv4 en IPv6, en gemarkeerd als <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (met het programma en zijn PID) of <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Als je weet wie hem heeft</h2>
-  <p>Klik met de rechtermuisknop op een rij in een van beide tabellen om het programma dat de poort vasthoudt als doel te kiezen. Dat vult alleen het doelveld in, en er verandert niets tot je op <strong>{{app.buttons.start}}</strong> drukt. Hoe het verdergaat, staat bij <a href="../een-app-als-doel/">één app als doel</a>.</p>
+  <p>Klik met de rechtermuisknop op een rij in een van beide tabellen om het programma dat de poort vasthoudt als doel te kiezen. Dat vult alleen het doelveld in, en er verandert niets tot je op <strong>{{app.win.bar.start}}</strong> drukt. Hoe het verdergaat, staat bij <a href="../een-app-als-doel/">één app als doel</a>.</p>
 </section>
 
 <section>

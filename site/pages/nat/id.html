@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Apa tipe NAT saya, dan apakah panggilan akan tersambung?</h1>
-  <p class="lead">Panggilan video, game, dan aplikasi WebRTC menghubungkan dua perangkat secara langsung jika router di antaranya mengizinkan, dan beralih ke relai, yaitu server TURN, jika tidak. Alat {{app.tools.nat.tab}} di tab {{app.app.tabs.tools}} memberi tahu dalam beberapa detik kasus mana yang berlaku untuk jaringan Anda, langsung dari komputer Anda sendiri.</p>
+  <p class="lead">Panggilan video, game, dan aplikasi WebRTC menghubungkan dua perangkat secara langsung jika router di antaranya mengizinkan, dan beralih ke relai, yaitu server TURN, jika tidak. Alat {{app.tools.nat.tab}} di halaman {{app.app.tabs.tools}} memberi tahu dalam beberapa detik kasus mana yang berlaku untuk jaringan Anda, langsung dari komputer Anda sendiri.</p>
 </section>
 
 <section>
   <h2>Cara menjalankannya</h2>
   <ol>
-    <li>Buka tab {{app.app.tabs.tools}}, lalu {{app.tools.group.network}} dan {{app.tools.nat.tab}}.</li>
+    <li>Buka halaman {{app.app.tabs.tools}}, lalu {{app.tools.group.network}} dan {{app.tools.nat.tab}}.</li>
     <li>Server STUN dan server TURN sudah terisi (milik Cloudflare). Ketik milik Anda sendiri jika panggilan Anda memakai server lain.</li>
     <li>Tekan <strong>{{app.tools.nat.start}}</strong>. Beberapa detik kemudian tabel terisi, dan satu baris di atasnya merangkum hasilnya dengan kata-kata sederhana.</li>
   </ol>
@@ -35,14 +35,19 @@
   <ul>
     <li>Apakah router meloloskan datagram dari alamat yang belum pernah dikirimi apa pun oleh komputer ini (pemfilteran).</li>
     <li>Apa pun tentang satu router saja jika di belakangnya ada NAT lain. Di balik NAT penyedia atau VPN, hasilnya menggambarkan seluruh rantai itu.</li>
-    <li>Alat ini tidak membaca dan tidak mengubah apa pun di router. Kedua server melihat alamat publik jaringan Anda, dan <strong>{{app.tools.nat.copy}}</strong> menyalin tabel dalam bahasa Inggris beserta alamat itu.</li>
+    <li>Alat ini tidak membaca dan tidak mengubah apa pun di router. Kedua server melihat alamat publik jaringan Anda, dan <strong>{{app.tools.common.copy}}</strong> menyalin tabel dalam bahasa Inggris beserta alamat itu.</li>
   </ul>
 </section>
 
 <section>
   <h2>Lalu uji panggilannya di jaringan buruk</h2>
-  <p>Setelah Anda tahu jalur yang diambil sebuah panggilan, halaman kontrol bisa mengarahkan latensi dan kehilangan paket ke satu bagiannya saja: {{app.fields.call_checks}}, {{app.fields.call_turn_control}}, atau {{app.fields.call_media}}. Dengan begitu Anda melihat apakah panggilan bertahan menghadapi pemeriksaan koneksi yang lambat tanpa merusak audio dan video, atau sebaliknya. Sisa cara menyasar ada di <a href="../sasar-satu-aplikasi/">sasar satu aplikasi</a>.</p>
-  <p>Untuk melihat apakah panggilan atau gim tersambung di belakang router yang hanya meloloskan jawaban, nyalakan <strong>{{app.fields.nat_filter}}</strong> di bawah {{app.frames.advanced}}. Untuk melihat apakah panggilan menemukan jalur lain saat satu jalur diblokir, pakai <a href="../skenario-berbasis-waktu/">tangga untuk panggilan</a>.</p>
+  <p>Setelah Anda tahu jalur yang diambil sebuah panggilan, halaman {{app.win.page.simulation}} bisa
+  mengarahkan latensi dan kehilangan paket ke satu bagiannya saja: {{app.fields.call_checks}},
+  {{app.fields.call_turn_control}}, atau {{app.fields.call_media}}. Dengan begitu Anda melihat
+  apakah panggilan bertahan menghadapi pemeriksaan koneksi yang lambat tanpa merusak audio dan
+  video, atau sebaliknya. Sisa cara menyasar ada di <a href="../sasar-satu-aplikasi/">sasar satu
+  aplikasi</a>.</p>
+  <p>Untuk melihat apakah panggilan atau gim tersambung di belakang router yang hanya meloloskan jawaban, nyalakan <strong>{{app.win.name.nat_filter}}</strong> di bawah {{app.win.tab.block}}. Untuk melihat apakah panggilan menemukan jalur lain saat satu jalur diblokir, pakai <a href="../skenario-berbasis-waktu/">tangga untuk panggilan</a>.</p>
 </section>
 
 <section class="closing">

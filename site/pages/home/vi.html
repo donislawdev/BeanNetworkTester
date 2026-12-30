@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Một ping trực tiếp mất gói và tăng độ trễ khi công cụ đang chạy">
-  <figcaption>Thêm độ trễ và mất gói vào một kết nối đang chạy.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Trang {{app.win.page.simulation}}: các thẻ mạng có sẵn như 4G, WiFi yếu và tàu hỏa, bên dưới là tốc độ, độ trễ và mất gói"></a>
+  <figcaption>Chọn một mạng để mô phỏng, đổi các giá trị nếu muốn rồi bắt đầu phiên.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Tải tệp zip từ trang phát hành và giải nén ở bất kỳ đâu.</li>
     <li>Khởi động <code>BeanNetworkTester.exe</code>. Nó tự xin quyền quản trị, vì việc bắt lưu lượng cần quyền đó.</li>
-    <li>Chọn một cấu hình mẫu như “{{app.presets.3g}}”, nhấn {{app.buttons.start}} và dùng ứng dụng của bạn.</li>
+    <li>Chọn một mạng có sẵn như “{{app.presets.3g}}”, nhấn <strong>{{app.win.bar.start}}</strong> và
+    dùng ứng dụng của bạn.</li>
   </ol>
   <p>Công cụ cũng chạy trên Linux, từ gói .tar.gz. Trang <a href="mo-phong-mang-tren-linux/">Mạng kém trên Linux</a> cho biết nó cần gì và có gì khác ở đó.</p>
   <p>Có chế độ văn bản trong cùng tệp, nên cả thứ này cũng chạy được trong pipeline. Một lệnh là đủ để kiểm tra dịch vụ của bạn có chịu nổi mất 10 % gói tin không:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Công cụ mạng trong cùng cửa sổ</h2>
-  <p>Thẻ {{app.app.tabs.tools}} trả lời những câu hỏi trước và sau một lần thử, không cần cài thêm chương trình thứ hai:</p>
+  <p>Trang {{app.app.tabs.tools}} trả lời những câu hỏi trước và sau một lần thử, không cần cài thêm chương trình thứ hai:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="ping-lien-tuc/">ping liên tục</a> có biểu đồ, jitter và mất gói.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="quet-cong/">trình quét cổng TCP và UDP</a> cho một máy tính khác.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="kiem-tra-loai-nat/">kiểm tra loại NAT</a> và kiểm tra máy chủ TURN mà cuộc gọi của bạn dùng.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> và <strong>{{app.tools.portcheck.tab}}</strong>: <a href="chuong-trinh-nao-dung-cong/">chương trình nào giữ một cổng</a> trên máy này, và cổng có còn trống không.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="Trang {{app.app.tabs.tools}}: các công cụ theo nhóm, mỗi công cụ có một câu cho biết nó làm gì"></a>
+    <figcaption>Các công cụ không cần phiên. Không công cụ nào gửi gì cho đến khi bạn bấm nút của nó.</figcaption>
+  </figure>
   <p>Chuyển từ công cụ khác sang? Xem các trang về <a href="thay-the-clumsy/">Clumsy</a>, <a href="netem-cho-windows/">netem</a> và <a href="thay-the-newt/">NEWT</a>.</p>
 </section>
 

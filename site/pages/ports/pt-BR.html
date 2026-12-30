@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>Com a aba {{app.app.tabs.tools}}</h2>
-  <p>A aba <strong>{{app.app.tabs.tools}}</strong> responde às mesmas perguntas sem console:</p>
+  <h2>Com a página {{app.app.tabs.tools}}</h2>
+  <p>A página <strong>{{app.app.tabs.tools}}</strong> responde às mesmas perguntas sem console:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> lista todos os sockets TCP e UDP do computador, como <code>netstat -ano</code>: o que está escutando, o que está conectado, o estado e o programa dono. Não precisa de sessão. Pesquise com <code>lport:8080</code> ou <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> faz a pergunta que o seu servidor fez: um programa pode usar esta porta? Digite 8080, uma lista como <code>80, 443</code> ou um intervalo como <code>9000-9100</code> e pressione <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> verifica todas as portas de 1 a 65535. Cada porta é testada em TCP e UDP, em IPv4 e IPv6, e marcada como <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (com o programa e seu PID) ou <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Quando você sabe quem está com ela</h2>
-  <p>Clique com o botão direito em uma linha de qualquer tabela para escolher como alvo o programa que segura a porta. Isso só preenche o campo de alvo, e nada muda até você pressionar <strong>{{app.buttons.start}}</strong>. O que vem depois está em <a href="../mirar-em-um-app/">mirar em um app</a>.</p>
+  <p>Clique com o botão direito em uma linha de qualquer tabela para escolher como alvo o programa que segura a porta. Isso só preenche o campo de alvo, e nada muda até você pressionar <strong>{{app.win.bar.start}}</strong>. O que vem depois está em <a href="../mirar-em-um-app/">mirar em um app</a>.</p>
 </section>
 
 <section>

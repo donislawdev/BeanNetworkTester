@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>What is my NAT type, and will a call connect?</h1>
-  <p class="lead">Video calls, games and WebRTC apps connect two devices directly when the routers between them allow it, and fall back to a relay, a TURN server, when they do not. The {{app.tools.nat.tab}} tool on the {{app.app.tabs.tools}} tab tells you which case your network is, in a few seconds, from your own computer.</p>
+  <p class="lead">Video calls, games and WebRTC apps connect two devices directly when the routers between them allow it, and fall back to a relay, a TURN server, when they do not. The {{app.tools.nat.tab}} tool on the {{app.app.tabs.tools}} page tells you which case your network is, in a few seconds, from your own computer.</p>
 </section>
 
 <section>
   <h2>How to run it</h2>
   <ol>
-    <li>Open the {{app.app.tabs.tools}} tab, then {{app.tools.group.network}} and {{app.tools.nat.tab}}.</li>
+    <li>Open the {{app.app.tabs.tools}} page, then {{app.tools.group.network}} and {{app.tools.nat.tab}}.</li>
     <li>A STUN server and a TURN server are already filled in (Cloudflare's). Type your own if your calls use other ones.</li>
     <li>Press <strong>{{app.tools.nat.start}}</strong>. A few seconds later the table fills in, and a line above it sums up the result in plain words.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Whether the router lets in datagrams from an address this computer has not sent to (filtering).</li>
     <li>Anything about one router alone when there is another NAT behind it. Behind a provider's NAT or a VPN, the result describes that whole chain.</li>
-    <li>It reads and changes nothing on the router. The two servers do see your network's public address, and <strong>{{app.tools.nat.copy}}</strong> copies the table in English with that address in it.</li>
+    <li>It reads and changes nothing on the router. The two servers do see your network's public address, and <strong>{{app.tools.common.copy}}</strong> copies the table in English with that address in it.</li>
   </ul>
 </section>
 
 <section>
   <h2>Then test the call on a bad network</h2>
-  <p>Once you know the path a call takes, the Control page can aim latency and loss at one part of it: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} or {{app.fields.call_media}}. That is how you see whether a call survives a slow connection check without damaging the media, or the other way round. See <a href="../target-one-app/">aiming at one app</a> for the rest of the targeting.</p>
-  <p>To see whether a call or a game connects behind a router that lets in only answers, turn on <strong>{{app.fields.nat_filter}}</strong> under {{app.frames.advanced}}. To see whether a call finds another way when one is blocked, use the <a href="../scenarios-over-time/">path ladder</a>.</p>
+  <p>Once you know the path a call takes, the {{app.win.page.simulation}} page can aim latency and loss
+  at one part of it: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} or
+  {{app.fields.call_media}}. That is how you see whether a call survives a slow connection check
+  without damaging the media, or the other way round. See <a href="../target-one-app/">aiming at one
+  app</a> for the rest of the targeting.</p>
+  <p>To see whether a call or a game connects behind a router that lets in only answers, turn on <strong>{{app.win.name.nat_filter}}</strong> under {{app.win.tab.block}}. To see whether a call finds another way when one is blocked, use the <a href="../scenarios-over-time/">path ladder</a>.</p>
 </section>
 
 <section class="closing">

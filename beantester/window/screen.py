@@ -40,6 +40,26 @@ def arguments(toolkit, environ=None, load=ctypes.CDLL):
     raise NoScreen("no screen answers here")
 
 
+def sees_through(platform, load=None):
+    """Does this system draw a window without a ground see-through? X11 does it only while a compositor runs, and
+    that one owns a name of its own there. Without it, what should be clear comes out black."""
+    if platform != "xcb":
+        return True
+    from ..globalkeys import x11            # Windows would load it for nothing
+    try:
+        lib = (load or x11.libx11)()
+        display = lib.XOpenDisplay(None)
+        if not display:
+            return False
+        try:
+            name = b"_NET_WM_CM_S%d" % lib.XDefaultScreen(display)
+            return bool(lib.XGetSelectionOwner(display, lib.XInternAtom(display, name, 0)))
+        finally:
+            lib.XCloseDisplay(display)
+    except (OSError, AttributeError):       # not known: the plain box looks right everywhere
+        return False
+
+
 def _answers(xcb):
     xcb.xcb_connect.restype = ctypes.c_void_p
     xcb.xcb_connect.argtypes = (ctypes.c_char_p, ctypes.c_void_p)

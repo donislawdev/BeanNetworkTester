@@ -44,6 +44,12 @@
   "tip": "#000000",
   "tip_text": "#FFFFFF",
   "tip_line": "#FFFFFF",
-  "give": "#FF9EC0"
+  "give": "#FF9EC0",
+  "tip_soft": "#FFFFFF",
+  "shadow": "#000000",
+  "start": "#7CF29C",
+  "start_hover": "#A5F7BB",
+  "start_down": "#62DD84",
+  "on_start": "#000000"
  }
 }

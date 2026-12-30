@@ -23,7 +23,7 @@ DEFAULTS = {
     "profile": "",
     "recent_targets": [],     # programs of the last sessions, the newest first (window/core/last_programs.py)
     "favourite_networks": [], # names, own and ready ones (window/core/networks.py)
-    "folded_networks": [],    # groups of networks a person folded away
+    "open_cards": [],         # rarely needed parts of the form a person keeps open (window/core/state.py)
     "favourite_tools": [],    # ids of tools (window/core/toolbox)
     "folded_tools": [],       # groups of tools a person folded away
     "folded_rail": False,     # the left panel shows only its icons

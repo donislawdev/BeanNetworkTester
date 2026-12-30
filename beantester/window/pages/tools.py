@@ -91,13 +91,15 @@ class ToolsPage(QWidget):
 
     def _tile(self, tool):
         liked = self.tools.shelf.is_favourite(tool.id)
-        tile = ToolTile(T(tool.title), T(tool.about), tool.icon, checkable=False, star=(liked, lambda: self._star(tool, not liked)))
+        tile = ToolTile(T(tool.title), T(tool.about), tool.icon, checkable=False,
+                        star=(liked, lambda: self._star(tool.id, tile.star)))
         tile.clicked.connect(lambda _on=False: self.program.go(tool_page(tool.id)))
         return tile
 
-    def _star(self, tool, on):
-        self.tools.shelf.star(tool.id, on)
-        self.fill()
+    def _star(self, name, star):
+        """Marked where it stands. It comes to the front the next time the page is opened, not under the pointer."""
+        self.tools.shelf.star(name, not self.tools.shelf.is_favourite(name))
+        star.put(self.tools.shelf.is_favourite(name))
 
     def _mark(self):
         working = self.tools.working

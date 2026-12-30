@@ -30,7 +30,9 @@
 
 <section>
   <h2>Ya da uvx ile PyPI'dan başlatın</h2>
-  <p>PyPI'daki <code>beannetworktester</code> paketi aynı programı taşır; Windows x64 ve Linux x64 (glibc 2.39 veya daha yeni, örneğin Ubuntu 24.04) için. uv yüklüyse başka bir şey kurmanız gerekmez. Örneğin Claude Desktop'ta bu, <code>claude_desktop_config.json</code> dosyasına girer:</p>
+  <p>PyPI'daki <code>beannetworktester</code> paketi aynı programı taşır; Windows x64 ve Linux x64
+  (glibc 2.35 veya daha yeni, örneğin Ubuntu 22.04) için. uv yüklüyse başka bir şey kurmanız
+  gerekmez. Örneğin Claude Desktop'ta bu, <code>claude_desktop_config.json</code> dosyasına girer:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +47,12 @@
 <section>
   <h2>İki anahtar</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: asistan programın durumunu ve ayarlarını, hangi programların ağı hangi adres ve portlarla kullandığını, bağlantılarının nasıl gittiğini, ağ bağdaştırıcılarınızı ve proxy ayarlarınızı (parolalar olmadan) ve bir portun boş olup olmadığını görür. Sizinle bir test planlayabilir ama başlatamaz.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: asistan ayrıca adını verdiği bir programın, adresin veya portun trafiğini yavaşlatan ya da engelleyen testleri başlatıp durdurabilir ve {{app.app.tabs.tools}} sekmesindeki {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} ve {{app.tools.nat.tab}} araçlarını çalıştırabilir. Bir testin her zaman bir hedefi olmalıdır. Asistan uygulamasının kendisini de yavaşlatacak bir test, siz asistana izin verdiğinizi söylemedikçe başlamaz. Bu anahtar yalnızca ilki açıkken çalışır.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asistan ayrıca adını verdiği bir programın, adresin veya portun trafiğini yavaşlatan ya da engelleyen testleri başlatıp durdurabilir ve {{app.app.tabs.tools}} sayfasındaki {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} ve {{app.tools.nat.tab}} araçlarını çalıştırabilir. Bir testin her zaman bir hedefi olmalıdır. Asistan uygulamasının kendisini de yavaşlatacak bir test, siz asistana izin verdiğinizi söylemedikçe başlamaz. Bu anahtar yalnızca ilki açıkken çalışır.</p>
 </section>
 
 <section>
   <h2>Testleri nerede çalışır ve nasıl durur</h2>
-  <p>Pencere açıkken asistanın testleri onun içinde çalışır: her birini görürsünüz ve <strong>{{app.buttons.stop}}</strong> onu bitirir. Simüle edilmiş bir test ve asistanın arka planda çalıştırmak istediği bir test ise ayrı bir program olarak çalışır ve penceredeki <strong>{{app.buttons.stop}}</strong> onu bitirmez. Pencere kapalıyken Windows'ta gerçek bir test, asistan uygulamasının yönetici olarak çalışmasını gerektirir; Linux'ta ise sistem her testten önce parolanızı sorabilir. Simüle edilmiş bir test ikisine de ihtiyaç duymaz.</p>
+  <p>Pencere açıkken asistanın testleri onun içinde çalışır: her birini görürsünüz ve <strong>{{app.win.bar.stop}}</strong> onu bitirir. Simüle edilmiş bir test ve asistanın arka planda çalıştırmak istediği bir test ise ayrı bir program olarak çalışır ve penceredeki <strong>{{app.win.bar.stop}}</strong> onu bitirmez. Pencere kapalıyken Windows'ta gerçek bir test, asistan uygulamasının yönetici olarak çalışmasını gerektirir; Linux'ta ise sistem her testten önce parolanızı sorabilir. Simüle edilmiş bir test ikisine de ihtiyaç duymaz.</p>
   <p>Bir anahtarı kapatmak ya da asistan uygulamasından çıkmak, onun başlattığı testleri bir saniye içinde durdurur. Kontrolleri artık hiçbir şey göndermez, ancak zaten gönderilmiş bir istek hâlâ yanıtını bekler. Yönetici hakları (ya da Linux'ta root) olmadan bazı kontroller daha az görür ve asistana hangileri olduğu söylenir; böylece planı buna göre yapabilir ya da size neyi değiştirmeniz gerektiğini söyleyebilir.</p>
 </section>
 

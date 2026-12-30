@@ -6,9 +6,9 @@
 <section>
   <h2>विंडो में</h2>
   <ol class="steps">
-    <li><strong>{{app.fields.target_process}}</strong> में अपना ऐप डालें।</li>
-    <li><strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> या दोनों भरें, KB/s में। किसी दिशा को छोड़ना हो तो उसका फ़ील्ड 0 रहने दें।</li>
-    <li><strong>{{app.buttons.start}}</strong> दबाएँ।</li>
+    <li><strong>{{app.win.name.target}}</strong> में अपना ऐप डालें।</li>
+    <li><strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> या दोनों भरें, KB/s में। किसी दिशा को छोड़ना हो तो उसका फ़ील्ड 0 रहने दें।</li>
+    <li><strong>{{app.win.bar.start}}</strong> दबाएँ।</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>सीमा जितनी ही अहम है कतार</h2>
-  <p>स्पीड सीमा को उन पैकेटों के लिए कोई जगह चाहिए जो अभी समा नहीं सकते। यही <strong>{{app.fields.buffer}}</strong> सेटिंग है, मिलीसेकंड में, और यह चेकआउट की कतार जैसा बर्ताव करती है:</p>
+  <p>स्पीड सीमा को उन पैकेटों के लिए कोई जगह चाहिए जो अभी समा नहीं सकते। यही <strong>{{app.win.link.buffer}}</strong> सेटिंग है, मिलीसेकंड में, और यह चेकआउट की कतार जैसा बर्ताव करती है:</p>
   <ul>
     <li><strong>छोटी कतार</strong> का मतलब है कि लाइन भरते ही पैकेट फेंक दिए जाते हैं। आपका ऐप पैकेट लॉस देखता है और जल्दी प्रतिक्रिया देता है।</li>
     <li><strong>लंबी कतार</strong> का मतलब है कि कुछ नहीं फेंका जाता, पर सब कुछ इंतज़ार करता है। आपका ऐप विफल होने के बजाय कनेक्शन को और धीमा होते देखता है। भीड़ वाली घरेलू लाइन में यही होता है, और इसी वजह से डाउनलोड चलते रहने पर वीडियो कॉल बिगड़ जाती है।</li>

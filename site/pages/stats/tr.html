@@ -1,27 +1,34 @@
 <section class="hero">
   <h1>İstatistikler, bağlantılar ve CSV dosyaları açıklamalı</h1>
-  <p class="lead">{{app.app.tabs.statistics}} sekmesindeki her sayacın neyi saydığı,
-  {{app.app.tabs.connections}} sekmesindeki her sütunun ne gösterdiği ve programın kaydettiği her CSV
+  <p class="lead">{{app.win.page.live}} sayfasındaki her sayacın neyi saydığı,
+  {{app.app.tabs.connections}} sayfasındaki her sütunun ne gösterdiği ve programın kaydettiği her CSV
   dosyasında ne bulunduğu. Adlar ve CSV sütunları bu sayfa oluşturulurken programın kendisinden
   okunur.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Bir oturum çalışırken {{app.win.page.live}} sayfası: o anki hız, paketler, iletilmeyenlerin oranı, bir grafik ve sayaçlar"></a>
+  <figcaption>Kalabalık bir kafenin ağını taklit eden bir oturum.</figcaption>
+</figure>
+
 <section>
-  <h2>{{app.app.tabs.statistics}} sekmesindeki sayaçlar</h2>
+  <h2>{{app.win.page.live}} sayfasındaki sayaçlar</h2>
   <p>İndirme, yükleme ve kuyruk şu anda ne olduğunu gösterir; diğer tüm sayaçlar oturumun
-  başlangıcından beri toplanır. Her birinin istatistik CSV dosyasında da bir sütunu vardır, adı
-  aşağıda verilir.</p>
+  başlangıcından beri toplanır. Bir sayacın istatistik CSV dosyasında da sütunu varsa sütunun adı
+  altında yazar.</p>
   {{page.counter_reference}}
   <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} ve {{app.stats.send_failed}} aracın
   kendisinin kaybettiği paketlerdir, sizin istediğiniz bozulma değil. Görülen, teslim edilen ve
-  atılan paketlerin hesabını doğru tutarlar ama etkin kaybın parçası değildir: biri sıfırın üstündeyse
-  ölçtüğünüz kaybın bir kısmı araçtan gelir. Bir değere sağ tıklamak onu kopyalar,
-  {{app.buttons.copy_counters}} ise her satırı ekranda göründüğü gibi kopyalar; bu bir hata raporu
-  için kullanışlıdır.</p>
+  atılan paketlerin hesabını doğru tutarlar ama <strong>{{app.win.live.lost}}</strong> değerine
+  katılmazlar: biri sıfırın üstündeyse ölçtüğünüz kaybın bir kısmı araçtan gelir. Bir değere sağ
+  tıklamak onu kopyalar, {{app.win.live.copy_all}} ise her satırı ekranda göründüğü gibi kopyalar;
+  bu bir hata raporu için kullanışlıdır.</p>
 </section>
 
 <section>
-  <h2>{{app.app.tabs.connections}} sekmesinin sütunları</h2>
+  <h2>{{app.app.tabs.connections}} sayfasının sütunları</h2>
   <p>Her bağlantı için bir satır; her sütun başlığından sıralanır ve her başlık aynı açıklamayı
   araç ipucu olarak taşır.</p>
   {{page.column_reference}}
@@ -29,15 +36,17 @@
 
 <section>
   <h2>CSV dosyaları nereye gider</h2>
-  <p>{{app.app.tabs.statistics}} sekmesindeki {{app.buttons.export_csv}}, kendi klasörünüzdeki bir
-  dosyaya bir satır ekler: Windows'ta <code>%LOCALAPPDATA%\BeanNetworkTester</code>, Linux paketinde
-  <code>~/.config/BeanNetworkTester</code> ve kaynak koddan çalıştırıldığında proje klasörü. Başka bir
-  yerde tutmak için <code>BEAN_DATA_DIR</code> değişkenini ayarlayın. Her satırda zaman, yakalamanın
-  daraltılıp daraltılmadığı ve ardından yukarıda verilen adlarla sayaçlar bulunur.</p>
-  <p>Bir tablonun dışa aktarımı, araçlardaki {{app.buttons.export_conns}} ya da
-  {{app.tools.sockets.export}}, nereye kaydedileceğini sorar ve içinde tarih ile saat olan bir ad
-  önerir; böylece ikinci dışa aktarım birincinin yerine geçmez. Günlük, programın kaydettiği her
-  dosyanın tam yolunu yazar.</p>
+  <p>{{app.win.page.live}} sayfasındaki {{app.buttons.export_csv}}, neyi kaydedeceğinizi seçmenizi
+  sağlar: oturum ayrıntılarıyla birlikte sayaçlar, zaman içindeki hız ya da olaylar, her biri
+  istediğiniz yerdeki bir dosyaya. Birkaç anı tek bir tabloda toplamak için, sayaçları içeren bir
+  satırı kendi klasörünüzdeki bir dosyaya da ekleyebilir: Windows'ta
+  <code>%LOCALAPPDATA%\BeanNetworkTester</code>, Linux paketinde
+  <code>~/.config/BeanNetworkTester</code> ve kaynak koddan çalıştırıldığında proje klasörü. Başka
+  bir yerde tutmak için <code>BEAN_DATA_DIR</code> değişkenini ayarlayın. Her satırda zaman,
+  yakalamanın daraltılıp daraltılmadığı ve ardından yukarıda verilen adlarla sayaçlar bulunur.</p>
+  <p>Bir tablonun dışa aktarımı, araçlardaki {{app.win.conn.export}} ya da {{app.tools.common.export}},
+  nereye kaydedileceğini sorar ve içinde tarih ile saat olan bir ad önerir; böylece ikinci dışa
+  aktarım birincinin yerine geçmez. Günlük, programın kaydettiği her dosyanın tam yolunu yazar.</p>
 </section>
 
 <section>

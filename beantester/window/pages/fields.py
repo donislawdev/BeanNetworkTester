@@ -3,7 +3,7 @@ setting is one line in fields.py and no code here."""
 from functools import lru_cache
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QVBoxLayout, QWidget
 
 from ... import fields as registry
 from ...filters import CLI_FILTERS
@@ -11,11 +11,11 @@ from ...i18n import T, field_name
 from ...settings import DEFAULT_SETTINGS
 from ..core import programs, questions
 from ..core.form import FIELDS, NEEDS, read
-from ..core.summary import filter_name, shown
+from ..core.summary import both_ways, filter_name, said, set_in, shown
 from ..look.theme import theme
 from ..widgets.ask import HelpButton
 from ..widgets.base import ElidedLabel, Icon, label, px, row, set_tip, text_width, tip_html
-from ..widgets.boxes import Columns
+from ..widgets.boxes import Folding
 from ..widgets.buttons import Button, CheckBox, Sign, Switch
 from ..widgets.chips import Chips
 from ..widgets.inputs import Choice, Input
@@ -85,22 +85,35 @@ class Bound:
     def refresh(self):
         form, widget, key = self.form, self.widget, self.key
         fault = form.faults.get(key, "")
-        # the same in both directions, and it says so
-        value = form.values[self.field.mirror_of if self.field.mirror_of and form.dormant(key) else key]
+        value = self._meant_by(form.values)
         asleep, why = form.asleep(key)
         widget.setEnabled(not asleep)
-        if self.field.kind == registry.BOOL:
+        self._show(value, fault)
+        waits = not fault and not asleep and form.unapplied(key)
+        if not isinstance(widget, Switch):
+            widget.set_waits(waits)
+        if not fault:
+            still = T("win.field.waits", was=said(self.field, self._meant_by(form.applied))) if waits else ""
+            set_tip(widget, "\n\n".join(filter(None, (still, self.tip, T(why) if why else ""))), self.name)
+
+    def _meant_by(self, values):
+        """An upload field that is not used is the same as download, and says so."""
+        same = self.field.mirror_of and self.form.dormant(self.key, values)
+        return values[self.field.mirror_of if same else self.key]
+
+    def _show(self, value, fault):
+        widget, kind = self.widget, self.field.kind
+        if kind == registry.BOOL:
             widget.setChecked(bool(value))      # tells nobody but the knob of a switch
+            return
         blocked = widget.blockSignals(True)
-        if self.field.kind == registry.CHOICE:
+        if kind == registry.CHOICE:
             widget.choose(value)
-        elif self.field.kind != registry.BOOL:
+        else:
             if not self._being_typed(value, fault):
-                widget.put(form.typed[key] if fault else shown(self.field, value))
+                widget.put(self.form.typed[self.key] if fault else shown(self.field, value))
             widget.set_fault(fault)
         widget.blockSignals(blocked)
-        if not fault:
-            set_tip(widget, "\n\n".join(filter(None, (self.tip, T(why) if why else ""))), self.name)
 
 
 class BoundOneOf:
@@ -127,7 +140,11 @@ class BoundOneOf:
         one = on[0] if on else ""
         self.widget.setCurrentIndex(self.widget.findData(one) if len(on) < 2 else -1)
         self.widget.blockSignals(blocked)
-        set_tip(self.widget, T(FIELDS[on[0]].tip) if on else "", self.name if on else "")
+        waits = any(self.form.unapplied(key) for key in self.keys)
+        self.widget.set_waits(waits)
+        still = T("win.field.waits", was=questions.chosen(self.item, self.form.applied)) if waits else ""
+        tip = "\n\n".join(filter(None, (still, T(FIELDS[on[0]].tip) if on else "")))
+        set_tip(self.widget, tip, self.name if tip else "")
 
 
 class PickPrograms:
@@ -234,6 +251,7 @@ class FormGrid(QWidget):
     def __init__(self, program, items):
         super().__init__()
         self.program, self.form, self.bound = program, program.form, []
+        self.around = []                # (a control, the words of its line)
         # a card of nothing but check boxes has no names to stand beside: they begin at its edge
         self.named = any(self._has_name(item) for item in items)
         self.grid = QGridLayout(self)
@@ -258,7 +276,10 @@ class FormGrid(QWidget):
             name = caption(one.name, "" if item in questions.ONE_OF else one.tip)
             name.setBuddy(one.widget)
         self.grid.addWidget(name, line, 0)          # Qt gives no gap beside an empty column
-        self.grid.addLayout(self._told(one.widget, item), line, 1)
+        told, words = self._told(one.widget, item)
+        self.grid.addLayout(told, line, 1)
+        self.around.append((one.widget, (name, words)))
+        self._dim()
         fault = FaultLine(self.form, *questions.item_keys(item), keys=one.keys)
         self.grid.addWidget(fault.widget, line + 1, 1)
         self.bound += [one, fault]
@@ -280,18 +301,47 @@ class FormGrid(QWidget):
         words = ElidedLabel(said, ink="muted", role="caption")
         out = row(widget, *([mark] if mark else ()), words)
         out.setStretch(out.count() - 1, 1)      # the control takes its own width, the words what is left
-        return out
+        return out, words
 
     def refresh(self, keys):
         for one in self.bound:
             if keys is None or keys & set(one.keys):
                 one.refresh()
+        self._dim()
+
+    def _dim(self):
+        """A control that sleeps, its name and what it does: one line, so all of it is grey."""
+        for control, words in self.around:
+            for one in words:
+                one.setEnabled(control.isEnabled())
+
+
+class Rare(Folding):
+    """A part of the form that is folded away until a person needs it. It opens by itself for a mistake in it."""
+
+    def __init__(self, program, name, words, keys, make, opened=False):
+        """``name``: what it is remembered by. ``words``: its title and what is inside. ``make()``: that."""
+        self.program, self.keys = program, set(keys)
+        # what is said on its line changes with these too: "separate upload" decides what the upload values mean
+        self.told_by = self.keys | {FIELDS[key].live_when for key in keys if key in FIELDS} - {None, ""}
+        super().__init__(*words, make, lambda on: program.open_cards.put(name, on),
+                         opened or program.open_cards.has(name))
+        self.refresh(None)
+
+    def refresh(self, keys):
+        if self.inside is not None:
+            self.inside.refresh(keys)
+        if keys is None or keys & self.told_by or not keys:
+            if self.keys & set(self.program.form.faults) and not self.opened:
+                self.open()
+            self.say(set_in(self.program, self.keys))
 
 
 class LinkBlock(QWidget):
-    """One group of the link: names on the left, download and upload side by side, a word of help."""
+    """Rows of the link: names on the left, download and upload side by side, a word of help."""
 
-    def __init__(self, program, title, rows):
+    def __init__(self, program, rows, headed=True):
+        """``headed``: with the names of the two directions above."""
         super().__init__()
         self.program, self.form, self.bound, self.speeds = program, program.form, [], None
         self.grid = QGridLayout(self)
@@ -300,12 +350,16 @@ class LinkBlock(QWidget):
         self.grid.setVerticalSpacing(px("space_row"))
         self.grid.setColumnMinimumWidth(0, label_column())
         self.grid.setColumnStretch(3, 1)
-        self.grid.addWidget(label(T(title), role="strong"), 0, 0)
+        self.same = []                  # (an upload field, the words in its place while it only repeats download)
         for column, (icon, text) in enumerate((("arrow_down", "win.link.download"), ("arrow_up", "win.link.upload")), 1):
-            self.grid.addLayout(row(Icon(icon, "text_muted", "icon_small"), label(T(text), role="caption", ink="muted"),
-                                    gap="space_xs", stretch_last=True), 0, column)
+            self.grid.setColumnMinimumWidth(column, px("number_width"))
+            if headed:
+                self.grid.addLayout(row(Icon(icon, "text_muted", "icon_small"),
+                                        label(T(text), role="caption", ink="muted"),
+                                        gap="space_xs", stretch_last=True), 0, column)
         for down, up, name, about in rows:
             self._put(down, up, field_name(name), about)
+        self.refresh(None)              # an upload field and the words in its place share one cell
 
     def _put(self, down, up, name, about):
         line = self.grid.rowCount()
@@ -315,6 +369,11 @@ class LinkBlock(QWidget):
                 side = T("win.link.download" if key == down else "win.link.upload")
                 self.bound.append(Bound(self.form, key, name=f"{name}, {side}" if up else name))
                 self.grid.addWidget(self.bound[-1].widget, line, column)
+        if up and FIELDS[up].mirror_of:
+            words = ElidedLabel(T("win.link.same"), ink="muted", role="caption")
+            words.setFixedSize(px("number_width"), px("control_height"))
+            self.grid.addWidget(words, line, 2)
+            self.same.append((self.bound[-1], words))
         mark = None if up else help_button(FIELDS[down])
         if mark is not None:
             self.grid.addWidget(mark, line, 2, Qt.AlignmentFlag.AlignLeft)
@@ -330,27 +389,43 @@ class LinkBlock(QWidget):
         for one in self.bound:
             if keys is None or keys & set(one.keys):
                 one.refresh()
+        for field, words in self.same:
+            alone = self.form.dormant(field.key)
+            field.widget.setVisible(not alone)
+            words.setVisible(alone)
         if self.speeds is not None:
             self._convert()
 
     def _convert(self):
-        """The fields are in KB/s, the unit of the program. Another unit a person chose stands beside."""
+        """The fields are in KB/s, the unit of the program. The same in another unit stands beside: in the one a
+        person chose, or in the larger one the networks above are written in."""
         words, about = self.speeds
         prefs, values = self.program.prefs, self.form.values
         pair = values["down"], values["up"]
-        words.setText(f"{T('fields.rate_converted', value=prefs.both(pair))}  {about}"
-                      if prefs.factor != 1 and any(pair) else about)
+        said = both_ways(*map(prefs.short_speed, pair)) if prefs.factor == 1 else prefs.both(pair)
+        other = prefs.factor != 1 or any(prefs.short_speed(one) != prefs.speed(one) for one in pair)
+        words.setText(f"{T('fields.rate_converted', value=said)}  {about}" if other and any(pair) else about)
 
 
-class LinkGrid(Columns):
+class LinkGrid(QWidget):
     """What the link does. ``asym`` is the box for the card's corner."""
 
-    def __init__(self, program):
+    def __init__(self, program, opened=False):
+        super().__init__()
         self.asym = Bound(program.form, "asym")
-        super().__init__([LinkBlock(program, *group) for group in questions.LINK_ROWS], "form_width")
+        self.first = LinkBlock(program, questions.LINK_FIRST)
+        inside = ", ".join(field_name(name) for _down, _up, name, _about in questions.LINK_MORE)
+        self.more = Rare(program, "link_more", (T("win.link.more"), inside),
+                         questions.link_keys(questions.LINK_MORE),
+                         lambda: LinkBlock(program, questions.LINK_MORE, headed=False), opened)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(px("space_s"))
+        box.addWidget(self.first)
+        box.addWidget(self.more)
         self.refresh(None)
 
     def refresh(self, keys):
         self.asym.refresh()
-        for block in self.widgets:
-            block.refresh(keys)
+        self.first.refresh(keys)
+        self.more.refresh(keys)

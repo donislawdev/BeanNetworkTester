@@ -1,25 +1,41 @@
 <section class="hero">
   <h1>統計・接続・CSV ファイルの見方</h1>
-  <p class="lead">{{app.app.tabs.statistics}} タブの各カウンターが何を数えるか、{{app.app.tabs.connections}} タブの各列に何が入るか、プログラムが保存する各 CSV ファイルに何が含まれるか。名前と CSV の列は、このページを作るときにプログラムから読み取っています。</p>
+  <p class="lead">{{app.win.page.live}} ページの各カウンターが何を数えるか、{{app.app.tabs.connections}} ページの各列に何が入るか、プログラムが保存する各 CSV ファイルに何が含まれるか。名前と CSV の列は、このページを作るときにプログラムから読み取っています。</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="セッション実行中の {{app.win.page.live}} ページ: 現在の速度、パケット、届かなかった割合、グラフ、カウンター"></a>
+  <figcaption>混み合ったカフェのネットワークを再現しているセッション。</figcaption>
+</figure>
+
 <section>
-  <h2>{{app.app.tabs.statistics}} タブのカウンター</h2>
-  <p>ダウンロード、アップロード、キューは今この瞬間の状態を示し、それ以外のカウンターはセッション開始からの合計です。どのカウンターにも統計 CSV の列があり、その名前を下に示します。</p>
+  <h2>{{app.win.page.live}} ページのカウンター</h2>
+  <p>ダウンロード、アップロード、キューは今この瞬間の状態を示し、それ以外のカウンターはセッション開始からの合計です。統計 CSV に列があるカウンターには、その列名を下に書いてあります。</p>
   {{page.counter_reference}}
-  <p>{{app.stats.overflow}}、{{app.stats.shutdown_dropped}}、{{app.stats.send_failed}} は、指定した劣化ではなくツール自身が失ったパケットです。見たもの・届けたもの・捨てたものの計算を正しく保ちますが、実効ロスには含まれません。どれかがゼロより大きければ、測っているロスの一部はツールのせいです。値を右クリックするとその値をコピーでき、{{app.buttons.copy_counters}} を使うと画面どおりに全行をコピーできるので、不具合の報告に便利です。</p>
+  <p>{{app.stats.overflow}}、{{app.stats.shutdown_dropped}}、{{app.stats.send_failed}}
+  は、指定した劣化ではなくツール自身が失ったパケットです。見たもの・届けたもの・捨てたものの計算を正しく保ちますが、<strong>{{app.win.live.lost}}</strong>
+  には含まれません。どれかがゼロより大きければ、測っているロスの一部はツールのせいです。値を右クリックするとその値をコピーでき、{{app.win.live.copy_all}}
+  を使うと画面どおりに全行をコピーできるので、不具合の報告に便利です。</p>
 </section>
 
 <section>
-  <h2>{{app.app.tabs.connections}} タブの列</h2>
+  <h2>{{app.app.tabs.connections}} ページの列</h2>
   <p>接続ごとに 1 行で、どの列も見出しをクリックすると並べ替えられ、各見出しにはツールチップで同じ説明が付いています。</p>
   {{page.column_reference}}
 </section>
 
 <section>
   <h2>CSV ファイルの保存先</h2>
-  <p>{{app.app.tabs.statistics}} タブの {{app.buttons.export_csv}} は、自分用のフォルダーにある 1 つのファイルに行を追加します。Windows では <code>%LOCALAPPDATA%\BeanNetworkTester</code>、Linux パッケージでは <code>~/.config/BeanNetworkTester</code>、ソースから動かすときはプロジェクトのフォルダーです。別の場所に置くには <code>BEAN_DATA_DIR</code> を設定します。各行には、時刻、キャプチャが絞り込まれていたかどうか、そして上に示した名前でカウンターが入ります。</p>
-  <p>表のエクスポート（{{app.buttons.export_conns}}、またはツールの {{app.tools.sockets.export}}）は保存先を尋ね、日付と時刻の入った名前を提案するので、2 回目のエクスポートが 1 回目を上書きしません。プログラムが保存したファイルのフルパスは、毎回ログに出ます。</p>
+  <p>{{app.win.page.live}} ページの {{app.buttons.export_csv}}
+  では、保存するものを選べます。カウンターとセッションの詳細、時間ごとの速度、イベントのどれかを、好きな場所のファイルに保存します。複数の時点を 1
+  つの表にまとめたいときは、自分用のフォルダーにある 1 つのファイルにカウンターを 1 行ずつ追加することもできます。Windows では
+  <code>%LOCALAPPDATA%\BeanNetworkTester</code>、Linux パッケージでは
+  <code>~/.config/BeanNetworkTester</code>、ソースから動かすときはプロジェクトのフォルダーです。別の場所に置くには
+  <code>BEAN_DATA_DIR</code> を設定します。各行には、時刻、キャプチャが絞り込まれていたかどうか、そして上に示した名前でカウンターが入ります。</p>
+  <p>表のエクスポート（{{app.win.conn.export}}、またはツールの {{app.tools.common.export}}）は保存先を尋ね、日付と時刻の入った名前を提案するので、2
+  回目のエクスポートが 1 回目を上書きしません。プログラムが保存したファイルのフルパスは、毎回ログに出ます。</p>
 </section>
 
 <section>

@@ -1,27 +1,34 @@
 <section class="hero">
   <h1>Statistici, conexiuni și fișiere CSV explicate</h1>
-  <p class="lead">Ce numără fiecare contor din fila {{app.app.tabs.statistics}}, ce conține fiecare
-  coloană a filei {{app.app.tabs.connections}} și ce se află în fiecare fișier CSV pe care îl
+  <p class="lead">Ce numără fiecare contor din pagina {{app.win.page.live}}, ce conține fiecare
+  coloană a paginii {{app.app.tabs.connections}} și ce se află în fiecare fișier CSV pe care îl
   salvează programul. Numele și coloanele CSV sunt citite din program atunci când este generată
   această pagină.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Pagina {{app.win.page.live}} în timpul unei sesiuni: viteza de acum, pachetele, partea nelivrată, un grafic și contoarele"></a>
+  <figcaption>O sesiune care imită rețeaua unei cafenele aglomerate.</figcaption>
+</figure>
+
 <section>
-  <h2>Contoarele din fila {{app.app.tabs.statistics}}</h2>
+  <h2>Contoarele din pagina {{app.win.page.live}}</h2>
   <p>Descărcarea, încărcarea și coada arată ce se întâmplă chiar acum; toate celelalte contoare se
-  adună de la începutul sesiunii. Fiecare are și o coloană în CSV-ul de statistici, numită mai
-  jos.</p>
+  adună de la începutul sesiunii. Dacă un contor are și o coloană în CSV-ul de statistici, numele
+  coloanei e scris sub el.</p>
   {{page.counter_reference}}
-  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} și {{app.stats.send_failed}} sunt
-  pachete pierdute chiar de unealtă, nu degradarea pe care ai cerut-o. Ele țin corectă socoteala
-  pachetelor văzute, livrate și aruncate, dar nu fac parte din pierderea efectivă: dacă oricare dintre
-  ele trece de zero, o parte din pierderea pe care o măsori vine de la unealtă. Un clic dreapta pe o
-  valoare o copiază, iar {{app.buttons.copy_counters}} copiază fiecare rând așa cum apare pe ecran,
-  util pentru un raport de eroare.</p>
+  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} și {{app.stats.send_failed}} sunt pachete
+  pierdute chiar de unealtă, nu degradarea pe care ai cerut-o. Ele țin corectă socoteala pachetelor
+  văzute, livrate și aruncate, dar nu intră în <strong>{{app.win.live.lost}}</strong>: dacă oricare
+  dintre ele trece de zero, o parte din pierderea pe care o măsori vine de la unealtă. Un clic
+  dreapta pe o valoare o copiază, iar {{app.win.live.copy_all}} copiază fiecare rând așa cum apare
+  pe ecran, util pentru un raport de eroare.</p>
 </section>
 
 <section>
-  <h2>Coloanele filei {{app.app.tabs.connections}}</h2>
+  <h2>Coloanele paginii {{app.app.tabs.connections}}</h2>
   <p>Un rând pentru fiecare conexiune, fiecare coloană se sortează din antetul ei, iar fiecare antet
   poartă aceeași explicație ca sfat.</p>
   {{page.column_reference}}
@@ -29,15 +36,16 @@
 
 <section>
   <h2>Unde ajung fișierele CSV</h2>
-  <p>{{app.buttons.export_csv}} din fila {{app.app.tabs.statistics}} adaugă un rând într-un fișier din
-  propriul tău folder: <code>%LOCALAPPDATA%\BeanNetworkTester</code> pe Windows,
-  <code>~/.config/BeanNetworkTester</code> pentru pachetul Linux și folderul proiectului când rulează
-  din codul sursă. Setează <code>BEAN_DATA_DIR</code> ca să îl ții în altă parte. Fiecare rând conține
-  ora, dacă interceptarea a fost restrânsă, apoi contoarele, sub numele date mai sus.</p>
-  <p>Exportul unui tabel, {{app.buttons.export_conns}} sau {{app.tools.sockets.export}} din unelte,
-  întreabă unde să salveze și propune un nume cu data și ora, ca un al doilea export să nu îl
-  înlocuiască pe primul. Jurnalul arată calea completă a fiecărui fișier pe care îl salvează
-  programul.</p>
+  <p>{{app.buttons.export_csv}} din pagina {{app.win.page.live}} te lasă să alegi ce salvezi:
+  contoarele cu detaliile sesiunii, viteza în timp sau evenimentele, fiecare în fișierul dorit. Ca
+  să aduni mai multe momente într-un singur tabel, poate și să adauge un rând cu contoarele într-un
+  fișier din propriul tău folder: <code>%LOCALAPPDATA%\BeanNetworkTester</code> pe Windows,
+  <code>~/.config/BeanNetworkTester</code> pentru pachetul Linux și folderul proiectului când
+  rulează din codul sursă. Setează <code>BEAN_DATA_DIR</code> ca să îl ții în altă parte. Fiecare
+  rând conține ora, dacă interceptarea a fost restrânsă, apoi contoarele, sub numele date mai sus.</p>
+  <p>Exportul unui tabel, {{app.win.conn.export}} sau {{app.tools.common.export}} din unelte, întreabă
+  unde să salveze și propune un nume cu data și ora, ca un al doilea export să nu îl înlocuiască pe
+  primul. Jurnalul arată calea completă a fiecărui fișier pe care îl salvează programul.</p>
 </section>
 
 <section>

@@ -16,6 +16,9 @@ class Desk:
         """Put the text on the clipboard. Did it get there?"""
         return False
 
+    def tell(self, _words, _good=True):
+        """A word about what a press has just done, beside the place it was pressed at. It goes by itself."""
+
     def flash(self):
         """Point at the window from behind another program."""
 

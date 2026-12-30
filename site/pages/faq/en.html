@@ -19,20 +19,21 @@
 
 <section>
   <h2>How do I undo it?</h2>
-  <p>STOP. Closing the program does the same, and so does a time limit if you set one. If the tool
+  <p><strong>{{app.win.bar.stop}}</strong>. Closing the program does the same, and so does a time limit if you set one. If the tool
   itself dies mid-session, a watchdog inside it shuts the capture down rather than leaving your
   network impaired - a session must never outlive the program that started it.</p>
 </section>
 
 <section>
   <h2>Does it send anything anywhere?</h2>
-  <p>Not on its own. There is no analytics, no crash reporting to a service and no update
-  check. The one tool that sends anything is {{app.tools.ping.tab}} on the {{app.app.tabs.tools}} tab: it
-  sends echo requests to the address you type, from {{app.tools.ping.start}} to
-  {{app.tools.ping.stop}}. The only other outgoing connection is opening a page in your browser -
-  the support page or the project's page on GitHub - after you click its button. It
-  intercepts your traffic, so that traffic must never leave your machine, and this page you are
-  reading loads nothing from anyone else either.</p>
+  <p>Not on its own. There is no analytics, no crash reporting to a service and no update check. Some
+  tools on the {{app.app.tabs.tools}} page do send packets, such as {{app.tools.ping.tab}} or
+  {{app.tools.portscan.tab}}: each only after you press its button. The <a
+  href="{{site.repo_url}}#privacy-no-telemetry">README</a> lists what each one sends and where. The
+  only other outgoing connection is opening a page in your browser - the support page or the
+  project's page on GitHub - after you click its button. It intercepts your traffic, so that traffic
+  must never leave your machine, and this page you are reading loads nothing from anyone else
+  either.</p>
 </section>
 
 <section>

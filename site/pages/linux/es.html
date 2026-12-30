@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>No todos los números se trasladan uno a uno. netem solo retrasa lo que sale de la interfaz, y esta herramienta captura los dos sentidos, así que <code>--latency 100</code> añade unos 200 ms a un viaje de ida y vuelta: añada <code>--filter out</code> para retrasar solo lo que sale. Una velocidad de netem está en bits por segundo, y el límite de velocidad aquí en KB/s. La <a href="../netem-para-windows/">página de netem</a> explica cada diferencia.</p>
 </section>
@@ -38,7 +38,9 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>Qué necesita</h2>
   <ul>
-    <li><strong>El paquete</strong> de la página de versiones, un <code>.tar.gz</code> con su propio Python y su propio Tk. Se construye en Ubuntu 24.04 y se comprueba en Ubuntu 24.04 y 26.04, para x86_64, y necesita glibc 2.38 o posterior.</li>
+    <li><strong>El paquete</strong> de la página de versiones, un <code>.tar.gz</code> con su propio
+    Python y su propio Qt. Se construye en Debian 12 y se comprueba en Ubuntu 24.04 y 26.04, para
+    x86_64, y necesita glibc 2.35 o posterior.</li>
     <li><strong>El kernel</strong>: Linux 5.10 o posterior, compilado con BTF. La captura funciona con eBPF.</li>
     <li><strong>Root</strong>, o las capacidades CAP_BPF, CAP_PERFMON, CAP_NET_ADMIN y CAP_NET_RAW. La ventana pide la contraseña de un administrador en el propio diálogo del escritorio, la línea de comandos necesita <code>sudo</code>, y <code>--simulate</code> no necesita ninguna de las dos.</li>
   </ul>
@@ -51,7 +53,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>Las herramientas de red también funcionan en Linux</h2>
-  <p>La pestaña {{app.app.tabs.tools}} responde a preguntas antes y durante una prueba: {{app.tools.ping.tab}} (un ping continuo con gráfico), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (lo que el kernel guarda de cada conexión, como lo muestra <code>ss -ti</code>) y {{app.tools.adapters.tab}} (como los muestran <code>ip addr</code> e <code>ip route</code>). {{app.tools.tcphealth.tab}} y {{app.tools.adapters.tab}} no necesitan <code>sudo</code>, y {{app.tools.ping.tab}} solo lo necesita donde el sistema no deja a su grupo enviar pings, como en Ubuntu 24.04.</p>
+  <p>La página {{app.app.tabs.tools}} responde a preguntas antes y durante una prueba: {{app.tools.ping.tab}} (un ping continuo con gráfico), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (lo que el kernel guarda de cada conexión, como lo muestra <code>ss -ti</code>) y {{app.tools.adapters.tab}} (como los muestran <code>ip addr</code> e <code>ip route</code>). {{app.tools.tcphealth.tab}} y {{app.tools.adapters.tab}} no necesitan <code>sudo</code>, y {{app.tools.ping.tab}} solo lo necesita donde el sistema no deja a su grupo enviar pings, como en Ubuntu 24.04.</p>
 </section>
 
 <section>

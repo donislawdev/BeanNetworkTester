@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>Con la scheda {{app.app.tabs.tools}}</h2>
-  <p>La scheda <strong>{{app.app.tabs.tools}}</strong> risponde alle stesse domande senza console:</p>
+  <h2>Con la pagina {{app.app.tabs.tools}}</h2>
+  <p>La pagina <strong>{{app.app.tabs.tools}}</strong> risponde alle stesse domande senza console:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> elenca ogni socket TCP e UDP del computer, come <code>netstat -ano</code>: cosa è in ascolto, cosa è connesso, lo stato e il programma proprietario. Non serve una sessione. Cerca con <code>lport:8080</code> o <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> pone la domanda del tuo server: un programma può usare questa porta? Scrivi 8080, un elenco come <code>80, 443</code> o un intervallo come <code>9000-9100</code> e premi <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> controlla ogni porta da 1 a 65535. Ogni porta viene provata per TCP e UDP, in IPv4 e IPv6, e segnata come <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (con il programma e il suo PID) o <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Quando sai chi ce l'ha</h2>
-  <p>Fai clic con il tasto destro su una riga di una delle due tabelle per prendere di mira il programma che tiene la porta. Questo compila soltanto il campo del bersaglio, e non cambia nulla finché non premi <strong>{{app.buttons.start}}</strong>. Il passo successivo è in <a href="../puntare-a-una-app/">puntare a una app</a>.</p>
+  <p>Fai clic con il tasto destro su una riga di una delle due tabelle per prendere di mira il programma che tiene la porta. Questo compila soltanto il campo del bersaglio, e non cambia nulla finché non premi <strong>{{app.win.bar.start}}</strong>. Il passo successivo è in <a href="../puntare-a-una-app/">puntare a una app</a>.</p>
 </section>
 
 <section>

@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>Avec l'onglet {{app.app.tabs.tools}}</h2>
-  <p>L'onglet <strong>{{app.app.tabs.tools}}</strong> répond aux mêmes questions sans console :</p>
+  <h2>Avec la page {{app.app.tabs.tools}}</h2>
+  <p>La page <strong>{{app.app.tabs.tools}}</strong> répond aux mêmes questions sans console :</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> liste chaque socket TCP et UDP de l'ordinateur, comme <code>netstat -ano</code> : ce qui écoute, ce qui est connecté, son état et le programme qui le possède. Aucune session n'est nécessaire. Cherchez avec <code>lport:8080</code> ou <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> pose la question de votre serveur : un programme peut-il utiliser ce port ? Saisissez 8080, une liste comme <code>80, 443</code> ou une plage comme <code>9000-9100</code>, puis appuyez sur <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> vérifie tous les ports de 1 à 65535. Chaque port est essayé en TCP et en UDP, en IPv4 et en IPv6, et marqué <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (avec le programme et son PID) ou <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Une fois que vous savez qui l'a</h2>
-  <p>Faites un clic droit sur une ligne de l'un ou l'autre tableau pour cibler le programme qui tient le port. Cela ne fait que remplir le champ de cible, et rien ne change avant d'appuyer sur <strong>{{app.buttons.start}}</strong>. La suite est dans <a href="../cibler-une-application/">cibler une application</a>.</p>
+  <p>Faites un clic droit sur une ligne de l'un ou l'autre tableau pour cibler le programme qui tient le port. Cela ne fait que remplir le champ de cible, et rien ne change avant d'appuyer sur <strong>{{app.win.bar.start}}</strong>. La suite est dans <a href="../cibler-une-application/">cibler une application</a>.</p>
 </section>
 
 <section>

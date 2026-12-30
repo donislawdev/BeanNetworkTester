@@ -12,7 +12,7 @@ from ..widgets.base import label, px, set_tip
 from ..widgets.boxes import Banner, Card, Together
 from ..widgets.buttons import Button
 from ..widgets.facts import Fact
-from ..widgets.popup import Menu
+from ..widgets.popup import MenuButton
 from ..widgets.scroll import FitScroll
 from .networks import OwnNetworks
 
@@ -53,12 +53,9 @@ class Aside(QWidget):
     def _files(self):
         self.save = Button(T("win.sum.save"), "bookmark", tip=T("win.sum.save_tip"),
                            on_click=lambda: OwnNetworks(self.program, self).save())
-        file = Button(T("win.sum.file"), "down", icon_last=True, tip=T("win.sum.file_tip"))
-        menu = Menu(file)
-        menu.addAction(T("win.sum.to_file"), lambda: files.save_settings(self.program))
-        menu.addAction(T("win.sum.from_file"), lambda: files.open_settings(self.program))
-        file.setMenu(menu)
-        return Together(self.save, file)
+        return Together(self.save, MenuButton(T("win.sum.file"), lambda: [
+            (T("win.sum.to_file"), lambda: files.save_settings(self.program)),
+            (T("win.sum.from_file"), lambda: files.open_settings(self.program))], tip=T("win.sum.file_tip")))
 
     def _title(self):
         """Whose values these are: of a start, of "Apply changes", of the next start only, of the session."""

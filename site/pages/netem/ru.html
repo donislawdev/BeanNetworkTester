@@ -11,17 +11,17 @@
     <tr><td><code>delay 100ms</code></td><td>{{app.fields.latency}}</td><td><code>--latency 100</code></td></tr>
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <ul>
-    <li><strong>Потери сериями.</strong> Значение корреляции в netem - это не длина серии. {{app.fields.loss_burst}} - средняя длина серии подряд потерянных пакетов, ближайший аналог.</li>
-    <li><strong>Перестановка.</strong> Процента перестановки нет. Всплеск задерживает один пакет, и отправленные после него его обгоняют, а счётчик переставленных пакетов на странице {{app.app.tabs.statistics}} показывает, случилось ли это на самом деле.</li>
-    <li><strong>Размер очереди.</strong> Параметр limit в netem считается в пакетах. {{app.fields.buffer}} - это время в миллисекундах.</li>
+    <li><strong>Потери сериями.</strong> Значение корреляции в netem - это не длина серии. {{app.win.link.loss_burst}} - средняя длина серии подряд потерянных пакетов, ближайший аналог.</li>
+    <li><strong>Перестановка.</strong> Процента перестановки нет. Всплеск задерживает один пакет, и отправленные после него его обгоняют, а счётчик переставленных пакетов на странице {{app.win.page.live}} показывает, случилось ли это на самом деле.</li>
+    <li><strong>Размер очереди.</strong> Параметр limit в netem считается в пакетах. {{app.win.link.buffer}} - это время в миллисекундах.</li>
   </ul>
 </section>
 
@@ -52,7 +52,7 @@
     <tr><td>LTE</td><td>{{app.presets.lte}}</td></tr>
     <tr><td>WiFi</td><td>{{app.presets.good_wifi}}</td></tr>
     <tr><td>Very Bad Network</td><td>{{app.presets.terrible}}</td></tr>
-    <tr><td>Edge</td><td>Для него профиля нет. Введите ограничение скорости и задержку сами, а затем сохраните их как собственный профиль кнопкой {{app.buttons.save_as}}.</td></tr>
+    <tr><td>Edge</td><td>Для него профиля нет. Введите ограничение скорости и задержку сами, а затем сохраните их как собственный профиль кнопкой {{app.win.sum.save}}.</td></tr>
   </table>
   <p>Числа не от Apple, поэтому воспринимайте профиль как отправную точку. Все значения, которые задаёт профиль, перечислены на <a href="../tablicy-spravochnik/">справочной странице</a>.</p>
 </section>

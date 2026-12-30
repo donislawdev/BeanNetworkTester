@@ -80,11 +80,16 @@ class Toolbox:
         """Tells whoever shows it when another set of tools works than a moment ago, or needs the clock."""
         now = self.working, self.beats
         if now != self._were:
-            self._were = now
+            over, self._were = self._were[0] - now[0], now
             self.changed.emit()
+            for state in map(self.states.get, over):
+                if state.achieved:
+                    self.program.support.did(by_hand=state.halted)
 
     def closing(self):
         """The window goes away, and nothing may be sent after that."""
+        if self.working:
+            self.program.support.did(by_hand=False)
         for state in self.states.values():
             with crashlog.quiet(f"window.toolbox.{state.tool.id}"):
                 state.stop()

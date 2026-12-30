@@ -13,7 +13,7 @@
     <li><strong>运行环境：</strong>Windows 10 和 Windows 11，64 位。Linux：64 位（x86_64），已在 Ubuntu 24.04 和 26.04 上验证。</li>
     <li><strong>需要：</strong>管理员权限，因为流量由驱动程序捕获。在 Linux 上需要 root 权限和 5.10 或更新的内核。</li>
     <li><strong>安装：</strong>无需安装。把 zip 解压到任意位置即可运行。也可以使用 <code>.msi</code> 安装程序，它会添加“开始”菜单项，并把程序加入 <code>PATH</code>（需要管理员权限）。在 Linux 上，解压 <code>.tar.gz</code> 即可。</li>
-    <li><strong>是否发送数据：</strong>不会自行发送。没有遥测，没有更新检查。{{app.tools.ping.tab}} 工具只向你输入的地址发送。</li>
+    <li><strong>是否发送数据：</strong>不会自行发送。没有遥测，没有更新检查。{{app.app.tabs.tools}} 页面上的工具只在你按下它们的按钮之后才会发送。</li>
     <li><strong>模式：</strong>一个窗口，以及同一个文件作为命令行工具。</li>
     <li><strong>源码：</strong><a href="{{site.repo_url}}">在 GitHub 上</a>，采用相同的许可证。</li>
   </ul>
@@ -52,10 +52,11 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>在 Linux 上</h2>
-  <p>这个安装包就是同一个程序，自带 Python 和 Tk，因此不需要事先安装任何东西。解压，加入应用程序菜单，然后启动：</p>
+  <p>这个安装包就是同一个程序，自带 Python 和 Qt，因此不需要事先安装任何东西。解压，加入应用程序菜单，然后启动：</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>如果不用 <code>sudo</code> 启动，窗口会在桌面自带的对话框中请求管理员密码。安装包需要 glibc 2.38 或更新版本，因此 Ubuntu 22.04 和 Debian 12 太旧，无法运行。Linux 版与 Windows 版的不同之处见 <a href="{{site.repo_url}}#linux-package">README</a>。</p>
+  <p>如果不用 <code>sudo</code> 启动，窗口会在桌面自带的对话框中请求管理员密码。安装包需要 glibc 2.35 或更新版本，Ubuntu 22.04、Debian 12
+  及更新的系统都已具备。Linux 版与 Windows 版的不同之处见 <a href="{{site.repo_url}}#linux-package">README</a>。</p>
 </section>

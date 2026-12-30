@@ -15,12 +15,19 @@
 
 <section>
   <h2>Wie mache ich es rückgängig?</h2>
-  <p>{{app.buttons.stop}}. Das Schließen des Programms bewirkt dasselbe, und auch ein Zeitlimit, falls du eines gesetzt hast. Stirbt das Tool selbst mitten in der Sitzung, beendet ein Watchdog darin die Erfassung, statt dein Netzwerk gestört zu lassen: Eine Sitzung darf nie das Programm überleben, das sie gestartet hat.</p>
+  <p><strong>{{app.win.bar.stop}}</strong>. Das Schließen des Programms bewirkt dasselbe, und auch ein Zeitlimit, falls du eines gesetzt hast. Stirbt das Tool selbst mitten in der Sitzung, beendet ein Watchdog darin die Erfassung, statt dein Netzwerk gestört zu lassen: Eine Sitzung darf nie das Programm überleben, das sie gestartet hat.</p>
 </section>
 
 <section>
   <h2>Sendet es irgendetwas irgendwohin?</h2>
-  <p>Nicht von sich aus. Es gibt keine Analytik, keine Absturzberichte an einen Dienst und keine Update-Prüfung. Das einzige Werkzeug, das etwas sendet, ist {{app.tools.ping.tab}} im Tab {{app.app.tabs.tools}}: Es sendet Echo-Anfragen an die Adresse, die du eingibst, von {{app.tools.ping.start}} bis {{app.tools.ping.stop}}. Die einzige andere ausgehende Verbindung ist das Öffnen einer Seite in deinem Browser - der Support-Seite oder der Projektseite auf GitHub -, nachdem du auf ihre Schaltfläche geklickt hast. Es fängt deinen Datenverkehr ab, also darf dieser Datenverkehr deinen Rechner nie verlassen, und auch diese Seite, die du gerade liest, lädt nichts von anderen.</p>
+  <p>Nicht von sich aus. Es gibt keine Analytik, keine Absturzberichte an einen Dienst und keine
+  Update-Prüfung. Einige Werkzeuge auf der Seite {{app.app.tabs.tools}} senden Pakete, zum Beispiel
+  {{app.tools.ping.tab}} oder {{app.tools.portscan.tab}}: jedes erst, nachdem du seine Schaltfläche
+  gedrückt hast. Die <a href="{{site.repo_url}}#privacy-no-telemetry">README</a> nennt, was jedes
+  davon wohin sendet. Die einzige andere ausgehende Verbindung ist das Öffnen einer Seite in deinem
+  Browser - der Support-Seite oder der Projektseite auf GitHub -, nachdem du auf ihre Schaltfläche
+  geklickt hast. Es fängt deinen Datenverkehr ab, also darf dieser Datenverkehr deinen Rechner nie
+  verlassen, und auch diese Seite, die du gerade liest, lädt nichts von anderen.</p>
 </section>
 
 <section>

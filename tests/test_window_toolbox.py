@@ -141,7 +141,7 @@ def test_favourites_stand_in_the_order_of_the_list_and_are_kept(tmp_path):
         program.tools.shelf.fold("home", True)
     with rig.running(tmp_path) as program:
         assert [tool.id for tool in program.tools.favourites()] == ["ping", "compare"]
-        assert program.tools.shelf.is_folded("home") and not program.networks.shelf.is_folded("home")
+        assert program.tools.shelf.is_folded("home") and not program.open_cards.has("home")
         program.tools.shelf.star("ping", False)
         assert [tool.id for tool in program.tools.favourites()] == ["compare"]
 
@@ -656,6 +656,8 @@ def test_the_numbers_of_a_ping_stand_beside_those_before_the_session_changed(pro
         T("win.ping.lost_of", lost=one.lost, sent=30, pct=f"{one.lost / 30 * 100:.1f}") for one in (now, before))
     assert said[T("win.ping.average")] == (f"{round(now.average())} ms", f"{round(before.average())} ms")
     assert T("tools.ping.part.none") in state.status() and T("tools.ping.part.start") in state.status()
+    assert state.verdict()[1] == T("tools.ping.verdict.some", target=state.named(), sent=30, lost=now.lost), \
+        "the sentence and the number under it are of the same pings"
     state.run.add(tool_answers.NOW + 60, state.run.results[-1].echo, (2, "STOP", ""), (3, "START", ""))
     assert state.figures()[0].value == "-", "the only ping of this part went before a change and came back after it"
     steady = put(program, "ping", "all").figures()
@@ -746,7 +748,7 @@ def test_a_ping_counts_to_its_number_and_ends(program, monkeypatch):
     finish(program, state)
     assert echoes.sent == [100] * 4 and state.run.sent == 4 and state.run.lost == 1
     assert state.verdict() == ("warn", T("tools.ping.verdict.some", target=state.named(), sent=4, lost=1))
-    assert "192.0.2.10" in state.named() and "example.com" in state.named()
+    assert state.named() == "example.com (192.0.2.10)"
     assert [ms for _at, ms in state.line] == [20, None, 24, 22]
     assert [one.seq for one in state.rows("ping")] == [4, 3, 2, 1], "the newest on top"
     assert [one.value for one in state.figures()][:2] == [T("win.ping.lost_of", lost=1, sent=4, pct="25.0"), "22 ms"]
@@ -990,7 +992,7 @@ def test_servers_are_read_before_anything_is_sent(program, world, monkeypatch):
     state.go()
     work(program, lambda: state.done)
     assert [row.place.typed for row in state.rows("compare")][0] == "eu-west.example.com"
-    assert "eu-west.example.com" in state.verdict()[1]
+    assert state.verdict()[1].split()[0] == "eu-west.example.com"
 
 
 # -- the tools that show this computer ---------------------------------------------------------------------------------------------------------- #

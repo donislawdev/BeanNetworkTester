@@ -87,7 +87,9 @@ def test_the_shortcuts_are_the_ones_that_work_now(program):
     start, clock = (hotkeys.pref_key(name) for name in ("start_stop", "countdown_window"))
     first = dict(helps.shortcuts(program))
     assert first["F1"] == T("win.key.help")
-    assert set(OPENS) < set(first) and {one.keys[0] for one in FIXED if one.does} < set(first)
+    assert {one.keys[0] for one in FIXED if one.does} < set(first)
+    pages = first[f"Ctrl+1 - {len(OPENS)}"]
+    assert all(T(page.title) in pages for page in OPENS.values()), "one line for all of them"
     assert "Ctrl+Shift+K" not in first, "the page for the people who build the window"
     program.prefs.put(start, "Ctrl+Shift+B")
     program.prefs.put(clock, "")
@@ -95,6 +97,9 @@ def test_the_shortcuts_are_the_ones_that_work_now(program):
     said = dict(now)
     assert len(said) == len(now) and "" not in said, "every key once, and nothing without one"
     assert said["Ctrl+Shift+B"] == T("win.keys.start_stop") and T("win.keys.clock") not in said.values()
+    program.prefs.put(clock, "Ctrl+2")
+    said = dict(helps.shortcuts(program))
+    assert said["Ctrl+2"] == T("win.keys.clock") and {"Ctrl+1", "Ctrl+3"} < set(said), "one of them does something else"
 
 
 def test_keys_a_person_took_for_something_else_are_listed_once(program):

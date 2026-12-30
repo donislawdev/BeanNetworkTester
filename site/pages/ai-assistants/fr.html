@@ -30,7 +30,10 @@
 
 <section>
   <h2>Ou lancez-le depuis PyPI avec uvx</h2>
-  <p>Le paquet <code>beannetworktester</code> sur PyPI contient le même programme, pour Windows x64 et Linux x64 (glibc 2.39 ou plus récent, comme Ubuntu 24.04). Si vous avez uv, il n'y a rien d'autre à installer. Dans Claude Desktop, par exemple, ceci va dans <code>claude_desktop_config.json</code> :</p>
+  <p>Le paquet <code>beannetworktester</code> sur PyPI contient le même programme, pour Windows x64 et
+  Linux x64 (glibc 2.35 ou plus récent, comme Ubuntu 22.04). Si vous avez uv, il n'y a rien d'autre
+  à installer. Dans Claude Desktop, par exemple, ceci va dans
+  <code>claude_desktop_config.json</code> :</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +48,12 @@
 <section>
   <h2>Les deux interrupteurs</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong> : l'assistant voit l'état et les réglages du programme, quels programmes utilisent le réseau avec leurs adresses et leurs ports, comment se portent leurs connexions, vos cartes réseau et réglages de proxy (sans mots de passe), et si un port est libre. Il peut préparer un test avec vous, mais pas le lancer.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong> : l'assistant peut aussi lancer et arrêter des tests qui ralentissent ou bloquent le trafic d'un programme, d'une adresse ou d'un port qu'il désigne, et lancer {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} et {{app.tools.nat.tab}} depuis l'onglet {{app.app.tabs.tools}}. Un test a toujours besoin d'une cible. Un test qui ralentirait aussi l'application d'assistant elle-même n'est pas lancé tant que vous ne dites pas à l'assistant qu'il le peut. Cet interrupteur ne fonctionne que si le premier est activé.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong> : l'assistant peut aussi lancer et arrêter des tests qui ralentissent ou bloquent le trafic d'un programme, d'une adresse ou d'un port qu'il désigne, et lancer {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} et {{app.tools.nat.tab}} depuis la page {{app.app.tabs.tools}}. Un test a toujours besoin d'une cible. Un test qui ralentirait aussi l'application d'assistant elle-même n'est pas lancé tant que vous ne dites pas à l'assistant qu'il le peut. Cet interrupteur ne fonctionne que si le premier est activé.</p>
 </section>
 
 <section>
   <h2>Où ses tests tournent, et comment ils s'arrêtent</h2>
-  <p>Quand la fenêtre est ouverte, les tests de l'assistant y tournent : vous voyez chacun d'eux, et <strong>{{app.buttons.stop}}</strong> l'arrête. Un test simulé, et un test que l'assistant demande de faire tourner en arrière-plan, tourne à la place comme un programme séparé, et <strong>{{app.buttons.stop}}</strong> dans la fenêtre ne l'arrête pas. Fenêtre fermée, un vrai test sous Windows demande que l'application d'assistant tourne en administrateur, et sous Linux le système peut demander votre mot de passe avant chaque test. Un test simulé n'a besoin ni de l'un ni de l'autre.</p>
+  <p>Quand la fenêtre est ouverte, les tests de l'assistant y tournent : vous voyez chacun d'eux, et <strong>{{app.win.bar.stop}}</strong> l'arrête. Un test simulé, et un test que l'assistant demande de faire tourner en arrière-plan, tourne à la place comme un programme séparé, et <strong>{{app.win.bar.stop}}</strong> dans la fenêtre ne l'arrête pas. Fenêtre fermée, un vrai test sous Windows demande que l'application d'assistant tourne en administrateur, et sous Linux le système peut demander votre mot de passe avant chaque test. Un test simulé n'a besoin ni de l'un ni de l'autre.</p>
   <p>Désactiver un interrupteur, ou quitter l'application d'assistant, arrête en moins d'une seconde les tests qu'elle a lancés. Ses vérifications n'envoient plus rien, même si une requête déjà envoyée attend encore sa réponse. Sans droits d'administrateur (ou root sous Linux), certaines vérifications voient moins, et l'assistant apprend lesquelles, pour en tenir compte ou vous dire quoi changer.</p>
 </section>
 

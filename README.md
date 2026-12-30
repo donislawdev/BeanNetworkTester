@@ -30,8 +30,8 @@
 on a poor connection. Like Clumsy or NetLimiter, it lets you deliberately degrade the network -
 add ping, drop packets, cap the speed, tear connections down, and more. It works by intercepting
 traffic with the **[WinDivert](https://www.reqrypt.org/windivert.html)** driver (via
-**[PyDivert](https://github.com/ffalcinelli/pydivert)**), and offers both a clear windowed
-interface with tooltips and a command-line mode for CI.
+**[PyDivert](https://github.com/ffalcinelli/pydivert)**), and has both a window that says in words
+what it will do and a command line for CI.
 
 ⭐ **If it saved you time, leave a star.** That is how the next tester who needs it finds out it
 exists.
@@ -52,14 +52,14 @@ exists.
 - **Aim at what you choose** - one app or many (by process name or PID), remote IPs and ports, one
   address family, or one part of a call (its STUN checks, its TURN control messages, its media).
   Choose nothing and it covers the whole computer.
-- **Presets and saved profiles** - 56k modem, Cafe WiFi, Satellite, In-flight Wi-Fi and more.
+- **Ready networks, and your own** - 56k modem, Cafe, Satellite, In-flight Wi-Fi and more.
 - **Run scripted scenarios** - timed steps that change the network on their own.
 - **Schedule the speed limit** - a repeating timeline of rates, without writing a scenario.
 - **Reproducible by seed** - replay the exact same random loss and jitter.
 - **Hand a bug over** - a report with every setting, the counters and the command line that
   repeats the run.
-- **Watch it live** - chart, counters, a searchable connections table and an event log.
-- **Export to CSV** - session statistics and a snapshot of the connections table.
+- **Watch it live** - chart, counters, a searchable table of connections and a list of events.
+- **Export to CSV** - the counters, the speed over time, the events and the table of connections.
 - **Command-line mode** - scriptable for CI, with exit codes and JSON output.
 - **In your tests** - a pytest fixture and a Playwright Test fixture slow the real network
   for one test, aimed at one server.
@@ -121,15 +121,16 @@ exists.
    On Linux, the **`.tar.gz`**: see [the Linux package](#linux-package).
 2. Run `BeanNetworkTester.exe` - the program **asks for administrator rights by itself**
    (WinDivert needs them). From the repository: `python bean_network_tester.py`.
-3. Pick a preset from the "Profiles" list (e.g. "3G network") and click **START**.
+3. Press a network, such as *3G network*, and then **Start session**. **Stop session** brings your
+   normal network back.
 
 The **same file** runs the text mode: `BeanNetworkTester.exe --simulate --loss 10 --duration 5`.
 
-At the top of the window an "Active: ..." bar summarises what you are doing right now
-(e.g. *Active: +150 ms ping, 1% loss, download <= 384 KB/s*). Hover any field to get a
-tooltip explaining what it does.
+Until you choose a program on the **Target** tab, a session affects every program on this computer.
+The bar at the top always says what the session does and to whom. Point at a field to read what it
+does, or press `F1` for help on the page.
 
-> Note: selecting a preset only fills in the fields - impairment starts only on **START**.
+> Choosing a network only fills in the values. Nothing changes until you press **Start session**.
 > Without administrator rights the WinDivert driver will not load.
 
 Looking for one specific task rather than the full manual below? The
@@ -145,16 +146,13 @@ The window speaks **19 languages**: English, Brazilian Portuguese, Chinese (Simp
 Traditional), Czech, Dutch, French, German, Indonesian, Italian, Japanese, Korean, Polish, Romanian,
 Russian, Spanish, Turkish, Ukrainian and Vietnamese. Until you choose one, the program starts in the
 language of your system when it has it, and in English when it does not. The **Language** list in
-the Settings window (the gear in the top-right corner) switches it at any time and your choice is
-remembered - the UI rebuilds in the chosen language while keeping your current settings.
+**Settings** switches it at once, also during a session, and your choice is remembered.
 
 Each language is one file, **`lang/<code>.json`**. On startup the app **scans the `lang/`
 directory** and lists every language it finds there.
 
-**Everything** in the interface is translated: tabs, labels, buttons, tooltips, column headers,
-statistics, the session panel, the event log, log messages, dialogs, and error messages
-(exceptions shown to the user). The code uses **keys** only (e.g. `app.tabs.statistics`) and the
-text comes from the language file. When a key is missing in the chosen language English is used,
+**Everything** in the window is translated, down to the log and the error messages. The code uses
+**keys** only (e.g. `win.bar.start`) and the text comes from the language file. When a key is missing in the chosen language English is used,
 and as a last resort the key itself. (The command line - CLI - is **always in English**,
 regardless of system and UI language.)
 
@@ -165,9 +163,17 @@ crash the app: when you choose that language, the window says so and keeps the o
 
 ## Requirements
 
-- Windows 10/11 (64-bit), Python 3.10+ (with the tcl/tk option)
+- Windows 10/11 (64-bit)
 - Administrator rights
-- `pydivert` (traffic capture), `psutil` (a fallback, see below)
+- From source: Python 3.10+ with `pydivert` (traffic capture) and `psutil` (a fallback, see below), and
+  `PySide6-Essentials` (Qt) for the window. The downloads carry all of them.
+
+```bash
+pip install --require-hashes -r requirements.txt -r requirements-gui.txt
+python bean_network_tester.py
+```
+
+The command line does not need Qt: without the window, `requirements.txt` is enough.
 
 Installing from source works on Python 3.10 and newer. CI tests and builds on **3.15 only** -
 that is the version the released `.exe` is frozen with, so older ones are supported but not
@@ -186,9 +192,9 @@ Linux it is what `--target` reads.
 ### Linux package
 
 From 1.0.0 every release carries `BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz`: the same program,
-frozen with its own Python and Tk, so nothing needs installing first. It is built on
-Ubuntu 24.04 and checked on Ubuntu 24.04 and 26.04, for x86_64. It needs glibc 2.38 or newer, so other distributions that new often run it
-too, and older ones such as Ubuntu 22.04 and Debian 12 do not.
+frozen with its own Python and Qt, so nothing needs installing first. It is for x86_64 and needs
+glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora, openSUSE and Arch of today have it. The window
+needs a desktop with X11 or Wayland.
 
 ```bash
 tar -xzf BeanNetworkTester-v1.0.0-linux-x64.tar.gz
@@ -204,7 +210,7 @@ sudo ./BeanNetworkTester --dst-ip 203.0.113.10 --latency 100 --duration 30
 - Started without `sudo`, from the menu or as `./BeanNetworkTester`, the window asks for an
   administrator's password through polkit's `pkexec`, as described below. A capture from the
   command line needs `sudo`, and a `--simulate` session does not.
-- Your files (window state, profiles, settings) are in `~/.config/BeanNetworkTester`
+- Your files (window state, networks, settings) are in `~/.config/BeanNetworkTester`
   (`$XDG_CONFIG_HOME` when it is set), and stay yours under `sudo` and `pkexec`.
 - The desktop's fonts and its connection to the display (fontconfig, FreeType, libxcb) come from
   the system, as every desktop has them. The kernel needs what the program from source needs:
@@ -335,12 +341,12 @@ It needs:
 - Linux 5.10 or newer built with BTF (`/sys/kernel/btf/vmlinux` exists), x86_64 or aarch64,
   glibc 2.28 or newer
 - root, or the capabilities CAP_BPF, CAP_PERFMON, CAP_NET_ADMIN and CAP_NET_RAW
-- run from a checkout, in a virtual environment (the window also needs Tk: `python3-tk` on
-  Ubuntu):
+- run from a checkout, in a virtual environment (`requirements-gui.txt` is for the window. On X11 it
+  also needs the system's `libxcb-cursor0`):
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install --require-hashes -r requirements.txt
+.venv/bin/python -m pip install --require-hashes -r requirements.txt -r requirements-gui.txt
 sudo .venv/bin/python -B -m beantester --doctor
 sudo .venv/bin/python -B -m beantester --dst-ip 203.0.113.10 --latency 100 --duration 30
 sudo .venv/bin/python -B bean_network_tester.py
@@ -369,7 +375,7 @@ exit code 1, as on Windows without administrator rights. Where Linux differs fro
 - `--target` reads the socket table, so the first exchange of a new connection can pass before the
   target applies.
 - When the tool cannot keep up, the kernel lets packets go around it unimpaired. The log, the
-  Statistics page, the JSON counters and the repro report say how many, and how many the driver
+  Live page, the JSON counters and the repro report say how many, and how many the driver
   dropped.
 - If a session is killed, the traffic it was holding stays held for about 3 seconds, then flows
   again. Its eBPF programs stay attached and let traffic through, and the next session removes
@@ -378,9 +384,9 @@ exit code 1, as on Windows without administrator rights. Where Linux differs fro
   defaults does not have (measured on Ubuntu 26.04). Either way there is nothing for
   `--cleanup-driver` to do.
 - IP fragments always pass through the tool, even those its filter does not match.
-- In the window, the files it saves (window state, profiles, CSV) stay yours under `sudo` and
+- In the window, the files it saves (window state, networks, CSV) stay yours under `sudo` and
   `pkexec`, and GitHub and Donate print their address instead of starting a browser as root.
-- Every tool on the Tools tab works.
+- Every tool on the Tools page works.
   Ping works without `sudo` where the system lets your group send pings (the setting
   `net.ipv4.ping_group_range`: Ubuntu 26.04 allows it, 24.04 does not). With `sudo` it sends
   through a raw socket, which needs the capability CAP_NET_RAW: root has it unless the system
@@ -390,13 +396,13 @@ exit code 1, as on Windows without administrator rights. Where Linux differs fro
   under load and Compare servers say how to allow them.
   A zone of an IPv6 address can be the interface's name (`fe80::1%eth0`). The
   Diagnostics help explains the Linux checks: capture rights, the kernel, BTF and pydivert.
-- **"Reset this connection"** on the Connections page works on Linux for TCP over IPv4 and IPv6,
+- **Reset this connection** on the Connections page works on Linux for TCP over IPv4 and IPv6,
   as root or with the capability CAP_NET_ADMIN. The program using the connection gets
   `ECONNABORTED`, and the other end gets a reset. It needs a kernel built with
   `CONFIG_INET_DIAG_DESTROY`: Ubuntu's is, WSL's is not, and there the entry is greyed out. A
   connection that is not in this system's list of connections has closed, or belongs to a
   container or another network namespace, and cannot be reset from here.
-- **Adapters** on the Tools tab works on Linux, without `sudo`. The adapters, their addresses,
+- **Adapters** works on Linux, without `sudo`. The adapters, their addresses,
   the gateways and the route to the internet come from the kernel's own tables, as `ip addr`
   and `ip route` show them, and the MAC address is written the way `ip` writes it. An adapter
   whose driver reports no state, such as the loopback or a WireGuard tunnel, is Up when it has
@@ -411,7 +417,7 @@ exit code 1, as on Windows without administrator rights. Where Linux differs fro
   not read. The desktop's settings are read with `gsettings`, as you, also under `sudo`: this
   is the one program the tool starts, and it sends nothing. There is no proxy for services as
   on Windows (WinHTTP).
-- **TCP health** on the Tools tab works on Linux, without `sudo`, also for connections of other
+- **TCP health** works on Linux, without `sudo`, also for connections of other
   users' programs: the kernel keeps these numbers for every TCP connection from the moment it
   opens, as `ss -ti` shows them. Linux keeps no newest single round trip and no highest one,
   and does not count fast resends or duplicate ACKs, so those rows are not shown. It does
@@ -423,371 +429,458 @@ exit code 1, as on Windows without administrator rights. Where Linux differs fro
 
 ## The window
 
-The window **adapts to the screen and to system scaling (DPI)**. The initial size is computed
-from the resolution (fits on 1366x768 and grows on Full HD / 2K / 4K), and every dimension -
-column widths, table row heights, chart margins, text wrapping - scales with the font. The
-program declares itself **Per-Monitor-V2 DPI aware**, so moving the window to a second monitor
-with different scaling does not blur the interface.
+<p align="center">
+  <img src="docs/window-simulation.png" alt="The Simulation page: ready networks, the values of the link, and a list of what Start will do" width="820">
+</p>
 
-Window size and position, the selected tab, language, collapsed sections, the log/tabs split, the
-sort order of the Connections table and of the event log, and how every table is arranged are
-remembered in `bean_network_tester_ui.json` (next to the profiles). The saved geometry is validated
-before use - a window left on a second monitor opens there again, and if that monitor is gone it
-returns to the centre of the current screen.
+The panel on the left leads to the pages. The bar at the top is the same on every page: it says
+whether a session runs, what it does and to which programs, and it holds **Start session**,
+**Stop session** and **Apply changes**.
 
-**Every table can be arranged your way.** Drag a column heading to move the column, and
-right-click it to hide it or move it by one place. The button in the table's top right corner
-opens a list of all its columns, where you choose which ones to show and in what order. Drag the
-line between two headings to set a width, or double-click it to make the column as wide as the
-text on screen needs. Each table keeps its own order, hidden columns and widths for the next run.
+| Page | What it is for |
+|---|---|
+| **Simulation** | Choose the network to imitate and what it is for |
+| **Live** | What happens to your traffic now, the events and the details of the session |
+| **Connections** | Every connection that went through the program, with what it lost |
+| **Tools** | Ping, port scan, open sockets and ten more, also without a session |
+| **Settings** | Theme, sizes, language, shortcuts and AI assistants |
+| **About** | Version, licences, and the folder with your files |
 
-`Ctrl+A` selects every row and `Ctrl+C` copies the selected rows. The right-click menu also copies
-the single value you clicked, or the rows with the column names above them. What you get is what
-you see: the visible columns, in their order.
+`F1` explains the page you are on, and pointing at a field says what it does. The arrow at the top
+of the panel, or `Ctrl+B`, folds the panel to its icons when you want more room.
 
-- **Control** - all impairment settings, grouped into **collapsible sections** (the collapsed
-  state is remembered). On a wide window the sections lay out **in two columns** (instead of one
-  narrow column and an empty right half), so there is far less scrolling. The whole tab scrolls -
-  including with the **mouse wheel**.
-- **Statistics** - three sub-tabs, so nothing is clipped on small screens:
-  - **Live** - counters (packets, lost, corrupted, torn down...) and a throughput chart. The
-    counter grid picks its column count to fit the window width. An "Export CSV" button.
-  - **Session** - seed, duration, data used, peaks + "Mark bug moment", "Save repro report", "Copy
-    CLI command" buttons.
-  - **Events** - the event log (START/STOP/CHANGE/SCENARIO/BUG/RESET/PATH).
-- **Connections** - a view of which IP:port the tested system talks to. Every column is documented
-  in [Connections columns](#connections-columns) below, and each one also has a tooltip on its
-  header. Traffic that has no ports at all - ping (ICMP) - is listed too, one
-  row per address with the port cells left empty.
-  - **"down"/"up"/"total" are what the application actually got**, the same quantity the session
-    panel calls "Downloaded (MB)". **"down seen"/"up seen" are what the tool captured** before
-    impairing anything. With nothing set they are equal. The moment you add loss or a speed limit
-    they part, and **the gap between them is the damage on that connection**. Hover any of them for
-    the full sentence. (Before this split there was one pair, holding the captured bytes under
-    headings that meant delivered: a row could read 5 MB received while its application got 0.4 MB.) Plus a search box (debounced, so it does not churn the table on every keystroke),
-  click-to-sort headers, **"Freeze"** (rows stop escaping from under the cursor) and a
-  **right-click menu**: copying, **"Show only"** and **"Hide"** for the value you clicked (they
-  write it into the search box for you), **"Target this process"**, **"Limit to this IP:port"** -
-  fills the filter fields with one click. **"Reset this connection"** breaks that one
-  connection at once, with or without a session running: the program using it gets an error,
-  and the other end gets a TCP reset. During a session that reset goes through the impairments
-  like any other packet, so heavy loss can drop it on the way. On Windows it works for TCP over
-  IPv4 only - Windows has no way to reset an IPv6 connection - so the entry is greyed out on other
-  rows, and it needs administrator rights. On Linux it works for IPv6 too (see the Linux
-  section). **"Show TCP health"** opens **TCP health** on the Tools tab
-  for that connection (TCP over IPv4 and IPv6), and **"Ping this address"** starts **Ping**
-  on the Tools tab for the row's remote address.
-  The table is **virtualised**: it draws only the rows actually on screen, so scrolling is instant
-  whether it holds 400 rows or a few hundred thousand. The old hard 400-row limit is gone - how
-  many to show is set with the **"Row limit"** field (*Tables* section, 0 = no limit, default
-  50 000).
-- **Tools** - small helpers for questions you have before or during a test, in four groups of
-  sub-tabs: **Network** (Ping, NAT and STUN, Port scan, Devices), **Home and games** (Where is the
-  problem?, Lag under load, Compare servers), **This computer** (Sockets, TCP health, Port check,
-  Adapters) and **This program** (Filter tester, Diagnostics). Only **Ping**, **NAT and STUN**,
-  **Port scan**, **Devices**, **Where is the problem?**, **Lag under load** and **Compare servers**
-  on this tab send anything over the network, each only after you press its button. **Ping** sends
-  echo requests to the address you type, from Ping to Stop. **NAT and STUN** sends a few requests to
-  the two servers you type and small test packets to this network's own public address, when you
-  press Check. **Port scan** connects to the ports you choose on the address you type, from Scan to
-  the end or Stop. **Devices** asks every address of the network you choose whether a device is
-  there, then pings the ones it finds and looks up their names, from Scan to the end or Stop.
-  **Where is the problem?** asks your router, your provider's network, 1.1.1.1 (Cloudflare), 8.8.8.8
-  (Google), your DNS server and the server you type, from Check to Stop. **Lag under load** pings
-  1.1.1.1 or 8.8.8.8, from Measure to the end or Stop. **Compare servers** asks the servers you
-  type, from Compare to the end or Stop. Today:
-  - **Ping** - does the session's latency and loss really reach the traffic? Type an IP
-    address or a host name, choose how often to ping, how long to wait for a reply, how
-    many bytes of data each ping carries (**Size**, 32 like ping.exe, up to 65 500) and how
-    many pings to send (**Pings**, or until Stop), and press **Ping**. Each ping is a row -
-    when it went out, its round trip, its TTL and what came back - the round trips of the
-    last 60 are charted, and a line above the table gives the numbers: sent, replies, lost,
-    the longest run of losses, the lowest, average and highest round trip, the jitter (how
-    much the round trip moves from one reply to the next) and the round trip that 95% of
-    the replies stayed within. The ping goes on while another tab is in front, so you can
-    start it, go to Control, change the latency and come back to see it arrive. When the
-    session starts, stops, gets its changes applied or moves to a scenario's next step
-    during the run, the line shows the time since then and how it differs from the time
-    before - the average round trip and the share lost - and the chart marks the moment
-    with a dashed line. A ping that was out at that moment counts in neither. Another line
-    says what the running session does to these pings, from what the session itself
-    captured: impairs them, sees them but leaves them alone (outside its target), or does
-    not capture them (its traffic filter leaves them out). With the two-way filter a ping
-    carries the latency twice - 100 ms of latency adds about 200 ms to the round trip - and
-    loss hits the request and the reply separately, so 20% of loss loses about a third of
-    the pings.
-    A session that targets a program never impairs a ping: a ping belongs to no program's
-    connection. A reply whose data came back different (the session's corruption) says so.
-    A bigger ping shows the speed limit and the packet size limit: on the wire a ping is its
-    size plus 28 bytes (48 with IPv6), so with a 1400-byte limit 1372 bytes get through and
-    1373 are lost. Duplication does not show - only the first reply to each ping counts.
-    Windows waits for a reply in steps of half a second, so the wait is offered in whole
-    seconds. A reply that comes after the wait counts as lost - with a long latency, choose a
-    longer wait. A name is looked up once, when you press Ping, the way any program does, and the
-    address it gave is shown. Right-click a row of **Sockets** or of the Connections page
-    and choose **"Ping this address"** to ping its far end. **"Copy results"** copies the
-    rows, each part's numbers and the run's, in English.
-  - **NAT and STUN** - how does this network's router treat a call (WebRTC and the like)?
-    Type a STUN server and a TURN server at another address (Cloudflare's are filled in) and
-    press **Check**. In a few seconds the table shows the public address the router gives
-    this computer and whether it keeps the port. The NAT mapping row says whether one socket
-    gets the same public port for every server (then devices behind other routers can
-    usually connect directly) or a new one for each (then a call may need a relay). The two
-    hairpin rows say whether two devices behind this router reach each other through its
-    public address, both sending at once and one side first: a router that closes the way
-    after one side went first leaves such a call to the local network or a relay. The TURN
-    rows say whether the TURN server answers on UDP 3478 and 443, on TCP 3478 and 80 and over
-    TLS on 5349 and 443 (with a port typed, on that port only). It is asked for a relay
-    without a login, and its answer "401, login needed" shows it is there. Over TLS the
-    server's certificate is checked against the root certificates this computer trusts, as a
-    call app checks it: a certificate this computer does not trust can mean a proxy or a
-    firewall on the way that reads TLS.
-    When the run ends, a line above the table sums it up in plain words. Two sockets of this
-    computer stand in for two devices, and behind a provider's NAT or a VPN the result
-    describes that whole chain. The tool does not check the router's filtering (whether it
-    lets in datagrams from an address this computer has not sent to), and the two servers
-    see this network's public address. Before each hairpin test, each socket
-    sends one datagram that stops at the router (TTL 1), so this computer's firewall already
-    knows the way the answer comes back.
-    **"Copy results"** copies the table in English - with this network's public address in it.
-    Right-click a row for **"Copy public address"**, which copies the address alone (without
-    the port, which belonged to a socket of the test), and **"Copy row"**.
-  - **Port scan** - which ports of another computer answer? Type its address or name and the
-    ports, the way you type ports on the Control page, or fill them in with **Common ports**
-    (common services and development servers), **Ports 1-1024** or **All ports**. Tick
-    **TCP**, **UDP** or both and press **Scan**. Each port is marked **Open**, **Closed**, **No
-    answer** (on TCP usually a firewall), **Cannot be reached** or **Not allowed here**, with
-    the service the port usually carries. Ports next to each other with the same answer are
-    one row, and a line above the table says what the result means. For each port the tool
-    makes a TCP connection that it closes at once with nothing sent on it, or sends a UDP
-    datagram: a real request for DNS, NTP, NetBIOS, mDNS and SSDP, an empty one for any other
-    port. On UDP, **Open** means a service replied, and no answer can mean open, closed or
-    blocked. A computer in a network this one is attached to is asked 256 ports at a time,
-    with 1 s for each. One behind a router is asked 32 at a time, at most 20 new a second,
-    with 3 s for each, so the router's table of connections does not fill up. A scan that can
-    take more than five minutes asks first, and **Stop** ends it early with the ports it asked.
-    When 64 ports read **Cannot be reached** and no other port answered, the computer is not
-    there: the scan stops asking it, UDP included, and a line above the table says so.
-    When only a few ports gave no answer and the rest did, those few are asked once more,
-    slower, with a second connection or datagram.
-    On Windows a closed UDP port reads **Closed** only when the program runs as
-    administrator: the firewall keeps that message from programs, and the tool then reads it
-    from a copy of the network traffic. Scan only computers you are allowed to test.
-    **Copy results** copies the table in English, and **Save CSV** writes the rows to a file
-    (see "CSV exports" below).
-  - **Devices** - what else is in your network? Choose the network and press **Scan**. In about
-    ten seconds every device that is on and connected is a row, also one that does not answer
-    pings: its name, its address, its maker, how fast it answers a ping and its MAC address. The
-    router and this computer are marked. The maker comes from a list inside the program, by the
-    start of the MAC address, and is often the maker of the network chip. Phones and newer
-    computers make up a random MAC address for each Wi-Fi network, so there the maker cannot be
-    told.
-    The program remembers the devices it found, on this computer only, in
-    `bean_network_tester_devices.json` beside its settings. A device first seen in this network in
-    the last 24 hours is marked **new**, and one that an earlier scan found and this one did not
-    stays in the list with the time it was last seen. Right-click a row to give the device a name
-    of your own, ping it or scan its ports. A device you have not named is forgotten 30 days
-    after it was last seen, and **Forget devices...** deletes all of it at once. The program
-    knows a network by its router: when a scan does not find the router, nothing is marked new
-    and nothing is remembered.
-    A network with more than 1022 addresses is scanned only around this computer (254 addresses).
-    Guest networks and public Wi-Fi hide devices from each other, so there you may see only the
-    router. Scan only networks you are allowed to test. **Copy results** copies the table in
-    English, and **Save CSV** writes the rows to a file (see "CSV exports" below).
-  - **Where is the problem?** - is it this computer, the router, the provider or the page itself?
-    Press **Check** and read the sentence in bold: it says where the connection breaks and what
-    to do about it. The table shows each place in order (this computer, the router, the
-    provider's network, the internet, the DNS server) with its answer time, and its lost answers
-    and jitter over the last 60 rounds, about two minutes. When one
-    server or game gives you trouble, type its address first, and the check also says whether the
-    problem is on its side. Many routers ignore pings and work, so a silent place with answering
-    places behind it is not called a fault.
-    The check runs until **Stop**, also behind other tabs. Every outage of two rounds in a row
-    or more (usually about four seconds) goes into the table below with its start, end and
-    length. Leave it running when the internet drops from time to time, then send your provider the list from
-    **Copy results**. The list is kept until the next check or until the program closes.
-  - **Lag under load** - does a game stutter as soon as somebody at home watches a film? The
-    speed of the line is often enough, but the router keeps a long queue and your game waits in
-    it (known as bufferbloat). A speed test does not show that. Press **Measure**: the quiet line
-    is measured for ten seconds, then the tool asks you to start a big download, such as a game
-    update, and measures the busy line for fifteen. The answer is how much longer replies take
-    while the line is busy: under 30 ms nobody notices, from 100 ms games and calls stutter. The
-    tool itself downloads nothing. When the download runs on another device, press **The line is
-    busy now**, because this computer cannot see that traffic.
-  - **Compare servers** - Frankfurt, Warsaw or Stockholm? Type the servers you can pick from, up
-    to 20, and press **Compare**. All of them are asked at the same moment, twice a second, for
-    10, 20, 50 or 100 rounds, and the best one is at the top. The score is the average time in ms,
-    plus the jitter, plus 10 for every percent of lost answers, so a near server that loses
-    answers can come out below a farther one that does not. A server that does not answer pings is
-    asked by opening a TCP connection to port 443 or 80, or to the port you add
-    (`eu.example.com:27015`). Ports of games that use UDP only cannot be asked this way.
-  - **Sockets** - every TCP and UDP socket on this computer, like `netstat -ano`, and no
-    session is needed: what is listening, what is connected, its state (LISTEN,
-    ESTABLISHED, TIME_WAIT...) and the program that owns it. Use it to see which port your
-    application listens on before you impair it, or which program holds a port. The table
-    is read when you open the tab and when you press **Refresh**. Tick **Refresh
-    automatically** and it reads itself every 1, 2 or 5 seconds, but only while the tab is on
-    screen: on another tab, or with the window minimized, nothing is read. A socket that
-    appeared since the read before is green for a few seconds, with `new` in the **change**
-    column, and one that closed stays for a few seconds, grey, with `closed` and the time,
-    so sorting by that column shows the latest changes first. A TIME_WAIT row is what a
-    closed connection leaves behind, so it is never new or closed: the connection closed in
-    its program's row. A connection that opens and closes between two reads is never shown.
-    When one read takes long (tens of thousands of sockets) the table reads less often by
-    itself and the status line says so. **Show** narrows the list to the sockets that are
-    listening (no other end, every UDP socket included), the connections (an address at the
-    other end), or the ones that **opened or closed** since the tab was first read, keeping
-    the closed ones. Press **Mark now**, then start or use your program, and that list
-    starts again from the click. The **opened** column is when the program opened the
-    socket, as Windows records it. Linux does not record it, so there it shows `~` and the
-    time of the read that first saw the socket. For
-    `svchost.exe` the process column adds the Windows service the socket belongs to, such
-    as `svchost.exe (Dnscache)`, when the program runs as administrator. **Save CSV**
-    writes the rows on screen to a file (see "CSV exports" below). Search it the way you
-    search the connection table (`lport:8080`, `state:listen`, `proc:chrome`, and plain
-    text finds a service too), and right-click a row to target its program, leave it alone,
-    limit to or block its remote address, reset its connection (as on the Connections
-    page), watch a TCP connection in **TCP health** or ping its far end in **Ping**.
-    Program names are shown without administrator rights.
-  - **TCP health** - what Windows measures for a TCP connection (on Linux, what the kernel
-    keeps: see the Linux section): the round-trip time
-    (smoothed, newest, lowest and highest, charted for the last minute), the bytes sent
-    again, timeouts, duplicate ACKs, the segment size and the bytes sent and received (data
-    sent again included). Windows measures a round trip only from data it sent once: when
-    the round trip of a connection that is already open suddenly grows by about 200 ms or
-    more - as when you start a session on it - Windows sends each piece of data again after
-    about 200 ms, before the confirmation can arrive, and measures nothing until the delay
-    goes down. The details then say for how long the round trip has not been measured, and
-    the connection's row is highlighted. A connection opened while the session runs is
-    measured exactly, so start the session first and then open the connection. Put a
-    connection on the list from the row menu of **Sockets** or of the Connections page
-    (**"Show TCP health"**), up to 20 at a time. A connection stays on the list after it
-    ends, with its last numbers, until you press **Stop watching**. The numbers are read
-    once a second while the tool is on screen, or all the time with **Keep reading when
-    hidden** ticked. Counters count from the moment watching began, and a number in
-    brackets is how much one grew since the last read. Watching needs administrator
-    rights: Windows counts for a connection only when a program with those rights asks it
-    to, and keeps counting until the connection closes. Windows measures a round trip when
-    this computer's data is confirmed, in whole milliseconds, so a connection that only
-    receives has no measurements and one under a millisecond shows **< 1 ms**.
-    **"Copy report"** copies every watched connection in English.
-  - **Port check** - can your program use a port? Type one port, a list or a range, the
-    way you type ports on the Control page (`8080`, `80, 443`, `9000-9100`), and press
-    **Check** (or Enter), or press **All ports** to check every port from 1 to 65535. That
-    takes from a few seconds to about a minute. The status line says how far it is, and
-    **Stop** ends it early with the ports it reached. Each port is checked for the
-    protocols and IP versions ticked (TCP and UDP, IPv4 and IPv6), and marked **Free**,
-    **In use** (with the program that holds it and its PID) or **Reserved by Windows** - a
-    range Windows set aside, the usual reason a server will not start on a port nothing
-    seems to use. The ranges are per protocol, so a port can be free for UDP and not for
-    TCP. Ports next to each other with the same result are one row (`49152-49999`), and
-    **Hide free ports** hides the rows marked **Free** and keeps every other result,
-    **Unknown** included. **Listens on** says where the program that holds a port waits for
-    connections: all networks, this computer only, or one network adapter by name - not
-    whether a firewall lets anyone in. For each port the tool asks the system on this
-    computer's own loopback address and gives the port back at once. Who holds a port
-    comes from the same table as **Sockets**. On a Windows that writes every permitted
-    connection to its Security log (an audit setting some organisations turn on), the check
-    adds an entry there for each port, protocol and IP version it checks, so the tool asks
-    before a check that would add thousands of entries: as administrator when it sees that
-    setting on, and without administrator rights always, because it cannot see the setting
-    then. Right-click a row to
-    target the program that holds the port or leave it alone. **Save CSV** writes the
-    rows on screen to a file (see "CSV exports" below).
-  - **Adapters** - every network adapter on this computer and the settings a test depends
-    on, the kind `ipconfig /all` prints (on Linux, `ip addr` and `ip route`). The adapter
-    your internet traffic leaves through is at the top, then the ones that are up. Choose
-    one to see its addresses with their prefixes, the
-    gateway, the DNS servers, DHCP, the MAC address, the MTU and the link speed. A note
-    warns when another device uses the same address. The list is read when you open the tab
-    and when you press **Refresh**. Right-click a gateway or a DNS server to put its address
-    into the destination IP field on the Control page (the port there stays). The first
-    row, **Proxy**, shows whether programs go through a proxy: this account's settings
-    (automatic detection, a setup script, a proxy server and what goes around it), the
-    proxy Windows services use (WinHTTP) and the `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`
-    and `NO_PROXY` variables. A program that uses a proxy connects to the proxy, not to
-    your target - right-click the proxy server to limit the impairments to its address.
-    A proxy given as a name is not looked up, and passwords in an address are hidden.
-    **"Copy report"** copies every adapter and the proxy settings in English - the text
-    contains this computer's addresses and MAC addresses. Right-click an adapter in the
-    list to copy only that one, in the same words.
-  - **Filter tester** - pick a field from the Control page (target process, destination
-    IP or port, blocked IP or port), type an expression and a value, and see at once whether
-    they match. It also shows which part of the expression selected the value, which `!` part
-    excluded it, and how the program reads what you typed. A value that is not an address, a
-    port or a PID is reported as that, not as "does not match". **"Use in the Control
-    field"** puts the expression into that field, replacing what is there. What you type
-    stays until you close the program, even if you switch the language.
-  - **Diagnostics** - why START will not work, without a console. It runs the same checks
-    as `--doctor` (administrator rights, the WinDivert driver, leftovers in the temp
-    folder...) and marks each one OK, Warning or Problem. **"Clean up the driver"** unloads
-    a WinDivert driver that was left loaded (administrator only, never during a session).
-    **"Copy environment report"** copies the `--version` line and the `--doctor` output,
-    ready to paste into a bug report. The report includes folder paths, and a path can
-    contain your Windows user name. Tick **"Add network adapters"** or **"Add proxy
-    settings"** to put the adapters or the proxy into the report too - both are off until
-    you tick them, because addresses say which network this computer is on.
-- At the bottom: **START/STOP**, **Apply changes** and **Load/Save file**, with the log beneath.
-  This bar is anchored to the bottom edge - no tab can cover it.
+### Simulation
+
+1. **Network** - press a card, such as *LTE / 4G* or *Weak WiFi*, and it fills in the speed, the
+   latency, the loss and the rest below it. Change any of them to make your own. **All networks**
+   opens the whole list with a search. The star on a network keeps it at the top.
+2. **Target** - choose the programs, servers or kinds of traffic this is for. While this tab is
+   empty, a session affects **every program on this computer**.
+3. **Blocking and NAT** - cut off the internet, the local network, addresses or ports, and choose
+   how the router treats connections.
+4. **Session** - how long the session lasts, the seed that repeats the same random losses, and a
+   scenario file that changes the network step by step.
+
+The panel on the right lists everything you have set, in words. The cross beside a line takes that
+setting back, and **Clear all** takes back all of them (you can undo it). In a narrow window the
+list is a tab called **Summary**.
+
+**Save network...** keeps the values of the link under a name of your own. **Settings file** saves
+or loads *all* settings, from every tab. The search box at the top finds a network or a setting by
+its name, or by its command-line flag, such as `--loss`.
 
 ### When changes take effect
 
-**Nothing applies itself.** A preset, profile, LAN mode and a loaded config file **only fill the
-form**. They reach a running session only through **"Apply changes"** - the button **highlights**
-when the form differs from what the engine is actually doing. The bar under the title tells you
-what you are looking at:
+**Nothing applies itself.** A network, a loaded file and a changed field only fill in the form.
+Before a session they wait for **Start session**. During one they wait for **Apply changes**, and
+until then:
 
-| Prefix | Meaning |
-|---|---|
-| `Preview:` | the app is stopped - this describes what will happen after START. A field with an error is left out, and the bar says so |
-| `Active:` | this is exactly what is applied to traffic right now |
-| `After "Apply changes":` | you changed the form during a session - it comes after "Active: ...", which still describes what runs, and says what will run once you click "Apply changes" |
+- the field and its tab are marked in amber, and the tip of the field says what the session still
+  has,
+- the bar at the top names what is not applied yet,
+- the list on the right shows the old value beside the new one.
 
-The bar holds three lines. A longer text ends with "..." there, and the whole of it shows when
-you point at the bar.
+**Discard changes** goes back to what the session has now.
 
-While a session runs **two elements are locked** (they unlock on STOP): the **traffic filter**
-(applied only at START) and the **language selector** (changing language rebuilds the whole UI).
-The STOP button is red - it cannot be confused with START.
+A few settings, such as the kind of traffic, can be used only from the start of a session. They are
+locked while one runs. A setting that does nothing at the moment is grey, together with its name:
+"A break lasts", for example, wakes up when you set "Broken connections".
 
-A field another setting has taken over is **greyed out together with its label**, with a note
-saying which setting took it - "Download"/"Upload" do this when a Schedule is set, because the
-throughput then comes from the schedule steps. You can see at a glance what is actually in
-effect.
+A value that cannot be right is marked in red as you type, with the reason under it (loss is
+0-100%, latency 0-600000 ms), and Start waits for the correction. The command line keeps the same
+limits: `--loss 250` is an error.
+
+### Live
+
+<p align="center">
+  <img src="docs/window-live.png" alt="The Live page during a session: speed, packets waiting, the share not delivered, and a chart" width="820">
+</p>
+
+- **Overview** - the speed now, the packets that wait, the share that was not delivered and why,
+  a chart of the speed, and every counter. [What the counters mean](#statistics-what-the-counters-mean).
+- **Events** - when the session started, stopped, changed or reached the next step of a scenario,
+  and the bug moments you marked. **Write a note** adds your words to a bug moment.
+- **Session details** - this computer's name and addresses, the seed, the length and the amount of
+  data. Each value can be copied alone. **Copy CLI command** gives you the command that repeats
+  the session, and **Save repro report...** writes a file for whoever will fix the bug.
+
+**Mark bug moment** writes down the time at which you saw a bug. **Break TCP connections now** ends
+the open TCP connections, so you can see whether a program connects again by itself. **Export CSV**
+saves the counters, the speed over time or the events.
+
+### Connections
+
+Every connection that went through the program during the session has a row, and the row stays when
+the connection ends. Ping (ICMP) has no ports, so it takes one row per address with those cells
+empty. Point at the name of a column to read what it means, or see
+[Connections columns](#connections-columns).
+
+- **Search** any text, or one column: `port:443`, `ip:10.0.0.0/8`, `proc:chrome`. The question mark
+  beside the box shows more.
+- **Freeze the table** keeps the rows still while you read them. The session goes on.
+- **Right-click a row** to copy from it, to show only rows like it or hide them, or to use it on the
+  Simulation page: **Target this process**, **Leave this process alone**, **Limit to this IP:port**
+  or **Block this IP address**.
+- **Reset this connection**, in the same menu, breaks that one connection at once, with or without
+  a session: the program using it gets an error, and the other end gets a TCP reset. During a
+  session the reset goes through the impairments like any other packet, so heavy loss can drop it.
+  On Windows it works for TCP over IPv4 (Windows has no way to reset an IPv6 connection) and needs
+  administrator rights. On Linux it works for IPv6 too.
+- **Show TCP health** and **Ping this address** open these tools for the row.
+
+"Downloaded" and "Uploaded" are what the program actually got and sent. The columns "Down, captured"
+and "Up, captured", which are hidden at first, are what there was before the impairments. The gap
+between them is the damage on that connection.
+
+A new session starts with an empty table, so export the last one first if you still need it. How
+many rows the table shows is set in Settings (50 000 at first, 0 for no limit). It stays quick with
+hundreds of thousands of them.
+
+**Every table can be arranged your way**, here and in the tools. Drag the name of a column to move
+it, and the line beside it to change its width. The **Columns** button, or a right click on the name
+of a column, leads to the list where you choose which columns are shown. `Ctrl+A` selects every row
+and `Ctrl+C` copies the selected ones, with the columns you see and in their order. All of it is
+kept for the next run.
+
+### Settings
+
+Three tabs:
+
+- **General** - the theme (seven of them: light, dark, high contrast, terminal and more, or the one of
+  your system), the language, the size of the interface (80-200%) and of the text (90-150%), the unit of
+  speed, sounds, a small window with the time of the session that stays above other programs, and what
+  the numbers count. `Ctrl` with `+`, `-` and `0` changes the size at once.
+- **Shortcuts** - see [Keyboard shortcuts](#keyboard-shortcuts).
+- **AI assistants** - what an assistant may do with this program. Nothing until you allow it. See
+  [AI assistants (MCP)](#ai-assistants-mcp).
+
+The window opens where you left it, also on a second monitor. If that monitor is gone, it opens on
+the one you have. Sharpness follows the scaling of each monitor. The choices are kept in
+`bean_network_tester_ui.json` beside your saved networks, and **About** has a button that opens the
+folder.
+
+On the 14th different day you use the program, after you finish something in it (a session, the work of
+a tool, an export), a window asks once, and only once, whether you would like to support its
+development. It never asks when the program starts. The days are counted on this computer only and are
+sent nowhere.
 
 ### Keyboard shortcuts
 
-| Shortcut | Action |
+| Shortcut | What it does |
 |---|---|
-| `Ctrl+E` | START / STOP |
+| `Ctrl+E` | Start or stop a session |
 | `Ctrl+Enter` | Apply changes |
-| `Ctrl+S` / `Ctrl+O` | Save / Load config file |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous tab |
+| `Ctrl+S` / `Ctrl+O` | Save the settings to a file / open a file with settings |
+| `Ctrl+1` ... `Ctrl+4` | Open Simulation, Live, Connections or Tools |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous page |
 | `Ctrl+,` | Open Settings |
-| `Ctrl+T` | Turn the session window on or off (it shows while a session runs) |
-| `Ctrl+F` | Search: the field search on Control, the table search on Connections, the socket search on Tools > Sockets |
-| `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | In a table: move the selection. With `Shift`, select a range, which can run past one screen. `Ctrl+C` copies the selected rows and `Shift+F10` opens the right-click menu |
-| `Enter` / `Tab` / `Escape` | In a question or message window: `Enter` presses the highlighted button (the default one when the window opens), `Tab` moves to the next button, `Escape` closes it, answering "No" or "Cancel" where it asks |
+| `Ctrl+F` | Search on this page |
+| `Ctrl+L` | Show or hide the log |
+| `Ctrl+B` | Fold or unfold the panel on the left |
+| `Ctrl+T` | Show or hide the small session window (it shows while a session runs) |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Bigger, smaller, normal size |
+| `F1` | Help for this page |
+| `Shift+F10` | In a table: the menu of the row |
 
-**Changing them.** Settings > Keyboard shortcuts: click a box and press the keys, `Backspace` removes a shortcut. Clearing the log has no shortcut until you give it one. **From a game or another program:** Settings > Shortcuts from any program turns on shortcuts that work while another program is in front - START / STOP, the session window, marking a bug moment (`Alt+Shift+M` on Windows, `Ctrl+Alt+M` on Linux) and three profiles - each with two of `Ctrl`, `Alt` and `Shift` (`Alt+Shift+S` starts and stops on Windows, `Ctrl+Alt+S` on Linux). They are off until you turn them on, because each one is taken away from every other program while Bean Network Tester runs. On Linux with Wayland the desktop decides: turning them on may open a window of its own for adding them, and it may assign another combination than yours - Settings shows the one it assigned. It assigns them only to programs in its applications menu, so turning them on also adds Bean Network Tester there, and turning them off offers to remove it. Ubuntu 24.04 cannot assign them under Wayland.
+**Changing them.** Press the box beside an action in Settings > Shortcuts and then the keys.
+`Backspace` removes a shortcut. The ones that belong to the window itself, such as `F1` and `Ctrl+F`,
+stay as they are.
 
-**Finding a setting.** The box at the top of the Control page searches the settings by name -
-type part of a field or section name, or the command-line flag such as `--loss`. Every match is
-highlighted and the one you are on is filled in, so the `1 / 4` counter always points at something
-you can see. `Enter` goes to the next match, `Shift+Enter` back, `Escape` clears the box. A folded section opens while the search lasts and folds itself back afterwards. Accents are
-optional. If what you are after is one of the settings that live in the Settings window, the
-search tells you so.
+**From a game or another program.** The same page turns on shortcuts that work while another program
+is in front: start or stop a session, the small session window, marking a bug moment (`Alt+Shift+M`
+on Windows, `Ctrl+Alt+M` on Linux) and three networks. Each needs two of `Ctrl`, `Alt` and `Shift`
+(`Alt+Shift+S` starts and stops on Windows, `Ctrl+Alt+S` on Linux). They are off until you turn them
+on, because while Bean Network Tester runs, other programs do not receive these keys.
 
-### Field validation
+On Linux with Wayland the desktop decides: turning them on may open a window of its own for adding
+them, and it may assign another combination than yours. Settings shows the one it assigned. The
+desktop assigns them only to programs in its applications menu, so turning them on also adds Bean
+Network Tester there, and turning them off offers to remove it. Ubuntu 24.04 cannot assign them under
+Wayland.
 
-Numeric fields are checked **live, together with their range** (e.g. loss 0-100%, latency
-0-600000 ms): a bad field turns red and the reason appears under the section. The same applies to
-filter expressions. The same range applies in the CLI - `--loss 250` is now an error, not a silent
-clamp to 100%.
+### Tools
+
+<p align="center">
+  <img src="docs/window-tools.png" alt="The Tools page: thirteen tools in four groups" width="820">
+</p>
+
+Helpers for questions you have before or during a test. No session is needed. A tool goes on
+working while you look at another page, and its last results stay until you close the program. The
+star on a tool keeps it at the top. Press a name below to read more about that tool.
+
+**Network**
+
+<details>
+<summary><b>Ping</b> - does an address answer, and does the latency of the session really arrive?</summary>
+
+Type an IP address or a host name and press **Ping**. Choose how often to ping, how long to wait for
+a reply, how many bytes each ping carries (32 like ping.exe, up to 65 500) and how many pings to
+send, or go on until **Stop**. A sentence says how the address answers. The numbers next to it are
+the share that was lost, the average round trip, the jitter (how much the round trip moves from one
+reply to the next), the round trip that 95% of the replies stayed within, and the longest run of
+losses. Below them stand a chart of the last 60 pings and a row for each ping.
+
+**Watching a session arrive.** Start pinging, go to Simulation, change the latency, and come back.
+When a session starts, stops, changes or reaches the next step of a scenario, the numbers count from
+that moment on, with the ones from before beside them, and the chart marks the moment. A note says
+whether the session changes these pings, leaves them alone or does not capture them. With both
+directions chosen, a ping carries the latency twice: 100 ms adds about 200 ms to the round trip. Loss
+hits the request and the reply separately, so 20% of loss loses about a third of the pings.
+
+A session for chosen programs never changes a ping, because a ping belongs to no program. A reply
+that came back changed (the session's corruption) says so. A bigger ping shows the speed limit and
+the packet size limit: on the wire a ping is its size plus 28 bytes (48 with IPv6), so with a limit of
+1400 bytes, 1372 get through and 1373 are lost. Duplicates do not show, because only the first reply
+to each ping counts. A reply that comes after the wait counts as lost, so choose a longer wait for a
+long latency.
+
+Right-click a row of **Open sockets** or of the Connections page and choose **Ping this address** to
+ping its far end. **Copy results** copies everything in English.
+</details>
+
+<details>
+<summary><b>NAT and STUN</b> - how does this network's router treat a call (WebRTC and the like)?</summary>
+
+Type a STUN server and a TURN server at another address (Cloudflare's are filled in) and press
+**Check**. After a few seconds a sentence sums up the result, and the table shows:
+
+- the public address the router gives this computer, and whether it keeps the port,
+- the NAT mapping: the same public port for every server (devices behind other routers can usually
+  connect directly) or a new one for each (a call may need a relay),
+- two hairpin rows: whether two devices behind this router reach each other through its public
+  address, when both send at once and when one side goes first,
+- whether the TURN server answers on UDP 3478 and 443, on TCP 3478 and 80 and over TLS on 5349 and
+  443 (with a port typed, on that port only). It is asked without a login, and its answer "401, login
+  needed" shows that it is there. Over TLS its certificate is checked the way a call app does it: a
+  certificate this computer does not trust can mean a proxy or a firewall that reads TLS.
+
+Two sockets of this computer stand in for two devices. Behind a provider's NAT or a VPN the result
+describes that whole chain. The tool does not check which strangers the router lets in, and the two
+servers see this network's public address. Before each hairpin test, each socket sends one datagram
+that stops at the router (TTL 1), so this computer's firewall already knows the way the answer comes
+back.
+
+**Copy results** copies the table in English, with this network's public address in it. Right-click a
+row for **Copy public address**, which copies the address alone.
+</details>
+
+<details>
+<summary><b>Port scan</b> - which ports of another computer answer?</summary>
+
+Type its address or name and the ports, the way you type them on the Simulation page, or fill them in
+with **Common ports**, **Ports 1-1024** or **All ports**. Tick **TCP**, **UDP** or both and press
+**Scan**. Each port is **Open**, **Closed**, **No answer** (on TCP usually a firewall), **Cannot be
+reached** or **Not allowed here**, with the service the port usually carries. Ports next to each other
+with the same answer are one row. Scan only computers you are allowed to test.
+
+For each port the tool makes a TCP connection that it closes at once with nothing sent on it, or
+sends a UDP datagram: a real request for DNS, NTP, NetBIOS, mDNS and SSDP, an empty one for any other
+port. On UDP, **Open** means that a service replied, and no answer can mean open, closed or blocked.
+
+A computer in a network this one is attached to is asked 256 ports at a time, with 1 s for each. One
+behind a router is asked 32 at a time, at most 20 new a second, with 3 s for each, so the router's
+table of connections does not fill up. A scan that can take more than five minutes asks first, and
+**Stop** ends it early with the ports it asked. When 64 ports read **Cannot be reached** and no other
+port answered, the computer is not there and the scan ends. When only a few ports gave no answer, they
+are asked once more, slower.
+
+On Windows a closed UDP port reads **Closed** only when the program runs as administrator: the
+firewall keeps that message from programs, and the tool then reads it from a copy of the network
+traffic. **Copy results** copies the table in English, and **Save CSV** writes it to a file (see
+[CSV exports](#csv-exports)).
+</details>
+
+<details>
+<summary><b>Devices</b> - what else is in your network?</summary>
+
+Choose the network and press **Scan**. In about ten seconds every device that is on and connected is a
+row, also one that does not answer pings: its name, its address, its maker, how fast it answers a ping
+and its MAC address. The router and this computer are marked. The maker comes from a list inside the
+program, by the start of the MAC address, and is often the maker of the network chip. Phones and newer
+computers make up a random MAC address for each Wi-Fi network, so there the maker cannot be told.
+
+The program remembers the devices it found, on this computer only, in
+`bean_network_tester_devices.json` beside its settings. A device first seen in this network in the
+last 24 hours is marked **new**, and one that an earlier scan found and this one did not stays in the
+list with the time it was last seen. Right-click a row to give the device a name of your own, ping it
+or scan its ports. A device you have not named is forgotten 30 days after it was last seen, and
+**Forget devices...** deletes all of it at once. The program knows a network by its router: when a
+scan does not find the router, nothing is marked new and nothing is remembered.
+
+A network with more than 1022 addresses is scanned only around this computer (254 addresses). Guest
+networks and public Wi-Fi hide devices from each other, so there you may see only the router. Scan
+only networks you are allowed to test. **Copy results** copies the table in English, and **Save CSV**
+writes it to a file (see [CSV exports](#csv-exports)).
+</details>
+
+**Home and games**
+
+<details>
+<summary><b>Where is the problem?</b> - is it this computer, the router, the provider or the page itself?</summary>
+
+Press **Check** and read the sentence in bold: it says where the connection breaks and what to do
+about it. The table shows each place in order (this computer, the router, the provider's network, the
+internet, the DNS server) with its answer time, and its lost answers and jitter over the last 60
+rounds, about two minutes. When one server or game gives you trouble, type its address first, and the
+check also says whether the problem is on its side. Many routers ignore pings and work, so a silent
+place with answering places behind it is not called a fault.
+
+The check runs until **Stop**, also while you look at another page. Every outage of two rounds in a
+row or more (usually about four seconds) goes into the table below with its start, end and length.
+Leave it running when the internet drops from time to time, then send your provider the list from
+**Copy results**.
+</details>
+
+<details>
+<summary><b>Lag under load</b> - does a game stutter as soon as somebody at home watches a film?</summary>
+
+The speed of the line is often enough, but the router keeps a long queue and your game waits in it
+(known as bufferbloat). A speed test does not show that. Press **Measure**: the quiet line is measured
+for ten seconds, then the tool asks you to start a big download, such as a game update, and measures
+the busy line for fifteen. The answer is how much longer replies take while the line is busy: under
+30 ms nobody notices, from 100 ms games and calls stutter. The tool itself downloads nothing. When the
+download runs on another device, press **The line is busy now**, because this computer cannot see that
+traffic.
+</details>
+
+<details>
+<summary><b>Compare servers</b> - Frankfurt, Warsaw or Stockholm?</summary>
+
+Type the servers you can pick from, up to 20, and press **Compare**. All of them are asked at the same
+moment, twice a second, for 10, 20, 50 or 100 rounds, and the best one is at the top. The score is the
+average time in ms, plus the jitter, plus 10 for every percent of lost answers, so a near server that
+loses answers can come out below a farther one that does not. A server that does not answer pings is
+asked by opening a TCP connection to port 443 or 80, or to the port you add
+(`eu.example.com:27015`). Ports of games that use UDP only cannot be asked this way.
+</details>
+
+**This computer**
+
+<details>
+<summary><b>Open sockets</b> - which program listens on a port, and what is it connected to?</summary>
+
+Every TCP and UDP socket on this computer, like `netstat -ano`: what is listening, what is connected,
+its state (LISTEN, ESTABLISHED, TIME_WAIT...) and the program that owns it. Program names are shown
+without administrator rights. As administrator, `svchost.exe` also says which Windows service the
+socket belongs to, such as `svchost.exe (Dnscache)`.
+
+**Show** narrows the list to the sockets that are listening, the connections, or the ones that
+**opened or closed** since you opened the tool. Press **Remember this moment**, then start or use your
+program, and that last list starts again from the press. The table is read when you open the tool and
+when you press **Refresh**. With **Refresh automatically** it reads itself every 1, 2 or 5 seconds
+while it is on screen: a new socket is green for a few seconds, and one that closed stays for a few
+seconds, grey. A connection that opens and closes between two reads is never shown, and when one read
+takes long (tens of thousands of sockets) the table reads less often.
+
+The time at which a program opened a socket comes from Windows. Linux does not record it, so there
+the table shows `~` and the time at which it first saw the socket. Search it the way you search the
+connections (`lport:8080`, `state:listen`, `proc:chrome`), and right-click a row to choose its program
+for a session, block its address, reset its connection, or open it in **TCP health** or **Ping**.
+**Save CSV** writes the rows on screen to a file (see [CSV exports](#csv-exports)).
+</details>
+
+<details>
+<summary><b>TCP health</b> - how is a connection of another program doing?</summary>
+
+What Windows measures for a TCP connection (on Linux, what the kernel keeps): the round-trip time
+(smoothed, newest, lowest and highest, charted for the last minute), the bytes sent again, timeouts,
+duplicate ACKs, the segment size and the bytes sent and received. Put a connection on the list from the
+row menu of **Open sockets** or of the Connections page (**Show TCP health**), up to 20 at a time. It
+stays there after it ends, with its last numbers, until you press **Stop watching**. The numbers are
+read once a second while the tool is on screen, or all the time with **Keep reading when hidden**.
+Counters count from the moment watching began, and a number in brackets is how much one grew since the
+last read.
+
+**Start the session first, then open the connection.** Windows measures a round trip only from data it
+sent once. When the round trip of an open connection suddenly grows by about 200 ms or more, Windows
+sends each piece of data again before the confirmation can arrive, and measures nothing until the delay
+goes down. The details then say for how long nothing has been measured. A connection opened during the
+session is measured exactly.
+
+Watching needs administrator rights: Windows counts for a connection only when a program with those
+rights asks it to, and keeps counting until the connection closes. A round trip is measured in whole
+milliseconds when this computer's data is confirmed, so a connection that only receives has no
+measurements, and one under a millisecond shows **< 1 ms**. **Copy report** copies every watched
+connection in English.
+</details>
+
+<details>
+<summary><b>Is a port free?</b> - can your program use a port, and which one holds it?</summary>
+
+Type one port, a list or a range (`8080`, `80, 443`, `9000-9100`) and press **Check**, or press **All
+ports** to check every port from 1 to 65535, which takes from a few seconds to about a minute. Each
+port is checked for the protocols and IP versions ticked (TCP and UDP, IPv4 and IPv6) and marked
+**Free**, **In use** (with the program that holds it) or **Reserved by Windows** - a range Windows set
+aside, the usual reason a server will not start on a port nothing seems to use. Ports next to each
+other with the same result are one row, and **Hide free ports** leaves only the others. **Listens on**
+says where the program waits for connections: all networks, this computer only, or one network adapter
+by name - not whether a firewall lets anyone in.
+
+For each port the tool asks the system on this computer's own loopback address and gives the port back
+at once. On a Windows that writes every permitted connection to its Security log (an audit setting some
+organisations turn on) that adds an entry for each port, so the tool asks before a check that would add
+thousands of them. Right-click a row to choose the program that holds the port for a session. **Save
+CSV** writes the rows on screen to a file (see [CSV exports](#csv-exports)).
+</details>
+
+<details>
+<summary><b>Adapters</b> - which network settings does this computer have?</summary>
+
+Every network adapter and what `ipconfig /all` prints for it (on Linux, `ip addr` and `ip route`). The
+adapter your internet traffic leaves through is at the top. Choose one to see its addresses, the
+gateway, the DNS servers, DHCP, the MAC address, the MTU and the link speed. A note warns when another
+device uses the same address. Right-click a gateway or a DNS server to put its address into **Server
+addresses** on the Simulation page.
+
+The first row, **Proxy**, shows whether programs go through a proxy: this account's settings, the
+proxy Windows services use (WinHTTP) and the `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`
+variables. A program that uses a proxy connects to the proxy, not to your server, so a session has to
+aim at the proxy: right-click it. A proxy given as a name is not looked up, and passwords in an address
+are hidden. **Copy report** copies every adapter and the proxy in English. The text contains this
+computer's addresses.
+</details>
+
+**This program**
+
+<details>
+<summary><b>Filter tester</b> - what does a filter catch, before you use it?</summary>
+
+Pick a field from the Simulation page (programs, server addresses or ports, blocked addresses or
+ports), type an expression and a value, and see at once whether they match, which part of the
+expression selected the value, which `!` part excluded it, and how the program reads what you typed.
+**Use on the Simulation page** puts the expression into that field.
+</details>
+
+<details>
+<summary><b>Diagnostics</b> - why does a session not start?</summary>
+
+The same checks as `--doctor`, without a console: administrator rights, the WinDivert driver, leftovers
+in the temp folder and more, each marked OK, Warning or Problem. **Clean up the driver** unloads a
+WinDivert driver that was left loaded (administrator only, never during a session). **Copy environment
+report** copies the version and every check, ready to paste into a bug report. The report includes
+folder paths, and a path can contain your Windows user name. **Add network adapters** and **Add proxy
+settings** put those into the report too. Both are off until you tick them, because addresses say which
+network this computer is on.
+</details>
+
+**What the tools send.** Only **Ping**, **NAT and STUN**, **Port scan**, **Devices**, **Where is the
+problem?**, **Lag under load** and **Compare servers** send anything over the network, each only after
+you press its button. **Ping** sends echo requests to the address you type, from Ping to Stop. **NAT and
+STUN** sends a few requests to the two servers you type and small test packets to this network's own
+public address, when you press Check. **Port scan** connects to the ports you choose on the address you
+type, from Scan to the end or Stop. **Devices** asks every address of the network you choose whether a
+device is there, then pings the ones it finds and looks up their names, from Scan to the end or Stop.
+**Where is the problem?** asks your router, your provider's network, 1.1.1.1 (Cloudflare), 8.8.8.8
+(Google), your DNS server and the server you type, from Check to Stop. **Lag under load** pings 1.1.1.1
+or 8.8.8.8, from Measure to the end or Stop. **Compare servers** asks the servers you type, from Compare
+to the end or Stop.
 
 ## All options explained
 
-**Traffic to modify** - which traffic to capture at all. Options: all traffic, loopback included
+The names are those of the window. The command-line flag of each is in
+[All CLI parameters](#all-cli-parameters).
+
+**Traffic** (tab Target) - which traffic to capture at all. Options: all traffic, loopback included
 (TCP+UDP+ICMP), all traffic except loopback, outbound only, inbound only, TCP only, UDP only, ICMP
 only (ping), loopback only (127.0.0.1/::1 - for testing communication between local processes).
 Every filter covers **IPv4 and IPv6**. (If ping "does not react", it is almost always because the
@@ -801,31 +894,29 @@ say) is loopback too, on Windows and on Linux, so it is left alone as well - and
 only" filter catches it.
 
 **When the filter leaves a setting nothing to work on**, the log says so when the settings are
-applied, naming the setting and its section. For example: SYN drop with "UDP only" (only TCP has
-a SYN), Download with "Outbound only", or a port with "ICMP only" (ping has no ports).
+applied, naming the setting. For example: Lost connection attempts with "UDP only" (only TCP has
+them), Download with "Outbound only", or a port with "ICMP only" (ping has no ports).
 
 **Loopback traffic counts as upload.** Windows hands over both directions of a conversation
 between two programs on this computer as outgoing, whichever filter is chosen. For that traffic
-**Download**, the download column of the schedule and **NAT timeout** have no effect, and neither
+**Download**, the download column of the schedule and **Router forgets after** have no effect, and neither
 do the main values when upload has separate values. The **Upload** limit applies to both
-directions together, and a target process is affected only in what it sends. With the loopback
+directions together, and a chosen program is affected only in what it sends. With the loopback
 filter the program says so when such settings are applied.
 
-> **Note:** port presets ("DNS/HTTP/HTTPS only") do not exist - to narrow by port use the **Port**
-> field in "Destination targeting", which understands lists, ranges and exclusions
-> (`80,443,8000-8100`, `!53`). Two places deciding about ports, with different semantics, would only
-> confuse.
+To narrow by port, use **Server ports**, which understands lists, ranges and exclusions
+(`80,443,8000-8100`, `!53`).
 
-**Traffic filter** is applied at start, so while running it is **locked** - to change it, stop
-(STOP), pick another and start again (START).
+The kind of traffic is applied at the start of a session, so while one runs it is **locked**: stop,
+pick another and start again.
 
-**LAN mode** - a "LAN mode (local network only, no internet)" checkbox. It rejects traffic to/from
+**Cut off: The internet** (tab Blocking and NAT, LAN mode in the command line) - rejects traffic to/from
 public (internet) addresses and passes the local network: 10.0.0.0/8, 172.16-31.x, 192.168.x,
 loopback, link-local and CGNAT. It simulates "LAN works, internet is down" - a test of how the app
 behaves without internet access (e.g. no gateway/WAN, a captive portal).
 
-**Internet only** - the mirror of it, an "Internet only (no local network)" checkbox in the same
-section. It drops traffic to/from those same local addresses and leaves the internet working, so
+**Cut off: The local network** - the mirror of it, in the same list. It drops traffic to/from those
+same local addresses and leaves the internet working, so
 you can test an app that talks to an intranet server, a NAS or a printer while the WAN is fine.
 Two things it does not do, and both matter:
 
@@ -836,10 +927,10 @@ Two things it does not do, and both matter:
   working with it, and the internet then looks broken even though internet traffic is being let
   through. Use a public resolver while testing this if that gets in the way.
 
-Both checkboxes can be on at once. That is allowed and it cuts everything except loopback - the
-program says so in the log when you apply it, and each of the two counters reports its own half.
+A settings file or the command line can set both at once. That is allowed and it cuts everything
+except loopback - the program says so in the log, and each of the two counters reports its own half.
 
-**Target process** - narrow the effect to chosen apps: process name (e.g. `chrome.exe`), PID, a
+**Programs** - narrow the effect to chosen apps: process name (e.g. `chrome.exe`), PID, a
 comma-separated list, PID range, wildcard or regular expression - see
 [Filter syntax](#filter-syntax-process--ip--port). The rest of the machine's traffic stays
 untouched. Empty field = all traffic. On Linux a process name has no `.exe` (`chrome`,
@@ -850,8 +941,8 @@ KB/s. 0 = no limit. Ping is small packets, so a speed limit barely changes it - 
 use a file download. A positive value always limits something: an extremely small limit (below
 1 B/s) is floored to 1 B/s, it does not silently turn into "no limit".
 
-**Speed unit (Settings window)** - whether the Statistics page, the chart and the readout next to
-these two fields show throughput in `KB/s`, `Mbit/s` or `MB/s`. It changes what you READ, never
+**Speed unit** (Settings) - whether the Live page, the chart and the words next to
+these two fields show the speed in `KB/s`, `Mbit/s` or `MB/s`. It changes what you READ, never
 what you type: the limits themselves stay in KB/s, because that is the number a saved
 configuration file, the throughput schedule, the shipped scenarios, `--down`/`--up` and the NDJSON
 output all carry. Pick a unit and a grey `(= 8.39 Mbit/s)` appears beside the field, so you can
@@ -863,18 +954,18 @@ type the number the tool wants while reading the number your link is sold in.
 > everywhere a link is sold. Divide by 8.39, not by 8, when you want a limit to match an
 > advertised speed.
 
-**Buffer** - the capacity of the link buffer for a speed limit, in milliseconds (0 = unlimited
+**Link buffer** - the capacity of the buffer for a speed limit, in milliseconds (0 = unlimited
 buffer). It sets how much queueing delay may build up on a rate-limited link before it starts
 dropping the excess (bufferbloat). Without this buffer the token bucket could "run away" tens of
 seconds into the future: packets carried extreme delay, and raising the limit mid-session (e.g. a
 "link recovers" schedule step) had no effect, because the backlog swallowed every faster step. With
-an `N` ms buffer the delay is bounded to ~`N` ms, the excess goes as "Rate-limit drop" (a separate
-counter, not "Loss" nor "Queue overflow"), and after raising the limit throughput recovers within
+an `N` ms buffer the delay is bounded to ~`N` ms, the excess goes as "Over the speed limit" (a separate
+counter, not "Lost at random" nor "Queue overflow"), and after raising the limit throughput recovers within
 ~`N` ms. Default 1000 ms. Active only with a download/upload limit or a schedule set. The time in
 the buffer comes on top of *Latency*, as on a real link: with 200 ms of latency and a full 150 ms
 buffer a packet arrives after about 350 ms.
 
-**Latency (ping) and packet order** - *Latency*: how many ms to add to every packet. *Jitter*:
+**Latency and packet order** - *Latency*: how many ms to add to every packet. *Jitter*:
 random variation of the delay (+/- ms), which makes ping jump and reorders packets. Three things
 worth knowing:
 
@@ -892,20 +983,19 @@ another in the queue - jitter inherently **reorders packets** (a real network do
 added delay rises above latency itself (e.g. latency 0, jitter 50 ms gives ~half the packets with
 no delay and a mean of ~12 ms, not 0). When latency is larger than jitter the effect is negligible.
 
-*Latency spike* lives in the same section, because a spike is latency too - an occasional large
+*Spike chance* and *Spike size*: a spike is latency too - an occasional large
 one. With the given probability it appends extra delay (ms) to a **single packet**, which is how
 momentary "lag" actually arrives. The chance is per packet and applies **in each direction**, so a
 round trip hits it about twice as often as the number suggests.
 
-**Testing out-of-order delivery** - this is what the spike pair is for, and it is the reason the
-section is called "Latency (ping) and packet order". A spiked packet arrives after packets that
+**Testing out-of-order delivery** - this is what the spike pair is for. A spiked packet arrives after packets that
 were sent later than it, so *Spike chance* and *Spike size* reorder traffic **without** smearing
 every other packet's delay the way jitter does - which matters when the thing under test is a UDP
 protocol that has to survive reordering on its own: a game, QUIC, telemetry, voice. Set a spike
 size larger than the gap between your packets, or nothing will overtake anything.
 
 Whether that actually happened is a separate question from whether it was configured, so the tool
-counts it: **Reordered** on the Statistics page (and `packets_reordered` in the stats CSV). 0 with a
+counts it: **Reordered** on the Live page (and `packets_reordered` in the stats CSV). 0 with a
 spike set means your traffic was too sparse for any packet to overtake another - not that the
 setting was ignored. The count is per direction, so two busy connections can overtake each other
 without either end seeing anything out of order.
@@ -916,7 +1006,7 @@ clearly failing network). *Corruption*: percentage of packets with a flipped dat
 so they pass untouched and are **not counted as corrupted**. *Duplication*: percentage of packets
 sent twice.
 
-**Losses in a row (burst)** - real links rarely lose packets one at a time. A microwave oven, a
+**Losses in a row** - real links rarely lose packets one at a time. A microwave oven, a
 lift or a switch between transmitters takes the connection away for a moment, and everything sent
 in that moment is gone. This field says how many packets are lost in a row **on average**, while
 *Loss* still decides how much is lost in total. It matters more than it looks: 5% spread out is
@@ -928,11 +1018,11 @@ Two limits worth knowing, and the log states both when you apply the settings. A
 cannot arrive in very short runs, because runs that short leave too little room between them, so
 the run says what it will really deliver. And a long run length puts the runs far apart, so a short
 session may not see one at all. Each direction gets its own runs, so a run of twenty means twenty
-in a row in that direction, and with Asymmetry on the log states both limits for the upload too.
+in a row in that direction, and with separate values for upload the log states both limits for the upload too.
 At 100% loss every packet is lost, so the run length changes nothing.
 
-**Link outages (flapping)** - cyclic total loss of traffic: every *Period* seconds the link is dead
-for the given percentage of the time. Simulates a flickering connection. This is **not** the same as
+**Link outages (flapping)** - cyclic total loss of traffic: *Outage every* so many seconds the link is
+dead for the given percentage of the time (*Downtime percent*). Simulates a flickering connection. This is **not** the same as
 losses in a row: flapping is a fixed cycle you can predict, the runs above are random and short in
 the middle of otherwise normal traffic.
 
@@ -950,46 +1040,50 @@ is lost, everything is late, and then it all arrives at once.
 - A large burst takes a moment to send, and while it leaves, the other traffic this tool
   captured waits behind it, once, when the outage ends. Measured on one PC: about 45 ms behind
   1,000 held packets, about 0.2 s behind 5,000 and about 0.5 s behind 10,000.
-- Pressing STOP drops what is still waiting.
-- The Statistics page counts held packets as "Delayed by outage". It is a total that only grows.
-  "Queued" shows how many are waiting right now, and falls back when an outage ends.
+- Stopping the session drops what is still waiting.
+- The Live page counts held packets as "Delayed by outage". It is a total that only grows.
+  "Packets waiting" shows how many wait right now, and falls back when an outage ends.
 
-**Advanced (NAT / connections):**
-- *Destination targeting* - impair only traffic to/from chosen servers. Both fields accept
+**Which servers?** - *Server addresses* and *Server ports*: affect only traffic to/from chosen servers. Both fields accept
   lists, ranges, CIDR, wildcards, comparisons, exclusions and regular expressions - see
-  [Filter syntax](#filter-syntax-process--ip--port). E.g. IP `10.0.0.1-10.0.0.50,!10.0.0.7`, port
-  `80,443,8000-8100`. Empty = any.
-- *Dropped TCP SYN* - percentage of dropped connection-opening packets. Simulates a connection
+[Filter syntax](#filter-syntax-process--ip--port). E.g. addresses `10.0.0.1-10.0.0.50,!10.0.0.7`, ports
+`80,443,8000-8100`. Empty = any.
+
+**Router and connections** (tab Blocking and NAT):
+- *Lost connection attempts* - percentage of dropped connection-opening packets. Simulates a connection
   that will not establish (retry testing) - useful for tests from behind NAT.
-- *Max size (MTU)* - drop packets larger than N bytes. Reproduces an "MTU black hole" from
+- *Largest packet* - drop packets larger than N bytes. Reproduces an "MTU black hole" from
   tunnels/VPN/behind NAT (small ones pass, large ones vanish). 0 = disabled.
-- *NAT timeout* - if a connection is silent for more than N seconds, the next inbound packet is
+- *Router forgets after* - if a connection is silent for more than N seconds, the next inbound packet is
   dropped (the mapping "disappears"). A keep-alive test. 0 = disabled.
 - *Let in only answers to what this computer sent (NAT filtering)* - drops what comes in
   uninvited, the way a home router does: UDP gets in only from an address and port this computer
   sent to first, from the same port, and a TCP connection only if this computer tried to open it.
   Answers and connections already open pass, and so do loopback and DHCP. For testing whether a
   peer-to-peer call or a multiplayer game still connects when the other side cannot start the
-  conversation. *Let in any port of an address this computer sent to* lets every port of that
-  address answer, as some routers do. Aim it at the computer you test with (*Destination
-  targeting*): without one it also stops every other computer that tries to reach this one first.
-  Counted as "NAT filtered".
-- *TCP reset (RST)* - percentage of connections abruptly torn with an RST packet. Forces
+  conversation. *Let in answers from any port of an address* lets every port of that
+  address answer, as some routers do. Aim it at the computer you test with (*Server
+  addresses*): without one it also stops every other computer that tries to reach this one first.
+  Counted as "Refused by the router".
+- *Broken connections* - the chance that a packet breaks its TCP connection (RST). Forces
   reconnects. **TCP only** (RST is a TCP concept, UDP cannot be "torn" - use loss or link flapping).
-  The **Reset TCP now** button resets all active TCP connections for ~3 s.
-- *Schedule* - throughput that changes over time: `time:download:upload` in KB/s, comma-separated.
+  *A break lasts* so many seconds: that long the broken connection stays blocked. The button **Break
+  TCP connections now** on the Live page breaks all the open ones at once.
+
+**Speed schedule** (tab Network):
+- *Schedule* - a speed limit that changes over time: `time:download:upload` in KB/s, comma-separated.
   E.g. `2:100:0, 2:500:0` = 2 s at 100 KB/s, then 2 s at 500, in a loop. When the schedule is
-  non-empty it **overrides** the fixed "Download/Upload" fields - the GUI greys them out and says
-  so explicitly. A step's time is more than 0 and at most 86400 s, and each speed is from 0 (no
+  non-empty it **overrides** the fixed "Download" and "Upload", and the window greys them out and says
+  so. A step's time is more than 0 and at most 86400 s, and each speed is from 0 (no
   limit) to 10000000 KB/s, like the fixed fields. A step outside that is refused and named.
 
-**Call targeting (ICE)** - three switches that aim the impairments at one part of the calls that
+**Which parts of a call?** (ICE, tab Target) - three switches that aim the impairments at one part of the calls that
 use ICE (WebRTC and similar). With any of them ticked, only the ticked parts are impaired and the
 rest of the traffic is left alone, blocking and LAN mode included. With all three off, everything
 is impaired as usual. Each one reads the packet itself, sent straight or carried by a TURN relay.
 The packet does not say which program sent it, so STUN and TURN from a program that is not in a
-call count too, for example a game asking a STUN server for its public address. Set the target
-process to keep to one program:
+call count too, for example a game asking a STUN server for its public address. Set **Programs**
+to keep to one of them:
 - *Checks (STUN)* - STUN messages: the connectivity checks ICE uses to find and keep a path, the
   consent checks a call sends every few seconds, keepalives and questions to a STUN server. With
   them lost a call cannot connect, and a call already going has to stop sending 30 seconds after
@@ -1006,18 +1100,18 @@ process to keep to one program:
 
 Media counts only on a connection that has carried STUN, so QUIC, VPNs on DTLS and other UDP that
 happens to look like media are left alone. A call that was already going when the session started
-counts from its next consent check, a few seconds later. The switches combine with the target
-process and the destination: a packet has to match all of them. Not recognised, and so never
+counts from its next consent check, a few seconds later. The switches combine with the
+programs and the servers you chose: a packet has to match all of them. Not recognised, and so never
 reached by these switches: a call without ICE (plain SIP and RTP), ICE over TCP, a relay reached
 over TCP or TLS, and IP fragments. Aim at those by their address or port. `--simulate` makes no
 call traffic, so nothing in it is part of a call.
 
-While no packet of a ticked part has matched the targeting, the card says so in red: such a
-session impairs nothing. The target process and the destination count too, so a call they leave
+While no packet of a ticked part has matched, the window says so: such a
+session affects nothing. The programs and the servers count too, so a call they leave
 out never matches. At the end of a command-line run, a targeting that caught nothing is called out, and the
 `In scope` line says how many of the captured packets it reached.
 
-**Payload size targeting** - two fields that aim the impairments at packets by how many bytes of
+**Packets of which size?** (tab Target) - two fields that aim the impairments at packets by how many bytes of
 data they carry (the payload: what is left after the IP and UDP or TCP headers), one for UDP and
 one for TCP. Both take the [filter syntax](#filter-syntax-process--ip--port): `64-1472` is a range,
 `!0` is everything except empty packets, `0, 64-1472` is a list. Fill in one field and only that
@@ -1027,10 +1121,10 @@ filter.
 - UDP `64-1472` - impair a game's or a call's data and leave its small keepalives alone.
 - TCP `!0` - impair the segments that carry data and leave bare acknowledgements alone. TCP `0`
   does the opposite.
-- UDP `>=0` - impair all UDP and no TCP. Unlike the traffic filter, this can change with
+- UDP `>=0` - impair all UDP and no TCP. Unlike the kind of traffic, this can change with
   "Apply changes" in the middle of a session.
 
-It combines with the target process, the destination and call targeting: a packet has to pass
+It combines with the programs, the servers and the parts of a call: a packet has to pass
 every one that is set. Packets whose size cannot be read are never impaired: ICMP, IP fragments
 and IPv6 behind an extension header. `--simulate` makes packets with no real headers, so nothing
 in it matches. A size filter alone does not count as narrowing a session: `>=0` still reaches
@@ -1048,30 +1142,30 @@ The size is the one this computer's network stack hands over, and that differs b
 
 **Session:**
 - *Run time* - after this time (seconds, or for example `30m`, `1h30m` or `1:30:00`) the program
-  **stops itself** (exactly as if you clicked STOP): impairment disappears, the driver is released. `0` = runs until STOP (the previous, default
-  behaviour). The CLI equivalent is `--duration`. Like the traffic filter, it is taken into account
-  **only at START** ("Apply changes" does not touch it). The value is saved in the config file and
+  **stops the session**: your normal network is back, the driver is released. `0` = runs until you
+  stop it. The CLI equivalent is `--duration`. Like the kind of traffic, it is taken into account
+  **only at the start** (**Apply changes** does not touch it). The value is saved in the config file and
   in the reproduction command.
 
-**Reproducibility & scenario:**
+**Repeatable test and scenario:**
 - *Seed* - set any number so every run randomises the same way (a bug becomes reproducible). Empty =
-  different every time. Taken **only at START**, so it is locked while a session runs.
+  different every time. Taken **only at the start**, so it is locked while a session runs.
 - *Scenario* - a JSON file that changes settings in real time (e.g. after 10 s add ping, after 20 s
-  tear down). "Loop" replays it endlessly. Examples in `scenarios/` (cafe Wi-Fi, mobile LTE->3G,
+  tear down). **Start again after the last step** replays it endlessly. Examples in `scenarios/` (cafe Wi-Fi, mobile LTE->3G,
   congested VPN, failing DNS, overloaded game server, upload dropped midway, blocked backend/API).
-  "Load scenario...", "Clear" and "Loop" act at START, so they are locked while a session runs.
-  "Apply changes" during a scenario works: see [Scenario file format](#scenario-file-format).
+  The file is chosen before a session, so it is locked while one runs.
+  **Apply changes** during a scenario works: see [Scenario file format](#scenario-file-format).
 - *Path ladder...* - writes a scenario for testing calls: it blocks the ways a call takes through
   the network one at a time and then opens them again. See
   [A path ladder for calls](#a-path-ladder-for-calls).
 
-**Profiles** - ready presets **sorted from best (top) to worst (bottom)**: Perfect network,
+**Networks** - ready ones, called presets in the command line, **from best to worst**: Perfect network,
 Good WiFi, 5G network, Home DSL (VDSL), LTE / 4G, Satellite (low orbit),
 Distant server (another continent), Weak WiFi, Cafe (crowded WiFi), Congested home link
 (bufferbloat), Train / metro (tunnels), 3G network, Foreign roaming, Satellite (geostationary),
-In-flight Wi-Fi, 56k modem, Terrible network - plus your own (saved under a name). The program
-**always starts on "Perfect network"** (nothing is impaired until you set something). Built-in
-presets cannot be deleted - the "Delete" button is disabled for them.
+In-flight Wi-Fi, 56k modem, Terrible network - plus your own, saved under a name. The program
+**starts on "Perfect network"**, which changes nothing, unless you turn on **Open with the last
+network** in Settings. The menu of your own network can rename, replace or delete it.
 
 The wireless ones also lose **in runs** rather than one packet at a time, because that is what a
 radio link does: fading, interference and handovers take the channel away for a stretch. The
@@ -1102,17 +1196,15 @@ next to the value says so instead of inventing a source. A few of them are worth
   measured median, not a worst case. Aircraft with newer low-orbit equipment behave like
   "Satellite (low orbit)" instead.
 
-A profile stores **what the link is like**: loss, how much of it arrives in a row, corruption,
+A saved network keeps **what the link is like**: loss, how much of it arrives in a row, corruption,
 duplication, latency, jitter, latency
-spikes, link outages (flapping, and whether they hold packets), the speed limits and the buffer. Everything else - the target, the
-destination, blocking, RST, MTU, NAT expiry, the schedule, the seed - stays out of it. Saving a
-profile warns you about the ones you currently have switched on. Use **"Save file..."** for the
-complete configuration. Picking a profile or a preset sets **all** of those fields at once,
-including the ones a given preset does not mention - those go back to their default, so
-"Perfect network" really means perfect. Once you change one of those fields, the list shows the
-profile's name with **(changed)** after it. Saving under the name of a profile you already have asks
-before it replaces it, and **Delete** asks before it removes one - neither can be undone, so Enter
-answers No. Profiles saved by an earlier version load unchanged.
+spikes, link outages (flapping, and whether they hold packets), the speed limits and the buffer. Everything else - the programs, the
+servers, blocking, the router, the schedule, the seed - stays out of it, and saving a network says
+which of them are left out. **Settings file** > **Save all settings to a file...** keeps everything.
+Choosing a network sets **all** of the values of the link at once,
+including the ones it does not mention - those go back to their default, so
+"Perfect network" really means perfect. If it replaced values you had typed, **Bring back my values**
+returns them. Profiles saved by an earlier version are here too, among your own networks.
 
 In the CLI (`--preset`) a preset can be given by its **canonical id** or a **name in any UI
 language** (case- and Polish-diacritic-insensitive - `"Perfect network"` works too). Ids:
@@ -1123,7 +1215,7 @@ language** (case- and Polish-diacritic-insensitive - `"Perfect network"` works t
 
 ## Filter syntax (process / IP / port)
 
-Three fields - **Target process**, **IP** and **port** (in "Destination targeting") - speak the same
+Three fields - **Programs**, **Server addresses** and **Server ports** - speak the same
 mini-language. The same syntax will be used in every future filtering field the tool grows. It
 works identically in the GUI and the CLI (`--target`, `--dst-ip`, `--dst-port`).
 
@@ -1161,7 +1253,7 @@ matter - `80,!53` means exactly the same as `!53,80`.
 | `>1024,!3389` | everything above 1024 but not 3389 |
 | `80,443,8000-8100,>9000,!8080` | 80, 443, 8000-8100 and everything above 9000 - except 8080 |
 
-### The "Target process" field
+### The "Programs" field
 
 A term can be a **name** or a **PID** - you can mix them in one field.
 
@@ -1205,7 +1297,7 @@ no longer says whose traffic it is, so it is all or nothing: either everything o
 impaired or nothing on it is. The log says so when it happens and names which of the two applies.
 Ordinary traffic is not affected.
 
-### The "IP" field
+### The "Server addresses" field
 
 **IPv4 and IPv6** are supported. A rule never matches an address from the other family - an IPv4
 rule will not catch an IPv6 address and vice versa (you can safely mix them in one field).
@@ -1228,7 +1320,7 @@ re:^10\.                        anything starting with 10.
 Address notation does not matter: `2001:0db8:0000:0000:0000:0000:0000:0001` and `2001:db8::1` are
 the same address to the tool.
 
-### The "port" field
+### The "Server ports" field
 
 ```
 443                            one port
@@ -1285,7 +1377,7 @@ Both halves are valid patterns, so nothing warns you: the field quietly matches 
   useless.
 * **`!53` also covers traffic with no port** (e.g. ICMP/ping). "Everything except 53" literally
   means "everything that is not port 53", and an ICMP packet is not port 53. If you want only
-  TCP/UDP, narrow the **Traffic filter**.
+  TCP/UDP, pick another kind under **Traffic**.
 * **`80,!` is an error**: a `!` needs something after it. An empty place between two commas is
   skipped, so `80,,443` reads as `80,443`. An empty **whole field** means "everything".
 * **IP and port combine with AND.** `IP=10.0.0.0/8` + `port=443` means "traffic to the 10.x network
@@ -1305,32 +1397,42 @@ beneath it (in the UI language), and the CLI ends with a readable `error: ...` -
 
 ## Statistics (what the counters mean)
 
-The throughput chart has a Y axis with values (KB/s), a grid, a "nicely" rounded scale and current
-down/up readouts in the corner. Download/Upload (KB/s live), Packets (how many passed), Queued
-(waiting - grows with delay/limit), Lost, Loss runs (how many RUNS that loss arrived
-in - see "Losses in a row"), Corrupted, Duplicated, Queue overflow (dropped when the
-tool is overloaded), Dropped at stop (were still queued when STOP was pressed), Send failed (the
-tool captured them but could not put them back on the wire - the connection went down, or the driver
-refused), Rate-limit drop (dropped by a full speed-limit buffer - counted separately from
-loss and from "Queue overflow"), SYN dropped, MTU dropped, NAT expired, NAT filtered, RST reset,
-LAN: internet cut, Local network cut, RST sent.
+The Live page counts in three groups. All of them are sums since the session started.
 
-**Copying the figures.** Right-click any value on "Live" or "Session" to copy that value, or the
-whole tab. Each panel also has a button - "Copy counters" under the grid, "Copy session details"
-beside the repro buttons - which copies every row exactly as it reads on screen, captions and
-units included. Handy for a bug report: the session panel carries the computer name, its
-addresses, the seed and what the capture covered.
+| Random damage | what it counts |
+|---|---|
+| Lost at random | dropped by **Loss** |
+| Runs of lost packets | how many runs that loss arrived in (see "Losses in a row") |
+| Corrupted, Duplicated | packets with a changed bit, packets sent twice |
+| Reordered | packets that left in another order than they came |
+| Link outage, Delayed by outage | dropped by an outage, or held by one and delivered late |
 
-The last three of those - "Queue overflow", "Dropped at stop" and "Send failed" - are the tool
-losing your packets rather than the link you asked it to simulate. They are counted, they keep the
-seen/delivered/dropped arithmetic honest, and they are deliberately **not** part of
-"Effective loss". Any of them being non-zero means part of the loss you are measuring is ours.
+| Limits and blocking | what it counts |
+|---|---|
+| Over the speed limit | dropped by the full buffer of a speed limit. This is normal when a program sends more than the limit lets through |
+| Blocked, Internet cut off, Local network cut off | dropped by what you blocked or cut off |
+| Forgotten by the router, Refused by the router | came too late (**Router forgets after**), or came uninvited (**Let in only answers...**) |
+| Too large, Lost attempts to connect | dropped by **Largest packet** and by **Lost connection attempts** |
+| From broken connections, Connections broken | packets of a connection that was broken, and how many were |
 
-### Reproducing a bug (the "Session" panel)
+| Lost by this program | what it counts |
+|---|---|
+| Queue overflow | this program could not keep up |
+| Send failed | captured, but the connection went down or the driver refused them |
+| Dropped at stop | still waiting when the session stopped |
+
+The last group is this program losing your packets, not the network you imitate. It is **not** a part
+of "Not delivered". When one of these is not zero, a part of the loss you measure is ours.
+
+**Copying.** Point at a counter and a copy button appears beside it. The Session details tab has one
+beside each value, and **Copy all** copies the details and every counter as text. It holds the name
+and the addresses of this computer, so look at it before you pass it on.
+
+### Reproducing a bug (the "Session details" tab)
 
 Designed so that after a bug you can recreate exactly the same conditions:
 
-- **Seed (effective)** - even if you leave the Seed field empty, the program draws and remembers a
+- **Seed** - even if you leave the Seed field empty, the program draws and remembers a
   concrete seed. Type it into the Seed field later and run again to get the same draws.
 - **Repeatable flapping** - the link-outage pattern is measured from the session start, so with the
   same settings it repeats identically between runs (it does not depend on the system clock).
@@ -1339,43 +1441,44 @@ Designed so that after a bug you can recreate exactly the same conditions:
   crosses the link depends on what your apps and system do at that moment, so two runs with the same
   seed give the same *proportions* (e.g. 15.8% loss in both) but not identical counters to the
   packet. For CI comparisons use rates (%), not raw packet counts.
-- **Start / Duration / Effective loss / Queue peak / Down-up peak** - a quick picture of the run.
-- **What "Effective loss" counts** - the share of the traffic you aimed at that **this tool**
-  broke, across **every** impairment: the configured Loss plus rate-limit drops, blocking, LAN cut,
-  local-network cut, link outages, connection resets, SYN drops, MTU drops, NAT expiry and NAT filtering. With a target set, only
-  the target's traffic counts, so other applications cannot dilute it. Packets the **tool** threw
+- **Start, Duration, Not delivered, Most packets waiting, Peak down/up** - a quick picture of the run.
+- **What "Not delivered" counts** - the share of the traffic you aimed at that **this tool**
+  dropped, for **every** reason you set: the random loss, the speed limit, blocking, what you cut off,
+  outages, broken connections and the router. With programs or servers chosen, only
+  their traffic counts, so other applications cannot dilute it. Packets the **tool** threw
   away are deliberately excluded - "Queue overflow", "Dropped at stop" and "Send failed" are its
   own failures, not the link's, and they have their own counters. The report's `effective_loss_pct` is the same
   number, next to `packets_in_scope`.
-- **Driver queue wait (peak)** - the longest a packet had **already** been waiting inside WinDivert
+- **Longest wait in the driver** - the longest a packet had **already** been waiting inside WinDivert
   when this tool received it. It is measured, not estimated: the driver stamps every packet with a
   capture time, and the tool samples that 20 times a second. On an idle machine it is a fraction of
   a millisecond (measured here: 0.05-0.16 ms). If it grows, the tool is adding delay that shows up
   in no other counter, because it happens in the driver's queue ahead of its own - and once it
-  reaches 50 ms it says so in the log and the event list. Blank on `--simulate`, which has no driver.
+  reaches 50 ms it says so above the page, in the log and in the list of events. Empty on
+  `--simulate`, which has no driver.
 - **It measures this machine, not the internet.** The tool sees packets crossing this computer's
   network stack, so a packet lost out on the network - the reply that never came back - never
   arrives here and nothing here can count it. A clean 30-packet ping that loses one reply shows
   **59** packets on the connection row and **zero** drops, and both numbers are right: 30 requests
   went out, 29 replies came back, and the tool broke none of them. End-to-end loss is what your
   application's own figures (or `ping`'s "Lost") are for.
-- **Data used** - Downloaded (MB) / Uploaded (MB) / Total (MB) cumulatively from start plus the
-  session's average throughput. You know at once how much data the app used. (The report also has
+- **Downloaded, Uploaded, Data transferred** - how much data the program got and sent since the start,
+  with the average speed. (The report also has
   "attempted MB" - how much the app wanted to send before loss/limits are subtracted.)
-- **Event log** with timestamps: start, setting changes, scenario steps, tear-downs, and your bug
-  markers - with **sorting** on a column-header click.
-- **Mark bug moment** - click exactly when you see the bug. It inserts a timestamped marker
-  into the log.
-- **Save repro report** - a single JSON file with the lot: seed, all settings, counters,
+- **Events** - with the time of each: start, changed settings, scenario steps, broken connections, and
+  your bug moments with your notes.
+- **Mark bug moment** - press it exactly when you see the bug. It writes down the time, and you can
+  add a few words.
+- **Save repro report...** - a single JSON file with the lot: seed, all settings, counters,
   metrics, event log, connections and a **ready CLI command** that recreates the conditions.
   It also records **the WinDivert queue the session ran behind** (`session.driver_queue`: length,
   time and size). That is the driver's own buffer, ahead of this tool's, and the three values are
-  ceilings, not a fixed delay: while the tool keeps up, packets barely wait in it (see **Driver
-  queue wait (peak)** above). It fills only when the tool falls behind. Then packets wait longer,
+  ceilings, not a fixed delay: while the tool keeps up, packets barely wait in it (see **Longest
+  wait in the driver** above). It fills only when the tool falls behind. Then packets wait longer,
   and once it is full the driver drops them before this tool sees them. A smaller queue would not
   remove that wait, it would turn it into lost packets that no counter can show, so the tool
   leaves the driver's own settings alone. A report from a machine you do not have in front of you
-  says which queue produced its numbers. The same three values go into the log at START.
+  says which queue produced its numbers. The same three values go into the log at the start.
 - **Copy CLI command** - straight to the clipboard: `BeanNetworkTester.exe --seed ... --loss ...
   --duration ...` (the command adapts to the build: from the repository you get
   `python bean_network_tester.py ...`, and on Linux the way this README starts it,
@@ -1383,9 +1486,9 @@ Designed so that after a bug you can recreate exactly the same conditions:
   `--simulate`. A virtual environment outside the checkout is named from `~`, and any other
   interpreter as `python3`, so the command carries no path from your machine).
 - **What the report and the command describe** - the last session, not the form: the settings
-  START gave it, updated by every "Apply changes", with its seed and its scenario
+  it started with, updated by every **Apply changes**, with its seed and its scenario
   (`--scenario`, plus `--loop` if it looped). A change you typed but did not apply is left out,
-  and so is a profile loaded after STOP. During a scenario, "Apply changes" becomes the base its
+  and so is a network chosen after the session. During a scenario, **Apply changes** becomes the base its
   later steps build on, so the command takes those settings too. A scenario that
   ships with the program is named from the program's folder (`scenarios\...` from the sources,
   `_internal\scenarios\...` next to the `.exe`), and the command finds it from any folder you
@@ -1394,8 +1497,8 @@ Designed so that after a bug you can recreate exactly the same conditions:
 
 ## Configuration file
 
-The "Save/Load file" buttons write all settings to JSON. The same file works in the CLI via
-`--config`. Precedence order: defaults < file < preset < flags.
+**Settings file** on the Simulation page saves all settings as JSON and loads them back. The same
+file works in the CLI via `--config`. Precedence order: defaults < file < preset < flags.
 
 Every value is checked for its kind when the file is read, and a scenario step is checked the
 same way. A switch (`lan_mode`, `internet_only`, `narrow_filter`...) is `true` or `false`, or `1`
@@ -1407,7 +1510,7 @@ form as it was.
 ## Command-line mode (CLI)
 
 The CLI runs **from the same `BeanNetworkTester.exe`** as the GUI: launching it with any argument
-starts the text mode (no window, no tkinter), and with no arguments - the GUI. Messages and `--help`
+starts the text mode (no window), and with no arguments - the window. Messages and `--help`
 are always in English.
 
 ```bat
@@ -1466,12 +1569,12 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--latency` | ms | fixed delay added to every packet |
 | `--jitter` | ms | random delay variation (+/-) |
 | `--down` `--up` | KB/s | throughput limit (0 = no limit) |
-| `--buffer` | ms | link buffer for the speed limit (0 = no limit). Bounds queue delay, the excess goes as "Rate-limit drop" |
+| `--buffer` | ms | link buffer for the speed limit (0 = no limit). Bounds queue delay, the excess goes as "Over the speed limit" |
 | `--spike-prob` `--spike-ms` | % / ms | with the given probability append extra delay |
 | `--syn-drop` | % | percentage of dropped TCP SYN packets |
 | `--max-size` | B | "MTU black hole" - drop packets larger than N bytes (0 = off) |
 | `--nat-timeout` | s | after N s of silence the NAT mapping "disappears" (0 = off) |
-| `--nat-filter` `--nat-filter-any-port` | - | let in only answers, as a home router does: UDP from where this computer has not sent first and TCP connections it did not open are dropped (counted as "NAT filtered"). With `--nat-filter-any-port` added (alone it changes nothing), every port of an address this computer sent to may answer. Aim it with `--dst-ip` |
+| `--nat-filter` `--nat-filter-any-port` | - | let in only answers, as a home router does: UDP from where this computer has not sent first and TCP connections it did not open are dropped (counted as "Refused by the router"). With `--nat-filter-any-port` added (alone it changes nothing), every port of an address this computer sent to may answer. Aim it with `--dst-ip` |
 | `--rst-prob` `--rst-cooldown` | % / s | percentage of connections torn with RST and how long the tear-down is held |
 | `--flap-period` `--flap-down` | s / % | cyclic link outage: how often and for what fraction of the period |
 | `--flap-hold` | - | an outage holds the packets that arrive during it and delivers them when it ends, in order, instead of dropping them. Latency is added after the wait, and a speed limit spreads the burst out |
@@ -1493,7 +1596,7 @@ ranges, `!`, `>`, `<`, `>=`, `<=`, wildcards, `re:`, and `--dst-ip` additionally
 | Flag | Description | Examples |
 |---|---|---|
 | `--target` | processes: name, PID, PID range, wildcard, regex | `--target chrome.exe`<br>`--target "chrome,!chromedriver"`<br>`--target ">1000"` |
-| `--dst-ip` | remote IP addresses (IPv4 and IPv6) | `--dst-ip 1.2.3.4`<br>`--dst-ip "10.0.0.1-10.0.0.50,!10.0.0.7"`<br>`--dst-ip "192.168.1.0/24"`<br>`--dst-ip "2001:db8::/32"` |
+| `--dst-ip` | server addresses (IPv4 and IPv6) | `--dst-ip 1.2.3.4`<br>`--dst-ip "10.0.0.1-10.0.0.50,!10.0.0.7"`<br>`--dst-ip "192.168.1.0/24"`<br>`--dst-ip "2001:db8::/32"` |
 | `--dst-port` | remote ports (0-65535) | `--dst-port 443`<br>`--dst-port "80,443,8000-8100"`<br>`--dst-port "!53"`<br>`--dst-port ">1024"` |
 | `--filter` | which traffic to capture at all (IPv4 + IPv6): `both,no-loopback,out,in,tcp,udp,ping,loopback` | `--filter tcp` |
 
@@ -1501,7 +1604,7 @@ ranges, `!`, `>`, `<`, `>=`, `<=`, wildcards, `re:`, and `--dst-ip` additionally
 
 | Flag | Description | Examples |
 |---|---|---|
-| `--block-ip` | block remote IP addresses (IPv4 and IPv6) | `--block-ip 1.2.3.4`<br>`--block-ip "10.0.0.0/8,!10.0.0.1"` |
+| `--block-ip` | block server addresses (IPv4 and IPv6) | `--block-ip 1.2.3.4`<br>`--block-ip "10.0.0.0/8,!10.0.0.1"` |
 | `--block-port` | block remote ports (0-65535) | `--block-port 443`<br>`--block-port "80,443,8000-8100"` |
 | `--block-reject` | refuse blocked TCP connections instead of dropping them in silence | `--block-port 443 --block-reject` |
 
@@ -1528,7 +1631,7 @@ connections arriving from outside, are still blocked in silence.
 | `--scenario FILE` `--loop` | a timeline scenario (JSON) and looping it |
 | `--seed N` | randomness seed - the same run can be repeated |
 | `--duration TIME` | **run time**: seconds, or for example `30m`, `1h30m` or `1:30:00` (0 = until Ctrl+C, or until a `--scenario` timeline runs out). The same field is in the GUI ("Session") |
-| `--row-limit N` | a **GUI-only** setting: max rows in the tables (0 = no limit, default 50 000). In headless CLI (no window) it does nothing - it is only saved to the config file and takes effect when that config is opened in the GUI. The "Row limit" field's equivalent |
+| `--row-limit N` | a **GUI-only** setting: max rows in the tables (0 = no limit, default 50 000). In headless CLI (no window) it does nothing - it is only saved to the config file and takes effect when that config is opened in the GUI. The same as "Rows in the table of connections" in Settings |
 | `--interval N` | how often to report, in seconds (greater than 0, at most 86 400 - the same ceiling `--duration` has, so an interval that could never fire is refused instead of accepted) |
 | `--log-conns` | print the observed connections at the end |
 | `--repro-out FILE` | save a reproduction report (JSON) |
@@ -1654,16 +1757,16 @@ switches:
   plan a test with you, but not start one.
 - **Also allow them to run tests and network checks** - the assistant can also start and stop
   tests that slow down or block the traffic of a program, an address or a port it names, and run
-  the network checks of the Tools tab: Ping, Port scan, NAT and STUN, Devices, Where is the
+  the network checks of the Tools page: Ping, Port scan, NAT and STUN, Devices, Where is the
   problem?, Lag under load and Compare servers. A test always needs a target. A test that
   would also slow down the assistant app itself is not started unless you tell the assistant it
   may. This switch works only while the first one is on.
 
 **Where its tests run.** While the window is open, the assistant's tests run in it: you see each
-one, and STOP ends it. If you change such a test and press Apply changes, it becomes your test,
+one, and **Stop session** ends it. If you change such a test and press **Apply changes**, it becomes your test,
 and the assistant can no longer change or stop it. A simulated test, and one the assistant asks to
-run in the background, runs as a separate program instead: the window does not show it, and its
-STOP does not end it. With the window closed, a real test on Windows needs the assistant app to
+run in the background, runs as a separate program instead: the window does not show it and does not
+end it. With the window closed, a real test on Windows needs the assistant app to
 run as administrator, and on Linux the system may ask for your password before each test. A
 simulated test needs neither.
 
@@ -1687,49 +1790,47 @@ when you are not using an assistant.
 
 ## Connections columns
 
-Twenty-three columns, all sortable by clicking the header, and each with the same explanation as a
-tooltip on that header. Four of them are hidden until you ask for them with the button in the
-table's top right corner: `network`, `avg speed`, `first packet` and `last packet`.
+Twenty-three columns. Press the name of a column to sort by it, and point at it to read the same
+explanation as here. Eleven are shown at first. The rest wait behind the **Columns** button.
 
 | column | what it holds |
 |---|---|
-| `process` | The process that owns the local port. `?` means the name could not be resolved - run as Administrator. |
-| `PID` | Process id owning the local port, resolved when the packet was captured. |
-| `proto` | Transport protocol: TCP / UDP / ICMP / IP. |
-| `ICE` | For a call or another ICE connection (WebRTC and the like): which path this connection is, read from its STUN messages. `LAN` - checks to an address on this network. `NAT` - checks to this network's own public address, which the router sends back in. `WAN` - checks to someone else's public address. `TURN` - the connection to a TURN relay. `STUN` - a question to a STUN server about this network's public address. Empty when the connection carried no STUN. A TURN relay over TCP or TLS is not recognised. |
-| `remote IP` | The address this machine is talking to. Right-click a row to limit the impairments to it. |
-| `network` | Where the remote address is. `LAN` - a private address, so this network or a VPN. `multicast` - a group of devices on this network, used by printers, TVs and the like to find each other. `this PC` - a program here talking to another one here. `internet` - everything else, including a device at home reached by its public IPv6 address, because only the address is looked at. Search with `net:lan` (or `net:internet`...) to see one kind only. Hidden at first. |
-| `r.port` | Port on the remote side (443 = HTTPS, 53 = DNS, 80 = HTTP). Empty for traffic with no ports, such as ping. |
-| `l.port` | Port on this machine - what links the connection to a process. Empty for ping/ICMP, which is also why those rows usually have no process name. |
-| `packets` | Packets seen on this connection since it appeared. |
-| `impaired?` | How much of the connection was **in impairment scope** this session - impaired, not merely watched: `yes` for all of its packets, `no` for none, and a share such as `97%` (or `<1%`) when the targeting left some of them out. A call's checks and its media travel on one connection, so with only **Checks** ticked in **Call targeting** a call shows a small share, and a target set during the session leaves out the packets before it. The answer stays after the connection closes, as a record. While any targeting is on, every row with a packet in scope is highlighted. With no targeting set, everything is in scope. |
-| `dropped` | Packets dropped on this connection by the active impairments (loss, link outage, LAN mode, "Internet only", resets, ...). |
-| `loss[%]` | The share of this connection's packets that were dropped. Under 0.1 percent it reads `<0.1`, so `0` always means that nothing was dropped. |
-| `down` | Data that actually **reached** the application - what it downloaded. Same quantity the session panel calls "Downloaded (MB)". |
-| `up` | Data that actually **left** this machine - what the application uploaded. |
-| `total` | Delivered download + delivered upload. |
-| `down seen` | Data the tool **captured** coming in, before any impairment - what the connection offered. |
-| `up seen` | Data the tool **captured** going out - what the application tried to send. |
-| `avg[B]` | Average packet size on this connection (total bytes / packets). |
-| `avg speed` | Data that got through per second, on average, from this connection's first packet to its last - not the speed right now. Empty for a connection shorter than half a second. The unit is the one chosen in Settings. Hidden at first. |
-| `time[s]` | Seconds between the first and the last packet of this connection in this session. |
-| `idle[s]` | Seconds since the last packet. Stops counting when the session stops. |
-| `first packet` | Time of day when this session saw the connection's first packet, by this computer's clock - for comparing with a server's log. A connection that was open before the session started is older than this. From another day, the date is shown too. Hidden at first. |
-| `last packet` | Time of day of the connection's last packet so far, by this computer's clock. From another day, the date is shown too. Hidden at first. |
+| Program | The program that opened the connection. `Unknown` means that the system did not give the name - run as Administrator. |
+| PID (hidden at first) | Process id owning the local port, resolved when the packet was captured. |
+| Protocol | Transport protocol: TCP / UDP / ICMP / IP. |
+| ICE (hidden at first) | For a call or another ICE connection (WebRTC and the like): which path this connection is, read from its STUN messages. `LAN` - checks to an address on this network. `NAT` - checks to this network's own public address, which the router sends back in. `WAN` - checks to someone else's public address. `TURN` - the connection to a TURN relay. `STUN` - a question to a STUN server about this network's public address. Empty when the connection carried no STUN. A TURN relay over TCP or TLS is not recognised. |
+| Remote address | The address this machine is talking to. Right-click a row to affect only this one. |
+| Network (hidden at first) | Where the remote address is. `LAN` - a private address, so this network or a VPN. `multicast` - a group of devices on this network, used by printers, TVs and the like to find each other. `this PC` - a program here talking to another one here. `internet` - everything else, including a device at home reached by its public IPv6 address, because only the address is looked at. Search with `net:lan` (or `net:internet`...) to see one kind only. |
+| Remote port | Port on the remote side (443 = HTTPS, 53 = DNS, 80 = HTTP). Empty for traffic with no ports, such as ping. |
+| Local port | Port on this machine - what links the connection to a process. Empty for ping/ICMP, which is also why those rows usually have no process name. |
+| Packets | Packets seen on this connection since it appeared. |
+| Affected | How much of the connection the session **affected**, not merely watched: `yes` for all of its packets, `no` for none, and a share such as `97%` (or `<1%`) when what you chose left some of them out. A call's checks and its media travel on one connection, so with only **Checks** ticked in **Which parts of a call?** a call shows a small share, and a target set during the session leaves out the packets before it. The answer stays after the connection closes, as a record. While any targeting is on, every row with a packet in scope is highlighted. With no targeting set, everything is in scope. |
+| Not delivered | Packets dropped on this connection by what you set (loss, the speed limit, an outage, blocking, broken connections...). |
+| Not delivered, % | The share of this connection's packets that were dropped. Under 0.1 percent it reads `<0.1`, so `0` always means that nothing was dropped. |
+| Downloaded | Data that actually **reached** the program. |
+| Uploaded | Data that actually **left** this machine. |
+| In total (hidden at first) | Downloaded and uploaded together. |
+| Down, captured (hidden at first) | Data the tool **captured** coming in, before any impairment - what the connection offered. |
+| Up, captured (hidden at first) | Data the tool **captured** going out - what the application tried to send. |
+| Average packet (hidden at first) | Average packet size on this connection (total bytes / packets). |
+| Average speed (hidden at first) | Data that got through per second, on average, from this connection's first packet to its last - not the speed right now. Empty for a connection shorter than half a second. The unit is the one chosen in Settings. |
+| Lasted (hidden at first) | The time between the first and the last packet of this connection in this session. |
+| Silent for (hidden at first) | The time since the last packet. Stops counting when the session stops. |
+| First packet (hidden at first) | Time of day when this session saw the connection's first packet, by this computer's clock - for comparing with a server's log. A connection that was open before the session started is older than this. From another day, the date is shown too. |
+| Last packet (hidden at first) | Time of day of the connection's last packet so far, by this computer's clock. From another day, the date is shown too. |
 
 **The five traffic columns carry their own unit.** Each cell is shown in whichever of B, KB, MB or
 GB fits it, so a 5 GB flow reads `5.00 GB` instead of `5242880.0` and a ninety-byte DNS answer reads
-`90 B` instead of `0.0`. The footer under the table does the same for its totals. `avg` is a packet
-size and stays in bytes. Sorting and the CSV export are unaffected - both work on the raw byte
+`90 B` instead of `0.0`. The line under the table does the same for its totals. **Average packet**
+stays in bytes. Sorting and the CSV export are unaffected - both work on the raw byte
 counts, never on the text in the cell.
 
-**The delivered/seen pair is the point of the table.** With nothing impaired they are equal. Add
+**"Downloaded" and "Down, captured" are a pair.** With nothing changed they are equal. Add
 loss or a speed limit and they part, and **the gap between them is the damage done to that
-connection**. (Before they were split there was one pair, holding captured bytes under headings that
-meant delivered: a row could read 5 MB received while its application got 0.4 MB.)
+connection**.
 
 **Which path a call took.** An ICE agent tries several paths to its peer at once and keeps one,
-so a call can show four or five rows with an `ICE` label. A call that was already going when the
+so a call can show four or five rows with a label in the **ICE** column. A call that was already going when the
 session started gets its labels a few seconds later, at the next check it sends to keep the
 connection, and so does its relay. Once a second the program looks at the labelled connections
 that carried media and at how much each delivered over the last three seconds (1500 bytes or more
@@ -1737,7 +1838,7 @@ counts as data, and the checks that keep a call alive are far less). A path is t
 port at the other end: a call that sends and receives on two connections to one relay's address
 and port, or shares its screen on a connection of its own to it, still takes one path. A path is named once it leads for two
 seconds in a row, and the named one keeps its place for as long as it carries data. Each change
-puts a `PATH` entry in the event log, such as
+puts a `PATH` entry in the list of events, such as
 `ICE path: LAN 192.168.0.20:50000 -> TURN 203.0.113.10:3478`, and in the reproduction report.
 When no path has carried data for five seconds, the entry reads `ICE path: no data (was ...)`,
 and when data comes back on the same path, `ICE path: data again on ...`. A path this session
@@ -1745,11 +1846,14 @@ blocks delivers nothing, so it is never the one named. Search with `ice:turn` (o
 
 ## CSV exports
 
-The statistics and the tables are exported **differently on purpose**. **Export CSV** on
-Statistics adds a row to one file in your own folder, `%LOCALAPPDATA%\BeanNetworkTester`,
-together with your profiles and the window state (or in the project root when running from
-source). A table's export - **Export connections CSV**, and **Save CSV** on Tools > Sockets,
-Port check, Port scan and Devices - asks where to save it, offering a name with the date and time in it
+**Export CSV** on the Live page asks what you want: **Counters and session details**, **Speed over
+time** (the last hour at most) or **Events** each go to a file you choose. **Add a line with the
+counters** is another kind: every press adds a row to one file, `bean_network_tester_stats.csv` in
+your own folder, `%LOCALAPPDATA%\BeanNetworkTester`,
+together with your networks and the window state (or in the project root when running from
+source), so you can compare sessions. A table's export - **Export CSV** on the Connections page, and
+**Save CSV** on Open sockets, Is a port free?, Port scan and Devices - asks where to save it, offering a
+name with the date and time in it
 (`bean_network_tester_connections_2026-11-13_15-30-00.csv`) in the folder the last one went to,
 your own folder the first time, so a second export does not replace the first. Its button is
 unavailable while the table is empty. The program writes the full path into the log every time
@@ -1760,53 +1864,52 @@ else, for example on the same stick as a portable copy.
 
 The folder belongs to the Windows account the program is running as. On an account without
 administrator rights, agreeing to the elevation prompt runs the program as the administrator
-account whose password was entered, and it then uses THAT account's folder - so the profiles you
+account whose password was entered, and it then uses THAT account's folder - so the networks you
 saved without elevation are not the ones you see with it. "About" and `--doctor` both print the
 folder in use, so you can always tell which one you are looking at. To give every account on the
 machine one shared folder, an administrator can set `BEAN_DATA_DIR` as a system-wide environment
 variable.
 
-| | **Statistics** ("Export CSV", Statistics -> Live) | **Connections** ("Export connections CSV") |
+| | **Add a line with the counters** (Live) | **Export CSV** (Connections) |
 |---|---|---|
 | file | `bean_network_tester_stats.csv` in your own folder | the one you choose - offered as `bean_network_tester_connections_<date>_<time>.csv` |
-| mode | **Appends** a row per click - a log you can build a chart from across runs | **A file per export** - a snapshot of the table as it is now (choosing an existing file replaces it) |
+| mode | **Adds** a row per press - a log you can build a chart from across runs | **A file per export** - a snapshot of the table as it is now (choosing an existing file replaces it) |
 | written | atomically (temp file + rename), so a crash mid-write cannot truncate it | same |
 | your search / sorting | not applicable | **followed** - the file matches what you were looking at |
-| "Show only the targeted traffic" | **ignored on purpose** - see below | **followed** |
-| the "Row limit" field | not applicable | **ignored** - every filtered row is exported, not just the drawn ones |
+| "Count only the traffic you chose" | **ignored on purpose** - see below | **followed** |
+| "Rows in the table of connections" (Settings) | not applicable | **ignored** - every filtered row is exported, not just the drawn ones |
 | columns change between versions | the old file is renamed with a timestamp and a new one started, so rows never misalign under a stale header | not applicable |
 | encoding | UTF-8 with no byte-order mark. Double-clicked, Excel reads such a file in the Windows code page and mangles letters outside it (process names in Polish or Chinese). Open it through **Data > Get Data > From File > From Text/CSV** and set **File Origin** to **65001: Unicode (UTF-8)** | same |
 
-**Save CSV** on **Tools > Sockets** saves the way the connections export does: where you choose,
+**Save CSV** in **Open sockets** saves the way the connections export does: where you choose,
 offered as `bean_network_tester_sockets_<date>_<time>.csv`, written atomically, UTF-8 with no
 byte-order mark, and the rows as the table shows them - its search, its **Show** choice and its
 order. Nothing is read again for it: the file holds the rows on screen. Its columns are listed in
-"Sockets CSV columns" below. **Save CSV** on **Tools > Port check** saves the same way, offered
+"Open sockets CSV columns" below. **Save CSV** in **Is a port free?** saves the same way, offered
 as `bean_network_tester_ports_<date>_<time>.csv`, with the rows as the table shows them - **Hide
-free ports** and the order included. Its columns are in "Port check CSV columns" below. **Save
-CSV** on **Tools > Port scan** saves the same way, offered as
+free ports** and the order included. Its columns are in "Is a port free? CSV columns" below. **Save
+CSV** in **Port scan** saves the same way, offered as
 `bean_network_tester_port_scan_<date>_<time>.csv`, the rows in the table's order. Its columns are
-in "Port scan CSV columns" below. **Save CSV** on **Tools > Devices** saves the same way, offered as
+in "Port scan CSV columns" below. **Save CSV** in **Devices** saves the same way, offered as
 `bean_network_tester_devices_<date>_<time>.csv`. Its columns are in "Devices CSV columns" below.
 
-The statistics CSV does not follow the "show only the targeted traffic" switch because it is an
-append log: a file whose columns mean one thing in some rows and another in the rest is worse than
+The file that grows does not follow the switch "Count only the traffic you chose": a file whose columns mean one thing in some rows and another in the rest is worse than
 useless for the spreadsheet it exists for. It carries **both** totals instead
 (`bytes_in`/`bytes_out` and `delivered_in_scope_bytes_*`), so you can narrow it yourself and still
-see which is which. **"Capture only the targeted traffic" cannot be undone that way** - it changes
+see which is which. **"Capture only the servers you chose" cannot be undone that way** - it changes
 what `packets_seen` counted in the first place - so every row records it in `capture_narrowed`.
 
-### Statistics CSV columns
+### Counters CSV columns
 
 `time`, the session's capture scope, then every counter, in this order:
 
 | column | meaning |
 |---|---|
-| `time` | wall-clock time of the click |
-| `capture_narrowed` | `yes` when "Capture only the targeted traffic" was in effect for that session, so every count on the row covers your destination's traffic **only**. `no` means the row covers everything the traffic filter passed. Without this column two rows with the same `packets_seen` could describe completely different traffic |
+| `time` | wall-clock time of the press |
+| `capture_narrowed` | `yes` when "Capture only the servers you chose" was in effect for that session, so every count on the row covers your destination's traffic **only**. `no` means the row covers all the traffic of the kind you chose. Without this column two rows with the same `packets_seen` could describe completely different traffic |
 | `packets_seen` | packets captured |
 | `packets_in_scope` | of those, the ones targeting selected for impairment |
-| `dropped_loss` | dropped by the Loss setting |
+| `dropped_loss` | dropped by **Loss** |
 | `loss_runs` | how many RUNS that loss arrived in (see "Losses in a row"). 0 with a run length set means the session was too short to see one, or the loss is 100% and there are no separate runs |
 | `dropped_overflow` | dropped because the tool's own queue was full (see the note on it below) |
 | `corrupted` | packets whose payload was flipped |
@@ -1817,11 +1920,11 @@ what `packets_seen` counted in the first place - so every row records it in `cap
 | `dropped_nat` | dropped because the NAT mapping had expired |
 | `dropped_nat_filter` | came in from where this computer had not sent first, so NAT filtering dropped it |
 | `dropped_rst` | traffic swallowed while a connection was held down after a reset |
-| `dropped_lan` | dropped by LAN mode (internet cut, local network alive) |
-| `dropped_local_network` | dropped by "Internet only" (local network cut, internet and loopback alive) |
+| `dropped_lan` | dropped because the internet was cut off |
+| `dropped_local_network` | dropped because the local network was cut off |
 | `dropped_block` | dropped by the blocking (firewall) fields |
 | `dropped_link_outage` | dropped during a flapping outage |
-| `held_link_outage` | held by a flapping outage instead of being dropped by it. A held packet can still be lost later: to a full speed-limit buffer, to loss, or to STOP |
+| `held_link_outage` | held by a flapping outage instead of being dropped by it. A held packet can still be lost later: to a full speed-limit buffer, to loss, or to the end of the session |
 | `dropped_rate_limit` | dropped by a full speed-limit buffer |
 | `dropped_at_stop` | queued packets discarded when the session stopped |
 | `dropped_send_failed` | the driver refused to re-inject them |
@@ -1832,7 +1935,7 @@ what `packets_seen` counted in the first place - so every row records it in `cap
 | `bytes_in_total` / `bytes_out_total` | captured bytes, before impairment |
 | `delivered_in_scope_bytes_down` / `delivered_in_scope_bytes_up` | delivered bytes, targeted traffic only |
 | `queue_len` / `queue_peak` | packets waiting in the delay queue, now and at peak |
-| `driver_wait_peak_ms` | the longest the driver made a packet wait before the tool saw it, counted once the tool is reading (packets caught while START was still getting ready are left out) |
+| `driver_wait_peak_ms` | the longest the driver made a packet wait before the tool saw it, counted once the tool is reading (packets caught while the session was still starting are left out) |
 | `kernel_bypassed` | Linux only, after `driver_wait_peak_ms`: packets that went around the tool without being impaired, because the kernel's buffer in front of it was full. They are not in `packets_seen` |
 | `driver_dropped` | Linux only, the last column: packets the driver dropped before the tool saw them, because its queue was full. They are in neither `packets_seen` nor any `dropped_` column |
 
@@ -1843,23 +1946,23 @@ the **tool's own** losses rather than impairment you asked for, which is why the
 
 Same rows as the table, but **the headers are not the table's labels** - they spell out what the
 table shortens. The file always has the same columns in the same order, however the table is
-arranged, and `network`, `loss[%]`, `avg speed`, `first packet` and `last packet` are not in it:
+arranged, and Network, Not delivered (%), Average speed, First packet and Last packet are not in it:
 
 | CSV column | table column |
 |---|---|
-| `process`, `pid`, `proto`, `remote_ip`, `remote_port`, `local_port`, `packets` | same, unabbreviated |
-| `impaired` | `impaired?` - `yes` when any of the connection's packets was in scope, `no` when none was. The share is in `packets_in_scope` |
-| `dropped` | `dropped` |
-| `delivered_down_bytes`, `delivered_up_bytes`, `delivered_total_bytes` | `down`, `up`, `total` - **always raw bytes here**, never the unit the screen picked |
-| `captured_down_bytes`, `captured_up_bytes`, `captured_total_bytes` | `down seen`, `up seen` (plus their total) |
-| `avg_bytes` | `avg[B]` |
-| `duration_s`, `idle_s` | `time[s]`, `idle[s]` |
-| `ice` | `ICE` (`LAN`, `NAT`, `WAN`, `TURN`, `STUN` or empty) - after the columns above, so a reader that takes them by position is not moved by it |
-| `packets_in_scope` | how many of the connection's `packets` were in impairment scope - the number behind the share in `impaired?`. The **last** column, for the same reason |
+| `process`, `pid`, `proto`, `remote_ip`, `remote_port`, `local_port`, `packets` | the same |
+| `impaired` | Affected - `yes` when any of the connection's packets was in scope, `no` when none was. The share is in `packets_in_scope` |
+| `dropped` | Not delivered |
+| `delivered_down_bytes`, `delivered_up_bytes`, `delivered_total_bytes` | Downloaded, Uploaded, In total - **always raw bytes here**, never the unit the screen picked |
+| `captured_down_bytes`, `captured_up_bytes`, `captured_total_bytes` | Down, captured and Up, captured (plus their total) |
+| `avg_bytes` | Average packet |
+| `duration_s`, `idle_s` | Lasted, Silent for |
+| `ice` | ICE (`LAN`, `NAT`, `WAN`, `TURN`, `STUN` or empty) - after the columns above, so a reader that takes them by position is not moved by it |
+| `packets_in_scope` | how many of the connection's `packets` were in impairment scope - the number behind the share in Affected. The **last** column, for the same reason |
 
-### Sockets CSV columns
+### Open sockets CSV columns
 
-The rows of **Tools > Sockets**, one per socket. Times are written as `YYYY-MM-DD HH:MM:SS` in this
+The rows of **Open sockets**, one per socket. Times are written as `YYYY-MM-DD HH:MM:SS` in this
 computer's time zone.
 
 | CSV column | meaning |
@@ -1871,9 +1974,9 @@ computer's time zone.
 | `first_seen` | when the program first read the socket, if that was after the first read of the table, empty otherwise. On Linux this is the only time of opening there is |
 | `closed_at` | when the program found the socket closed, empty for one that is open |
 
-### Port check CSV columns
+### Is a port free? CSV columns
 
-The rows of **Tools > Port check**, one per row of the table: ports next to each other with the
+The rows of **Is a port free?**, one per row of the table: ports next to each other with the
 same result are one row. Words are the program's own, the same in every language of the window.
 
 | CSV column | meaning |
@@ -1888,7 +1991,7 @@ same result are one row. Words are the program's own, the same in every language
 
 ### Port scan CSV columns
 
-The rows of **Tools > Port scan**, one per row of the table: ports next to each other with the
+The rows of **Port scan**, one per row of the table: ports next to each other with the
 same answer are one row. Words are the program's own, the same in every language of the window.
 
 | CSV column | meaning |
@@ -1904,7 +2007,7 @@ same answer are one row. Words are the program's own, the same in every language
 
 ### Devices CSV columns
 
-The rows of **Tools > Devices**, one per device. Words are the program's own, the same in every
+The rows of **Devices**, one per device. Words are the program's own, the same in every
 language of the window. The file holds the MAC addresses and the names you gave, so look at it
 before you pass it on.
 
@@ -1946,7 +2049,7 @@ moment. The file is JSON, either an object or a bare list of steps:
 | `loop` | optional, default `false`. Replays the timeline endlessly, restarting after the LAST step's `at`. The last step's settings and action are applied just before each restart, so in a loop it lasts only a moment - to hold a final phase, add a later step. |
 
 **"Apply changes" while a scenario runs** - it is applied at once, and every later step builds on
-it instead of on the settings START gave the session. A setting no step touches (the target
+it instead of on the settings the session started with. A setting no step touches (the target
 process, the destination targeting) keeps its new value to the end. A setting the steps set keeps
 the new value only until the next step, which puts the scenario's value back.
 
@@ -1967,7 +2070,7 @@ file** (that is, its command-line flag with the dashes turned into underscores):
 rest. Run
 `--print-config` to dump the full set of names with their current values. A step cannot change
 `filter`, `duration`, `narrow_filter`, `row_limit` or `seed`: a session takes the first three and
-`seed` only at START, and only the window's tables read `row_limit`, never the engine. A step
+`seed` only at the start, and only the window's tables read `row_limit`, never the engine. A step
 that sets one of them changes nothing - the file still loads, and says so.
 
 **Everything is validated when the file loads, and a mistake names itself.** An unknown setting, an
@@ -1990,7 +2093,7 @@ All of them loop except `upload-drop-midway.json`, so you can start one and leav
 | `cafe-wifi.json` | A cafe filling up over 85 s: a decent link degrades to ~240 ms of ping, 6% loss and 2 Mbit/s, with the connection cutting out entirely every 12 s at the worst point, then recovers. |
 | `mobile-lte-to-3g.json` | A phone walking out of LTE coverage: 33 Mbit/s down to 3G's 0.8, then a **full outage with a TCP reset** at 60 s, then a partial recovery and back to LTE. The one for testing what your app does when the network dies mid-request. |
 | `congested-vpn.json` | A VPN whose **upload** collapses while download stays fine (512 to 160 KB/s), with latency spikes, an MTU of 1400 and occasional resets. |
-| `failing-dns.json` | Aimed at **port 53 only** (DNS - to leave DNS over TCP alone, set the Filter to "UDP only" before START): name resolution degrades to 60% loss and 1.5 s of ping, goes **100% dead for 13 s**, then comes back. Everything else on the machine keeps working, which is what makes it a DNS test rather than an outage test. |
+| `failing-dns.json` | Aimed at **port 53 only** (DNS - to leave DNS over TCP alone, set Traffic to "UDP only" before the start): name resolution degrades to 60% loss and 1.5 s of ping, goes **100% dead for 13 s**, then comes back. Everything else on the machine keeps working, which is what makes it a DNS test rather than an outage test. |
 | `overloaded-game-server.json` | A server sagging under load: ping, jitter, loss and duplication all climb together, with latency spikes up to 800 ms at 45% of packets. |
 | `same-loss-in-runs.json` | The same 5% loss for the whole run, arriving four different ways: evenly spread, then in runs of 5, 15 and 40 packets. Nothing else changes, so whatever breaks is the SHAPE of the loss and not how much of it there is. The one for finding out whether your reconnect path works. |
 | `upload-drop-midway.json` | **Does not loop** - a one-shot: an upload that starts healthy, degrades, is **cut to zero mid-transfer** with a TCP reset, then partially recovers. For testing resumable uploads and progress bars that lie. |
@@ -1998,7 +2101,7 @@ All of them loop except `upload-drop-midway.json`, so you can start one and leav
 
 ### A path ladder for calls
 
-*Path ladder...* on the Control page, next to "Load scenario...", writes a scenario for testing a
+*Path ladder...*, beside **Open a scenario...** on the Session tab of the Simulation page, writes a scenario for testing a
 call between this computer and another one. A call has several ways through the network: straight
 across the local network, through the router (STUN) and through a relay (TURN). The scenario blocks
 them one at a time - first the other computer's addresses, then this network's public address,
@@ -2083,7 +2186,7 @@ BeanNetworkTester.exe --cleanup-driver
 On Windows:
 
 ```bat
-pip install pyinstaller pydivert psutil
+pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt
 pyinstaller --noconfirm BeanNetworkTester.spec
 ```
 
@@ -2111,7 +2214,7 @@ for normal operation.
 ## Gotchas (read before filing a bug)
 
 - **`--duration` is a safety net, not just convenience.** Without it a session lasts until
-  `Ctrl+C` / STOP. In CI **always** pass `--duration`. The one exception is a scenario with a
+  `Ctrl+C`. In CI **always** pass `--duration`. The one exception is a scenario with a
   timeline: `--scenario` with a file that does not loop and has more than one step now ends the
   run when the scenario ends, and says so at the start. A looping or single-step scenario has no
   end to stop at, so it warns and keeps going until you stop it.
@@ -2124,12 +2227,12 @@ for normal operation.
   signing out the driver can stay loaded until `--cleanup-driver` or a restart.
 - **No traffic = a green run.** If the filter catches not a single packet, the program works
   correctly and exits with code `0`. Want that to be an error -> `--fail-on-no-traffic`.
-- **The traffic filter and duration take effect only from START** (as in the GUI): "Apply changes"
-  does not touch them.
-- **After STOP the packets waiting in the delay queue are dropped.** At `--latency 5000` that can be
+- **The traffic filter and the duration are taken only at the start** (as in the window): **Apply
+  changes** does not touch them.
+- **After the end of a session the packets waiting in the delay queue are dropped.** At `--latency 5000` that can be
   quite a few packets at once - this is not a leak, it is the end of the session.
 - **The speed limit has a buffer (`--buffer`, default 1000 ms).** With an offered load above the
-  limit, once the buffer fills the excess goes as "Rate-limit drop" (a separate counter) - this is
+  limit, once the buffer fills the excess goes as "Over the speed limit" (a separate counter) - this is
   clogged-link behaviour, not a bug. Raising the limit mid-session takes effect only after the
   buffer drains (up to ~`--buffer` ms). Want the old unbounded buffer (packets instead of drops, at
   the cost of growing delay)? Set `--buffer 0`.
@@ -2148,10 +2251,10 @@ for normal operation.
 ## Tests
 
 The engine is separate from WinDivert, so the tests run on any system (they need neither Windows,
-admin nor tkinter). The suite is based on **pytest**:
+admin nor a screen). The suite is based on **pytest**:
 
 ```bat
-pip install --require-hashes -r requirements.txt
+pip install --require-hashes -r requirements.txt -r requirements-gui.txt
 pip install -r requirements-dev.txt
 python -m pytest tests
 ```
@@ -2161,8 +2264,9 @@ duplication, filter expressions (lists, ranges, `!`, `>`, `<`, wildcards, `re:`,
 process/destination targeting, SYN dropping, MTU, flapping, NAT expiry, RST injection, latency
 spikes, the schedule, the connection log, repeatability (seed), scenarios, the config file, the
 summary (PL/EN), UI translations and reproduction (effective seed, event log, report and CLI
-command). A separate test also runs the GUI smoke (`smoke_gui.py`, on a fake tkinter), and repo
-conventions (naming, no tkinter in the core package, allowed layering) are guarded by tests.
+command). The window is drawn into memory by its real toolkit and pressed: every page, in every size
+and language. Repo conventions (naming, no toolkit in the core package, allowed layering) are guarded
+by tests.
 
 The **CI/CD CLI contract** is guarded separately:
 - `tests/test_cli_runtime.py` - exit codes (0/1/3/4/5/6/130/143), `--duration` accuracy (not "to the
@@ -2170,11 +2274,11 @@ The **CI/CD CLI contract** is guarded separately:
   `--min-packets`, `--duration` precedence over the config file. The reporting loop gets an injected
   clock, so duration tests run in microseconds.
 - `tests/test_failsafe.py` - the session stops itself after `duration`, a dead capture thread causes
-  a *fail-open* (releasing the driver = network returns), the GUI `_tick` survives an exception, the
-  targeting thread never touches tkinter, closing the window always releases the engine.
+  a *fail-open* (releasing the driver = network returns), the window survives an exception in its
+  clock, the targeting thread never touches the window, closing it always releases the engine.
 
 **GitHub Actions** runs the same tests on every push (`.github/workflows/ci.yml`), on a Linux +
-**Windows** matrix: the suite behind a **coverage gate**, the GUI smoke on the fake tkinter,
+**Windows** matrix: the suite behind a **coverage gate** (the window drawn into memory included),
 exit-code assertions, an NDJSON check, `--doctor` and `--license`, and then **an `.exe` build with
 a smoke test of the built file** (`--version`, `--simulate`, a bad config -> code 3) plus a check
 that the WinDivert driver really shipped next to the exe, with a downloadable artifact.
@@ -2189,10 +2293,10 @@ Every job in that workflow, and what a red one means:
 | `mutations` | breaks each guarded behaviour and proves its test reddens. A pull request runs the entries it touched, the weekly run does all of them |
 | `fuzz` | the tests that feed the program random settings, packets, files and clicks, with 15 times as many inputs as a pull request gets and new ones each time. Weekly, and when started by hand |
 | `audit` | **pip-audit** against the pinned set. Weekly, to ask whether the world moved under versions that did not, and on a pull request that edits a requirements file, to ask whether the set moved. The weekly run opens an issue, and a pull request that pins something vulnerable simply fails |
-| `tests` | the suite, the GUI smoke, the real-Tk render check and the CLI assertions, on Linux and Windows |
+| `tests` | the suite with the window drawn into memory, the checks of the window before this one, and the CLI assertions, on Linux and Windows |
 | `linux-capture` | the Linux capture on a real kernel: the command line, as root, inside a network namespace of its own. The latency and the loss must reach the target and nothing else. Not required for a merge |
-| `build` | the Windows executable, smoke-tested, with the driver check and the licence registry scan |
-| `build-linux` | the Linux package on Ubuntu 24.04: the libraries it carries, the program run as a person runs it (command line, window, menu entry) under Xvfb, and a real capture by the packaged program in a namespace of its own. Not required for a merge |
+| `build` | the Windows executable: its window opened, its command line smoke-tested, the driver check and the licence registry scan |
+| `build-linux` | the Linux package, built in a container of Debian 12: the libraries it carries, the oldest C library it starts with, the program run as a person runs it (command line, window, menu entry) under Xvfb, and a real capture by the packaged program in a namespace of its own. Not required for a merge |
 | `cron-issue` | opens an issue when a job of the weekly run fails or is cut short, deduplicated by which jobs failed. A cron is easy to miss and nothing else announces one. It also answers to a hand-fired run, which is the only way to exercise it without waiting for a red Monday. Never runs on a pull request, and never closes an issue by itself |
 <!-- ci-jobs:end -->
 
@@ -2216,18 +2320,16 @@ a pull request that adds a dependency with a known advisory or a licence the pro
 the OSV database: on `master` and every week it reports to the Security tab, and on a pull request
 it fails only when that pull request brings in a new advisory.
 
-One step is worth knowing about because no unit test can do its job: a **GUI render check on real
-Tk** under a virtual screen, at the minimum supported 1366x768, **in every language**. It builds
-the actual window, walks every page, opens the About window and fails the build when any button is
-narrower than it asks to be, which is to say when its text is clipped. A language the runner has
-no font for is opened but not measured, and the step says so. Polish labels are longer than
+**The window is measured, not only opened.** The tests draw the real window into memory, in every
+language and at the smallest and the largest sizes, and fail when a word is cut, when two things lie
+on each other or when a page is wider than the window. German and Ukrainian words are longer than
 English ones, so that is where layouts break, and it has caught breakage that was invisible in
-English.
+English. Each of those rulers is shown a planted mistake first, so one that sees nothing fails too.
 
 Releases go out through a second workflow (`.github/workflows/release.yml`) on a `v*` tag. It
 refuses a commit CI never passed, checks the tag against `VERSION.txt` and refuses to publish
 while the changelogs are still open, all before anything is built. Then it builds and
-smoke-tests the exe and, on Ubuntu 24.04, the Linux package (with a real capture in a network
+smoke-tests the exe and the Linux package (with a real capture in a network
 namespace of its own), and opens a **draft** carrying both SPDX SBOMs and the Linux package. It
 deliberately publishes no Windows archive: the signing key lives on a hardware card that no
 runner can reach, so the archive is signed on the maintainer's machine (`tools/sign_release.py`)
@@ -2263,7 +2365,7 @@ beantester/              the implementation package
   ownloss.py             the warnings about packets the tool itself lost, each kind at most once in 5 s
   portowner.py           whose a local port is right now: the polled table or the live socket map
   capture_backend.py     which packet-capture driver this platform uses - the one place that knows
-  capabilities.py        which system APIs the Tools tab's tools find here - the one place that asks
+  capabilities.py        which system APIs the tools find here - the one place that asks
   matchers.py            filter expressions (list/range/!/>/</wildcard/re:) - shared
                          by the process, IP and port fields; a single source of truth
   settings.py            settings model, config file, apply_settings
@@ -2283,15 +2385,14 @@ beantester/              the implementation package
                          range, form section, profile scope, CLI flag
   validators.py          number and range validation (shared by GUI, CLI and config file)
   portmap.py             socket table: local port -> PID (iphlpapi/ctypes; psutil fallback),
-                         and every socket with its state for the Tools tab
+                         and every socket with its state for the tools
   adapters.py            network adapters and the route out (iphlpapi/ctypes; on Linux the
-                         kernel's tables, sysfs and the resolver's files), for the Tools tab
+                         kernel's tables, sysfs and the resolver's files), for the tools
   proxy.py               the proxy this account and this machine use (winhttp/ctypes and the
                          registry; on Linux gsettings and the environment files), read only,
-                         for the Tools tab
+                         for the tools
   tcpestats.py           what the TCP stack measures for one connection (EStats,
-                         iphlpapi/ctypes; on Linux the kernel's tcp_info), for the Tools
-                         tab's TCP health
+                         iphlpapi/ctypes; on Linux the kernel's tcp_info), for TCP health
   tcpreset.py            reset one TCP connection (iphlpapi/ctypes; on Linux the kernel's
                          SOCK_DESTROY), for the Connections page's row menu
   tcprow.py              one TCP connection the way Windows names it: the row layouts and
@@ -2303,8 +2404,8 @@ beantester/              the implementation package
                          Linux, and a route lookup (what ip route get asks), read only
   netlink.py             the message socket to the Linux kernel under sockdiag and rtnetlink:
                          one request out, its answer read to its end
-  icmp.py                one ICMP echo request (iphlpapi/ctypes), for the Tools tab's Ping
-                         and the other tools that ping
+  icmp.py                one ICMP echo request (iphlpapi/ctypes), for Ping and the other
+                         tools that ping
   icmpsock.py            the same request on Linux, through the system's ping socket or a
                          raw one under sudo
   neighbours.py          the system's neighbour table (arp -a, ip neigh): which addresses of a
@@ -2326,34 +2427,30 @@ beantester/              the implementation package
   person_helper.py       Linux: the helper that runs as you beside the root window - the
                          desktop's shortcuts (portal or X11), the tones, the menu entry
   i18n.py  paths.py  utils.py  processes.py  synthetic.py  legal.py  scenario_runner.py
-  nettools/              the logic behind the Tools tab, one module per tool - no tkinter,
-                         so it is tested without a window
+  nettools/              the logic behind the tools, one module per tool - no window, so it is
+                         tested without one
   mcp/                   --mcp: AI assistant apps over MCP, on standard input and output
                          only - the protocol, the tools, the tests they start (in the
                          background or in the open window) and the two switches it obeys
   localchannel/          how an assistant's --mcp reaches the OPEN window: a named pipe
                          (Windows) or a unix socket (Linux) only this account can open -
                          nothing on the network
-  window/                the next interface, in PySide6: being built, not switched on yet
-    core/                everything behind the window, with no toolkit: the form, the session,
-                         the samples, the list of connections, the settings, the networks
-      shelf.py           how a person arranged a long list: favourites and folded groups
-      help.py            the help of a page (F1), the shortcuts and the guide on the website
-      guide_paths.py     the addresses of those guides, written by tools/window_guides.py
-      support.py         the window that asks for support: when it comes, and only once
+  window/                the window, in PySide6
+    start.py             opens it: the program, the look, the window, then what can wait
+    core/                everything behind the window, with no toolkit: the form, the session, the
+                         samples, the tables, the files, the shortcuts, the help. It lives on when
+                         the window is built again for another language or size
+      specs.py           what the program HAS, as data: pages, tables, charts, questions
+      pages.py           every page, in the order a person meets them
+      questions.py       what the Simulation page asks: tabs, cards and their words
       toolbox/           what each tool asks, does and says, one file per tool
     look/                the themes, the sizes and the icons - the only place with raw values
-      program_icons.py   the icon of a program, read off the window's thread
-    widgets/             the parts every page is built of
-      asks.py            what a tool asks before it starts, with its button
-      checks.py          a list of what was looked at and how it is
-      reading.py         words to read: paragraphs, columns and shortcuts, never markup
+    widgets/             the parts every page is built of. They know nothing of the program
     pages/               the pages, and a hidden one that shows every part in every state
-      tools.py           the list of the tools: search, groups, favourites
       toolbox/           the page of a tool: one for all of them, and the few that differ
-    shell/               the frame around a page: the menu, the session bar, the log, shortcuts
-      screens.py         where a window may stand, and what to do when a screen is unplugged
-  gui/                   the tkinter interface
+    shell/               the frame around a page: the panel, the session bar, the log, shortcuts
+  gui/                   the window before this one, in tkinter. It no longer opens, but the window
+                         still uses some of its modules
     app.py               window composition, state, start/stop, dirty-state
     logview.py           the log box: its queue, its line buffer and its widget
     form.py              form generated from fields.FIELD_DEFS
@@ -2376,7 +2473,7 @@ beantester/              the implementation package
     overlay.py           the small always-on-top window: state, time left, STOP
     sound.py             plays the tones off the window's thread (Linux: via person_helper)
     pages/               page registry: control, stats (3 sub-tabs), conns, toolbox (Tools)
-    toolbox/             the Tools tab: one panel per tool of tool_registry.py
+    toolbox/             its Tools tab: one panel per tool of tool_registry.py
     tool_job.py          a tool's work off the window's thread, and what it came to
     field_actions.py     filling a Control-page field from elsewhere (table row menus, Tools tab)
     clipboard.py         copying a whole text, confirmed by reading the clipboard back
@@ -2412,7 +2509,7 @@ data/                    makers.txt: the makers of network devices, from the pub
 python/                  the pytest helper published to PyPI (beannetworktester)
 npm/                     the Playwright Test helper published to npm (beannetworktester)
 tests/                   pytest tests
-smoke_gui.py             GUI smoke on a fake tkinter
+smoke_gui.py             smoke of the window before this one, on a fake tkinter
 BeanNetworkTester.spec   the build recipe (onedir, console, asInvoker)
 ```
 
@@ -2429,8 +2526,8 @@ seeded).
 
 ## Notes and limitations
 
-- It modifies traffic matching the filter. For narrower tests use "Target process" or
-  "Destination targeting".
+- It modifies all the traffic of the kind you chose. For narrower tests choose **Programs** or
+  **Server addresses**.
 - Ping = ICMP: to affect it, pick a filter that includes ICMP.
 - A speed limit is hard to see on ping (small packets) - test with a file download.
 - Tearing down a real connection (RST) needs a capture driver: WinDivert on Windows, eBPFDivert on
@@ -2446,7 +2543,7 @@ seeded).
 - **The schedule takes precedence over a fixed limit** - when the "Schedule" field is non-empty the
   "Download/Upload" (KB/s) values are ignored, because throughput comes from the schedule steps.
 - **The schedule is optional but must be valid** - an empty field = no schedule, while a bad entry
-  (e.g. `1:100`, `2:abc:0`) is reported as an error: the GUI will not start the session and the CLI
+  (e.g. `1:100`, `2:abc:0`) is reported as an error: the window will not start the session and the CLI
   ends with a message. Nothing is silently skipped.
 - **Filter expressions are validated** - an invalid entry in the process/IP/port field (e.g.
   `999.1.1.1`, `2000-1000`, `>chrome`, `re:[`) is reported as an error instead of silently doing
@@ -2458,17 +2555,17 @@ seeded).
   [Filter syntax](#filter-syntax-process--ip--port).
 - **Ranges are inclusive on both ends** - `8000-8100` covers 8000 and 8100 (as in nmap/iptables),
   and `80-80` is exactly one port.
-- **IP and port in "Destination targeting" combine with AND** - setting both fields narrows to
+- **Server addresses and server ports combine with AND** - setting both fields narrows to
   traffic that satisfies **both** conditions at once.
 - **A very low speed limit = real loss** - with the default buffer (1000 ms) the excess above the
-  limit is dropped once the buffer fills and counted in the **"Rate-limit drop"** statistic (a
-  separate counter, not "Loss") - that is how a congested link behaves, so the effective loss can
-  then be higher than the set "Loss" percentage. Only with `--buffer 0` (an unbounded buffer) does
+  limit is dropped once the buffer fills and counted as **"Over the speed limit"** (a
+  separate counter, not "Lost at random") - that is how a congested link behaves, so "Not delivered" can
+  then be higher than the "Loss" you set. Only with `--buffer 0` (an unbounded buffer) does
   the tool's queue grow to its hard cap of **20 000** packets or **512 MB**, and then the excess is
   counted as **"Queue overflow"**. Traffic outside your target has as much room again, so it still
   gets through.
 - **An empty Seed field = a random seed** - the program still draws a concrete value and shows it in
-  the session panel. In config files the value `-1` means "randomise", so `-1` cannot be used as a
+  the details of the session. In config files the value `-1` means "randomise", so `-1` cannot be used as a
   plain seed (any other number, including a negative one, works normally).
 - **Process targeting includes child processes** - a socket belongs to the target if the process
   **that opened it, or any of its ancestors**, matches. That is why `chrome.exe` (or the browser
@@ -2491,7 +2588,7 @@ seeded).
   left untouched. A program that Windows later gives the same number is left untouched too - a
   process id only ever means the process that had it when you set the target.
   From the command line the run says so when it happens, and ends with how much of the captured
-  traffic was actually in scope. In the window it is the red note under the process field.
+  traffic was actually in scope. In the window it is a warning above the page.
 - **An exclusion on its own also covers everything the tool cannot identify.** `!chrome` in the
   process field means "impair everything except chrome" - and "everything" includes any connection
   whose owning process could not be determined: protected system processes the tool cannot open,
@@ -2503,7 +2600,7 @@ seeded).
   traffic passes untouched. That covers a program that is not running and one that is running but
   idle. When such a program opens a connection, the tool adds it within milliseconds, so the first
   packets of that connection can pass untouched and the rest is impaired. The program says so
-  explicitly (a red note under the field and a log entry), because "a run in which nothing broke"
+  explicitly (a warning above the page and a log entry), because "a run in which nothing broke"
   looks identical to "the app held up".
 - **A bare process name is a substring** - `chrome` also catches `chromedriver.exe`. This is kept on
   purpose (compatibility with old configs). For precision reach for `re:^chrome\.exe$` or the
@@ -2512,50 +2609,48 @@ seeded).
   process that has a connection, so such a run gets the same start-time warning as a run with no
   target at all.
 - **A session with nothing to narrow it and no run time impairs every connection on the
-  computer** - the browser, a messenger, a remote desktop. The window says so in a red line under
-  the bar at the top, on every tab, for as long as such a session runs (and the log once, when it
-  starts). A target process, a destination or a run time takes it away.
-- **Statistics and Connections show ALL captured traffic by default** - whatever the "Traffic to
-  modify" filter passes. Targeting (process / IP / port) decides only **what gets broken**, not what
-  is visible in the tables and counters. Two switches in Settings, in the **"Scope"** card, change
+  computer** - the browser, a messenger, a remote desktop. The bar at the top says so on every
+  page for as long as such a session runs, and the Simulation page offers to choose a program (the
+  log says it once, when the session starts). Programs, servers or a run time take the warning away.
+- **Live and Connections show ALL captured traffic by default** - everything of the kind of traffic
+  you chose. Targeting (programs, servers, ports) decides only **what gets broken**, not what
+  is visible in the tables and counters. Two switches in Settings, in the card **"What is counted"**, change
   that, and they are not the same thing:
-  - **"Show only the targeted traffic"** narrows the counters, the throughput chart, the
-    Connections table and the connections CSV to what your targeting selected. It changes what you
+  - **"Count only the traffic you chose"** narrows the counters, the chart, the
+    Connections table and its CSV to the programs and servers you chose. It changes what you
     SEE - never what is captured, never what is impaired, and you can flip it at any time.
-  - **"Capture only the targeted traffic"** narrows the *capture itself*: the driver stops handing
-    over anything but your destination's traffic, so the tabs cover that traffic because there is
+  - **"Capture only the servers you chose"** narrows the *capture itself*: the driver stops handing
+    over anything but your destination's traffic, so the pages cover that traffic because there is
     nothing else to cover. It is fixed when the session starts, and it only works for a destination
     the driver's filter language can express - a plain address, a list, a range or a CIDR. A
     wildcard, an `re:` pattern or targeting only a process cannot be pushed down, and then the
-    option does nothing. The Scope card says which of the two you are getting **before** you press
-    START, the log says it again at start, and the Session panel's **"Capture"** row records it for
-    the run.
+    option does nothing. Settings say which of the two you are getting **before** the
+    session, the log says it again at the start, and **"Captured traffic"** in the details of the session
+    records it for the run.
 
-  Whichever is on, **the note above the counters and above the Connections table says what those
-  figures actually cover**, including the case where the capture is narrowed *and* a process target
+  Whichever is on, **a line on the Live and Connections pages says what the numbers
+  cover**, including the case where the capture is narrowed *and* a process target
   is set - the tool then captures your destination's traffic from every process and impairs one
   process's share, so the counters cover more than the impairment does.
-  **Three counters stay on the full traffic even with "Show only" on**: "Queue overflow",
+  **Three counters stay on the full traffic even with "Count only the traffic you chose" on**: "Queue overflow",
   "Dropped at stop" and "Send failed" count packets *this tool* lost, including traffic you never
-  targeted, and hiding those would hide the tool's own damage. The statistics CSV does not follow
-  the "Show only" switch either - it is an append log, so it carries both totals in separate
-  columns - but it does record "Capture only" per row in `capture_narrowed`, because that one
+  targeted, and hiding those would hide the tool's own damage. The file that grows with **Add a line with
+  the counters** does not follow that switch either: it carries both totals in separate
+  columns. It does record a narrowed capture per row in `capture_narrowed`, because that one
   changes what was counted at all. The reproduction report and `--format json` always carry both
   numbers.
-- **The speed limit shapes the AVERAGE** - the token bucket lets short bursts through, so the
-  "Download/Upload peak" (averaged over a 1 s window) can be a touch higher than the set limit.
+- **The speed limit shapes the AVERAGE** - the token bucket lets short bursts through, so "Peak down/up"
+  (averaged over a 1 s window) can be a touch higher than the set limit.
   Duplicates count against the limit (the second copy travels the link too).
-- **The window has a maximum size and cannot be maximised** - the layout (two columns + the log bar)
-  stops making sense stretched to 4K, so the size is capped and the maximise button removed.
-- **Duration counts from START** - changing the field mid-session does nothing (like the traffic
-  filter). Once the limit is reached the program simply STOPs and leaves the results on screen.
-- **STOP drops the packets waiting in the delay queue** - the end of a session is immediate. At a
+- **The run time counts from the start** - it is locked during a session. When it is over, the session
+  stops and leaves the results on screen.
+- **Stopping drops the packets waiting in the delay queue** - the end of a session is immediate. At a
   large `latency` this shows as a one-off "gap". It is not a bug.
 - **A failure mid-session always ends with the network restored** - if the capture or the inject
-  thread dies, or stops making progress for 10 seconds, the engine STOPs itself and releases the
+  thread dies, or stops making progress for 10 seconds, the engine stops itself and releases the
   driver (*fail-open*), instead of holding an open handle no one reaches (this was a real path to
-  "the user suddenly has no internet"). The reason goes to the log and the event log. A thread that
-  is still stuck after STOP is left behind rather than waited for, and the next START says so in
+  "the user suddenly has no internet"). The reason goes to the log and the list of events. A thread that
+  is still stuck afterwards is left behind rather than waited for, and the next session says so in
   the log.
 - **Closing the program releases the WinDivert driver** - not after every session (a session restart
   should be instant), but **once, on exit**. As long as the driver is loaded, the kernel holds the
@@ -2566,8 +2661,6 @@ seeded).
   WinDivert` + `sc delete WinDivert`). On exit the program touches only the `WinDivert` service it
   loads, and leaves it loaded while another copy of this program is using it. `--cleanup-driver`
   also stops `WinDivert1.4` and `WinDivert1.1`, which other programs install.
-- **"Duration" and "Traffic to modify" are taken into account only at START** - which is why during
-  a session both are **locked** (an editable field that does nothing is worse than a greyed-out one).
 
 ## Articles about Bean Network Tester
 
@@ -2589,7 +2682,7 @@ more features to appear, you can **voluntarily** support its development:
 **https://donislawdev.com/support/**
 
 Support is entirely optional - the full functionality works without it. In the program the
-**Donate** button leads there (the window header and the About window). The **GitHub** button next
+**Donate** button in the panel on the left leads there. The **GitHub** button next
 to it opens this project's page.
 
 ## Author
@@ -2642,7 +2735,7 @@ The program uses libraries by other authors, under their own licenses - among th
 **[WinDivert](https://www.reqrypt.org/windivert.html)** and
 **[PyDivert](https://github.com/ffalcinelli/pydivert)** under **LGPLv3**,
 **[psutil](https://github.com/giampaolo/psutil)** (BSD), **[CPython](https://www.python.org/)** (PSF),
-**[Tcl/Tk](https://www.tcl-lang.org/)**, **[OpenSSL](https://www.openssl.org/)** (Apache 2.0, in the
+**[Qt](https://www.qt.io/)** and **[Qt for Python](https://doc.qt.io/qtforpython-6/)** (LGPLv3), **[OpenSSL](https://www.openssl.org/)** (Apache 2.0, in the
 Windows zip, for the NAT and STUN tool's TLS - the Linux package uses the system's) and the
 **[PyInstaller](https://pyinstaller.org/)** bootloader. The full list, versions and source addresses are in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), and the full license texts are in the `licenses/`
@@ -2667,7 +2760,7 @@ external services. The tool captures network traffic on your computer - and that
 **A page in your browser** - the support page or the project's page on GitHub, when you click the
 button for it.
 
-**The tools on the Tools tab that send something**, each only after you press its button:
+**The tools on the Tools page that send something**, each only after you press its button:
 
 - **Ping** sends echo requests to the address you type, from Ping to Stop.
 - **NAT and STUN** sends, when you press Check, a few requests to the two servers you type and

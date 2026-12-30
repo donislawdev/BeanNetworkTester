@@ -164,12 +164,20 @@
       "target": "assets/bean.png"
     },
     {
-      "source": "docs/demo.gif",
-      "target": "assets/demo.gif"
-    },
-    {
       "source": "docs/og-image.png",
       "target": "assets/og-image.png"
+    },
+    {
+      "source": "docs/window-live.png",
+      "target": "assets/window-live.png"
+    },
+    {
+      "source": "docs/window-simulation.png",
+      "target": "assets/window-simulation.png"
+    },
+    {
+      "source": "docs/window-tools.png",
+      "target": "assets/window-tools.png"
     }
   ],
   "features": [

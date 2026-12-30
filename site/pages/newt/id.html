@@ -19,20 +19,20 @@
   <table>
     <tr><th>Di NEWT</th><th>Pengaturan di jendela</th><th>Flag</th></tr>
     <tr><td>Latensi (Latency)</td><td>{{app.fields.latency}}, dan {{app.fields.jitter}} untuk jeda yang berubah-ubah</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Bandwidth</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>Antrean (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Kehilangan paket (Packet loss)</td><td>{{app.fields.loss}}, dan {{app.fields.loss_burst}} untuk kehilangan yang datang beruntun</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Bandwidth</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>Antrean (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Kehilangan paket (Packet loss)</td><td>{{app.fields.loss}}, dan {{app.win.link.loss_burst}} untuk kehilangan yang datang beruntun</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Pengurutan ulang (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Galat (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Putus dan sambung</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>Filter menurut alamat IP</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Filter menurut protokol</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} atau {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Putus dan sambung</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>Filter menurut alamat IP</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Filter menurut protokol</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} atau {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Kecepatan.</strong> Kolom batas kecepatan dalam KB/s, dengan K = 1024: 122 kira-kira 1 Mbit/s dan 1221 kira-kira 10 Mbit/s. <a href="../netem-untuk-windows/">Halaman netem</a> punya tabel yang lebih panjang.</li>
-    <li><strong>Antrean.</strong> {{app.fields.buffer}} adalah waktu dalam milidetik, bukan jumlah paket.</li>
-    <li><strong>Pengurutan ulang.</strong> Tidak ada persentase pengurutan ulang. Sebuah lonjakan menahan satu paket sehingga paket yang dikirim sesudahnya mendahuluinya, dan penghitung paket yang tertukar urutannya di halaman {{app.app.tabs.statistics}} menunjukkan apakah itu benar-benar terjadi.</li>
-    <li><strong>Dua arah.</strong> Setiap nilai berlaku saat pergi dan saat kembali, jadi <code>--latency 100</code> menambah sekitar 200 ms pada ping. Untuk nilai berbeda di tiap arah, centang {{app.fields.asym}}, atau tambahkan <code>--asym</code> dan flag yang berakhiran <code>-up</code>.</li>
+    <li><strong>Antrean.</strong> {{app.win.link.buffer}} adalah waktu dalam milidetik, bukan jumlah paket.</li>
+    <li><strong>Pengurutan ulang.</strong> Tidak ada persentase pengurutan ulang. Sebuah lonjakan menahan satu paket sehingga paket yang dikirim sesudahnya mendahuluinya, dan penghitung paket yang tertukar urutannya di halaman {{app.win.page.live}} menunjukkan apakah itu benar-benar terjadi.</li>
+    <li><strong>Dua arah.</strong> Setiap nilai berlaku saat pergi dan saat kembali, jadi <code>--latency 100</code> menambah sekitar 200 ms pada ping. Untuk nilai berbeda di tiap arah, centang {{app.win.name.asym}}, atau tambahkan <code>--asym</code> dan flag yang berakhiran <code>-up</code>.</li>
   </ul>
   <p>Sambungan NEWT yang umum sebagai satu perintah, diarahkan ke satu program selama dua menit:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

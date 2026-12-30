@@ -62,6 +62,7 @@ class Told:
         self.answer, self.path, self.clipboard, self.typed = True, "", "", None
         self.asked, self.faults, self.flashes, self.waiting, self.soon = [], [], 0, [], []
         self.here, self.offers, self.folders, self.takes = True, [], [], True
+        self.told = []          # what was said beside the place of the press
 
     def wake(self):
         pass
@@ -78,6 +79,9 @@ class Told:
     def copy(self, text):
         self.clipboard = text
         return True
+
+    def tell(self, words, good=True):
+        self.told.append((words, good))
 
     def flash(self):
         self.flashes += 1

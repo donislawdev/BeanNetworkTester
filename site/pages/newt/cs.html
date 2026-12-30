@@ -19,20 +19,20 @@
   <table>
     <tr><th>V NEWT</th><th>Nastavení v okně</th><th>Přepínač</th></tr>
     <tr><td>Zpoždění (Latency)</td><td>{{app.fields.latency}}, a {{app.fields.jitter}} pro zpoždění, které kolísá</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Šířka pásma (Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>Fronta (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Ztráta paketů (Packet loss)</td><td>{{app.fields.loss}}, a {{app.fields.loss_burst}} pro ztráty, které přicházejí v řadě</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Šířka pásma (Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>Fronta (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Ztráta paketů (Packet loss)</td><td>{{app.fields.loss}}, a {{app.win.link.loss_burst}} pro ztráty, které přicházejí v řadě</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Přeházení pořadí (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Chyby (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Odpojování a připojování</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>Filtr podle IP adresy</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Filtr podle protokolu</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} nebo {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Odpojování a připojování</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>Filtr podle IP adresy</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Filtr podle protokolu</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} nebo {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Rychlost.</strong> Pole omezení rychlosti jsou v KB/s, kde K = 1024: 122 je asi 1 Mbit/s a 1221 asi 10 Mbit/s. Delší tabulka je na <a href="../netem-pro-windows/">stránce o netem</a>.</li>
-    <li><strong>Fronta.</strong> {{app.fields.buffer}} je čas v milisekundách, ne počet paketů.</li>
-    <li><strong>Přeházení pořadí.</strong> Procento přeházení neexistuje. Špička podrží jeden paket, takže ho ty odeslané po něm předběhnou, a počítadlo přeházených paketů na stránce {{app.app.tabs.statistics}} ukáže, jestli se to opravdu stalo.</li>
-    <li><strong>Oba směry.</strong> Každá hodnota platí cestou tam i zpět, takže <code>--latency 100</code> přidá k pingu asi 200 ms. Pro různé hodnoty v každém směru zaškrtněte {{app.fields.asym}}, nebo přidejte <code>--asym</code> a přepínače končící na <code>-up</code>.</li>
+    <li><strong>Fronta.</strong> {{app.win.link.buffer}} je čas v milisekundách, ne počet paketů.</li>
+    <li><strong>Přeházení pořadí.</strong> Procento přeházení neexistuje. Špička podrží jeden paket, takže ho ty odeslané po něm předběhnou, a počítadlo přeházených paketů na stránce {{app.win.page.live}} ukáže, jestli se to opravdu stalo.</li>
+    <li><strong>Oba směry.</strong> Každá hodnota platí cestou tam i zpět, takže <code>--latency 100</code> přidá k pingu asi 200 ms. Pro různé hodnoty v každém směru zaškrtněte {{app.win.name.asym}}, nebo přidejte <code>--asym</code> a přepínače končící na <code>-up</code>.</li>
   </ul>
   <p>Typická linka z NEWT jako jeden příkaz, mířený na jeden program na dvě minuty:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

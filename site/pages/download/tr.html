@@ -13,7 +13,9 @@
     <li><strong>Çalıştığı yer:</strong> Windows 10 ve Windows 11, 64 bit. Linux: 64 bit (x86_64), Ubuntu 24.04 ve 26.04 üzerinde denendi.</li>
     <li><strong>Gereken:</strong> yönetici hakları, çünkü trafiği bir sürücü yakalar. Linux’ta root yetkileri ve 5.10 veya daha yeni bir çekirdek.</li>
     <li><strong>Kurulum:</strong> gerekmez. Zip’i istediğiniz yere çıkarıp çalıştırın. Ya da Başlat menüsü girişi ekleyen ve programı <code>PATH</code> içine koyan <code>.msi</code> yükleyicisini kullanın (yönetici hakları gerektirir). Linux’ta <code>.tar.gz</code> dosyasını çıkarın.</li>
-    <li><strong>Veri gönderir mi:</strong> kendiliğinden hiçbir şey. Telemetri yok, güncelleme denetimi yok. {{app.tools.ping.tab}} aracı yalnızca yazdığınız adrese gönderir.</li>
+    <li><strong>Veri gönderir mi:</strong> kendiliğinden hiçbir şey. Telemetri yok, güncelleme denetimi
+    yok. {{app.app.tabs.tools}} sayfasındaki araçlar yalnızca siz düğmelerine bastıktan sonra bir
+    şey gönderir.</li>
     <li><strong>Kipler:</strong> bir pencere ve aynı dosya bir komut satırı aracı olarak.</li>
     <li><strong>Kaynak:</strong> <a href="{{site.repo_url}}">GitHub’da</a>, aynı lisansla.</li>
   </ul>
@@ -52,10 +54,13 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Linux’ta</h2>
-  <p>Paket, kendi Python’u ve Tk’siyle aynı programdır; bu yüzden önceden hiçbir şey kurmak gerekmez. Paketi çıkarın, uygulama menüsüne ekleyin ve başlatın:</p>
+  <p>Paket, kendi Python’u ve Qt’siyle aynı programdır; bu yüzden önceden hiçbir şey kurmak gerekmez. Paketi çıkarın, uygulama menüsüne ekleyin ve başlatın:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p><code>sudo</code> olmadan başlatılan pencere, masaüstünün kendi iletişim kutusunda bir yöneticinin parolasını ister. Paket glibc 2.38 veya daha yenisini gerektirir; bu yüzden Ubuntu 22.04 ve Debian 12 onun için fazla eskidir. <a href="{{site.repo_url}}#linux-package">README</a>, Linux sürümünün Windows sürümünden nerede ayrıldığını anlatır.</p>
+  <p><code>sudo</code> olmadan başlatılan pencere, masaüstünün kendi iletişim kutusunda bir yöneticinin
+  parolasını ister. Paket glibc 2.35 veya daha yenisini gerektirir; Ubuntu 22.04, Debian 12 ve daha
+  yeni sistemlerde bu vardır. <a href="{{site.repo_url}}#linux-package">README</a>, Linux sürümünün
+  Windows sürümünden nerede ayrıldığını anlatır.</p>
 </section>

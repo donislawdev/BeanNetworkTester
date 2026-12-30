@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>NAT của tôi thuộc loại nào, và cuộc gọi có kết nối được không?</h1>
-  <p class="lead">Gọi video, trò chơi và ứng dụng WebRTC nối hai thiết bị trực tiếp khi các router ở giữa cho phép, và chuyển sang một máy chuyển tiếp, tức máy chủ TURN, khi không cho phép. Công cụ {{app.tools.nat.tab}} trên thẻ {{app.app.tabs.tools}} cho bạn biết mạng của bạn rơi vào trường hợp nào chỉ trong vài giây, ngay từ máy tính của bạn.</p>
+  <p class="lead">Gọi video, trò chơi và ứng dụng WebRTC nối hai thiết bị trực tiếp khi các router ở giữa cho phép, và chuyển sang một máy chuyển tiếp, tức máy chủ TURN, khi không cho phép. Công cụ {{app.tools.nat.tab}} trên trang {{app.app.tabs.tools}} cho bạn biết mạng của bạn rơi vào trường hợp nào chỉ trong vài giây, ngay từ máy tính của bạn.</p>
 </section>
 
 <section>
   <h2>Cách chạy</h2>
   <ol>
-    <li>Mở thẻ {{app.app.tabs.tools}}, rồi {{app.tools.group.network}} và {{app.tools.nat.tab}}.</li>
+    <li>Mở trang {{app.app.tabs.tools}}, rồi {{app.tools.group.network}} và {{app.tools.nat.tab}}.</li>
     <li>Một máy chủ STUN và một máy chủ TURN đã được điền sẵn (của Cloudflare). Hãy nhập của bạn nếu cuộc gọi của bạn dùng máy chủ khác.</li>
     <li>Nhấn <strong>{{app.tools.nat.start}}</strong>. Vài giây sau bảng được điền đầy, và một dòng phía trên tóm tắt kết quả bằng lời lẽ dễ hiểu.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Router có cho vào các gói dữ liệu từ một địa chỉ mà máy tính này chưa từng gửi gì tới hay không (lọc).</li>
     <li>Bất cứ điều gì về riêng một router khi phía sau còn một NAT khác. Sau NAT của nhà mạng hoặc sau VPN, kết quả mô tả cả chuỗi đó.</li>
-    <li>Nó không đọc và không thay đổi gì trên router. Hai máy chủ thấy địa chỉ công khai của mạng bạn, và <strong>{{app.tools.nat.copy}}</strong> sao chép bảng bằng tiếng Anh, có cả địa chỉ đó.</li>
+    <li>Nó không đọc và không thay đổi gì trên router. Hai máy chủ thấy địa chỉ công khai của mạng bạn, và <strong>{{app.tools.common.copy}}</strong> sao chép bảng bằng tiếng Anh, có cả địa chỉ đó.</li>
   </ul>
 </section>
 
 <section>
   <h2>Sau đó thử cuộc gọi trên mạng kém</h2>
-  <p>Khi đã biết cuộc gọi đi theo đường nào, trang điều khiển có thể nhắm độ trễ và mất gói vào một phần của nó: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} hoặc {{app.fields.call_media}}. Nhờ đó bạn thấy cuộc gọi có chịu được bước kiểm tra kết nối chậm mà không làm hỏng âm thanh và hình ảnh hay không, hoặc ngược lại. Phần còn lại của việc nhắm mục tiêu nằm ở trang <a href="../nham-vao-mot-ung-dung/">nhắm vào một ứng dụng</a>.</p>
-  <p>Để xem cuộc gọi hoặc trò chơi có kết nối được sau một router chỉ cho câu trả lời đi vào hay không, hãy bật <strong>{{app.fields.nat_filter}}</strong> trong {{app.frames.advanced}}. Để xem cuộc gọi có tìm được đường khác khi một đường bị chặn hay không, hãy dùng <a href="../kich-ban-theo-thoi-gian/">bậc thang cho cuộc gọi</a>.</p>
+  <p>Khi đã biết cuộc gọi đi theo đường nào, trang {{app.win.page.simulation}} có thể nhắm độ trễ và
+  mất gói vào một phần của nó: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} hoặc
+  {{app.fields.call_media}}. Nhờ đó bạn thấy cuộc gọi có chịu được bước kiểm tra kết nối chậm mà
+  không làm hỏng âm thanh và hình ảnh hay không, hoặc ngược lại. Phần còn lại của việc nhắm mục tiêu
+  nằm ở trang <a href="../nham-vao-mot-ung-dung/">nhắm vào một ứng dụng</a>.</p>
+  <p>Để xem cuộc gọi hoặc trò chơi có kết nối được sau một router chỉ cho câu trả lời đi vào hay không, hãy bật <strong>{{app.win.name.nat_filter}}</strong> trong {{app.win.tab.block}}. Để xem cuộc gọi có tìm được đường khác khi một đường bị chặn hay không, hãy dùng <a href="../kich-ban-theo-thoi-gian/">bậc thang cho cuộc gọi</a>.</p>
 </section>
 
 <section class="closing">

@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>พอร์ตไหนของคอมพิวเตอร์อีกเครื่องที่ตอบกลับ</h1>
-  <p class="lead">เครื่องสแกนพอร์ตจะถามคอมพิวเตอร์ทีละพอร์ตว่ามีอะไรตอบกลับอยู่ตรงนั้นหรือไม่ เครื่องมือ {{app.tools.portscan.tab}} ในแท็บ {{app.app.tabs.tools}} ทำแบบนี้ผ่าน TCP และ UDP จากหน้าต่าง ทั้งบน Windows และ Linux และบอกด้วยคำพูดง่าย ๆ ว่าผลลัพธ์หมายถึงอะไร สแกนเฉพาะคอมพิวเตอร์ที่คุณได้รับอนุญาตให้ทดสอบเท่านั้น เพราะซอฟต์แวร์ความปลอดภัยและผู้ดูแลเครือข่ายมองเห็นการสแกนได้</p>
+  <p class="lead">เครื่องสแกนพอร์ตจะถามคอมพิวเตอร์ทีละพอร์ตว่ามีอะไรตอบกลับอยู่ตรงนั้นหรือไม่ เครื่องมือ {{app.tools.portscan.tab}} ในหน้า {{app.app.tabs.tools}} ทำแบบนี้ผ่าน TCP และ UDP จากหน้าต่าง ทั้งบน Windows และ Linux และบอกด้วยคำพูดง่าย ๆ ว่าผลลัพธ์หมายถึงอะไร สแกนเฉพาะคอมพิวเตอร์ที่คุณได้รับอนุญาตให้ทดสอบเท่านั้น เพราะซอฟต์แวร์ความปลอดภัยและผู้ดูแลเครือข่ายมองเห็นการสแกนได้</p>
 </section>
 
 <section>
   <h2>วิธีเริ่มการสแกน</h2>
   <ol>
-    <li>เปิดแท็บ {{app.app.tabs.tools}} แล้วไปที่ {{app.tools.group.network}} และ {{app.tools.portscan.tab}}</li>
-    <li>พิมพ์ที่อยู่หรือชื่อคอมพิวเตอร์ และพอร์ตแบบเดียวกับที่พิมพ์ในหน้าควบคุม เช่น <code>22</code>, <code>80, 443</code> หรือ <code>8000-8100</code> หรือเติมด้วย <strong>{{app.tools.portscan.common}}</strong> (บริการที่ใช้บ่อยและเซิร์ฟเวอร์สำหรับพัฒนา), <strong>{{app.tools.portscan.well_known}}</strong> หรือ <strong>{{app.tools.portscan.all}}</strong></li>
+    <li>เปิดหน้า {{app.app.tabs.tools}} แล้วไปที่ {{app.tools.group.network}} และ {{app.tools.portscan.tab}}</li>
+    <li>พิมพ์ที่อยู่หรือชื่อคอมพิวเตอร์ และพอร์ตแบบเดียวกับที่พิมพ์ในหน้า {{app.win.page.simulation}}
+    เช่น <code>22</code>, <code>80, 443</code> หรือ <code>8000-8100</code> หรือเติมด้วย
+    <strong>{{app.tools.portscan.common}}</strong> (บริการที่ใช้บ่อยและเซิร์ฟเวอร์สำหรับพัฒนา),
+    <strong>{{app.tools.portscan.well_known}}</strong> หรือ
+    <strong>{{app.tools.portscan.all}}</strong></li>
     <li>ติ๊ก <strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong> หรือทั้งสอง แล้วกด <strong>{{app.tools.portscan.scan}}</strong> ส่วน <strong>{{app.tools.common.stop}}</strong> จะจบการสแกนก่อนกำหนด พร้อมผลของพอร์ตที่ถามไปแล้ว</li>
   </ol>
   <p>พอร์ตที่อยู่ติดกันและได้คำตอบเหมือนกันจะรวมเป็นแถวเดียว ข้างบริการที่พอร์ตนั้นมักใช้ และบรรทัดเหนือตารางจะบอกว่าผลลัพธ์หมายถึงอะไร</p>

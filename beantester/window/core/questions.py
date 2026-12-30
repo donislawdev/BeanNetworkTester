@@ -40,24 +40,26 @@ def network_parts():
             for (words, level, _first), begin, end in zip(_PARTS, starts, starts[1:], strict=False)]
 
 
-# What the link does to each direction, one table: (group, ((download, upload, name, what it does), ...))
-LINK_ROWS = (
-    ("win.link.speed_group", (
-        ("down", "up", "win.link.speed", "win.link.speed_about"),
-        ("buffer", None, "win.link.buffer", "win.link.buffer_about"))),
-    ("win.link.delay_group", (
-        ("latency", "latency_up", "fields.latency", "win.link.latency_about"),
-        ("jitter", "jitter_up", "fields.jitter", "win.link.jitter_about"),
-        ("spike_prob", "spike_prob_up", "fields.spike_prob", "win.link.spike_prob_about"),
-        ("spike_ms", "spike_ms_up", "fields.spike_ms", "win.link.spike_ms_about"))),
-    ("win.link.loss_group", (
-        ("loss", "loss_up", "fields.loss", "win.link.loss_about"),
-        ("loss_burst", None, "win.link.loss_burst", "win.link.loss_burst_about"),
-        ("corrupt", "corrupt_up", "fields.corruption", "win.link.corrupt_about"),
-        ("dup", "dup_up", "fields.duplication", "win.link.dup_about"))),
+# What the link does to each direction: (download, upload, name, what it does). First the three that say what a
+# network is like, then what most people never touch.
+LINK_FIRST = (
+    ("down", "up", "win.link.speed", "win.link.speed_about"),
+    ("latency", "latency_up", "fields.latency", "win.link.latency_about"),
+    ("loss", "loss_up", "fields.loss", "win.link.loss_about"),
+)
+LINK_MORE = (
+    ("buffer", None, "win.link.buffer", "win.link.buffer_about"),
+    ("jitter", "jitter_up", "fields.jitter", "win.link.jitter_about"),
+    ("spike_prob", "spike_prob_up", "fields.spike_prob", "win.link.spike_prob_about"),
+    ("spike_ms", "spike_ms_up", "fields.spike_ms", "win.link.spike_ms_about"),
+    ("loss_burst", None, "win.link.loss_burst", "win.link.loss_burst_about"),
+    ("corrupt", "corrupt_up", "fields.corruption", "win.link.corrupt_about"),
+    ("dup", "dup_up", "fields.duplication", "win.link.dup_about"),
 )
 # Cards with a shape of their own. The rest is drawn from the registry.
 SHAPED = ("profiles", "link", "scenario")
+# Cards that are one line until they are opened: few tests need them, and the rest of their tab fits the window.
+RARE = ("flapping", "schedule", "call", "payload")
 LINK_SECTIONS = ("speed_limit", "latency", "impairments", "asymmetry")
 # card: (title, one sentence)
 CARDS = {
@@ -146,7 +148,11 @@ def items_by_tab():
 
 
 def all_link_rows():
-    return [row for _group, rows in LINK_ROWS for row in rows]
+    return LINK_FIRST + LINK_MORE
+
+
+def link_keys(rows):
+    return {key for down, up, *_words in rows for key in (down, up) if key}
 
 
 def tab_of(section):
@@ -157,7 +163,7 @@ def tab_of(section):
 def tabs_of(keys):
     """The numbers of the tabs that ask for these settings."""
     keys = set(keys)
-    link = {key for down, up, _name, _about in all_link_rows() for key in (down, up)} | {"asym"}
+    link = link_keys(all_link_rows()) | {"asym"}
     found = {at for at, item in items_by_tab() if keys & set(item_keys(item))}
     return found | ({tab_of("link")} if link & keys else set())
 
@@ -225,7 +231,7 @@ def found_cards(words):
 
 def forgotten():
     """Settings no card asks for. The window must not lose one: a test keeps this empty."""
-    asked = {key for down, up, *_ in all_link_rows() for key in (down, up)} | {"asym"}
+    asked = link_keys(all_link_rows()) | {"asym"}
     asked |= {key for _tab, item in items_by_tab() for key in item_keys(item)}
     apart = {key for section in fields.SECTIONS if section.surface != "control" for key in section.fields}
     return {field.key for field in FIELD_DEFS} - asked - apart

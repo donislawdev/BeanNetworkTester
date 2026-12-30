@@ -13,7 +13,9 @@
     <li><strong>Fonctionne sur :</strong> Windows 10 et Windows 11, 64 bits. Linux : 64 bits (x86_64), vérifié sur Ubuntu 24.04 et 26.04.</li>
     <li><strong>Nécessite :</strong> des droits d’administrateur, car le trafic est capturé par un pilote. Sous Linux, les droits root et un noyau 5.10 ou plus récent.</li>
     <li><strong>Installation :</strong> inutile. Décompressez le zip où vous voulez et lancez-le. Ou utilisez l’installeur <code>.msi</code>, qui ajoute une entrée dans le menu Démarrer et place le programme dans le <code>PATH</code> (il demande des droits d’administrateur). Sous Linux, décompressez le <code>.tar.gz</code>.</li>
-    <li><strong>Envoie des données :</strong> rien de lui-même. Pas de télémétrie, pas de vérification de mises à jour. Son outil {{app.tools.ping.tab}} n’envoie qu’à l’adresse que vous saisissez.</li>
+    <li><strong>Envoie des données :</strong> rien de lui-même. Pas de télémétrie, pas de vérification
+    de mises à jour. Les outils de la page {{app.app.tabs.tools}} n’envoient quelque chose qu’après
+    un appui sur leur bouton.</li>
     <li><strong>Modes :</strong> une fenêtre, et le même fichier comme outil en ligne de commande.</li>
     <li><strong>Source :</strong> <a href="{{site.repo_url}}">sur GitHub</a>, sous la même licence.</li>
   </ul>
@@ -52,10 +54,14 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Sous Linux</h2>
-  <p>Le paquet est le même programme avec son propre Python et Tk, il n’y a donc rien à installer avant. Décompressez-le, ajoutez-le au menu des applications et lancez-le :</p>
+  <p>Le paquet est le même programme avec son propre Python et Qt, il n’y a donc rien à installer avant. Décompressez-le, ajoutez-le au menu des applications et lancez-le :</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Lancée sans <code>sudo</code>, la fenêtre demande le mot de passe d’un administrateur dans la boîte de dialogue du bureau. Le paquet demande glibc 2.38 ou plus récent, donc Ubuntu 22.04 et Debian 12 sont trop anciens pour lui. Le <a href="{{site.repo_url}}#linux-package">README</a> indique en quoi la version Linux diffère de celle pour Windows.</p>
+  <p>Lancée sans <code>sudo</code>, la fenêtre demande le mot de passe d’un administrateur dans la
+  boîte de dialogue du bureau. Le paquet demande glibc 2.35 ou plus récent, présent dans Ubuntu
+  22.04, Debian 12 et les systèmes plus récents. Le <a
+  href="{{site.repo_url}}#linux-package">README</a> indique en quoi la version Linux diffère de
+  celle pour Windows.</p>
 </section>

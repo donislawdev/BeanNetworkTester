@@ -6,9 +6,9 @@
 <section>
   <h2>ในหน้าต่าง</h2>
   <ol class="steps">
-    <li>ตั้ง <strong>{{app.fields.target_process}}</strong> เป็นแอปของคุณ</li>
-    <li>กรอก <strong>{{app.fields.download}}</strong> หรือ <strong>{{app.fields.upload}}</strong> หรือทั้งสองช่อง เป็นหน่วย KB/s ปล่อยช่องไว้ที่ 0 เพื่อไม่แตะทิศทางนั้น</li>
-    <li>กดปุ่ม <strong>{{app.buttons.start}}</strong></li>
+    <li>ตั้ง <strong>{{app.win.name.target}}</strong> เป็นแอปของคุณ</li>
+    <li>กรอก <strong>{{app.win.link.download}}</strong> หรือ <strong>{{app.win.link.upload}}</strong> หรือทั้งสองช่อง เป็นหน่วย KB/s ปล่อยช่องไว้ที่ 0 เพื่อไม่แตะทิศทางนั้น</li>
+    <li>กดปุ่ม <strong>{{app.win.bar.start}}</strong></li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>คิวสำคัญพอ ๆ กับขีดจำกัด</h2>
-  <p>ขีดจำกัดความเร็วต้องมีที่ให้พักแพ็กเก็ตที่ยังผ่านไม่ได้ นั่นคือการตั้งค่า <strong>{{app.fields.buffer}}</strong> เป็นมิลลิวินาที และมันทำงานเหมือนคิวที่แคชเชียร์:</p>
+  <p>ขีดจำกัดความเร็วต้องมีที่ให้พักแพ็กเก็ตที่ยังผ่านไม่ได้ นั่นคือการตั้งค่า <strong>{{app.win.link.buffer}}</strong> เป็นมิลลิวินาที และมันทำงานเหมือนคิวที่แคชเชียร์:</p>
   <ul>
     <li><strong>คิวสั้น</strong> หมายถึงแพ็กเก็ตถูกทิ้งทันทีที่สายเต็ม แอปจะเห็นการสูญหายและตอบสนองเร็ว</li>
     <li><strong>คิวยาว</strong> หมายถึงไม่มีอะไรถูกทิ้ง แต่ทุกอย่างต้องรอ แอปจะเห็นการเชื่อมต่อช้าลงเรื่อย ๆ แทนที่จะล้มเหลว ซึ่งเป็นผลของสายบ้านที่คับคั่ง และเป็นเหตุผลที่วิดีโอคอลแย่ลงขณะที่การดาวน์โหลดยังเดินต่อ</li>

@@ -11,11 +11,12 @@ from ...presets import PRESETS
 from ..core import keys
 from ..core.networks import shown_name
 from ..core.prefs import KNOWN
-from ..widgets.base import label, pairs, px, row, set_ink
+from ..widgets.base import label, px, row, set_ink
 from ..widgets.boxes import Card
 from ..widgets.buttons import Button, Switch
 from ..widgets.chords import KeyBox
 from ..widgets.inputs import Choice
+from ..widgets.keycaps import KeyLines
 from ..widgets.setting import Setting
 
 ASKS_MS = 500                   # how often a desktop that has not answered yet is asked again
@@ -84,8 +85,7 @@ class FixedCard(Card):
         super().__init__(T("win.keys.fixed"), T("win.keys.fixed_about"))
         lines = [(fixed.keys[0], T(fixed.does)) for fixed in keys.FIXED if fixed.does]
         lines += [(text, T("win.keys.opens", page=T(page.title))) for text, page in keys.OPENS.items()]
-        self.add(pairs([(label(text, role="strong"), label(does, ink="soft", wrap=True))
-                        for text, does in lines], "space_xl"))
+        self.add(KeyLines(lines))
 
 
 class EverywhereCard(KeysCard):

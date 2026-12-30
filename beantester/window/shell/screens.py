@@ -1,29 +1,12 @@
-"""Where a window may stand, with one screen or with many.
+"""Screens come and go: who is told of it. Where a window may stand on them is in ``widgets/floating.py``.
 
-Screens come and go while the program runs: a laptop leaves its desk, a projector is switched off, somebody
+It happens while the program runs: a laptop leaves its desk, a projector is switched off, somebody
 changes the size of the letters of one of them. A window left where no screen is cannot be reached any more.
 """
-from PySide6.QtCore import QObject, QRect, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 
 SETTLE_MS = 400                 # the system moves windows by itself first, and tells about it in several steps
-
-
-def room_at(spot):
-    """What a window can use of the screen this point is on. None = no screen is there."""
-    screen = QGuiApplication.screenAt(spot)
-    return screen and screen.availableGeometry()
-
-
-def main_room():
-    return QGuiApplication.primaryScreen().availableGeometry()
-
-
-def inside(box, room):
-    """``box`` within ``room``: moved no further than it takes, and smaller only where it has no room."""
-    wide, high = min(box.width(), room.width()), min(box.height(), room.height())
-    return QRect(max(room.left(), min(box.left(), room.left() + room.width() - wide)),
-                 max(room.top(), min(box.top(), room.top() + room.height() - high)), wide, high)
 
 
 class Screens(QObject):

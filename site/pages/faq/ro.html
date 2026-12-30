@@ -15,12 +15,19 @@
 
 <section>
   <h2>Cum anulez?</h2>
-  <p>{{app.buttons.stop}}. Închiderea programului face același lucru, ca și o limită de timp, dacă ai setat una. Dacă instrumentul însuși moare în mijlocul unei sesiuni, un watchdog din interiorul lui oprește captura, în loc să-ți lase rețeaua degradată: o sesiune nu trebuie să supraviețuiască programului care a pornit-o.</p>
+  <p><strong>{{app.win.bar.stop}}</strong>. Închiderea programului face același lucru, ca și o limită de timp, dacă ai setat una. Dacă instrumentul însuși moare în mijlocul unei sesiuni, un watchdog din interiorul lui oprește captura, în loc să-ți lase rețeaua degradată: o sesiune nu trebuie să supraviețuiască programului care a pornit-o.</p>
 </section>
 
 <section>
   <h2>Trimite ceva undeva?</h2>
-  <p>Nu din proprie inițiativă. Nu există analitice, nu există rapoarte de erori către vreun serviciu și nu există verificare de actualizări. Singurul instrument care trimite ceva este {{app.tools.ping.tab}}, în fila {{app.app.tabs.tools}}: trimite cereri echo la adresa pe care o tastezi, de la {{app.tools.ping.start}} până la {{app.tools.ping.stop}}. Singura altă conexiune de ieșire este deschiderea unei pagini în browser - pagina de suport sau pagina proiectului pe GitHub - după ce dai clic pe butonul ei. Îți interceptează traficul, deci acel trafic nu trebuie să plece niciodată de pe calculatorul tău, iar pagina pe care o citești nici ea nu încarcă nimic de la alții.</p>
+  <p>Nu din proprie inițiativă. Nu există analitice, nu există rapoarte de erori către vreun serviciu
+  și nu există verificare de actualizări. Unele instrumente din pagina {{app.app.tabs.tools}} trimit
+  pachete, de exemplu {{app.tools.ping.tab}} sau {{app.tools.portscan.tab}}: fiecare numai după ce
+  apeși butonul lui. <a href="{{site.repo_url}}#privacy-no-telemetry">README</a>-ul arată ce trimite
+  fiecare și unde. Singura altă conexiune de ieșire este deschiderea unei pagini în browser - pagina
+  de suport sau pagina proiectului pe GitHub - după ce dai clic pe butonul ei. Îți interceptează
+  traficul, deci acel trafic nu trebuie să plece niciodată de pe calculatorul tău, iar pagina pe
+  care o citești nici ea nu încarcă nimic de la alții.</p>
 </section>
 
 <section>

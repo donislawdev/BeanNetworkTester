@@ -7,7 +7,7 @@
 
 <section>
   <h2>By process</h2>
-  <p>Type a name into <strong>{{app.fields.target_process}}</strong>, or pass <code>--target</code>. A bare name
+  <p>Type a name into <strong>{{app.win.name.target}}</strong>, or pass <code>--target</code>. A bare name
   matches as a fragment, so <code>chrome</code> covers <code>chrome.exe</code>:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>It follows the process tree, which matters for anything that spawns children: a browser opens a
@@ -49,7 +49,7 @@
   <p>Start with impairment on, nothing to aim at and no time limit, and both the window and the
   command line say so: this affects every connection on this machine. It is a warning, not a
   refusal - sometimes that is what you want. If it is not, set a target or a
-  <code>--duration</code>, and STOP always puts everything back.</p>
+  <code>--duration</code>, and <strong>{{app.win.bar.stop}}</strong> always puts everything back.</p>
 </section>
 
 <section class="closing">

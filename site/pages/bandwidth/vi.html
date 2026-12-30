@@ -6,9 +6,9 @@
 <section>
   <h2>Trong cửa sổ</h2>
   <ol class="steps">
-    <li>Đặt <strong>{{app.fields.target_process}}</strong> thành ứng dụng của bạn.</li>
-    <li>Điền <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> hoặc cả hai, tính bằng KB/s. Để trường ở mức 0 thì chiều đó không bị đụng đến.</li>
-    <li>Nhấn <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Đặt <strong>{{app.win.name.target}}</strong> thành ứng dụng của bạn.</li>
+    <li>Điền <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> hoặc cả hai, tính bằng KB/s. Để trường ở mức 0 thì chiều đó không bị đụng đến.</li>
+    <li>Nhấn <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>Hàng đợi quan trọng ngang giới hạn</h2>
-  <p>Giới hạn tốc độ cần một chỗ để chứa những gói tin chưa lọt vào được. Đó là thiết lập <strong>{{app.fields.buffer}}</strong>, tính bằng mili giây, và nó hoạt động như hàng chờ ở quầy thanh toán:</p>
+  <p>Giới hạn tốc độ cần một chỗ để chứa những gói tin chưa lọt vào được. Đó là thiết lập <strong>{{app.win.link.buffer}}</strong>, tính bằng mili giây, và nó hoạt động như hàng chờ ở quầy thanh toán:</p>
   <ul>
     <li><strong>Hàng đợi ngắn</strong> nghĩa là gói tin bị vứt ngay khi đường truyền đầy. Ứng dụng thấy mất gói và phản ứng nhanh.</li>
     <li><strong>Hàng đợi dài</strong> nghĩa là không gói nào bị vứt nhưng mọi thứ đều phải chờ. Ứng dụng thấy kết nối chậm dần thay vì thất bại, đúng hiệu ứng của một đường truyền gia đình bị nghẽn, và là lý do cuộc gọi video xấu đi trong khi một lần tải vẫn tiếp tục.</li>

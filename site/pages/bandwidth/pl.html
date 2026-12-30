@@ -9,10 +9,10 @@
 <section>
   <h2>W oknie programu</h2>
   <ol class="steps">
-    <li>Ustaw <strong>{{app.fields.target_process}}</strong> na swoją aplikację.</li>
-    <li>Wypełnij <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> albo oba, w KB/s. Pole
+    <li>Ustaw <strong>{{app.win.name.target}}</strong> na swoją aplikację.</li>
+    <li>Wypełnij <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> albo oba, w KB/s. Pole
     zostawione na 0 nie rusza tego kierunku.</li>
-    <li>Wciśnij <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Wciśnij <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -34,7 +34,7 @@
 <section>
   <h2>Kolejka znaczy tyle samo, co sam limit</h2>
   <p>Limit prędkości musi mieć gdzie odłożyć pakiety, które jeszcze się nie mieszczą. To jest
-  ustawienie <strong>{{app.fields.buffer}}</strong>, w milisekundach, i działa jak kolejka do kasy:</p>
+  ustawienie <strong>{{app.win.link.buffer}}</strong>, w milisekundach, i działa jak kolejka do kasy:</p>
   <ul>
     <li><strong>Krótka kolejka</strong> znaczy, że pakiety lecą do kosza, gdy tylko się zapełni.
     Aplikacja widzi stratę i reaguje szybko.</li>

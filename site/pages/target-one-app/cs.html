@@ -5,7 +5,7 @@
 
 <section>
   <h2>Podle procesu</h2>
-  <p>Zadejte název do <strong>{{app.fields.target_process}}</strong> nebo předejte <code>--target</code>. Holý název se shoduje jako fragment, takže <code>chrome</code> pokryje <code>chrome.exe</code>:</p>
+  <p>Zadejte název do <strong>{{app.win.name.target}}</strong> nebo předejte <code>--target</code>. Holý název se shoduje jako fragment, takže <code>chrome</code> pokryje <code>chrome.exe</code>:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>Sleduje strom procesů, což je důležité u všeho, co spouští podřízené procesy: prohlížeč otevírá proces na každou kartu a ty jsou zasaženy také.</p>
   <p>Pole přijímá více než jeden název a více než jeden druh věcí najednou:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>Varování, které byste neměli ignorovat</h2>
-  <p>Spusťte se zapnutým zhoršením, bez cíle a bez časového limitu a okno i příkazový řádek to řeknou: tohle ovlivňuje každé spojení v tomto počítači. Je to varování, ne odmítnutí, někdy je to přesně to, co chcete. Pokud ne, nastavte cíl nebo <code>--duration</code> a {{app.buttons.stop}} vždy vrátí všechno zpátky.</p>
+  <p>Spusťte se zapnutým zhoršením, bez cíle a bez časového limitu a okno i příkazový řádek to řeknou: tohle ovlivňuje každé spojení v tomto počítači. Je to varování, ne odmítnutí, někdy je to přesně to, co chcete. Pokud ne, nastavte cíl nebo <code>--duration</code> a <strong>{{app.win.bar.stop}}</strong> vždy vrátí všechno zpátky.</p>
 </section>
 
 <section class="closing">

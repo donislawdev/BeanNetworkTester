@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Un ping en direct perd des paquets et gagne en délai pendant que l’outil fonctionne">
-  <figcaption>Ajout de latence et de pertes de paquets sur une connexion en cours.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="La page {{app.win.page.simulation}} : des cartes de réseaux prêts à l’emploi comme la 4G, un WiFi faible ou un train, avec la vitesse, la latence et les pertes en dessous"></a>
+  <figcaption>Choisissez un réseau à imiter, modifiez ses valeurs si besoin et démarrez la session.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Téléchargez le zip depuis la page des versions et décompressez-le où vous voulez.</li>
     <li>Lancez <code>BeanNetworkTester.exe</code>. Il demande lui-même les droits d’administrateur, car la capture du trafic en a besoin.</li>
-    <li>Choisissez un profil prêt à l’emploi comme « {{app.presets.3g}} », appuyez sur {{app.buttons.start}} et utilisez votre application.</li>
+    <li>Choisissez un réseau prêt à l’emploi comme « {{app.presets.3g}} », appuyez sur
+    <strong>{{app.win.bar.start}}</strong> et utilisez votre application.</li>
   </ol>
   <p>Il tourne aussi sous Linux, depuis un paquet .tar.gz. <a href="simuler-un-reseau-sous-linux/">Mauvais réseau sous Linux</a> dit ce qu’il lui faut et ce qui change là-bas.</p>
   <p>Le même fichier propose un mode texte : l’ensemble fonctionne donc aussi dans un pipeline. Une seule commande suffit pour vérifier que votre service résiste à 10 % de perte de paquets :</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Des outils réseau dans la même fenêtre</h2>
-  <p>L’onglet {{app.app.tabs.tools}} répond aux questions qui viennent avant et après un test, sans second programme à installer :</p>
+  <p>La page {{app.app.tabs.tools}} répond aux questions qui viennent avant et après un test, sans second programme à installer :</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong> : un <a href="ping-continu/">ping continu</a> avec graphique, gigue et perte de paquets.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong> : un <a href="scanner-de-ports/">scanner de ports TCP et UDP</a> pour un autre ordinateur.</li>
     <li><strong>{{app.tools.nat.tab}}</strong> : un <a href="test-type-nat/">test du type de NAT</a> et une vérification du serveur TURN de vos appels.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> et <strong>{{app.tools.portcheck.tab}}</strong> : <a href="quel-programme-utilise-un-port/">quel programme tient un port</a> sur cet ordinateur, et si un port est libre.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="La page {{app.app.tabs.tools}} : les outils par groupes, chacun avec une phrase sur ce qu’il fait"></a>
+    <figcaption>Les outils n’ont pas besoin de session. Aucun n’envoie quoi que ce soit avant un appui sur son bouton.</figcaption>
+  </figure>
   <p>Vous venez d’un autre outil ? Voyez les pages sur <a href="alternative-a-clumsy/">Clumsy</a>, <a href="netem-pour-windows/">netem</a> et <a href="alternative-a-newt/">NEWT</a>.</p>
 </section>
 

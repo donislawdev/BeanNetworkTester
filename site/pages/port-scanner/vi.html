@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>Những cổng nào của máy tính khác trả lời?</h1>
-  <p class="lead">Trình quét cổng hỏi một máy tính, lần lượt từng cổng, xem có gì trả lời ở đó không. Công cụ {{app.tools.portscan.tab}} trên thẻ {{app.app.tabs.tools}} làm việc này qua TCP và UDP, từ một cửa sổ, trên Windows và Linux, và nói bằng lời dễ hiểu kết quả có nghĩa là gì. Chỉ quét những máy tính bạn được phép kiểm thử: phần mềm bảo mật và quản trị viên mạng có thể thấy một lần quét.</p>
+  <p class="lead">Trình quét cổng hỏi một máy tính, lần lượt từng cổng, xem có gì trả lời ở đó không. Công cụ {{app.tools.portscan.tab}} trên trang {{app.app.tabs.tools}} làm việc này qua TCP và UDP, từ một cửa sổ, trên Windows và Linux, và nói bằng lời dễ hiểu kết quả có nghĩa là gì. Chỉ quét những máy tính bạn được phép kiểm thử: phần mềm bảo mật và quản trị viên mạng có thể thấy một lần quét.</p>
 </section>
 
 <section>
   <h2>Cách chạy một lần quét</h2>
   <ol>
-    <li>Mở thẻ {{app.app.tabs.tools}}, rồi {{app.tools.group.network}} và {{app.tools.portscan.tab}}.</li>
-    <li>Nhập địa chỉ hoặc tên máy tính, và các cổng theo cách bạn nhập trên trang điều khiển: <code>22</code>, <code>80, 443</code> hoặc <code>8000-8100</code>. Hoặc điền bằng <strong>{{app.tools.portscan.common}}</strong> (các dịch vụ thông dụng và máy chủ phát triển), <strong>{{app.tools.portscan.well_known}}</strong> hoặc <strong>{{app.tools.portscan.all}}</strong>.</li>
+    <li>Mở trang {{app.app.tabs.tools}}, rồi {{app.tools.group.network}} và {{app.tools.portscan.tab}}.</li>
+    <li>Nhập địa chỉ hoặc tên máy tính, và các cổng theo cách bạn nhập trên trang
+    {{app.win.page.simulation}}: <code>22</code>, <code>80, 443</code> hoặc <code>8000-8100</code>.
+    Hoặc điền bằng <strong>{{app.tools.portscan.common}}</strong> (các dịch vụ thông dụng và máy chủ
+    phát triển), <strong>{{app.tools.portscan.well_known}}</strong> hoặc
+    <strong>{{app.tools.portscan.all}}</strong>.</li>
     <li>Đánh dấu <strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong> hoặc cả hai, rồi nhấn <strong>{{app.tools.portscan.scan}}</strong>. <strong>{{app.tools.common.stop}}</strong> kết thúc sớm, với những cổng đã hỏi.</li>
   </ol>
   <p>Các cổng liền nhau có cùng câu trả lời dùng chung một dòng, bên cạnh dịch vụ mà cổng đó thường mang, và một dòng phía trên bảng cho biết kết quả có nghĩa là gì.</p>

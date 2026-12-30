@@ -5,7 +5,7 @@
 
 <section>
   <h2>Por processo</h2>
-  <p>Digite um nome em <strong>{{app.fields.target_process}}</strong> ou passe <code>--target</code>. Um nome simples casa como fragmento, então <code>chrome</code> cobre <code>chrome.exe</code>:</p>
+  <p>Digite um nome em <strong>{{app.win.name.target}}</strong> ou passe <code>--target</code>. Um nome simples casa como fragmento, então <code>chrome</code> cobre <code>chrome.exe</code>:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>Ele segue a árvore de processos, o que importa para qualquer coisa que gera filhos: um navegador abre um processo por aba, e esses também são atingidos.</p>
   <p>O campo aceita mais de um nome, e mais de um tipo de coisa ao mesmo tempo:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>O aviso que você não deve ignorar</h2>
-  <p>Comece com a degradação ligada, sem nada para mirar e sem limite de tempo, e tanto a janela quanto a linha de comando avisam: isto afeta todas as conexões desta máquina. É um aviso, não uma recusa: às vezes é exatamente o que você quer. Se não for, defina um alvo ou um <code>--duration</code>, e {{app.buttons.stop}} sempre devolve tudo ao normal.</p>
+  <p>Comece com a degradação ligada, sem nada para mirar e sem limite de tempo, e tanto a janela quanto a linha de comando avisam: isto afeta todas as conexões desta máquina. É um aviso, não uma recusa: às vezes é exatamente o que você quer. Se não for, defina um alvo ou um <code>--duration</code>, e <strong>{{app.win.bar.stop}}</strong> sempre devolve tudo ao normal.</p>
 </section>
 
 <section class="closing">

@@ -6,9 +6,9 @@
 <section>
   <h2>في النافذة</h2>
   <ol class="steps">
-    <li>اضبط الحقل <strong>{{app.fields.target_process}}</strong> على تطبيقك.</li>
-    <li>املأ <strong>{{app.fields.download}}</strong> أو <strong>{{app.fields.upload}}</strong> أو الاثنين، بوحدة KB/s. اترك الحقل عند 0 لترك ذلك الاتجاه دون تغيير.</li>
-    <li>اضغط الزر <strong>{{app.buttons.start}}</strong>.</li>
+    <li>اضبط الحقل <strong>{{app.win.name.target}}</strong> على تطبيقك.</li>
+    <li>املأ <strong>{{app.win.link.download}}</strong> أو <strong>{{app.win.link.upload}}</strong> أو الاثنين، بوحدة KB/s. اترك الحقل عند 0 لترك ذلك الاتجاه دون تغيير.</li>
+    <li>اضغط الزر <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>الطابور مهم بقدر الحد نفسه</h2>
-  <p>يحتاج تحديد السرعة إلى مكان يضع فيه الحزم التي لا تتسع بعد. هذا هو إعداد <strong>{{app.fields.buffer}}</strong> بالملّي ثانية، ويتصرف كطابور الدفع في المتجر:</p>
+  <p>يحتاج تحديد السرعة إلى مكان يضع فيه الحزم التي لا تتسع بعد. هذا هو إعداد <strong>{{app.win.link.buffer}}</strong> بالملّي ثانية، ويتصرف كطابور الدفع في المتجر:</p>
   <ul>
     <li><strong>الطابور القصير</strong> يعني أن الحزم تُرمى بمجرد امتلاء الخط. يرى تطبيقك فقدانًا ويتفاعل بسرعة.</li>
     <li><strong>الطابور الطويل</strong> يعني ألا شيء يُرمى لكن كل شيء ينتظر. يرى تطبيقك الاتصال يزداد بطئًا بدل أن يفشل، وهذا ما يحدث في خط منزلي مزدحم، وسبب تدهور مكالمة الفيديو بينما يستمر تنزيل.</li>

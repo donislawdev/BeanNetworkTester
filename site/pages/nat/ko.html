@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>내 NAT 유형은 무엇이고, 통화는 연결될까?</h1>
-  <p class="lead">영상 통화, 게임, WebRTC 앱은 사이의 라우터가 허락하면 두 기기를 직접 연결하고, 허락하지 않으면 중계, 즉 TURN 서버로 돌아갑니다. {{app.app.tabs.tools}} 탭의 {{app.tools.nat.tab}} 도구는 내 네트워크가 어느 경우인지 몇 초 만에, 내 컴퓨터에서 바로 알려 줍니다.</p>
+  <p class="lead">영상 통화, 게임, WebRTC 앱은 사이의 라우터가 허락하면 두 기기를 직접 연결하고, 허락하지 않으면 중계, 즉 TURN 서버로 돌아갑니다. {{app.app.tabs.tools}} 페이지의 {{app.tools.nat.tab}} 도구는 내 네트워크가 어느 경우인지 몇 초 만에, 내 컴퓨터에서 바로 알려 줍니다.</p>
 </section>
 
 <section>
   <h2>실행 방법</h2>
   <ol>
-    <li>{{app.app.tabs.tools}} 탭을 열고 {{app.tools.group.network}}의 {{app.tools.nat.tab}}을 엽니다.</li>
+    <li>{{app.app.tabs.tools}} 페이지를 열고 {{app.tools.group.network}}의 {{app.tools.nat.tab}}을 엽니다.</li>
     <li>STUN 서버와 TURN 서버가 이미 입력되어 있습니다(Cloudflare의 것). 통화가 다른 서버를 쓴다면 직접 입력하세요.</li>
     <li><strong>{{app.tools.nat.start}}</strong>를 누릅니다. 몇 초 뒤 표가 채워지고, 그 위의 한 줄이 결과를 쉬운 말로 요약합니다.</li>
   </ol>
@@ -35,14 +35,17 @@
   <ul>
     <li>이 컴퓨터가 아무것도 보내지 않은 주소에서 온 데이터그램을 라우터가 들여보내는지(필터링).</li>
     <li>뒤에 NAT가 하나 더 있을 때 라우터 한 대만의 상태. 통신사의 NAT나 VPN 뒤에서는 결과가 그 경로 전체를 설명합니다.</li>
-    <li>라우터의 어떤 것도 읽거나 바꾸지 않습니다. 두 서버는 내 네트워크의 공인 주소를 보게 되고, <strong>{{app.tools.nat.copy}}</strong>는 그 주소가 들어 있는 표를 영어로 복사합니다.</li>
+    <li>라우터의 어떤 것도 읽거나 바꾸지 않습니다. 두 서버는 내 네트워크의 공인 주소를 보게 되고, <strong>{{app.tools.common.copy}}</strong>는 그 주소가 들어 있는 표를 영어로 복사합니다.</li>
   </ul>
 </section>
 
 <section>
   <h2>그다음 나쁜 네트워크에서 통화 테스트하기</h2>
-  <p>통화가 어떤 길로 가는지 알았다면, 컨트롤 페이지에서 지연과 손실을 그 일부에만 겨눌 수 있습니다: {{app.fields.call_checks}}, {{app.fields.call_turn_control}}, {{app.fields.call_media}}. 이렇게 하면 음성과 영상을 해치지 않고 느린 연결 확인을 통화가 견디는지, 또는 그 반대를 확인할 수 있습니다. 나머지 대상 지정은 <a href="../hanaui-aep-daesang/">앱 하나만 대상으로</a>에서 설명합니다.</p>
-  <p>응답만 들여보내는 라우터 뒤에서 통화나 게임이 연결되는지 보려면 {{app.frames.advanced}}에서 <strong>{{app.fields.nat_filter}}</strong> 항목을 켜세요. 한 길이 막혔을 때 통화가 다른 길을 찾는지 보려면 <a href="../sigan-byeol-sinario/">통화용 사다리</a>를 쓰세요.</p>
+  <p>통화가 어떤 길로 가는지 알았다면, {{app.win.page.simulation}} 페이지에서 지연과 손실을 그 일부에만 겨눌 수 있습니다:
+  {{app.fields.call_checks}}, {{app.fields.call_turn_control}}, {{app.fields.call_media}}. 이렇게 하면
+  음성과 영상을 해치지 않고 느린 연결 확인을 통화가 견디는지, 또는 그 반대를 확인할 수 있습니다. 나머지 대상 지정은 <a
+  href="../hanaui-aep-daesang/">앱 하나만 대상으로</a>에서 설명합니다.</p>
+  <p>응답만 들여보내는 라우터 뒤에서 통화나 게임이 연결되는지 보려면 {{app.win.tab.block}}에서 <strong>{{app.win.name.nat_filter}}</strong> 항목을 켜세요. 한 길이 막혔을 때 통화가 다른 길을 찾는지 보려면 <a href="../sigan-byeol-sinario/">통화용 사다리</a>를 쓰세요.</p>
 </section>
 
 <section class="closing">

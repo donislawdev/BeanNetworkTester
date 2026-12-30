@@ -3,7 +3,7 @@ import time
 from collections import deque
 
 from ...gui import scope
-from ...gui.rates import SessionPeaks, average_kbps
+from ...gui.rates import AVG_MIN_S, SessionPeaks, average_kbps
 from .notify import Notifier
 
 HISTORY = 7300                  # readings: an hour of them, the longest chart a person can ask for
@@ -72,12 +72,18 @@ class Samples:
         return self.history[-1][1:] if self.history else None
 
     def average(self):
-        """(down, up) KB/s over the whole session."""
+        """(down, up) KB/s over the whole session, or None while it is too short for a speed."""
         lasted = self.program.session.engine.session_info()["elapsed"] or 0.0
-        return tuple(average_kbps(self.count(key), lasted) for key in _BYTES)
+        return tuple(average_kbps(self.count(key), lasted) for key in _BYTES) if lasted > AVG_MIN_S else None
 
     def peak(self):
-        return self.peaks.peak(self.targeted)
+        """(down, up) KB/s in the fastest second, or None. A session of less than a second has none: then it is
+        the whole of it. The fastest second is never slower than the average, also when the last packets came
+        after the last reading."""
+        measured, average = self.peaks.peak(self.targeted), self.average()
+        if average is None:
+            return measured if any(measured) else None
+        return tuple(map(max, measured, average))
 
     def coverage(self):
         """What the numbers are OF, one of ``gui/scope.STATES``. Every sentence about it asks here."""

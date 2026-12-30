@@ -6,9 +6,9 @@
 <section>
   <h2>V okně</h2>
   <ol class="steps">
-    <li>Do pole <strong>{{app.fields.target_process}}</strong> zadejte svou aplikaci.</li>
-    <li>Vyplňte <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> nebo obojí, v KB/s. Pole s hodnotou 0 nechá daný směr být.</li>
-    <li>Stiskněte <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Do pole <strong>{{app.win.name.target}}</strong> zadejte svou aplikaci.</li>
+    <li>Vyplňte <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> nebo obojí, v KB/s. Pole s hodnotou 0 nechá daný směr být.</li>
+    <li>Stiskněte <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>Fronta je stejně důležitá jako limit</h2>
-  <p>Omezení rychlosti potřebuje někam odložit pakety, které se zatím nevejdou. To je nastavení <strong>{{app.fields.buffer}}</strong> v milisekundách a chová se jako fronta u pokladny:</p>
+  <p>Omezení rychlosti potřebuje někam odložit pakety, které se zatím nevejdou. To je nastavení <strong>{{app.win.link.buffer}}</strong> v milisekundách a chová se jako fronta u pokladny:</p>
   <ul>
     <li><strong>Krátká fronta</strong> znamená, že se pakety zahazují, jakmile je linka plná. Aplikace vidí ztrátu a reaguje rychle.</li>
     <li><strong>Dlouhá fronta</strong> znamená, že se nic nezahazuje, ale všechno čeká. Aplikace vidí, jak je spojení stále pomalejší, místo aby selhalo. Tak se chová přetížená domácí linka a proto se videohovor zhoršuje, zatímco stahování pokračuje.</li>

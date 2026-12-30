@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Jaki mam typ NAT i czy rozmowa się połączy?</h1>
-  <p class="lead">Rozmowy wideo, gry i aplikacje WebRTC łączą dwa urządzenia bezpośrednio, kiedy pozwalają na to routery między nimi, a gdy nie pozwalają, przechodzą przez przekaźnik, czyli serwer TURN. Narzędzie {{app.tools.nat.tab}} na zakładce {{app.app.tabs.tools}} w kilka sekund mówi, który przypadek dotyczy twojej sieci, prosto z twojego komputera.</p>
+  <p class="lead">Rozmowy wideo, gry i aplikacje WebRTC łączą dwa urządzenia bezpośrednio, kiedy pozwalają na to routery między nimi, a gdy nie pozwalają, przechodzą przez przekaźnik, czyli serwer TURN. Narzędzie {{app.tools.nat.tab}} na stronie {{app.app.tabs.tools}} w kilka sekund mówi, który przypadek dotyczy twojej sieci, prosto z twojego komputera.</p>
 </section>
 
 <section>
   <h2>Jak to uruchomić</h2>
   <ol>
-    <li>Otwórz zakładkę {{app.app.tabs.tools}}, a w niej {{app.tools.group.network}} i {{app.tools.nat.tab}}.</li>
+    <li>Otwórz stronę {{app.app.tabs.tools}}, a w niej {{app.tools.group.network}} i {{app.tools.nat.tab}}.</li>
     <li>Serwer STUN i serwer TURN są już wpisane (Cloudflare). Wpisz własne, jeśli twoje rozmowy używają innych.</li>
     <li>Naciśnij <strong>{{app.tools.nat.start}}</strong>. Po kilku sekundach tabela się wypełni, a linia nad nią podsumuje wynik zwykłymi słowami.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Czy router wpuszcza datagramy z adresu, do którego ten komputer nic nie wysłał (filtrowanie).</li>
     <li>Niczego o jednym routerze, gdy za nim stoi kolejny NAT. Za NAT-em dostawcy albo VPN-em wynik opisuje cały ten łańcuch.</li>
-    <li>Niczego nie zmienia na routerze. Oba serwery widzą publiczny adres twojej sieci, a <strong>{{app.tools.nat.copy}}</strong> kopiuje tabelę po angielsku, razem z tym adresem.</li>
+    <li>Niczego nie zmienia na routerze. Oba serwery widzą publiczny adres twojej sieci, a <strong>{{app.tools.common.copy}}</strong> kopiuje tabelę po angielsku, razem z tym adresem.</li>
   </ul>
 </section>
 
 <section>
   <h2>Potem przetestuj rozmowę na złej sieci</h2>
-  <p>Gdy wiesz już, którędy idzie rozmowa, strona sterowania może skierować opóźnienie i straty na jedną jej część: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} albo {{app.fields.call_media}}. Tak sprawdzisz, czy rozmowa przetrwa wolne sprawdzanie połączenia bez psucia samego obrazu i dźwięku, albo odwrotnie. Resztę celowania opisuje strona <a href="../celowanie-w-jedna-aplikacje/">celowanie w jedną aplikację</a>.</p>
-  <p>Żeby sprawdzić, czy rozmowa albo gra połączy się za routerem, który wpuszcza tylko odpowiedzi, włącz <strong>{{app.fields.nat_filter}}</strong> w części {{app.frames.advanced}}. Żeby sprawdzić, czy rozmowa znajdzie inną drogę, gdy jedna jest zablokowana, użyj <a href="../scenariusze-w-czasie/">drabinki ścieżek</a>.</p>
+  <p>Gdy wiesz już, którędy idzie rozmowa, strona {{app.win.page.simulation}} może skierować opóźnienie
+  i straty na jedną jej część: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} albo
+  {{app.fields.call_media}}. Tak sprawdzisz, czy rozmowa przetrwa wolne sprawdzanie połączenia bez
+  psucia samego obrazu i dźwięku, albo odwrotnie. Resztę celowania opisuje strona <a
+  href="../celowanie-w-jedna-aplikacje/">celowanie w jedną aplikację</a>.</p>
+  <p>Żeby sprawdzić, czy rozmowa albo gra połączy się za routerem, który wpuszcza tylko odpowiedzi, włącz <strong>{{app.win.name.nat_filter}}</strong> w części {{app.win.tab.block}}. Żeby sprawdzić, czy rozmowa znajdzie inną drogę, gdy jedna jest zablokowana, użyj <a href="../scenariusze-w-czasie/">drabinki ścieżek</a>.</p>
 </section>
 
 <section class="closing">

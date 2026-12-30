@@ -6,9 +6,9 @@
 <section>
   <h2>Na janela</h2>
   <ol class="steps">
-    <li>Defina <strong>{{app.fields.target_process}}</strong> como o seu aplicativo.</li>
-    <li>Preencha <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> ou os dois, em KB/s. Deixe um campo em 0 para não mexer naquele sentido.</li>
-    <li>Pressione <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Defina <strong>{{app.win.name.target}}</strong> como o seu aplicativo.</li>
+    <li>Preencha <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> ou os dois, em KB/s. Deixe um campo em 0 para não mexer naquele sentido.</li>
+    <li>Pressione <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>A fila importa tanto quanto o limite</h2>
-  <p>Um limite de velocidade precisa de um lugar para pôr os pacotes que ainda não cabem. Essa é a configuração <strong>{{app.fields.buffer}}</strong>, em milissegundos, e ela se comporta como a fila do caixa do supermercado:</p>
+  <p>Um limite de velocidade precisa de um lugar para pôr os pacotes que ainda não cabem. Essa é a configuração <strong>{{app.win.link.buffer}}</strong>, em milissegundos, e ela se comporta como a fila do caixa do supermercado:</p>
   <ul>
     <li><strong>Uma fila curta</strong> significa que os pacotes são jogados fora assim que a linha enche. O seu aplicativo vê perda e reage rápido.</li>
     <li><strong>Uma fila longa</strong> significa que nada é jogado fora, mas tudo espera. O seu aplicativo vê a conexão ficando cada vez mais lenta em vez de falhar, o efeito de uma linha doméstica congestionada e o motivo de uma chamada de vídeo piorar enquanto um download continua.</li>

@@ -30,7 +30,10 @@
 
 <section>
   <h2>Oder starten Sie es aus PyPI mit uvx</h2>
-  <p>Das Paket <code>beannetworktester</code> auf PyPI enthält dasselbe Programm, für Windows x64 und Linux x64 (glibc 2.39 oder neuer, etwa Ubuntu 24.04). Wenn Sie uv haben, ist nichts weiter zu installieren. In Claude Desktop zum Beispiel gehört das in <code>claude_desktop_config.json</code>:</p>
+  <p>Das Paket <code>beannetworktester</code> auf PyPI enthält dasselbe Programm, für Windows x64 und
+  Linux x64 (glibc 2.35 oder neuer, etwa Ubuntu 22.04). Wenn Sie uv haben, ist nichts weiter zu
+  installieren. In Claude Desktop zum Beispiel gehört das in
+  <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +48,12 @@
 <section>
   <h2>Die zwei Schalter</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: Der Assistent sieht Status und Einstellungen des Programms, welche Programme das Netzwerk mit welchen Adressen und Ports nutzen, wie es ihren Verbindungen geht, Ihre Netzwerkadapter und Proxy-Einstellungen (ohne Passwörter) und ob ein Port frei ist. Er kann mit Ihnen einen Test planen, aber keinen starten.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: Der Assistent kann außerdem Tests starten und stoppen, die den Verkehr eines Programms, einer Adresse oder eines Ports verlangsamen oder blockieren, die er nennt, und {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} und {{app.tools.nat.tab}} aus dem Tab {{app.app.tabs.tools}} ausführen. Ein Test braucht immer ein Ziel. Ein Test, der auch die Assistenten-App selbst verlangsamen würde, startet nicht, solange Sie dem Assistenten nicht sagen, dass er darf. Dieser Schalter wirkt nur, solange der erste an ist.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: Der Assistent kann außerdem Tests starten und stoppen, die den Verkehr eines Programms, einer Adresse oder eines Ports verlangsamen oder blockieren, die er nennt, und {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} und {{app.tools.nat.tab}} von der Seite {{app.app.tabs.tools}} ausführen. Ein Test braucht immer ein Ziel. Ein Test, der auch die Assistenten-App selbst verlangsamen würde, startet nicht, solange Sie dem Assistenten nicht sagen, dass er darf. Dieser Schalter wirkt nur, solange der erste an ist.</p>
 </section>
 
 <section>
   <h2>Wo seine Tests laufen und wie sie enden</h2>
-  <p>Solange das Fenster offen ist, laufen die Tests des Assistenten darin: Sie sehen jeden, und <strong>{{app.buttons.stop}}</strong> beendet ihn. Ein simulierter Test und einer, den der Assistent im Hintergrund laufen lassen will, läuft stattdessen als eigenes Programm, und <strong>{{app.buttons.stop}}</strong> im Fenster beendet ihn nicht. Bei geschlossenem Fenster braucht ein echter Test unter Windows eine Assistenten-App, die als Administrator läuft, und unter Linux fragt das System vor jedem Test eventuell nach Ihrem Passwort. Ein simulierter Test braucht beides nicht.</p>
+  <p>Solange das Fenster offen ist, laufen die Tests des Assistenten darin: Sie sehen jeden, und <strong>{{app.win.bar.stop}}</strong> beendet ihn. Ein simulierter Test und einer, den der Assistent im Hintergrund laufen lassen will, läuft stattdessen als eigenes Programm, und <strong>{{app.win.bar.stop}}</strong> im Fenster beendet ihn nicht. Bei geschlossenem Fenster braucht ein echter Test unter Windows eine Assistenten-App, die als Administrator läuft, und unter Linux fragt das System vor jedem Test eventuell nach Ihrem Passwort. Ein simulierter Test braucht beides nicht.</p>
   <p>Einen Schalter auszuschalten oder die Assistenten-App zu beenden, stoppt die von ihr gestarteten Tests innerhalb einer Sekunde. Ihre Prüfungen senden nichts mehr, eine bereits gesendete Anfrage wartet aber noch auf ihre Antwort. Ohne Administratorrechte (oder root unter Linux) sehen manche Prüfungen weniger, und der Assistent erfährt, welche, damit er sie einplanen oder Ihnen sagen kann, was zu ändern ist.</p>
 </section>
 

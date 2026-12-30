@@ -19,20 +19,20 @@
   <table>
     <tr><th>ใน NEWT</th><th>การตั้งค่าในหน้าต่าง</th><th>แฟลก</th></tr>
     <tr><td>ความหน่วง (Latency)</td><td>{{app.fields.latency}} และ {{app.fields.jitter}} สำหรับความหน่วงที่ไม่คงที่</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>แบนด์วิดท์ (Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>คิว (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>การสูญหายของแพ็กเก็ต (Packet loss)</td><td>{{app.fields.loss}} และ {{app.fields.loss_burst}} สำหรับการสูญหายที่มาติดกันเป็นชุด</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>แบนด์วิดท์ (Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>คิว (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>การสูญหายของแพ็กเก็ต (Packet loss)</td><td>{{app.fields.loss}} และ {{app.win.link.loss_burst}} สำหรับการสูญหายที่มาติดกันเป็นชุด</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>การสลับลำดับ (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>ข้อผิดพลาด (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>การหลุดและการเชื่อมต่อใหม่</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>กรองตามที่อยู่ IP</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>กรองตามโปรโตคอล</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} หรือ {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>การหลุดและการเชื่อมต่อใหม่</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>กรองตามที่อยู่ IP</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>กรองตามโปรโตคอล</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} หรือ {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>ความเร็ว</strong> ช่องจำกัดความเร็วมีหน่วยเป็น KB/s โดย K = 1024 ค่า 122 เท่ากับประมาณ 1 Mbit/s และ 1221 ประมาณ 10 Mbit/s <a href="../netem-samrap-windows/">หน้า netem</a> มีตารางที่ยาวกว่านี้</li>
-    <li><strong>คิว</strong> {{app.fields.buffer}} เป็นเวลาในหน่วยมิลลิวินาที ไม่ใช่จำนวนแพ็กเก็ต</li>
-    <li><strong>การสลับลำดับ</strong> ไม่มีค่าเปอร์เซ็นต์ของการสลับลำดับ สไปก์จะกักแพ็กเก็ตไว้หนึ่งตัว ให้แพ็กเก็ตที่ส่งตามหลังแซงไป และตัวนับแพ็กเก็ตที่สลับลำดับในหน้า {{app.app.tabs.statistics}} จะบอกว่าเกิดขึ้นจริงหรือไม่</li>
-    <li><strong>ทั้งสองทิศทาง</strong> ทุกค่ามีผลทั้งขาไปและขากลับ ดังนั้น <code>--latency 100</code> จะเพิ่มเวลา ping ราว 200 ms ถ้าต้องการค่าที่ต่างกันในแต่ละทิศทาง ให้ติ๊ก {{app.fields.asym}} หรือเติม <code>--asym</code> กับแฟลกที่ลงท้ายด้วย <code>-up</code></li>
+    <li><strong>คิว</strong> {{app.win.link.buffer}} เป็นเวลาในหน่วยมิลลิวินาที ไม่ใช่จำนวนแพ็กเก็ต</li>
+    <li><strong>การสลับลำดับ</strong> ไม่มีค่าเปอร์เซ็นต์ของการสลับลำดับ สไปก์จะกักแพ็กเก็ตไว้หนึ่งตัว ให้แพ็กเก็ตที่ส่งตามหลังแซงไป และตัวนับแพ็กเก็ตที่สลับลำดับในหน้า {{app.win.page.live}} จะบอกว่าเกิดขึ้นจริงหรือไม่</li>
+    <li><strong>ทั้งสองทิศทาง</strong> ทุกค่ามีผลทั้งขาไปและขากลับ ดังนั้น <code>--latency 100</code> จะเพิ่มเวลา ping ราว 200 ms ถ้าต้องการค่าที่ต่างกันในแต่ละทิศทาง ให้ติ๊ก {{app.win.name.asym}} หรือเติม <code>--asym</code> กับแฟลกที่ลงท้ายด้วย <code>-up</code></li>
   </ul>
   <p>ลิงก์ NEWT แบบทั่วไปเขียนเป็นคำสั่งเดียว เล็งไปที่โปรแกรมเดียวเป็นเวลาสองนาที</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

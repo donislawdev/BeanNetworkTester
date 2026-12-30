@@ -17,11 +17,11 @@ from ...gui.scope import capture_scope_note
 from ...i18n import T, current_language
 from ...settings import apply_settings, warn_about_late_targeting, warn_at_start, warn_if_unbounded
 from ...summary import settings_summary
-from ...utils import clock_duration
 from . import summary
 from .events import MARKED
 from .form import LOCKS, START_ONLY
 from .notify import Notifier
+from .times import face
 
 AREA = "window.session"
 STOPPED, STARTING, RUNNING, STOPPING = "stopped", "starting", "running", "stopping"
@@ -140,8 +140,7 @@ class Session:
             return ""
         left = self.engine.time_left()
         words = "session.time_so_far" if left is None else "session.time_left"
-        time = (clock_duration(self.engine.session_info()["elapsed"]) if left is None
-                else clock_duration(left, round_up=True))
+        time = face(self.engine.session_info()["elapsed"]) if left is None else face(left, round_up=True)
         return time if bare else T(words, time=time)
 
     @property

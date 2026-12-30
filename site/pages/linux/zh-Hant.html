@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>並非所有數值都能一一對應。netem 只延遲離開介面的流量，而本工具擷取兩個方向，所以 <code>--latency 100</code> 會讓來回時間增加約 200 ms：加上 <code>--filter out</code> 就只延遲送出的流量。netem 的速率以位元每秒計，這裡的限速以 KB/s 計。每一處差異都在 <a href="../netem-windows-duiying/">netem 頁面</a>中說明。</p>
 </section>
@@ -38,7 +38,8 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>需要什麼</h2>
   <ul>
-    <li><strong>發行頁面上的套件</strong>：一個內含 Python 與 Tk 的 <code>.tar.gz</code>。它在 Ubuntu 24.04 上建置，在 Ubuntu 24.04 與 26.04 上檢驗，適用於 x86_64，需要 glibc 2.38 或更新版本。</li>
+    <li><strong>發行頁面上的套件</strong>：一個內含 Python 與 Qt 的 <code>.tar.gz</code>。它在 Debian 12 上建置，在 Ubuntu
+    24.04 與 26.04 上檢驗，適用於 x86_64，需要 glibc 2.35 或更新版本。</li>
     <li><strong>核心</strong>：Linux 5.10 或更新版本，並啟用 BTF。擷取以 eBPF 執行。</li>
     <li><strong>root</strong>，或是 CAP_BPF、CAP_PERFMON、CAP_NET_ADMIN 與 CAP_NET_RAW 這些權能。視窗會在桌面自己的對話方塊中要求輸入管理員密碼，命令列需要 <code>sudo</code>，而 <code>--simulate</code> 兩者都不需要。</li>
   </ul>
@@ -51,7 +52,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>網路工具在 Linux 上也能用</h2>
-  <p>{{app.app.tabs.tools}} 分頁回答測試前與測試中的問題：{{app.tools.ping.tab}}（附圖表的持續 ping）、{{app.tools.nat.tab}}、{{app.tools.portscan.tab}}、{{app.tools.sockets.tab}}、{{app.tools.portcheck.tab}}、{{app.tools.tcphealth.tab}}（核心為每條連線保存的資料，和 <code>ss -ti</code> 顯示的一樣）以及 {{app.tools.adapters.tab}}（和 <code>ip addr</code>、<code>ip route</code> 顯示的一樣）。{{app.tools.tcphealth.tab}} 與 {{app.tools.adapters.tab}} 不需要 <code>sudo</code>；{{app.tools.ping.tab}} 只有在系統不允許你的群組送出 ping 時才需要它，例如 Ubuntu 24.04。</p>
+  <p>{{app.app.tabs.tools}} 頁面回答測試前與測試中的問題：{{app.tools.ping.tab}}（附圖表的持續 ping）、{{app.tools.nat.tab}}、{{app.tools.portscan.tab}}、{{app.tools.sockets.tab}}、{{app.tools.portcheck.tab}}、{{app.tools.tcphealth.tab}}（核心為每條連線保存的資料，和 <code>ss -ti</code> 顯示的一樣）以及 {{app.tools.adapters.tab}}（和 <code>ip addr</code>、<code>ip route</code> 顯示的一樣）。{{app.tools.tcphealth.tab}} 與 {{app.tools.adapters.tab}} 不需要 <code>sudo</code>；{{app.tools.ping.tab}} 只有在系統不允許你的群組送出 ping 時才需要它，例如 Ubuntu 24.04。</p>
 </section>
 
 <section>

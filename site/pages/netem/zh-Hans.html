@@ -11,17 +11,17 @@
     <tr><td><code>delay 100ms</code></td><td>{{app.fields.latency}}</td><td><code>--latency 100</code></td></tr>
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <ul>
-    <li><strong>突发丢包。</strong>netem 的相关性数值不是突发长度。{{app.fields.loss_burst}} 是连续丢失数据包的平均个数，这是最接近的对应项。</li>
-    <li><strong>乱序。</strong>没有乱序百分比。一次延迟尖峰会拖慢单个数据包，让之后发送的包超过它，{{app.app.tabs.statistics}}页面上的乱序计数会显示是否真的发生了。</li>
-    <li><strong>队列大小。</strong>netem 的 limit 以数据包个数计。{{app.fields.buffer}} 则是以毫秒计的时间。</li>
+    <li><strong>突发丢包。</strong>netem 的相关性数值不是突发长度。{{app.win.link.loss_burst}} 是连续丢失数据包的平均个数，这是最接近的对应项。</li>
+    <li><strong>乱序。</strong>没有乱序百分比。一次延迟尖峰会拖慢单个数据包，让之后发送的包超过它，{{app.win.page.live}}页面上的乱序计数会显示是否真的发生了。</li>
+    <li><strong>队列大小。</strong>netem 的 limit 以数据包个数计。{{app.win.link.buffer}} 则是以毫秒计的时间。</li>
   </ul>
 </section>
 
@@ -52,7 +52,7 @@
     <tr><td>LTE</td><td>{{app.presets.lte}}</td></tr>
     <tr><td>WiFi</td><td>{{app.presets.good_wifi}}</td></tr>
     <tr><td>Very Bad Network</td><td>{{app.presets.terrible}}</td></tr>
-    <tr><td>Edge</td><td>没有对应的配置。请自己填写速度限制和延迟，然后用“{{app.buttons.save_as}}”按钮保存为自己的配置。</td></tr>
+    <tr><td>Edge</td><td>没有对应的配置。请自己填写速度限制和延迟，然后用“{{app.win.sum.save}}”按钮保存为自己的配置。</td></tr>
   </table>
   <p>这些数值不是苹果的，所以请把配置当作起点。每个配置设置的所有数值都列在<a href="../cankao-biao/">参考页</a>上。</p>
 </section>

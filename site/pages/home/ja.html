@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="ツールの実行中に、ライブのpingでパケットが失われ遅延が増えていく様子">
-  <figcaption>動作中の接続に遅延とパケットロスを加えているところ。</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="{{app.win.page.simulation}} ページ: 4G、弱い WiFi、電車などの用意済みネットワークのカードと、その下の速度、遅延、ロス"></a>
+  <figcaption>再現したいネットワークを選び、必要なら値を変えて、セッションを開始します。</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,7 @@
   <ol class="steps">
     <li>リリースページからzipをダウンロードし、好きな場所に展開します。</li>
     <li><code>BeanNetworkTester.exe</code> を起動します。通信の取得には管理者権限が必要なため、自動で権限を求めます。</li>
-    <li>「{{app.presets.3g}}」のような用意済みのプロファイルを選び、{{app.buttons.start}} を押して、アプリを使います。</li>
+    <li>「{{app.presets.3g}}」のような用意済みのネットワークを選び、<strong>{{app.win.bar.start}}</strong> を押して、アプリを使います。</li>
   </ol>
   <p>Linuxでも動き、.tar.gzパッケージから使えます。必要なものと違う点は<a href="linux-de-nettowaku-moni/">Linuxで悪いネットワーク</a>のページにあります。</p>
   <p>同じファイルにテキストモードもあるので、すべてパイプラインでも動かせます。サービスが10%のパケットロスに耐えられるかどうかは、1つのコマンドで確認できます：</p>
@@ -66,13 +66,19 @@
 
 <section>
   <h2>同じウィンドウのネットワークツール</h2>
-  <p>{{app.app.tabs.tools}}タブは、テストの前後に出てくる疑問に、別のプログラムを入れずに答えます。</p>
+  <p>{{app.app.tabs.tools}}ページは、テストの前後に出てくる疑問に、別のプログラムを入れずに答えます。</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>：グラフ、ジッター、パケットロス付きの<a href="renzoku-ping/">連続ping</a>。</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>：ほかのコンピューターを調べる<a href="pooto-sukyanaa/">TCPとUDPのポートスキャナー</a>。</li>
     <li><strong>{{app.tools.nat.tab}}</strong>：<a href="nat-taipu-tesuto/">NATタイプテスト</a>と、通話で使うTURNサーバーの確認。</li>
     <li><strong>{{app.tools.sockets.tab}}</strong>と<strong>{{app.tools.portcheck.tab}}</strong>：このコンピューターで<a href="pooto-wo-tsukau-puroguramu/">ポートを使っているプログラム</a>と、ポートが空いているかどうか。</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="{{app.app.tabs.tools}} ページ: グループに分かれたツールと、それぞれの働きを説明する一文"></a>
+    <figcaption>ツールの利用にセッションは不要です。ボタンを押すまで、どのツールも何も送りません。</figcaption>
+  </figure>
   <p>ほかのツールから乗り換えですか？<a href="clumsy-daitai/">Clumsy</a>、<a href="windows-de-netem/">netem</a>、<a href="newt-daitai/">NEWT</a>のページをご覧ください。</p>
 </section>
 

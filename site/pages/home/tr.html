@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Araç çalışırken canlı bir ping paket kaybediyor ve gecikme kazanıyor">
-  <figcaption>Çalışan bir bağlantıya gecikme ve paket kaybı eklenmesi.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="{{app.win.page.simulation}} sayfası: 4G, zayıf WiFi ve tren gibi hazır ağların kartları, altında hız, gecikme ve kayıp"></a>
+  <figcaption>Taklit edilecek ağı seçin, isterseniz değerlerini değiştirin ve oturumu başlatın.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Zip dosyasını sürümler sayfasından indirin ve istediğiniz yere çıkarın.</li>
     <li><code>BeanNetworkTester.exe</code> dosyasını başlatın. Trafiği yakalamak yönetici hakları gerektirdiği için bunları kendisi ister.</li>
-    <li>“{{app.presets.3g}}” gibi hazır bir profil seçin, {{app.buttons.start}} düğmesine basın ve uygulamanızı kullanın.</li>
+    <li>“{{app.presets.3g}}” gibi hazır bir ağ seçin, <strong>{{app.win.bar.start}}</strong> düğmesine
+    basın ve uygulamanızı kullanın.</li>
   </ol>
   <p>Linux'ta da bir .tar.gz paketinden çalışır. <a href="linuxta-ag-simulasyonu/">Linux üzerinde kötü ağ</a> sayfası neye ihtiyaç duyduğunu ve orada neyin farklı olduğunu anlatır.</p>
   <p>Aynı dosyada bir metin modu da var, böylece her şey bir pipeline içinde de çalışır. Hizmetinizin %10 paket kaybından sağ çıkıp çıkmadığını denetlemek için tek bir komut yeter:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Aynı pencerede ağ araçları</h2>
-  <p>{{app.app.tabs.tools}} sekmesi, ikinci bir program kurmadan, bir testten önce ve sonra gelen soruları yanıtlar:</p>
+  <p>{{app.app.tabs.tools}} sayfası, ikinci bir program kurmadan, bir testten önce ve sonra gelen soruları yanıtlar:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: grafik, jitter ve paket kaybıyla <a href="surekli-ping/">sürekli ping</a>.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: başka bir bilgisayar için <a href="port-tarayici/">TCP ve UDP port tarayıcı</a>.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: bir <a href="nat-turu-testi/">NAT türü testi</a> ve aramalarınızın kullandığı TURN sunucusunun kontrolü.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> ve <strong>{{app.tools.portcheck.tab}}</strong>: bu bilgisayarda <a href="hangi-program-portu-kullaniyor/">portu hangi programın tuttuğu</a> ve bir portun boş olup olmadığı.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="{{app.app.tabs.tools}} sayfası: gruplar halinde araçlar, her birinde ne yaptığını anlatan bir cümle"></a>
+    <figcaption>Araçlar için oturum gerekmez. Siz düğmesine basana kadar hiçbiri bir şey göndermez.</figcaption>
+  </figure>
   <p>Başka bir araçtan mı geliyorsunuz? <a href="clumsy-alternatifi/">Clumsy</a>, <a href="windows-icin-netem/">netem</a> ve <a href="newt-alternatifi/">NEWT</a> sayfalarına bakın.</p>
 </section>
 

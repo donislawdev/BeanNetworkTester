@@ -6,9 +6,9 @@
 <section>
   <h2>Nella finestra</h2>
   <ol class="steps">
-    <li>Imposta <strong>{{app.fields.target_process}}</strong> sulla tua applicazione.</li>
-    <li>Compila <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> o entrambi, in KB/s. Lascia un campo a 0 per non toccare quella direzione.</li>
-    <li>Premi <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Imposta <strong>{{app.win.name.target}}</strong> sulla tua applicazione.</li>
+    <li>Compila <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> o entrambi, in KB/s. Lascia un campo a 0 per non toccare quella direzione.</li>
+    <li>Premi <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>La coda conta quanto il limite</h2>
-  <p>Un limite di velocità ha bisogno di un posto dove mettere i pacchetti che non ci stanno ancora. È l’impostazione <strong>{{app.fields.buffer}}</strong>, in millisecondi, e si comporta come la coda alla cassa di un supermercato:</p>
+  <p>Un limite di velocità ha bisogno di un posto dove mettere i pacchetti che non ci stanno ancora. È l’impostazione <strong>{{app.win.link.buffer}}</strong>, in millisecondi, e si comporta come la coda alla cassa di un supermercato:</p>
   <ul>
     <li><strong>Una coda corta</strong> significa che i pacchetti vengono buttati appena la linea è piena. La tua app vede perdita e reagisce in fretta.</li>
     <li><strong>Una coda lunga</strong> significa che nulla viene buttato, ma tutto aspetta. La tua app vede la connessione diventare sempre più lenta invece di fallire: l’effetto di una linea domestica congestionata e il motivo per cui una videochiamata peggiora mentre un download prosegue.</li>

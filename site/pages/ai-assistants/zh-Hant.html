@@ -30,7 +30,9 @@
 
 <section>
   <h2>或者用 uvx 從 PyPI 啟動</h2>
-  <p>PyPI 上的 <code>beannetworktester</code> 套件帶有同一個程式，適用於 Windows x64 和 Linux x64（glibc 2.39 或更新，例如 Ubuntu 24.04）。如果你裝了 uv，就不需要再安裝其他東西。例如在 Claude Desktop 中，把下面的內容放進 <code>claude_desktop_config.json</code>：</p>
+  <p>PyPI 上的 <code>beannetworktester</code> 套件帶有同一個程式，適用於 Windows x64 和 Linux x64（glibc 2.35 或更新，例如
+  Ubuntu 22.04）。如果你裝了 uv，就不需要再安裝其他東西。例如在 Claude Desktop 中，把下面的內容放進
+  <code>claude_desktop_config.json</code>：</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +47,12 @@
 <section>
   <h2>兩個開關</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>：助理能看到程式的狀態和設定、哪些程式在使用網路及其位址和連接埠、它們的連線狀況、你的網路介面卡和 Proxy 設定（不含密碼），以及某個連接埠是否空著。它可以和你一起規劃測試，但不能啟動測試。</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>：助理還可以啟動和停止測試，讓它指定的程式、位址或連接埠的流量變慢或被封鎖，並執行 {{app.app.tabs.tools}} 分頁中的 {{app.tools.ping.tab}}、{{app.tools.portscan.tab}} 和 {{app.tools.nat.tab}}。測試一定需要目標。會讓助理應用程式本身也變慢的測試不會啟動，除非你告訴助理可以。只有第一個開關開啟時，這個開關才有作用。</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>：助理還可以啟動和停止測試，讓它指定的程式、位址或連接埠的流量變慢或被封鎖，並執行 {{app.app.tabs.tools}} 頁面中的 {{app.tools.ping.tab}}、{{app.tools.portscan.tab}} 和 {{app.tools.nat.tab}}。測試一定需要目標。會讓助理應用程式本身也變慢的測試不會啟動，除非你告訴助理可以。只有第一個開關開啟時，這個開關才有作用。</p>
 </section>
 
 <section>
   <h2>它的測試在哪裡執行，以及如何停止</h2>
-  <p>視窗開著時，助理的測試在視窗中執行：每個測試你都看得到，按 <strong>{{app.buttons.stop}}</strong> 就會結束它。模擬測試，以及助理要求在背景執行的測試，會以獨立的程式執行，視窗中的 <strong>{{app.buttons.stop}}</strong> 不會結束它們。視窗關閉時，Windows 上的真實測試需要助理應用程式以系統管理員身分執行，而在 Linux 上，系統可能在每次測試前詢問你的密碼。模擬測試兩者都不需要。</p>
+  <p>視窗開著時，助理的測試在視窗中執行：每個測試你都看得到，按 <strong>{{app.win.bar.stop}}</strong> 就會結束它。模擬測試，以及助理要求在背景執行的測試，會以獨立的程式執行，視窗中的 <strong>{{app.win.bar.stop}}</strong> 不會結束它們。視窗關閉時，Windows 上的真實測試需要助理應用程式以系統管理員身分執行，而在 Linux 上，系統可能在每次測試前詢問你的密碼。模擬測試兩者都不需要。</p>
   <p>關閉某個開關，或結束助理應用程式，會在一秒內停止它啟動的測試。它的檢查不再傳送任何東西，不過已經送出的請求仍會等待回應。沒有系統管理員權限（或 Linux 上的 root）時，有些檢查看到的會少一些，助理會被告知是哪些，以便在計畫中考量，或告訴你需要改什麼。</p>
 </section>
 

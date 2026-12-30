@@ -13,7 +13,8 @@
     <li><strong>動作環境：</strong>Windows 10およびWindows 11、64ビット。Linux：64ビット（x86_64）、Ubuntu 24.04と26.04で確認済み。</li>
     <li><strong>必要なもの：</strong>管理者権限。通信をドライバーで取得するためです。Linuxではroot権限とカーネル5.10以降。</li>
     <li><strong>インストール：</strong>不要です。zipをどこかに展開して実行してください。または <code>.msi</code> インストーラーを使うと、スタートメニューに項目が追加され、プログラムが <code>PATH</code> に入ります（管理者権限が必要です）。Linuxでは <code>.tar.gz</code> を展開します。</li>
-    <li><strong>データの送信：</strong>自分からは何も送りません。テレメトリも更新確認もありません。{{app.tools.ping.tab}} ツールは、入力したアドレスにだけ送信します。</li>
+    <li><strong>データの送信：</strong>自分からは何も送りません。テレメトリも更新確認もありません。{{app.app.tabs.tools}}
+    ページのツールは、そのボタンを押したあとにだけ送信します。</li>
     <li><strong>モード：</strong>ウィンドウと、同じファイルによるコマンドラインツール。</li>
     <li><strong>ソース：</strong><a href="{{site.repo_url}}">GitHub上</a>に、同じライセンスで公開しています。</li>
   </ul>
@@ -52,10 +53,12 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Linuxの場合</h2>
-  <p>パッケージは、専用のPythonとTkを同梱した同じプログラムなので、事前のインストールは不要です。展開し、アプリケーションメニューに追加して起動します：</p>
+  <p>パッケージは、専用のPythonとQtを同梱した同じプログラムなので、事前のインストールは不要です。展開し、アプリケーションメニューに追加して起動します：</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p><code>sudo</code> なしで起動すると、ウィンドウはデスクトップのダイアログで管理者のパスワードを求めます。パッケージにはglibc 2.38以降が必要なため、Ubuntu 22.04やDebian 12では動きません。Linux版とWindows版の違いは <a href="{{site.repo_url}}#linux-package">README</a> に書かれています。</p>
+  <p><code>sudo</code> なしで起動すると、ウィンドウはデスクトップのダイアログで管理者のパスワードを求めます。パッケージには glibc 2.35 以降が必要です。Ubuntu
+  22.04、Debian 12、それより新しいシステムには入っています。Linux版とWindows版の違いは <a
+  href="{{site.repo_url}}#linux-package">README</a> に書かれています。</p>
 </section>

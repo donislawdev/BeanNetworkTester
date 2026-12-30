@@ -30,7 +30,9 @@
 
 <section>
   <h2>Hoặc khởi động từ PyPI bằng uvx</h2>
-  <p>Gói <code>beannetworktester</code> trên PyPI chứa cùng chương trình đó, cho Windows x64 và Linux x64 (glibc 2.39 trở lên, như Ubuntu 24.04). Nếu bạn đã có uv thì không cần cài thêm gì. Ví dụ trong Claude Desktop, đoạn này được đặt vào <code>claude_desktop_config.json</code>:</p>
+  <p>Gói <code>beannetworktester</code> trên PyPI chứa cùng chương trình đó, cho Windows x64 và Linux
+  x64 (glibc 2.35 trở lên, như Ubuntu 22.04). Nếu bạn đã có uv thì không cần cài thêm gì. Ví dụ
+  trong Claude Desktop, đoạn này được đặt vào <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +47,12 @@
 <section>
   <h2>Hai công tắc</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: trợ lý thấy trạng thái và thiết lập của chương trình, chương trình nào dùng mạng cùng địa chỉ và cổng của chúng, các kết nối của chúng đang thế nào, các bộ điều hợp mạng và thiết lập proxy của bạn (không kèm mật khẩu), và một cổng có trống hay không. Nó có thể cùng bạn lên kế hoạch kiểm thử nhưng không thể khởi động.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: trợ lý còn có thể bắt đầu và dừng các bài kiểm thử làm chậm hoặc chặn lưu lượng của một chương trình, địa chỉ hoặc cổng mà nó nêu tên, và chạy {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} và {{app.tools.nat.tab}} từ thẻ {{app.app.tabs.tools}}. Một bài kiểm thử luôn cần mục tiêu. Bài kiểm thử nào làm chậm cả chính ứng dụng trợ lý sẽ không được khởi động trừ khi bạn bảo trợ lý là được phép. Công tắc này chỉ có tác dụng khi công tắc thứ nhất đang bật.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: trợ lý còn có thể bắt đầu và dừng các bài kiểm thử làm chậm hoặc chặn lưu lượng của một chương trình, địa chỉ hoặc cổng mà nó nêu tên, và chạy {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} và {{app.tools.nat.tab}} từ trang {{app.app.tabs.tools}}. Một bài kiểm thử luôn cần mục tiêu. Bài kiểm thử nào làm chậm cả chính ứng dụng trợ lý sẽ không được khởi động trừ khi bạn bảo trợ lý là được phép. Công tắc này chỉ có tác dụng khi công tắc thứ nhất đang bật.</p>
 </section>
 
 <section>
   <h2>Các bài kiểm thử chạy ở đâu và dừng thế nào</h2>
-  <p>Khi cửa sổ đang mở, các bài kiểm thử của trợ lý chạy trong đó: bạn thấy từng bài, và <strong>{{app.buttons.stop}}</strong> kết thúc nó. Bài kiểm thử mô phỏng, và bài mà trợ lý yêu cầu chạy nền, sẽ chạy như một chương trình riêng, và <strong>{{app.buttons.stop}}</strong> của cửa sổ không kết thúc nó. Khi cửa sổ đóng, một bài kiểm thử thật trên Windows cần ứng dụng trợ lý chạy với quyền quản trị viên, còn trên Linux hệ thống có thể hỏi mật khẩu của bạn trước mỗi bài. Bài kiểm thử mô phỏng không cần cả hai.</p>
+  <p>Khi cửa sổ đang mở, các bài kiểm thử của trợ lý chạy trong đó: bạn thấy từng bài, và <strong>{{app.win.bar.stop}}</strong> kết thúc nó. Bài kiểm thử mô phỏng, và bài mà trợ lý yêu cầu chạy nền, sẽ chạy như một chương trình riêng, và <strong>{{app.win.bar.stop}}</strong> của cửa sổ không kết thúc nó. Khi cửa sổ đóng, một bài kiểm thử thật trên Windows cần ứng dụng trợ lý chạy với quyền quản trị viên, còn trên Linux hệ thống có thể hỏi mật khẩu của bạn trước mỗi bài. Bài kiểm thử mô phỏng không cần cả hai.</p>
   <p>Tắt một công tắc, hoặc thoát ứng dụng trợ lý, sẽ dừng các bài kiểm thử nó đã khởi động trong vòng một giây. Các lần kiểm tra của nó không gửi gì thêm, dù một yêu cầu đã gửi vẫn chờ câu trả lời. Không có quyền quản trị viên (hoặc root trên Linux), một số lần kiểm tra thấy ít hơn, và trợ lý được cho biết đó là những lần nào, để nó tính đến khi lên kế hoạch hoặc nói cho bạn cần đổi gì.</p>
 </section>
 

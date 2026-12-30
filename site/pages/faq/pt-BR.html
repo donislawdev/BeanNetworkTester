@@ -15,12 +15,19 @@
 
 <section>
   <h2>Como desfaço?</h2>
-  <p>{{app.buttons.stop}}. Fechar o programa faz o mesmo, e um limite de tempo também, se você definiu um. Se a própria ferramenta morrer no meio da sessão, um watchdog dentro dela desliga a captura em vez de deixar a sua rede degradada: uma sessão nunca pode sobreviver ao programa que a iniciou.</p>
+  <p><strong>{{app.win.bar.stop}}</strong>. Fechar o programa faz o mesmo, e um limite de tempo também, se você definiu um. Se a própria ferramenta morrer no meio da sessão, um watchdog dentro dela desliga a captura em vez de deixar a sua rede degradada: uma sessão nunca pode sobreviver ao programa que a iniciou.</p>
 </section>
 
 <section>
   <h2>Ele envia algo para algum lugar?</h2>
-  <p>Não por conta própria. Não há análises, nem relatórios de falha para um serviço, nem verificação de atualizações. A única ferramenta que envia algo é o {{app.tools.ping.tab}}, na aba {{app.app.tabs.tools}}: ele envia solicitações de eco para o endereço que você digita, de {{app.tools.ping.start}} a {{app.tools.ping.stop}}. A única outra conexão de saída é abrir uma página no seu navegador - a página de apoio ou a página do projeto no GitHub - depois que você clica no botão dela. Ele intercepta o seu tráfego, então esse tráfego nunca pode sair da sua máquina, e esta página que você está lendo também não carrega nada de ninguém.</p>
+  <p>Não por conta própria. Não há análises, nem relatórios de falha para um serviço, nem verificação
+  de atualizações. Algumas ferramentas da página {{app.app.tabs.tools}} enviam pacotes, como
+  {{app.tools.ping.tab}} ou {{app.tools.portscan.tab}}: cada uma só depois que você pressiona o
+  botão dela. O <a href="{{site.repo_url}}#privacy-no-telemetry">README</a> diz o que cada uma envia
+  e para onde. A única outra conexão de saída é abrir uma página no seu navegador - a página de
+  apoio ou a página do projeto no GitHub - depois que você clica no botão dela. Ele intercepta o seu
+  tráfego, então esse tráfego nunca pode sair da sua máquina, e esta página que você está lendo
+  também não carrega nada de ninguém.</p>
 </section>
 
 <section>

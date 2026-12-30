@@ -15,12 +15,18 @@
 
 <section>
   <h2>Nasıl geri alırım?</h2>
-  <p>{{app.buttons.stop}}. Programı kapatmak aynısını yapar, bir süre sınırı belirlediyseniz o da öyle. Aracın kendisi oturumun ortasında ölürse içindeki watchdog, ağınızı bozuk bırakmak yerine yakalamayı kapatır: bir oturum, onu başlatan programdan uzun yaşamamalıdır.</p>
+  <p><strong>{{app.win.bar.stop}}</strong>. Programı kapatmak aynısını yapar, bir süre sınırı belirlediyseniz o da öyle. Aracın kendisi oturumun ortasında ölürse içindeki watchdog, ağınızı bozuk bırakmak yerine yakalamayı kapatır: bir oturum, onu başlatan programdan uzun yaşamamalıdır.</p>
 </section>
 
 <section>
   <h2>Bir yere bir şey gönderir mi?</h2>
-  <p>Kendiliğinden göndermez. Analitik yok, bir hizmete çökme raporu yok, güncelleme denetimi yok. Bir şey gönderen tek araç {{app.app.tabs.tools}} sekmesindeki {{app.tools.ping.tab}}: {{app.tools.ping.start}} ile {{app.tools.ping.stop}} arasında, yazdığınız adrese yankı istekleri gönderir. Yapabileceği diğer tek giden bağlantı, düğmesine tıkladıktan sonra tarayıcınızda bir sayfa (destek sayfası ya da projenin GitHub sayfası) açmaktır. Trafiğinizi yakalar, bu yüzden o trafik makinenizi asla terk etmemelidir; okuduğunuz bu sayfa da başkalarından hiçbir şey yüklemez.</p>
+  <p>Kendiliğinden göndermez. Analitik yok, bir hizmete çökme raporu yok, güncelleme denetimi yok.
+  {{app.app.tabs.tools}} sayfasındaki bazı araçlar paket gönderir, örneğin {{app.tools.ping.tab}} ya
+  da {{app.tools.portscan.tab}}: her biri yalnızca siz düğmesine bastıktan sonra. Her birinin neyi
+  nereye gönderdiği <a href="{{site.repo_url}}#privacy-no-telemetry">README</a> dosyasında yazar.
+  Yapabileceği diğer tek giden bağlantı, düğmesine tıkladıktan sonra tarayıcınızda bir sayfa (destek
+  sayfası ya da projenin GitHub sayfası) açmaktır. Trafiğinizi yakalar, bu yüzden o trafik
+  makinenizi asla terk etmemelidir; okuduğunuz bu sayfa da başkalarından hiçbir şey yüklemez.</p>
 </section>
 
 <section>

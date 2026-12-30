@@ -6,7 +6,7 @@ gives them. Nothing else in ``window/`` may use it. It goes away together with t
 """
 import functools
 
-from ...i18n import current_language
+from ...i18n import T, current_language
 from ...settings import DEFAULT_SETTINGS
 
 
@@ -170,7 +170,17 @@ class SharedApp:
         return self.program.connections.names
 
     def copy_to_clipboard(self, text):
-        self.program.desk.copy(text)
+        self.program.to_clipboard(text)
+
+    def exported(self, fault):
+        """From the thread that wrote a CSV file. "" = it is there."""
+        def say():
+            if fault:
+                self.program.desk.fault(T("log.csv_error"), f"{T('win.export.failed')}\n\n{fault}")
+            else:
+                self.program.desk.tell(T("win.export.saved"))
+                self.program.support.did(by_hand=True)
+        self.program.hand_over(say)
 
     def flash(self):
         self.program.desk.flash()

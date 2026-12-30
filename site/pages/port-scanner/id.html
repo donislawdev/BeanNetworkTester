@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>Port mana di komputer lain yang menjawab?</h1>
-  <p class="lead">Pemindai port menanyai sebuah komputer, port demi port, apakah ada yang menjawab di sana. Alat {{app.tools.portscan.tab}} di tab {{app.app.tabs.tools}} melakukannya lewat TCP dan UDP, dari jendela, di Windows dan di Linux, dan menjelaskan arti hasilnya dengan kata-kata sederhana. Pindai hanya komputer yang boleh Anda uji: perangkat lunak keamanan dan administrator jaringan bisa melihat pemindaian.</p>
+  <p class="lead">Pemindai port menanyai sebuah komputer, port demi port, apakah ada yang menjawab di sana. Alat {{app.tools.portscan.tab}} di halaman {{app.app.tabs.tools}} melakukannya lewat TCP dan UDP, dari jendela, di Windows dan di Linux, dan menjelaskan arti hasilnya dengan kata-kata sederhana. Pindai hanya komputer yang boleh Anda uji: perangkat lunak keamanan dan administrator jaringan bisa melihat pemindaian.</p>
 </section>
 
 <section>
   <h2>Cara menjalankan pemindaian</h2>
   <ol>
-    <li>Buka tab {{app.app.tabs.tools}}, lalu {{app.tools.group.network}} dan {{app.tools.portscan.tab}}.</li>
-    <li>Ketik alamat atau nama komputernya, dan port dengan cara yang sama seperti di halaman kontrol: <code>22</code>, <code>80, 443</code>, atau <code>8000-8100</code>. Atau isi dengan <strong>{{app.tools.portscan.common}}</strong> (layanan umum dan server pengembangan), <strong>{{app.tools.portscan.well_known}}</strong>, atau <strong>{{app.tools.portscan.all}}</strong>.</li>
+    <li>Buka halaman {{app.app.tabs.tools}}, lalu {{app.tools.group.network}} dan {{app.tools.portscan.tab}}.</li>
+    <li>Ketik alamat atau nama komputernya, dan port dengan cara yang sama seperti di halaman
+    {{app.win.page.simulation}}: <code>22</code>, <code>80, 443</code>, atau <code>8000-8100</code>.
+    Atau isi dengan <strong>{{app.tools.portscan.common}}</strong> (layanan umum dan server
+    pengembangan), <strong>{{app.tools.portscan.well_known}}</strong>, atau
+    <strong>{{app.tools.portscan.all}}</strong>.</li>
     <li>Centang <strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong>, atau keduanya, lalu tekan <strong>{{app.tools.portscan.scan}}</strong>. <strong>{{app.tools.common.stop}}</strong> mengakhirinya lebih awal, dengan port yang sudah ditanyai.</li>
   </ol>
   <p>Port yang berdekatan dengan jawaban yang sama berbagi satu baris, di samping layanan yang biasanya memakai port itu, dan satu baris di atas tabel menjelaskan arti hasilnya.</p>

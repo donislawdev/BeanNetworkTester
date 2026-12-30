@@ -49,13 +49,14 @@ def with_unit(value, unit):
     return f"{value}{'' if unit == '%' else ' '}{unit}".strip()
 
 
-def _said(field, value):
+def said(field, value):
+    """The value of a setting in words, with its unit."""
     if field.kind == fields.BOOL:
         return T("buttons.yes" if value else "buttons.no")
     if field.kind == fields.CHOICE:
         return filter_name(value)
-    said = shown(field, value)
-    return with_unit(said, questions.field_unit(field)[0]) if said else T(EMPTY.get(field.key, "win.sum.none"))
+    words = shown(field, value)
+    return with_unit(words, questions.field_unit(field)[0]) if words else T(EMPTY.get(field.key, "win.sum.none"))
 
 
 def speed(prefs, kbps):
@@ -63,7 +64,7 @@ def speed(prefs, kbps):
     return prefs.exact_speed(kbps) if kbps else T("win.sum.no_limit")
 
 
-def _both_ways(down, up):
+def both_ways(down, up):
     """One line for two directions. The unit stands once when it is the same: there is little room."""
     number, _, unit = down.rpartition(" ")
     if number[:1].isdigit() and up[:1].isdigit() and up.endswith(f" {unit}"):
@@ -75,11 +76,11 @@ def _pair(program, values, down, up):
     """The value of a row of the link: once, or for both directions when they differ."""
     both = up == "up" or (up and values["asym"])
     if down == "down":
-        said = [speed(program.prefs, values[key]) for key in SPEED]
+        words = [speed(program.prefs, values[key]) for key in SPEED]
     else:
-        said = [_said(FIELDS[key], values[key]) for key in ((down, up) if both else (down,))]
-        both = both and said[0] != said[1]      # a speed is a limit for each way, a delay the same both ways is one
-    return _both_ways(*said) if both else said[0]
+        words = [said(FIELDS[key], values[key]) for key in ((down, up) if both else (down,))]
+        both = both and words[0] != words[1]    # a speed is a limit for each way, a delay the same both ways is one
+    return both_ways(*words) if both else words[0]
 
 
 def _row(program, down, up):
@@ -91,7 +92,7 @@ def _item(item):
     """What any other setting reads like, given the values."""
     if item in questions.ONE_OF:
         return lambda values: questions.chosen(item, values)
-    return lambda values: _said(FIELDS[item], values[item])
+    return lambda values: said(FIELDS[item], values[item])
 
 
 def facts(program):
@@ -99,13 +100,13 @@ def facts(program):
     also of what it has and the form does not any more: that change waits too."""
     form, out = program.form, []
 
-    def add(tab, name, keys, said):
-        """``said(values)``: what the settings read like."""
+    def add(tab, name, keys, reads):
+        """``reads(values)``: what the settings read like."""
         now, before = form.values, form.applied
         on = any(form.differs(key) for key in keys)
         if on or before is not None and any(form.differs(key, before) for key in keys):
-            value = said(now)
-            was = value if before is None else said(before)
+            value = reads(now)
+            was = value if before is None else reads(before)
             out.append(Fact(tab, name, value, tuple(keys), was != value or form.waits(keys),
                             was if was != value else "", on))
 
@@ -117,6 +118,11 @@ def facts(program):
         out.append(Fact(questions.tab_of("scenario"), T("win.card.scenario"), program.scenario.name,
                         locked=program.session.state != "stopped"))
     return out
+
+
+def set_in(program, keys):
+    """What is set in a part of the form that is folded away, in one line. "" = nothing."""
+    return ", ".join(f"{fact.name} {fact.value}" for fact in facts(program) if fact.on and keys & set(fact.keys))
 
 
 def counts(found):

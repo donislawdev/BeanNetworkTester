@@ -6,6 +6,7 @@ language, so everything that must not be lost lives here and is checked here.
 import inspect
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -15,18 +16,24 @@ from types import SimpleNamespace
 
 import pytest
 import window_rig as rig
+from fuzzing import inputs
+from hypothesis import given
+from hypothesis import strategies as st
 
-from beantester import hotkeys, matchers
+from beantester import capture_backend, driverwait, hotkeys, matchers
 from beantester.damage import IMPAIRMENT_DROP_KEYS
+from beantester.filters import CLI_FILTERS
 from beantester.gui import assistant_link
 from beantester.gui.pages.conns import COLUMNS as OLD_COLUMNS
 from beantester.gui.prefs import PREFS, ui_key
 from beantester.i18n import T, set_language
 from beantester.settings import DEFAULT_SETTINGS
 from beantester.synthetic import SyntheticDivert
-from beantester.window.core import (assistants, connections, counters, desk, files, keys, programs,
+from beantester.views import event_cells
+from beantester.window.core import (assistants, connections, counters, desk, export, files, keys, programs,
                                     questions, rows, samples,
                                     session, summary, tables)
+from beantester.window.core.events import described
 from beantester.window.core.networks import LONGEST, shown_name
 from beantester.window.core.pages import PAGES
 
@@ -102,6 +109,13 @@ def test_every_reason_of_a_loss_has_words():
     assert set(IMPAIRMENT_DROP_KEYS) <= shown
 
 
+@given(st.dictionaries(st.sampled_from(sorted(IMPAIRMENT_DROP_KEYS)), st.integers(0, 10 ** 9)))
+def test_the_reasons_add_up_to_what_was_lost(stats):
+    """The sentence named three reasons and was silent about a fourth: seen by a tester who added them up."""
+    numbers = [int(one.replace(",", "")) for one in re.findall(r"(?:^|, )([\d,]+) ", counters.why_lost(stats))]
+    assert sum(numbers) == sum(stats.values()) and len(numbers) <= 4
+
+
 # -- a session --------------------------------------------------------------------------------------------- #
 def test_a_whole_session(program):
     said = []
@@ -153,7 +167,7 @@ def test_the_speed_limit_is_named_only_when_it_lost_the_most(lost, said):
     ("3%", "1%", "↓ 3%  ↑ 1%"), ("no limit", "5 KB/s", "↓ no limit  ↑ 5 KB/s"),
     ("no limit", "no limit", "↓ no limit  ↑ no limit")])
 def test_a_unit_stands_once_when_both_directions_have_it(down, up, said):
-    assert summary._both_ways(down, up) == said
+    assert summary.both_ways(down, up) == said
 
 
 def test_a_change_waits_until_it_is_applied(program):
@@ -830,6 +844,93 @@ def test_a_search_of_the_events_speaks_the_language_of_the_window(program):
         assert len(events.look()) == 1
     finally:
         set_language("en")
+
+
+def started(driver, seed=7, seconds=0.0):
+    """An event as ``engine.start`` writes it down."""
+    length = f", duration={seconds:g}s" if seconds else ""
+    return 0.0, "2026-12-30 08:00:00", "START", f"filter={driver}, seed={seed}{length}"
+
+
+def test_the_start_of_a_session_is_said_as_in_the_form(program):
+    """"filter=(tcp or udp or icmp...), seed=..." is for a machine. The file of the events keeps it."""
+    program.form.put("duration", "90")
+    play(program)
+    engine, events = program.session.engine, program.events
+    row = next(event for event in events.look() if event[2] == "START")
+    said = next(column.text(row) for column in tables.EVENTS.columns if column.key == "desc")
+    assert "filter=" in row[3], "the engine writes it another way now: nothing here is checked"
+    assert said == " · ".join((summary.filter_name(program.form.values["filter"]),
+                               f"{T('win.fact.seed')}: {engine.effective_seed()}", f"{T('session.duration')}: 1 min 30 s"))
+    events.query = "1 min 30"
+    assert row in events.look(), "found by what the cell says"
+    assert any("filter=" in line[3] for line in export.KINDS["events"][2](program))
+
+
+@inputs(200)
+@given(name=st.sampled_from(sorted(CLI_FILTERS)), seed=st.integers(-2**63, 2**63), seconds=st.floats(0, 1e9))
+def test_every_start_the_engine_can_write_is_read(name, seed, seconds):
+    said = described(started(CLI_FILTERS[name], seed, seconds))
+    assert said.startswith(f"{summary.filter_name(name)} · ") and str(seed) in said and "=" not in said
+    assert (T("session.duration") in said) == bool(seconds)
+
+
+@inputs(300)
+@given(kind=st.sampled_from(("START", "STOP", "CHANGE", "BUG")), words=st.text(max_size=80))
+def test_words_that_are_no_start_are_shown_as_they_are(kind, words):
+    event = 0.0, "", kind, words
+    assert described(event) == event_cells(event)[3]
+
+
+def test_a_narrowed_start_does_not_show_the_filter_of_the_driver():
+    said = described(started("(tcp or udp) and (ip.DstAddr == 10.0.0.1)"))
+    assert T("session.capture_narrowed") in said and "DstAddr" not in said and "7" in said
+
+
+def test_what_the_details_say_has_its_unit_beside_it(program):
+    """"Data down (MB)" above "0.00" said nothing for the first minute of a slow session."""
+    play(program)
+    found = {name: (T(title), said) for name, title, said, _tip in counters.session_facts(program)}
+    for name in ("data_down", "data_up", "data_total"):
+        title, said = found[name]
+        assert "(" not in title and said.split()[1] in ("B", "KB", "MB", "GB") and float(said.split()[0]) > 0
+    assert found["eff_loss"][0] == T("win.live.lost"), "one number has one name on this page"
+
+
+@pytest.mark.parametrize("counts, stats, said", [
+    (False, {}, []),
+    (False, {"driver_wait_peak_ms": driverwait.WARN_MS - 0.1}, []),
+    (False, {"driver_wait_peak_ms": driverwait.WARN_MS}, ["win.warn.driver_wait"]),
+    (True, {"driver_wait_peak_ms": 900.0}, []),             # this driver counts what it lost
+    (True, {"driver_dropped": 1, "drop_send": 1}, ["warn.ebpf_driver_dropped"]),
+    (True, {"kernel_bypassed": 1, "driver_dropped": 1}, ["warn.ebpf_bypassed"]),
+    (False, {"drop_send": 1}, ["warn.send_failed"]),
+    (False, {"drop_overflow": 1, "driver_wait_peak_ms": 900.0}, ["warn.queue_overflow", "win.warn.driver_wait"]),
+])
+def test_what_the_program_lost_itself_is_said_above_every_page(program, monkeypatch, counts, stats, said):
+    """The log says it too, but the log is folded until a person opens it."""
+    monkeypatch.setattr(capture_backend.current(), "counts_overload", counts)
+    monkeypatch.setattr(program.samples, "stats", stats)
+    program.warnings.look()
+    for page in PAGES:
+        shown = [words for name, _kind, words in program.warnings.on(page) if name in ("engine", "driver")]
+        assert shown == [T(key) for key in said], page
+    program.warnings.close("driver")
+    assert "driver" not in [name for name, *_ in program.warnings.now]
+    monkeypatch.setattr(program.samples, "stats", {})       # the next session starts from nothing
+    program.warnings.look()
+    monkeypatch.setattr(program.samples, "stats", stats)
+    program.warnings.look()
+    assert ("driver" in [name for name, *_ in program.warnings.now]) == ("win.warn.driver_wait" in said)
+
+
+def test_a_warning_stands_where_it_can_be_answered(program):
+    program.warnings.now = (("reach", "warn", "every program"), ("fault", "bad", "it broke"))
+    assert program.warnings.everything
+    assert [name for name, *_ in program.warnings.on("simulation")] == ["reach", "fault"]
+    for page in PAGES:
+        assert ("fault", "bad", "it broke") in program.warnings.on(page), "a fault is said everywhere"
+        assert (len(program.warnings.on(page)) == 2) == (page == "simulation")
 
 
 def test_a_preference_survives_without_a_good_end(tmp_path):

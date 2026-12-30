@@ -7,7 +7,9 @@
   <h2>Installation</h2>
 <pre><code>npm install -D @playwright/test beannetworktester
 npx playwright install chromium</code></pre>
-  <p>Il faut Windows x64 ou Linux x64 (glibc 2.39 ou plus récente, comme Ubuntu 24.04) et Node 20 ou plus récent. npm installe le programme pour votre système comme dépendance optionnelle, donc n'excluez pas les dépendances optionnelles.</p>
+  <p>Il faut Windows x64 ou Linux x64 (glibc 2.35 ou plus récente, comme Ubuntu 22.04) et Node 20 ou
+  plus récent. npm installe le programme pour votre système comme dépendance optionnelle, donc
+  n'excluez pas les dépendances optionnelles.</p>
   <p>Modifier le réseau demande les droits d'administrateur sous Windows : ouvrez le terminal avec « Exécuter en tant qu'administrateur ». Sous Linux, il faut root, ou un utilisateur qui peut lancer <code>sudo</code> sans mot de passe, et seul le programme tourne alors sous <code>sudo</code>. Les runners Windows hébergés par GitHub tournent avec des droits élevés et ses runners Ubuntu autorisent <code>sudo</code>, donc un workflow n'a besoin d'aucune étape de plus.</p>
 </section>
 

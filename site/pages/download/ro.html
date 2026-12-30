@@ -13,7 +13,9 @@
     <li><strong>Rulează pe:</strong> Windows 10 și Windows 11, pe 64 de biți. Linux: pe 64 de biți (x86_64), verificat pe Ubuntu 24.04 și 26.04.</li>
     <li><strong>Necesită:</strong> drepturi de administrator, pentru că traficul este capturat de un driver. Pe Linux, drepturi de root și un nucleu 5.10 sau mai nou.</li>
     <li><strong>Instalare:</strong> nu e nevoie. Dezarhivează zip-ul oriunde și rulează-l. Sau folosește instalatorul <code>.msi</code>, care adaugă o intrare în meniul Start și pune programul în <code>PATH</code> (cere drepturi de administrator). Pe Linux, dezarhivează <code>.tar.gz</code>-ul.</li>
-    <li><strong>Trimite date:</strong> nimic din proprie inițiativă. Fără telemetrie, fără verificare de actualizări. Instrumentul {{app.tools.ping.tab}} trimite doar la adresa pe care o tastezi.</li>
+    <li><strong>Trimite date:</strong> nimic din proprie inițiativă. Fără telemetrie, fără verificare de
+    actualizări. Instrumentele din pagina {{app.app.tabs.tools}} trimit ceva numai după ce le apeși
+    butonul.</li>
     <li><strong>Moduri:</strong> o fereastră și același fișier ca instrument în linia de comandă.</li>
     <li><strong>Sursă:</strong> <a href="{{site.repo_url}}">pe GitHub</a>, sub aceeași licență.</li>
   </ul>
@@ -52,10 +54,13 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Pe Linux</h2>
-  <p>Pachetul este același program cu propriul Python și Tk, deci nu trebuie instalat nimic înainte. Dezarhivează-l, adaugă-l în meniul de aplicații și pornește-l:</p>
+  <p>Pachetul este același program cu propriul Python și Qt, deci nu trebuie instalat nimic înainte. Dezarhivează-l, adaugă-l în meniul de aplicații și pornește-l:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Pornită fără <code>sudo</code>, fereastra cere parola unui administrator în dialogul desktopului. Pachetul are nevoie de glibc 2.38 sau mai nou, deci Ubuntu 22.04 și Debian 12 sunt prea vechi pentru el. <a href="{{site.repo_url}}#linux-package">README</a>-ul spune prin ce diferă versiunea pentru Linux de cea pentru Windows.</p>
+  <p>Pornită fără <code>sudo</code>, fereastra cere parola unui administrator în dialogul desktopului.
+  Pachetul are nevoie de glibc 2.35 sau mai nou, pe care îl au Ubuntu 22.04, Debian 12 și sistemele
+  mai noi. <a href="{{site.repo_url}}#linux-package">README</a>-ul spune prin ce diferă versiunea
+  pentru Linux de cea pentru Windows.</p>
 </section>

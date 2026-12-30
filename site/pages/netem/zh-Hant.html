@@ -11,17 +11,17 @@
     <tr><td><code>delay 100ms</code></td><td>{{app.fields.latency}}</td><td><code>--latency 100</code></td></tr>
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <ul>
-    <li><strong>突發掉包。</strong>netem 的相關性數值不是突發長度。{{app.fields.loss_burst}} 是連續遺失封包的平均個數，這是最接近的對應項。</li>
-    <li><strong>亂序。</strong>沒有亂序百分比。一次延遲尖峰會拖慢單一封包，讓之後送出的封包超過它，{{app.app.tabs.statistics}}頁面上的亂序計數會顯示是否真的發生了。</li>
-    <li><strong>佇列大小。</strong>netem 的 limit 以封包個數計。{{app.fields.buffer}} 則是以毫秒計的時間。</li>
+    <li><strong>突發掉包。</strong>netem 的相關性數值不是突發長度。{{app.win.link.loss_burst}} 是連續遺失封包的平均個數，這是最接近的對應項。</li>
+    <li><strong>亂序。</strong>沒有亂序百分比。一次延遲尖峰會拖慢單一封包，讓之後送出的封包超過它，{{app.win.page.live}}頁面上的亂序計數會顯示是否真的發生了。</li>
+    <li><strong>佇列大小。</strong>netem 的 limit 以封包個數計。{{app.win.link.buffer}} 則是以毫秒計的時間。</li>
   </ul>
 </section>
 
@@ -52,7 +52,7 @@
     <tr><td>LTE</td><td>{{app.presets.lte}}</td></tr>
     <tr><td>WiFi</td><td>{{app.presets.good_wifi}}</td></tr>
     <tr><td>Very Bad Network</td><td>{{app.presets.terrible}}</td></tr>
-    <tr><td>Edge</td><td>沒有對應的設定檔。請自行填寫速度限制與延遲，然後用「{{app.buttons.save_as}}」按鈕儲存為自己的設定檔。</td></tr>
+    <tr><td>Edge</td><td>沒有對應的設定檔。請自行填寫速度限制與延遲，然後用「{{app.win.sum.save}}」按鈕儲存為自己的設定檔。</td></tr>
   </table>
   <p>這些數值不是蘋果的，所以請把設定檔當作起點。每個設定檔所設定的數值都列在<a href="../cankao-biao/">參考頁</a>上。</p>
 </section>

@@ -15,16 +15,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   moment was marked, if sounds are on.
 - **AI assistants see how many connections the traffic you chose has**, so they notice sooner that a
   test reaches nothing.
+- **Copy one value, and choose what to export from Live.** Each detail of the session has a copy
+  button, and so has each counter when you point at it. "Export CSV" lets you choose the counters, the
+  speed over time or the events, and still adds a line with the counters to the file that grows.
+- **One question about support, once.** On the 14th different day you use the program, after you finish
+  something in it, a window asks whether you would like to support its development. It never asks when
+  the program starts, and it does not come back. The days are counted only on your computer and are
+  sent nowhere.
 
 ### Changed
 
 - **The program has a new window.** Its pages stand in a panel on the left, which folds to icons when
   you want more room. "Simulation" is for choosing the network and says in words what will change for
   which programs, "Live" has the charts and the counters, and connections and tools have pages of
-  their own. Settings offer seven themes, a size of the interface and a size of the text. F1 explains
-  the page you are on. Your settings and the profiles you saved stay.
-- **Two tools have clearer names.** "Port check" is now "Is a port free?", and "Sockets" is now "Ports
-  in use".
+  their own. A value you change during a session is marked until you apply it. Settings offer seven
+  themes, a size of the interface and a size of the text. F1 explains the page you are on. Your
+  settings and the profiles you saved stay.
+- **Two tools have clearer names.** "Port check" is now "Is a port free?", and "Sockets" is now "Open
+  sockets".
+- **You see it when the program cannot keep up.** If packets waited too long in the Windows driver, a
+  notice above the page says that some may have been lost. Until now only the log and the list of
+  events said so.
+- **Times read better.** A session of several days shows "3 d 2:12:05" instead of 74 hours, and one
+  shorter than a minute shows tenths of a second.
 - **The Linux package starts on older systems**: Ubuntu 22.04, Debian 12 and others with glibc 2.35 or
   newer. The last version needed glibc 2.38.
 
@@ -36,6 +49,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   when you type it into a filter.** As a target, a raised digit is a part of a program's name now, and
   a port filter says what is wrong. Ping and "Port scan" say so too when it stands after the `%` of an
   IPv6 address.
+- **The short description of your settings says "+100 ms latency", not "+100 ms ping".** The delay is
+  added to every packet, on the way out and on the way back, so ping grows by about twice as much.
 
 ## [1.3.0] - 2026-12-24
 

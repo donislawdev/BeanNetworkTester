@@ -7,6 +7,7 @@ from ...i18n import T
 from ..look import program_icons
 from ..look.theme import theme
 from .base import label, px, row, tip_html
+from .floating import tips
 from .buttons import Button
 from .inputs import SearchInput
 from .popup import Modal
@@ -98,6 +99,7 @@ class PickNames(Modal):
         self.view.setModel(self.names)
         self.view.setItemDelegate(Line(self.view))
         self.view.setAccessibleName(title)
+        tips.watch(self.view.viewport())
         self.view.setUniformItemSizes(True)
         # a click or Space ticks, Enter adds. Not ``activated``: on some desktops one click is that as well,
         # and a name ticked twice is not ticked

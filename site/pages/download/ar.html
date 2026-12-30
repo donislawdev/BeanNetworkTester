@@ -13,7 +13,8 @@
     <li><strong>يعمل على:</strong> Windows 10 وWindows 11، 64 بت. Linux: 64 بت (x86_64)، مختبَر على Ubuntu 24.04 و26.04.</li>
     <li><strong>يحتاج إلى:</strong> صلاحيات المسؤول، لأن الحركة تُلتقط عبر برنامج تشغيل. وعلى Linux صلاحيات root ونواة 5.10 أو أحدث.</li>
     <li><strong>التثبيت:</strong> غير لازم. فُك ضغط zip في أي مكان وشغّل. أو استخدم المثبّت <code>.msi</code> الذي يضيف مدخلًا إلى قائمة ابدأ ويضع البرنامج في <code>PATH</code> (ويتطلب صلاحيات المسؤول). وعلى Linux فُك ضغط <code>.tar.gz</code>.</li>
-    <li><strong>يرسل بيانات:</strong> لا شيء من تلقاء نفسه. لا قياس عن بُعد ولا فحص للتحديثات. أداة {{app.tools.ping.tab}} فيه لا ترسل إلا إلى العنوان الذي تكتبه.</li>
+    <li><strong>يرسل بيانات:</strong> لا شيء من تلقاء نفسه. لا قياس عن بُعد ولا فحص للتحديثات. لا ترسل
+    الأدوات في صفحة {{app.app.tabs.tools}} شيئًا إلا بعد أن تضغط زرها.</li>
     <li><strong>الأوضاع:</strong> نافذة، والملف نفسه كأداة سطر أوامر.</li>
     <li><strong>الشيفرة المصدرية:</strong> <a href="{{site.repo_url}}">على GitHub</a>، بالترخيص نفسه.</li>
   </ul>
@@ -52,10 +53,12 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>على Linux</h2>
-  <p>الحزمة هي البرنامج نفسه مع Python وTk الخاصين به، فلا حاجة إلى تثبيت شيء مسبقًا. فُك ضغطها، وأضفها إلى قائمة التطبيقات، ثم شغّلها:</p>
+  <p>الحزمة هي البرنامج نفسه مع Python وQt الخاصين به، فلا حاجة إلى تثبيت شيء مسبقًا. فُك ضغطها، وأضفها إلى قائمة التطبيقات، ثم شغّلها:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>إذا شُغّلت النافذة دون <code>sudo</code> فإنها تطلب كلمة مرور المسؤول في حوار سطح المكتب نفسه. تحتاج الحزمة إلى glibc 2.38 أو أحدث، لذا فإن Ubuntu 22.04 وDebian 12 أقدم من أن تعمل عليهما. يشرح <a href="{{site.repo_url}}#linux-package">README</a> أين تختلف نسخة Linux عن نسخة Windows.</p>
+  <p>إذا شُغّلت النافذة دون <code>sudo</code> فإنها تطلب كلمة مرور المسؤول في حوار سطح المكتب نفسه.
+  تحتاج الحزمة إلى glibc 2.35 أو أحدث، وهو موجود في Ubuntu 22.04 وDebian 12 وما هو أحدث منهما. يشرح
+  <a href="{{site.repo_url}}#linux-package">README</a> أين تختلف نسخة Linux عن نسخة Windows.</p>
 </section>

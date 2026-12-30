@@ -13,7 +13,8 @@
     <li><strong>Běží na:</strong> Windows 10 a Windows 11, 64 bitů. Linux: 64 bitů (x86_64), ověřeno na Ubuntu 24.04 a 26.04.</li>
     <li><strong>Potřebuje:</strong> práva správce, protože provoz zachytává ovladač. Na Linuxu práva roota a jádro 5.10 nebo novější.</li>
     <li><strong>Instalace:</strong> není potřeba. Rozbalte zip kdekoli a spusťte. Nebo použijte instalátor <code>.msi</code>, který přidá položku do nabídky Start a dá program na <code>PATH</code> (vyžaduje práva správce). Na Linuxu rozbalte <code>.tar.gz</code>.</li>
-    <li><strong>Odesílá data:</strong> sám od sebe nic. Žádná telemetrie, žádná kontrola aktualizací. Jeho nástroj {{app.tools.ping.tab}} posílá jen na adresu, kterou zadáte.</li>
+    <li><strong>Odesílá data:</strong> sám od sebe nic. Žádná telemetrie, žádná kontrola aktualizací.
+    Nástroje na stránce {{app.app.tabs.tools}} něco pošlou, až když stisknete jejich tlačítko.</li>
     <li><strong>Režimy:</strong> okno a tentýž soubor jako nástroj příkazového řádku.</li>
     <li><strong>Zdroj:</strong> <a href="{{site.repo_url}}">na GitHubu</a>, pod stejnou licencí.</li>
   </ul>
@@ -52,10 +53,13 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Na Linuxu</h2>
-  <p>Balíček je tentýž program s vlastním Pythonem a Tk, takže předem není nutné nic instalovat. Rozbalte ho, přidejte do nabídky aplikací a spusťte:</p>
+  <p>Balíček je tentýž program s vlastním Pythonem a Qt, takže předem není nutné nic instalovat. Rozbalte ho, přidejte do nabídky aplikací a spusťte:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Okno spuštěné bez <code>sudo</code> si řekne o heslo správce v dialogu pracovního prostředí. Balíček potřebuje glibc 2.38 nebo novější, takže Ubuntu 22.04 a Debian 12 jsou pro něj příliš staré. <a href="{{site.repo_url}}#linux-package">README</a> popisuje, čím se verze pro Linux liší od verze pro Windows.</p>
+  <p>Okno spuštěné bez <code>sudo</code> si řekne o heslo správce v dialogu pracovního prostředí.
+  Balíček potřebuje glibc 2.35 nebo novější, kterou mají Ubuntu 22.04, Debian 12 i novější systémy.
+  <a href="{{site.repo_url}}#linux-package">README</a> popisuje, čím se verze pro Linux liší od
+  verze pro Windows.</p>
 </section>

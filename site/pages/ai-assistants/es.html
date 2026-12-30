@@ -30,7 +30,9 @@
 
 <section>
   <h2>O inícialo desde PyPI con uvx</h2>
-  <p>El paquete <code>beannetworktester</code> de PyPI contiene el mismo programa, para Windows x64 y Linux x64 (glibc 2.39 o posterior, como Ubuntu 24.04). Si tienes uv, no hay nada más que instalar. En Claude Desktop, por ejemplo, esto va en <code>claude_desktop_config.json</code>:</p>
+  <p>El paquete <code>beannetworktester</code> de PyPI contiene el mismo programa, para Windows x64 y
+  Linux x64 (glibc 2.35 o posterior, como Ubuntu 22.04). Si tienes uv, no hay nada más que instalar.
+  En Claude Desktop, por ejemplo, esto va en <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +47,12 @@
 <section>
   <h2>Los dos interruptores</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: el asistente ve el estado y los ajustes del programa, qué programas usan la red con sus direcciones y puertos, cómo van sus conexiones, tus adaptadores de red y ajustes de proxy (sin contraseñas) y si un puerto está libre. Puede planificar una prueba contigo, pero no iniciarla.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: el asistente también puede iniciar y detener pruebas que ralentizan o bloquean el tráfico de un programa, una dirección o un puerto que indique, y ejecutar {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} y {{app.tools.nat.tab}} desde la pestaña {{app.app.tabs.tools}}. Una prueba siempre necesita un objetivo. Una prueba que también ralentizaría la propia aplicación del asistente no se inicia a menos que le digas al asistente que puede. Este interruptor solo funciona mientras el primero está activado.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: el asistente también puede iniciar y detener pruebas que ralentizan o bloquean el tráfico de un programa, una dirección o un puerto que indique, y ejecutar {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} y {{app.tools.nat.tab}} desde la página {{app.app.tabs.tools}}. Una prueba siempre necesita un objetivo. Una prueba que también ralentizaría la propia aplicación del asistente no se inicia a menos que le digas al asistente que puede. Este interruptor solo funciona mientras el primero está activado.</p>
 </section>
 
 <section>
   <h2>Dónde se ejecutan sus pruebas y cómo terminan</h2>
-  <p>Mientras la ventana está abierta, las pruebas del asistente se ejecutan en ella: ves cada una, y <strong>{{app.buttons.stop}}</strong> la termina. Una prueba simulada, y una que el asistente pide ejecutar en segundo plano, se ejecuta en su lugar como un programa aparte, y <strong>{{app.buttons.stop}}</strong> de la ventana no la termina. Con la ventana cerrada, una prueba real en Windows necesita que la aplicación del asistente se ejecute como administrador, y en Linux el sistema puede pedir tu contraseña antes de cada prueba. Una prueba simulada no necesita ninguna de las dos cosas.</p>
+  <p>Mientras la ventana está abierta, las pruebas del asistente se ejecutan en ella: ves cada una, y <strong>{{app.win.bar.stop}}</strong> la termina. Una prueba simulada, y una que el asistente pide ejecutar en segundo plano, se ejecuta en su lugar como un programa aparte, y <strong>{{app.win.bar.stop}}</strong> de la ventana no la termina. Con la ventana cerrada, una prueba real en Windows necesita que la aplicación del asistente se ejecute como administrador, y en Linux el sistema puede pedir tu contraseña antes de cada prueba. Una prueba simulada no necesita ninguna de las dos cosas.</p>
   <p>Desactivar un interruptor, o cerrar la aplicación del asistente, detiene en menos de un segundo las pruebas que inició. Sus comprobaciones ya no envían nada, aunque una petición ya enviada sigue esperando su respuesta. Sin derechos de administrador (o root en Linux) algunas comprobaciones ven menos, y se le dice al asistente cuáles, para que lo tenga en cuenta o te diga qué cambiar.</p>
 </section>
 

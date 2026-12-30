@@ -14,10 +14,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Działający ping traci pakiety i dostaje opóźnienie w trakcie pracy narzędzia">
-  <figcaption>Dokładanie opóźnienia i utraty pakietów do trwającego połączenia.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Strona {{app.win.page.simulation}}: karty gotowych sieci, takich jak 4G, słabe WiFi i pociąg, a pod nimi prędkość, opóźnienie i utrata"></a>
+  <figcaption>Wybierz sieć do naśladowania, zmień jej wartości, jeśli chcesz, i uruchom sesję.</figcaption>
 </figure>
 
 <section>
@@ -65,7 +65,8 @@
     <li>Pobierz archiwum ze strony wydań i rozpakuj je w dowolnym miejscu.</li>
     <li>Uruchom <code>BeanNetworkTester.exe</code>. Sam poprosi o prawa administratora, bo
     przechwytywanie ruchu ich wymaga.</li>
-    <li>Wybierz gotowy profil, na przykład "{{app.presets.3g}}", wciśnij START i korzystaj z aplikacji.</li>
+    <li>Wybierz gotową sieć, na przykład "{{app.presets.3g}}", wciśnij
+    <strong>{{app.win.bar.start}}</strong> i korzystaj z aplikacji.</li>
   </ol>
   <p>Na Linuksie też działa, z paczki .tar.gz. Strona <a href="symulacja-sieci-w-linuksie/">Zła sieć w Linuksie</a> mówi, czego potrzebuje i co tam działa inaczej.</p>
   <p>W tym samym pliku jest tryb tekstowy, więc całość działa też w pipeline. Jedna komenda
@@ -77,13 +78,19 @@
 
 <section>
   <h2>Narzędzia sieciowe w tym samym oknie</h2>
-  <p>Karta {{app.app.tabs.tools}} odpowiada na pytania, które padają przed testem i po nim, bez instalowania drugiego programu:</p>
+  <p>Strona {{app.app.tabs.tools}} odpowiada na pytania, które padają przed testem i po nim, bez instalowania drugiego programu:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="ciagly-ping/">ciągły ping</a> z wykresem, wahaniami opóźnienia i utratą pakietów.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="skaner-portow/">skaner portów TCP i UDP</a> innego komputera.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="test-typu-nat/">test typu NAT</a> i sprawdzenie serwera TURN, z którego korzystają Twoje rozmowy.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> i <strong>{{app.tools.portcheck.tab}}</strong>: <a href="ktory-program-uzywa-portu/">który program trzyma port</a> na tym komputerze i czy port jest wolny.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="Strona {{app.app.tabs.tools}}: narzędzia w grupach, każde z jednym zdaniem o tym, co robi"></a>
+    <figcaption>Narzędzia nie potrzebują sesji. Żadne nic nie wysyła, dopóki nie wciśniesz jego przycisku.</figcaption>
+  </figure>
   <p>Znasz inne narzędzie? Zajrzyj na strony o <a href="alternatywa-dla-clumsy/">Clumsy</a>, <a href="netem-dla-windows/">netem</a> i <a href="alternatywa-dla-newt/">NEWT</a>.</p>
 </section>
 

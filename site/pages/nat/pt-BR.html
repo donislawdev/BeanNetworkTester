@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Qual é o meu tipo de NAT, e uma chamada vai conectar?</h1>
-  <p class="lead">Chamadas de vídeo, jogos e apps WebRTC ligam dois dispositivos diretamente quando os roteadores entre eles permitem, e passam por um relay, um servidor TURN, quando não permitem. A ferramenta {{app.tools.nat.tab}} da aba {{app.app.tabs.tools}} diz em poucos segundos qual é o caso da sua rede, a partir do seu próprio computador.</p>
+  <p class="lead">Chamadas de vídeo, jogos e apps WebRTC ligam dois dispositivos diretamente quando os roteadores entre eles permitem, e passam por um relay, um servidor TURN, quando não permitem. A ferramenta {{app.tools.nat.tab}} da página {{app.app.tabs.tools}} diz em poucos segundos qual é o caso da sua rede, a partir do seu próprio computador.</p>
 </section>
 
 <section>
   <h2>Como executar</h2>
   <ol>
-    <li>Abra a aba {{app.app.tabs.tools}}, depois {{app.tools.group.network}} e {{app.tools.nat.tab}}.</li>
+    <li>Abra a página {{app.app.tabs.tools}}, depois {{app.tools.group.network}} e {{app.tools.nat.tab}}.</li>
     <li>Um servidor STUN e um servidor TURN já vêm preenchidos (os da Cloudflare). Digite os seus se as suas chamadas usam outros.</li>
     <li>Aperte <strong>{{app.tools.nat.start}}</strong>. Alguns segundos depois a tabela se preenche, e uma linha acima dela resume o resultado em palavras simples.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Se o roteador deixa entrar datagramas de um endereço para o qual este computador não enviou nada (a filtragem).</li>
     <li>Nada sobre um roteador sozinho quando há outro NAT atrás dele. Atrás do NAT de um provedor ou de uma VPN, o resultado descreve a cadeia inteira.</li>
-    <li>Ela não lê nem muda nada no roteador. Os dois servidores veem o endereço público da sua rede, e <strong>{{app.tools.nat.copy}}</strong> copia a tabela em inglês, com esse endereço.</li>
+    <li>Ela não lê nem muda nada no roteador. Os dois servidores veem o endereço público da sua rede, e <strong>{{app.tools.common.copy}}</strong> copia a tabela em inglês, com esse endereço.</li>
   </ul>
 </section>
 
 <section>
   <h2>Depois, teste a chamada numa rede ruim</h2>
-  <p>Quando você já sabe por onde a chamada passa, a página de controle pode mirar a latência e a perda em uma parte dela: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} ou {{app.fields.call_media}}. Assim você vê se a chamada aguenta uma verificação de conexão lenta sem estragar o áudio e o vídeo, ou o contrário. O resto da escolha de alvos está em <a href="../mirar-em-um-app/">mirar em um app</a>.</p>
-  <p>Para ver se uma chamada ou um jogo conecta atrás de um roteador que só deixa entrar respostas, ligue <strong>{{app.fields.nat_filter}}</strong> em {{app.frames.advanced}}. Para ver se uma chamada encontra outro caminho quando um está bloqueado, use a <a href="../cenarios-ao-longo-do-tempo/">escada para chamadas</a>.</p>
+  <p>Quando você já sabe por onde a chamada passa, a página {{app.win.page.simulation}} pode mirar a
+  latência e a perda em uma parte dela: {{app.fields.call_checks}}, {{app.fields.call_turn_control}}
+  ou {{app.fields.call_media}}. Assim você vê se a chamada aguenta uma verificação de conexão lenta
+  sem estragar o áudio e o vídeo, ou o contrário. O resto da escolha de alvos está em <a
+  href="../mirar-em-um-app/">mirar em um app</a>.</p>
+  <p>Para ver se uma chamada ou um jogo conecta atrás de um roteador que só deixa entrar respostas, ligue <strong>{{app.win.name.nat_filter}}</strong> em {{app.win.tab.block}}. Para ver se uma chamada encontra outro caminho quando um está bloqueado, use a <a href="../cenarios-ao-longo-do-tempo/">escada para chamadas</a>.</p>
 </section>
 
 <section class="closing">

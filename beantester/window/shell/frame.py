@@ -26,7 +26,7 @@ class PageFrame(QWidget):
         box.setSpacing(px("space_l"))
         words = QVBoxLayout()
         words.setSpacing(px("space_line"))
-        self.title, self.actions = label(T(page.title), role="title"), actions
+        self.title, self.offers = label(T(page.title), role="title"), actions
         self.whole = [(self.title, *marks)]     # the lines that are read whole, whatever stands beside them
         if back:
             self.whole.append((Button(back[0], "left", "back", on_click=back[1]),))
@@ -47,7 +47,7 @@ class PageFrame(QWidget):
         the buttons stand under the title, in as many lines as their words need in this language."""
         super().resizeEvent(event)
         self.about.setVisible(self.height() >= px("about_least"))
-        needs = max(map(_wide, self.whole)) + sum(px("space_s") + part.sizeHint().width() for part in self.actions)
+        needs = max(map(_wide, self.whole)) + sum(px("space_s") + part.sizeHint().width() for part in self.offers)
         fits = needs <= self.width() - 2 * px("space_xl")
         self.head.setDirection(QBoxLayout.Direction.LeftToRight if fits else QBoxLayout.Direction.TopToBottom)
 
@@ -66,7 +66,8 @@ class Notices(QWidget):
         self.refresh()
 
     def refresh(self):
-        wanted = {name: (kind, words) for name, kind, words in self.program.warnings.now}
+        """After the warnings changed, or the page."""
+        wanted = {name: (kind, words) for name, kind, words in self.program.warnings.on(self.program.page)}
         for name in [name for name, (said, _banner) in self.shown.items() if wanted.get(name) != said]:
             _said, banner = self.shown.pop(name)
             self.box.removeWidget(banner)
@@ -81,10 +82,11 @@ class Notices(QWidget):
 
     def _answer(self, name):
         """What a person can do about it. Only a fault is over once it was read: the others go away when
-        their reason does. "It reaches everything" may be just what is wanted, so that one can be put away."""
+        their reason does. Two can be put away: "it reaches everything" may be just what is wanted, and one long
+        wait in the driver marks the whole session."""
         program = self.program
+        hide = {"on_close": lambda: program.warnings.close(name), "close_tip": T("win.warn.hide")}
         return {"fault": {"action": T("buttons.close"), "on_click": program.session.heard},
                 "reach": {"action": T("win.sum.choose_program"),
-                          "on_click": lambda: program.go("simulation", "target_process"),
-                          "on_close": lambda: program.warnings.close("reach"),
-                          "close_tip": T("win.warn.hide")}}.get(name, {})
+                          "on_click": lambda: program.go("simulation", "target_process"), **hide},
+                "driver": hide}.get(name, {})

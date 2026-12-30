@@ -19,20 +19,20 @@
   <table>
     <tr><th>NEWT 中</th><th>視窗中的設定</th><th>參數</th></tr>
     <tr><td>延遲（Latency）</td><td>{{app.fields.latency}}；延遲需要變動時再加 {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>頻寬（Bandwidth）</td><td>{{app.fields.download}}、{{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>佇列（Queue）</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>封包遺失（Packet loss）</td><td>{{app.fields.loss}}；遺失成串出現時再加 {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>頻寬（Bandwidth）</td><td>{{app.win.link.download}}、{{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>佇列（Queue）</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>封包遺失（Packet loss）</td><td>{{app.fields.loss}}；遺失成串出現時再加 {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>亂序（Reordering）</td><td>{{app.fields.spike_prob}}、{{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>錯誤（Errors）</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>斷線與重新連線</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>依 IP 位址篩選</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>依通訊協定篩選</td><td>{{app.frames.traffic}}：{{app.filters.tcp}}、{{app.filters.udp}} 或 {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>斷線與重新連線</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>依 IP 位址篩選</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>依通訊協定篩選</td><td>{{app.win.name.filter}}：{{app.filters.tcp}}、{{app.filters.udp}} 或 {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>速度。</strong>限速欄位的單位是 KB/s，K = 1024：122 約等於 1 Mbit/s，1221 約等於 10 Mbit/s。<a href="../netem-windows-duiying/">netem 頁面</a>有一張更長的換算表。</li>
-    <li><strong>佇列。</strong>{{app.fields.buffer}} 是以毫秒計的時間，而不是封包數量。</li>
-    <li><strong>亂序。</strong>沒有亂序百分比。一次延遲尖峰會拖住單一封包，讓之後送出的封包超過它，{{app.app.tabs.statistics}}頁面上的亂序計數會顯示是否真的發生了。</li>
-    <li><strong>兩個方向。</strong>每個值在去程和回程都會生效，所以 <code>--latency 100</code> 會讓 ping 增加約 200 毫秒。要為兩個方向分別設定，請勾選 {{app.fields.asym}}，或加上 <code>--asym</code> 和以 <code>-up</code> 結尾的參數。</li>
+    <li><strong>佇列。</strong>{{app.win.link.buffer}} 是以毫秒計的時間，而不是封包數量。</li>
+    <li><strong>亂序。</strong>沒有亂序百分比。一次延遲尖峰會拖住單一封包，讓之後送出的封包超過它，{{app.win.page.live}}頁面上的亂序計數會顯示是否真的發生了。</li>
+    <li><strong>兩個方向。</strong>每個值在去程和回程都會生效，所以 <code>--latency 100</code> 會讓 ping 增加約 200 毫秒。要為兩個方向分別設定，請勾選 {{app.win.name.asym}}，或加上 <code>--asym</code> 和以 <code>-up</code> 結尾的參數。</li>
   </ul>
   <p>一條典型的 NEWT 連線寫成一條命令，只針對一個程式，持續兩分鐘：</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

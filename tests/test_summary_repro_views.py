@@ -17,7 +17,7 @@ def test_settings_summary():
     empty = settings_summary({}, "pl")
     check("summary PL: empty = 'brak zakłóceń'", "brak zakłóceń" in empty, f"({empty})")
     s = settings_summary({"latency": 100, "loss": 5, "down": 500, "target": "chrome.exe"}, "pl")
-    ok = ("+100 ms pingu" in s and "5% strat" in s and "500 KB/s" in s and "chrome.exe" in s)
+    ok = ("+100 ms opóźnienia" in s and "5% strat" in s and "500 KB/s" in s and "chrome.exe" in s)
     check("summary PL: describes active options in Polish", ok, f"({s})")
 
 
@@ -27,7 +27,7 @@ def test_settings_summary():
 def test_settings_summary_en():
     from beantester import settings_summary
     s = settings_summary({"latency": 100, "loss": 5, "down": 500, "target": "chrome.exe"}, "en")
-    ok = ("+100 ms ping" in s and "5% loss" in s and "download <= 500 KB/s" in s
+    ok = ("+100 ms latency" in s and "5% loss" in s and "download <= 500 KB/s" in s
           and "process only 'chrome.exe'" in s and s.startswith("Active:"))
     check("summary EN: correct English description", ok, f"({s})")
     empty = settings_summary({}, "en")
@@ -47,13 +47,13 @@ def test_the_summary_reads_a_typed_number_the_way_the_engine_does():
     typed = settings_summary({"loss": "2,5", "latency": "150,5", "loss_burst": "4,0"}, "en")
     stored = settings_summary({"loss": 2.5, "latency": 150.5, "loss_burst": 4}, "en")
     assert typed == stored, (typed, stored)
-    assert "+150.5 ms ping" in typed and "2.5% loss" in typed and "runs of 4" in typed, typed
+    assert "+150.5 ms latency" in typed and "2.5% loss" in typed and "runs of 4" in typed, typed
     up = settings_summary({"asym": True, "loss_up": "2,5", "spike_prob_up": "1,5",
                            "spike_ms_up": "300"}, "en")
     assert "2.5% loss" in up and "300 ms" in up, up
     for refused in ("inf", "-inf", "nan", "1e400", "abc"):
         s = settings_summary({"loss": refused, "latency": "5"}, "en")
-        assert s == "Active: +5 ms ping.", (refused, s)
+        assert s == "Active: +5 ms latency.", (refused, s)
 
 
 def test_a_block_on_an_address_and_a_port_reads_as_either_not_both():

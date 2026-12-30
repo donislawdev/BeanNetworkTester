@@ -8,6 +8,7 @@ from PySide6.QtGui import QIcon, QPainter
 from PySide6.QtWidgets import QApplication
 
 from .. import appinfo, desktop
+from ..gui import csv_export
 from ..i18n import current_language
 from ..paths import resource_path
 from . import screen
@@ -39,6 +40,7 @@ def running_icon(icon):
 def dress(app, prefs):
     """The theme, the letters of the language and the two sizes a person chose."""
     theme.start(app, prefs["theme"] or DEFAULT)
+    theme.blends = screen.sees_through(app.platformName())
     theme.write_in(app, current_language())
     theme.set_scale(app, prefs["interface_size"] / 100, prefs["text_size"] / 100)
 
@@ -65,4 +67,6 @@ def main(program=None):
     sys.excepthook = on_fault(window)
     window.show()
     QTimer.singleShot(0, program.open)
-    return app.exec()
+    code = app.exec()
+    csv_export.wait_for_files()
+    return code

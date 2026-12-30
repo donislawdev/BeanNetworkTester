@@ -30,7 +30,9 @@
 
 <section>
   <h2>Oppure avvialo da PyPI con uvx</h2>
-  <p>Il pacchetto <code>beannetworktester</code> su PyPI contiene lo stesso programma, per Windows x64 e Linux x64 (glibc 2.39 o successiva, come Ubuntu 24.04). Se hai uv, non c'è altro da installare. In Claude Desktop, per esempio, questo va in <code>claude_desktop_config.json</code>:</p>
+  <p>Il pacchetto <code>beannetworktester</code> su PyPI contiene lo stesso programma, per Windows x64
+  e Linux x64 (glibc 2.35 o successiva, come Ubuntu 22.04). Se hai uv, non c'è altro da installare.
+  In Claude Desktop, per esempio, questo va in <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +47,12 @@
 <section>
   <h2>I due interruttori</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: l'assistente vede lo stato e le impostazioni del programma, quali programmi usano la rete con i loro indirizzi e le loro porte, come vanno le loro connessioni, le tue schede di rete e le impostazioni del proxy (senza password) e se una porta è libera. Può pianificare un test con te, ma non avviarlo.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: l'assistente può anche avviare e fermare test che rallentano o bloccano il traffico di un programma, un indirizzo o una porta che indica, ed eseguire {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} e {{app.tools.nat.tab}} dalla scheda {{app.app.tabs.tools}}. Un test ha sempre bisogno di un bersaglio. Un test che rallenterebbe anche l'app dell'assistente stessa non parte, a meno che tu non dica all'assistente che può. Questo interruttore funziona solo finché il primo è attivo.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: l'assistente può anche avviare e fermare test che rallentano o bloccano il traffico di un programma, un indirizzo o una porta che indica, ed eseguire {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} e {{app.tools.nat.tab}} dalla pagina {{app.app.tabs.tools}}. Un test ha sempre bisogno di un bersaglio. Un test che rallenterebbe anche l'app dell'assistente stessa non parte, a meno che tu non dica all'assistente che può. Questo interruttore funziona solo finché il primo è attivo.</p>
 </section>
 
 <section>
   <h2>Dove girano i suoi test, e come si fermano</h2>
-  <p>Mentre la finestra è aperta, i test dell'assistente girano lì: li vedi uno per uno, e <strong>{{app.buttons.stop}}</strong> li ferma. Un test simulato, e uno che l'assistente chiede di eseguire in background, gira invece come programma separato, e <strong>{{app.buttons.stop}}</strong> della finestra non lo ferma. Con la finestra chiusa, un test reale su Windows richiede che l'app dell'assistente giri come amministratore, e su Linux il sistema può chiedere la tua password prima di ogni test. Un test simulato non ha bisogno né dell'uno né dell'altro.</p>
+  <p>Mentre la finestra è aperta, i test dell'assistente girano lì: li vedi uno per uno, e <strong>{{app.win.bar.stop}}</strong> li ferma. Un test simulato, e uno che l'assistente chiede di eseguire in background, gira invece come programma separato, e <strong>{{app.win.bar.stop}}</strong> della finestra non lo ferma. Con la finestra chiusa, un test reale su Windows richiede che l'app dell'assistente giri come amministratore, e su Linux il sistema può chiedere la tua password prima di ogni test. Un test simulato non ha bisogno né dell'uno né dell'altro.</p>
   <p>Spegnere un interruttore, o chiudere l'app dell'assistente, ferma entro un secondo i test che ha avviato. I suoi controlli non inviano più niente, anche se una richiesta già inviata aspetta ancora la risposta. Senza diritti di amministratore (o root su Linux) alcuni controlli vedono meno, e all'assistente viene detto quali, così può tenerne conto o dirti cosa cambiare.</p>
 </section>
 

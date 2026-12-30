@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>ไม่ใช่ทุกตัวเลขที่ย้ายมาได้แบบหนึ่งต่อหนึ่ง netem หน่วงเฉพาะสิ่งที่ออกจากอินเทอร์เฟซ แต่เครื่องมือนี้ดักทั้งสองทิศทาง ดังนั้น <code>--latency 100</code> จะเพิ่มเวลาไปกลับราว 200 ms หากต้องการหน่วงเฉพาะขาออก ให้เพิ่ม <code>--filter out</code> ความเร็วของ netem เป็นบิตต่อวินาที ส่วนขีดจำกัดความเร็วที่นี่เป็น KB/s <a href="../netem-samrap-windows/">หน้า netem</a> อธิบายความต่างแต่ละข้อ</p>
 </section>
@@ -38,7 +38,9 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>สิ่งที่ต้องมี</h2>
   <ul>
-    <li><strong>แพ็กเกจ</strong> จากหน้ารุ่นที่เผยแพร่ เป็นไฟล์ <code>.tar.gz</code> ที่มี Python และ Tk ของตัวเอง สร้างบน Ubuntu 24.04 และตรวจบน Ubuntu 24.04 และ 26.04 สำหรับ x86_64 และต้องใช้ glibc 2.38 ขึ้นไป</li>
+    <li><strong>แพ็กเกจ</strong> จากหน้ารุ่นที่เผยแพร่ เป็นไฟล์ <code>.tar.gz</code> ที่มี Python และ Qt
+    ของตัวเอง สร้างบน Debian 12 และตรวจบน Ubuntu 24.04 และ 26.04 สำหรับ x86_64 และต้องใช้ glibc 2.35
+    ขึ้นไป</li>
     <li><strong>เคอร์เนล</strong>: Linux 5.10 ขึ้นไปที่สร้างพร้อม BTF การดักจับทำงานบน eBPF</li>
     <li><strong>Root</strong> หรือสิทธิ์ CAP_BPF, CAP_PERFMON, CAP_NET_ADMIN และ CAP_NET_RAW หน้าต่างจะขอรหัสผ่านผู้ดูแลระบบในกล่องโต้ตอบของเดสก์ท็อปเอง บรรทัดคำสั่งต้องใช้ <code>sudo</code> และ <code>--simulate</code> ไม่ต้องใช้ทั้งสองอย่าง</li>
   </ul>
@@ -51,7 +53,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>เครื่องมือเครือข่ายก็ใช้บน Linux ได้</h2>
-  <p>แท็บ {{app.app.tabs.tools}} ตอบคำถามก่อนและระหว่างการทดสอบ ได้แก่ {{app.tools.ping.tab}} (ping ต่อเนื่องพร้อมกราฟ), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (ค่าที่เคอร์เนลเก็บไว้สำหรับแต่ละการเชื่อมต่อ แบบที่ <code>ss -ti</code> แสดง) และ {{app.tools.adapters.tab}} (แบบที่ <code>ip addr</code> และ <code>ip route</code> แสดง) {{app.tools.tcphealth.tab}} และ {{app.tools.adapters.tab}} ไม่ต้องใช้ <code>sudo</code> ส่วน {{app.tools.ping.tab}} ต้องใช้เฉพาะเมื่อระบบไม่อนุญาตให้กลุ่มของคุณส่ง ping เช่นบน Ubuntu 24.04</p>
+  <p>หน้า {{app.app.tabs.tools}} ตอบคำถามก่อนและระหว่างการทดสอบ ได้แก่ {{app.tools.ping.tab}} (ping ต่อเนื่องพร้อมกราฟ), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (ค่าที่เคอร์เนลเก็บไว้สำหรับแต่ละการเชื่อมต่อ แบบที่ <code>ss -ti</code> แสดง) และ {{app.tools.adapters.tab}} (แบบที่ <code>ip addr</code> และ <code>ip route</code> แสดง) {{app.tools.tcphealth.tab}} และ {{app.tools.adapters.tab}} ไม่ต้องใช้ <code>sudo</code> ส่วน {{app.tools.ping.tab}} ต้องใช้เฉพาะเมื่อระบบไม่อนุญาตให้กลุ่มของคุณส่ง ping เช่นบน Ubuntu 24.04</p>
 </section>
 
 <section>

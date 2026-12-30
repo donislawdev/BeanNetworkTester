@@ -3,6 +3,8 @@
 What a page is for, then the shortcuts, then the way to the guide on the website. The words are in the program,
 so they are there without the internet too, and the browser is opened by a press on the button only.
 """
+import re
+
 from ... import crashlog, hotkeys
 from ...appinfo import SITE_URL
 from ...gui.links import Page
@@ -28,13 +30,24 @@ BORROWS = {"start": "win.bar.start", "stop": "win.bar.stop", "apply": "buttons.a
            "tools": "app.tabs.tools", "diagnostics": "tools.diagnostics.tab", "sends": "win.about.sends_what"}
 
 
+# Around a word that is written on a button or a tab: such a word stands out from the sentence, so it needs no
+# quotation marks as well. These two signs are in no text, so nothing a person reads can be taken for them.
+NAMED = chr(2), chr(3)
+_QUOTES = ("[\"\N{LEFT DOUBLE QUOTATION MARK}\N{RIGHT DOUBLE QUOTATION MARK}\N{DOUBLE LOW-9 QUOTATION MARK}"
+           "\N{LEFT-POINTING DOUBLE ANGLE QUOTATION MARK}\N{RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK}"
+           "\N{LEFT CORNER BRACKET}\N{RIGHT CORNER BRACKET}]")
+_SPACE = "[ \N{NO-BREAK SPACE}\N{NARROW NO-BREAK SPACE}]?"        # French puts one inside its marks
+_QUOTED = re.compile(f"(?:{_QUOTES}{_SPACE})?{NAMED[0]}(.*?){NAMED[1]}(?:{_SPACE}{_QUOTES})?")
+
+
 def about(program, page_id):
     """What the page is for and how it is used."""
     tool = tool_of(page_id)
     if PAGES[page_id] in HIDDEN:
         return T(PAGES[page_id].about)
     if tool is None:
-        return T(f"win.help.{page_id}", **{word: bare(T(key)) for word, key in BORROWS.items()})
+        said = T(f"win.help.{page_id}", **{word: bare(T(key)).join(NAMED) for word, key in BORROWS.items()})
+        return _QUOTED.sub(lambda found: found[1].join(NAMED), said)
     keys = (f"tools.{tool.id}.help_body",)
     if not program.tools.missing(tool.id):
         with crashlog.quiet("window.help"):         # a tool that cannot be opened still says what it is for
@@ -48,6 +61,8 @@ def shortcuts(program):
     fixed = [(one.keys[0], T(one.does)) for one in FIXED if one.does]
     opens = [(keys, T("win.keys.opens", page=T(page.title))) for keys, page in OPENS.items()]
     taken = own(program)
+    if not taken & set(OPENS):          # one line for all of them: the list is long enough
+        opens = [(f"Ctrl+1 - {len(OPENS)}", T("win.keys.opens", page=", ".join(T(page.title) for page in OPENS.values())))]
     return [line for line in chosen if line[0]] + [line for line in (*fixed, *opens) if line[0] not in taken]
 
 
@@ -62,5 +77,5 @@ def opened(program, page_id):
     """What the help window of a page shows: its title and the rest of what ``widgets/ask.Explain`` takes."""
     page = guide(page_id)
     return T(PAGES[page_id].title), {
-        "text": about(program, page_id), "parts": [(T("win.set.keys"), shortcuts(program))],
+        "text": about(program, page_id), "named": NAMED, "keys": (T("win.set.keys"), shortcuts(program)),
         "link": (T(page.label), T(page.tip, address=page.url), lambda: program.follow(page))}

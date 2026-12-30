@@ -1,21 +1,24 @@
 """What a person presses: a button, a check box, a switch."""
-from PySide6.QtCore import Property, QEvent, QPropertyAnimation, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QIcon, QPainter
+from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtGui import QIcon, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QCheckBox, QPushButton, QSizePolicy
 
 from ..look.theme import theme
-from .base import KeyRing, pill, px, rounded, set_tip
+from .base import KeyRing, pill, px, rounded, set_state, set_tip
+from .floating import Glide
 
 
-ICON_INK = {"give": "give", "primary": "on_accent", "go": "on_accent", "danger": "on_danger",
+ICON_INK = {"give": "give", "primary": "on_accent", "go": "on_accent", "danger": "on_danger", "start": "on_start",
+            "harm": "bad", "still": "text_muted",
             "link": "accent_text", "back": "accent_text", "inline": "accent_text", "star": "accent_text"}
 # A button is made before it stands in a window, so with the density of the main screen. The one it is shown
 # on, or moved to, can have another, and its icon would be a small picture made larger.
 OTHER_SCREEN = (QEvent.Type.Show, QEvent.Type.DevicePixelRatioChange)
 
 
-class Button(QPushButton):
-    """``look``: primary (one per page), go (the same beside a field), danger, "" (ordinary), quiet, link."""
+class Button(KeyRing, QPushButton):
+    """``look``: start (the one of the whole program), primary (one per page), go (the same beside a field), danger,
+    harm (an ordinary one that breaks something at once), "" (ordinary), quiet, link."""
 
     def __init__(self, text="", icon="", look="", tip="", on_click=None, icon_last=False):
         super().__init__(text)
@@ -27,7 +30,7 @@ class Button(QPushButton):
             self.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
         # Tab reaches it and shows a ring; a click does not leave a ring behind.
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        if look in ("primary", "danger"):
+        if look in ("primary", "start", "danger"):
             self.setCursor(Qt.CursorShape.PointingHandCursor)
         if tip:
             set_tip(self, tip)
@@ -43,6 +46,12 @@ class Button(QPushButton):
             self._draw_icon()
         return super().event(event)
 
+    def set_ring(self, on):
+        """The style sheet draws it, so it has to hear of it."""
+        if on != self.ring:
+            self.ring = on
+            set_state(self, "ring", on)
+
     def _make_room(self):
         """Between the icon and the words, when there are any."""
         gap = px(6) if self.text() else 0
@@ -55,10 +64,8 @@ class Button(QPushButton):
             self._make_room()
         if icon is not None:
             self._icon = icon
-        if look is not None and look != self.property("look"):
-            self.setProperty("look", look)
-            self.style().unpolish(self)
-            self.style().polish(self)
+        if look is not None:
+            set_state(self, "look", look)
         self._draw_icon()
 
     def _draw_icon(self):
@@ -97,6 +104,27 @@ class Fold(Button):
         set_tip(self, self.tips[folded])
 
 
+TICK = ((0.24, 0.52), (0.43, 0.71), (0.77, 0.31))        # the corners of the tick, as parts of its box
+
+
+def tick(painter, box, drawn, ink="on_accent"):
+    """A tick drawn as a hand does it, ``drawn`` = how much of it is there. A line, not a picture: it is sharp at
+    every size and on every screen."""
+    corners = [QPointF(box.left() + x * box.width(), box.top() + y * box.height()) for x, y in TICK]
+    path = QPainterPath(corners[0])
+    short = 0.36                                        # of the whole line, up to its corner
+    first = min(1.0, drawn / short)
+    path.lineTo(corners[0] + (corners[1] - corners[0]) * first)
+    if drawn > short:
+        path.lineTo(corners[1] + (corners[2] - corners[1]) * ((drawn - short) / (1 - short)))
+    pen = QPen(theme.color(ink), max(1.6, box.width() * 0.13))
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawPath(path)
+
+
 class CheckBox(KeyRing, QCheckBox):
     """A choice inside a form: it takes effect with Start or "Apply changes". Long words go on in a second line."""
     WRAP = Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextWordWrap
@@ -104,11 +132,26 @@ class CheckBox(KeyRing, QCheckBox):
     def __init__(self, text="", tip=""):
         super().__init__(text)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.waits = False
         policy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
+        self.drawn = Glide(self)
+        self.toggled.connect(self.drawn.go)
         if tip:
             set_tip(self, tip)
+
+    def setChecked(self, on):
+        """The tick is drawn also when the box is told to be quiet (``blockSignals``)."""
+        super().setChecked(on)
+        if self.signalsBlocked():
+            self.drawn.go(on)
+
+    def set_waits(self, on):
+        """It was changed, and the running session does not have it yet."""
+        if on != self.waits:
+            self.waits = on
+            self.update()
 
     def sizeHint(self):
         width = self.fontMetrics().horizontalAdvance(self.text())
@@ -131,19 +174,25 @@ class CheckBox(KeyRing, QCheckBox):
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        side, on = px("icon"), self.isChecked()
-        top = (self.height() - side) // 2
-        free = "text" if self.underMouse() else "control_edge"
-        edge = "accent" if on else free
-        if not self.isEnabled():
-            edge = "text_disabled"
-        painter.setPen(theme.color("focus" if self.ring else edge))
-        painter.setBrush(theme.color(edge if on else "input"))
-        rounded(painter, QRectF(1, top + 1, side - 2, side - 2), "radius_small")
-        if on:
-            inset = px(3)
-            painter.drawPixmap(inset, top + inset, theme.pixmap(
-                "check", "on_accent", side - 2 * inset, self.devicePixelRatioF()))
+        side, live, hot = px("icon"), self.isEnabled(), self.underMouse()
+        box = QRectF(1, (self.height() - side) // 2 + 1, side - 2, side - 2)
+        edge, full = ("text", "accent_hover") if hot else ("control_edge", "accent")
+        if not live:
+            edge = full = "text_disabled"
+        painter.setPen(theme.color(edge))
+        painter.setBrush(theme.color("input"))
+        rounded(painter, box, "radius_small")
+        if self.drawn.at:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(theme.color(full))
+            painter.setOpacity(self.drawn.at)
+            rounded(painter, box.adjusted(-0.5, -0.5, 0.5, 0.5), "radius_small")
+            painter.setOpacity(1)
+            tick(painter, box, self.drawn.at)
+        if self.ring or self.waits and live:        # over the fill, so also around a ticked one
+            painter.setPen(QPen(theme.color("focus" if self.ring else "warn"), 2))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            rounded(painter, box, "radius_small")
         painter.setPen(theme.color("text" if self.isEnabled() else "text_disabled"))
         painter.drawText(self.rect().adjusted(side + px("space_s"), 0, 0, 0), self.WRAP, self.text())
 
@@ -157,31 +206,12 @@ class Switch(KeyRing, QCheckBox):
         super().__init__()
         self.setAccessibleName(name)
         self.setChecked(checked)
-        self._at = float(checked)
-        self._move = QPropertyAnimation(self, b"knob", self)
-        self._move.setDuration(px("motion_ms"))
-        self.toggled.connect(self._slide)
+        self.knob = Glide(self, checked)
+        self.toggled.connect(self.knob.go)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFixedSize(px("switch_width"), px("switch_height"))
         if on_change:
             self.clicked.connect(lambda on: on_change(on))      # a "partial" gets no value from PySide
-
-    def _slide(self, on):
-        self._move.stop()               # first: a slide still under way would end where it was going
-        if theme.calm or not self.isVisible():
-            self.knob = float(on)
-            return
-        self._move.setEndValue(float(on))
-        self._move.start()
-
-    def _get(self):
-        return self._at
-
-    def _set(self, value):
-        self._at = value
-        self.update()
-
-    knob = Property(float, _get, _set)
 
     def hitButton(self, pos):
         return self.rect().contains(pos)
@@ -199,5 +229,5 @@ class Switch(KeyRing, QCheckBox):
         painter.setBrush(theme.color("on_accent" if on else "text_muted"))
         gap = px(4)
         side = track.height() - 2 * gap
-        left = track.left() + gap + self._at * (track.width() - side - 2 * gap)
+        left = track.left() + gap + self.knob.at * (track.width() - side - 2 * gap)
         pill(painter, QRectF(left, track.top() + gap, side, side))

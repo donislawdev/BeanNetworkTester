@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Живий пінг утрачає пакети й отримує затримку, поки працює інструмент">
-  <figcaption>Додавання затримки й втрати пакетів до працюючого з’єднання.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Сторінка {{app.win.page.simulation}}: картки готових мереж, як-от 4G, слабкий WiFi і потяг, а під ними швидкість, затримка і втрати"></a>
+  <figcaption>Виберіть мережу для імітації, за бажання змініть її значення і запустіть сеанс.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Завантажте zip зі сторінки випусків і розпакуйте куди завгодно.</li>
     <li>Запустіть <code>BeanNetworkTester.exe</code>. Він сам просить права адміністратора, бо для перехоплення трафіку вони потрібні.</li>
-    <li>Оберіть готовий профіль, наприклад «{{app.presets.3g}}», натисніть {{app.buttons.start}} і користуйтеся своїм застосунком.</li>
+    <li>Оберіть готову мережу, наприклад «{{app.presets.3g}}», натисніть
+    <strong>{{app.win.bar.start}}</strong> і користуйтеся своїм застосунком.</li>
   </ol>
   <p>У Linux він теж працює, з пакета .tar.gz. На сторінці <a href="symulyaciya-merezhi-v-linux/">Погана мережа в Linux</a> сказано, що йому потрібно і що там працює інакше.</p>
   <p>У тому самому файлі є текстовий режим, тож усе це працює і в pipeline. Однієї команди досить, щоб перевірити, чи витримує ваша служба 10 % втрати пакетів:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Мережеві інструменти в тому самому вікні</h2>
-  <p>Вкладка {{app.app.tabs.tools}} відповідає на питання, що виникають до і після тесту, без встановлення другої програми:</p>
+  <p>Сторінка {{app.app.tabs.tools}} відповідає на питання, що виникають до і після тесту, без встановлення другої програми:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="bezperervnyi-ping/">безперервний пінг</a> із графіком, джитером і втратою пакетів.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="skaner-portiv/">сканер портів TCP і UDP</a> для іншого комп’ютера.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="test-typu-nat/">тест типу NAT</a> і перевірка TURN-сервера, через який ідуть ваші дзвінки.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> і <strong>{{app.tools.portcheck.tab}}</strong>: <a href="yaka-prohrama-vykorystovuye-port/">яка програма тримає порт</a> на цьому комп’ютері і чи вільний порт.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="Сторінка {{app.app.tabs.tools}}: інструменти за групами, у кожного одне речення про те, що він робить"></a>
+    <figcaption>Інструментам не потрібен сеанс. Жоден нічого не надсилає, доки ви не натиснете його кнопку.</figcaption>
+  </figure>
   <p>Переходите з іншого інструмента? Загляньте на сторінки про <a href="alternatyva-clumsy/">Clumsy</a>, <a href="netem-dlya-windows/">netem</a> і <a href="alternatyva-newt/">NEWT</a>.</p>
 </section>
 

@@ -10,6 +10,7 @@ import ctypes
 import inspect
 import os
 import random
+import re
 import sys
 import threading
 from importlib import import_module
@@ -22,15 +23,16 @@ from fakes import ROOT
 rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
-from PySide6.QtCore import QRect, Qt  # noqa: E402
-from PySide6.QtGui import QColor, QFontDatabase, QImage, QPainter, QStandardItemModel  # noqa: E402
-from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QVBoxLayout, QWidget  # noqa: E402
+from PySide6.QtCore import QEvent, QRect, Qt  # noqa: E402
+from PySide6.QtGui import QColor, QFontDatabase, QHelpEvent, QImage, QPainter, QStandardItemModel  # noqa: E402
+from PySide6.QtWidgets import QApplication, QComboBox, QScrollArea, QStyleOptionComboBox, QVBoxLayout, QWidget  # noqa: E402
 
 from beantester.i18n import T, language_codes  # noqa: E402
 from beantester.window.core.specs import Chart, Column, Series, Table  # noqa: E402
 from beantester.window.look.palette import DEFAULT, read_themes  # noqa: E402
 from beantester.window.look.theme import OWN_SIGNS, SYSTEM, theme  # noqa: E402
 from beantester.window.widgets import chart as charts  # noqa: E402
+from beantester.window.widgets import floating  # noqa: E402
 from beantester.window.widgets import table as tables_widget  # noqa: E402
 from beantester.window.widgets.base import (  # noqa: E402
     ElidedLabel,
@@ -38,6 +40,7 @@ from beantester.window.widgets.base import (  # noqa: E402
     Sentence,
     Value,
     label,
+    px,
     row,
     text_width,
     tip_html,
@@ -63,7 +66,10 @@ PAIRS = (
     + [("text", s, 4.5) for s in ("warn_soft", "bad_soft", "good_soft", "accent_soft", "control", "control_hover")]
     + [(c, "card", 3.0) for c in ("chart_down", "chart_up")]
     + [("text", "nav_on", 4.5), ("accent_text", "nav_on", 3.0), ("text_soft", "nav_hover", 4.5)]
-    + [("tip_text", "tip", 7.0), ("accent_text", "nav", 4.5)]
+    + [("tip_text", "tip", 7.0), ("tip_soft", "tip", 4.5), ("accent_text", "nav", 4.5)]
+    + [(c, "tip", 3.0) for c in ("good", "warn")]
+    + [("on_start", s, 4.5) for s in ("start", "start_hover", "start_down")]
+    + [("start", s, 3.0) for s in ("window", "card")]
     + [("give", s, 4.5) for s in ("nav", "nav_hover", "control", "card")])
 THEMES = read_themes()
 
@@ -108,6 +114,34 @@ def test_a_theme_file_can_only_set_what_a_theme_may(tmp_path, wrong):
     (tmp_path / "mine.json").write_text(json.dumps({**good, **wrong}), encoding="utf-8")
     with pytest.raises(ValueError):
         read_themes(tmp_path)
+
+
+def tips_nobody_draws(folder):
+    """The files that give a thing a tip and never tell ``floating.tips`` to look at it. Qt would then show its own
+    one: square, in the colours of the system."""
+    found = set()
+    for path in glob.glob(os.path.join(folder, "**", "*.py"), recursive=True):
+        source = open(path, encoding="utf-8").read()
+        if re.search(r"\bsetToolTip\(|if role == .*ToolTipRole", source) and "tips.watch(" not in source:
+            found.add(os.path.basename(path))
+    return found
+
+
+def test_every_tip_is_a_card_of_ours(tmp_path):
+    assert tips_nobody_draws(WINDOW) - {"floating.py"} == set()
+    (tmp_path / "bad.py").write_text("button.setToolTip('Words')", encoding="utf-8")
+    assert tips_nobody_draws(tmp_path) == {"bad.py"}
+    rig.app()
+    box = Choice([("a", "A")])
+    box.setItemData(0, "What A does", Qt.ItemDataRole.ToolTipRole)
+    # as the system asks, of what the list itself has told ``tips`` to watch: nothing here does it for it
+    lines, at = box.view().viewport(), box.view().visualRect(box.model().index(0, 0)).center()
+    QApplication.sendEvent(lines, QHelpEvent(QEvent.Type.ToolTip, at, lines.mapToGlobal(at)))
+    try:
+        assert "What A does" in floating.tips.balloon.text.toPlainText()
+    finally:
+        floating.tips.hide()
+        rig.bury(box)
 
 
 # -- views name no raw value ------------------------------------------------------------------------------- #
@@ -184,8 +218,9 @@ def test_the_check_of_raw_values_can_fail():
 
 # -- the catalogue ----------------------------------------------------------------------------------------- #
 # Not on the page: a base that is not drawn by itself, or a part of one that is there.
-PARTS = {"KeyRing", "Sized", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "Explain",
-         "TabbedPage", "Star", "Line", "Trouble", "Number", "Ready"}
+PARTS = {"KeyRing", "Sized", "Heads", "Scroll", "TabItem", "Rows", "Cells", "View", "Names", "Small", "Modal", "KeysList",
+         "TabbedPage", "Star", "Line", "Trouble", "Number", "Ready", "Glide", "Floating", "Balloon", "Tips",
+         "ColumnsPanel", "OffersCopy", "CounterLine", "KeyCaps"}
 
 
 def components():
@@ -545,6 +580,20 @@ def lines_read_before_it_opens(box):
     return lines.rows
 
 
+def test_words_too_long_for_a_list_end_in_dots_and_are_whole_when_it_opens(holder):
+    words = "All the traffic of this computer, loopback included (TCP, UDP, ICMP)"
+    field = put(holder, Choice(((1, "Short"), (2, words)), "List"), wide=200)
+    said = QStyleOptionComboBox()
+    for value, shown in ((1, "Short"), (2, None)):
+        field.choose(value)
+        field.initStyleOption(said)
+        assert said.currentText == shown or shown is None and said.currentText.endswith("…")
+        assert text_width(said.currentText) < 200 - px("control_height")
+    field.showPopup()
+    assert field.view().width() >= text_width(words)
+    field.hidePopup()
+
+
 def test_a_closed_list_does_not_read_its_other_lines():
     """One line in another writing loads the fonts of that writing, 40 MB on Windows, for everybody who only
     looked at Settings."""
@@ -656,7 +705,7 @@ def test_the_rulers_of_room_can_fail(holder):
 def test_a_tooltip_is_never_markup_from_outside(holder):
     box = put(holder, CheckBox("x"))
     box.setToolTip("plain text")
-    assert rulers.bad_tips(holder), "a line as wide as the screen would look right"
+    assert rulers.bad_tips(holder), "it would be drawn as markup"
     box.setToolTip(tip_html("<b>x</b> " * 40, "<i>y</i>"))
     assert not rulers.bad_tips(holder)
     assert "<b>x" not in box.toolTip() and "<i>y" not in box.toolTip()
@@ -687,11 +736,11 @@ def test_a_number_gets_the_room_of_its_signs_not_of_their_count(holder):
 def test_a_switch_that_is_hidden_on_its_way_ends_where_it_is_told_to(holder):
     switch = put(holder, Switch("x"))
     switch.setChecked(True)
-    assert switch._move.state() == switch._move.State.Running or theme.calm
+    assert switch.knob.state() == switch.knob.State.Running or theme.calm
     switch.hide()
     switch.setChecked(False)
     rulers.wait(400)
-    assert switch.knob == 0.0
+    assert switch.knob.at == 0.0
 
 
 def test_a_list_filled_by_the_program_stays_silent_for_the_one_who_asked():

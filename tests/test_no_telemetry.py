@@ -1104,8 +1104,8 @@ def test_the_only_connection_goes_to_the_documented_route_probe():
 
 
 # -- the Tools tab's own promise ------------------------------------------------ #
-# README ("The window", the Tools entry) says in as many words which tools on that
-# tab send anything over the network - and so that the others do not. Every tool it
+# README ("The window", the Tools chapter) says in as many words which tools on that
+# page send anything over the network - and so that the others do not. Every tool it
 # was planned to hold would be easiest to write with a socket - a port check, a
 # ping, a DNS query - and the analysis of the tab split them into a basket that
 # sends and one that does not. The registries above would let such a tool in with
@@ -1139,7 +1139,7 @@ TOOLS_TAB_FILES = ("beantester/nettools/", "beantester/gui/toolbox/", "beanteste
                    "beantester/window/core/toolbox/", "beantester/window/pages/toolbox/",
                    "beantester/window/pages/tools.py")
 TOOLS_TAB_PROMISE = ("Only **Ping**, **NAT and STUN**, **Port scan**, **Devices**, **Where is the "
-                     "problem?**, **Lag under load** and **Compare servers** on this tab send "
+                     "problem?**, **Lag under load** and **Compare servers** send "
                      "anything over the network, each only after you press its button. "
                      "**Ping** sends echo requests to the address you type, from Ping to Stop. "
                      "**NAT and STUN** sends a few requests to the two servers you type and small test "
@@ -1448,29 +1448,32 @@ def _languages():
             for name in sorted(os.listdir(folder)) if name.endswith(".json")}
 
 
-def _bullet(lines, index, nested=True):
-    """The bullet starting at ``index``, with its wrapped lines, and the bullets nested
-    in it unless ``nested`` is False."""
-    end = index + 1
-    while (end < len(lines) and lines[end].startswith("  ")
-           and (nested or not lines[end].lstrip().startswith("- "))):
-        end += 1
-    return "\n".join(lines[index:end])
+def _chapter(lines, index):
+    """The words of the chapter whose heading is at ``index``, without what is folded away in it."""
+    out, folded = [], False
+    for line in lines[index + 1:]:
+        if line.startswith("#"):
+            break
+        folded = folded or line.startswith("<details>")
+        if not folded:
+            out.append(line)
+        folded = folded and not line.startswith("</details>")
+    return "\n".join(out)
 
 
 def _readme_parts(lines, tools_name):
-    """The README's two places that say what goes out: the Tools tab's entry
-    (``tools_name``, the tab as that README names it) and the section just above the
+    """The README's two places that say what goes out: the chapter about the Tools page
+    (``tools_name``, the page as that README names it) and the section just above the
     SmartScreen one. The Tools entry joined on 2026-11-12: seven translations went on
     saying only Ping and NAT and STUN send after Port scan came, and nothing read that
     entry. The feature list's "No telemetry" bullet names no tool: it says only that
     nothing is sent on its own, and these two places say what is sent when asked."""
     parts = []
     tools = next((i for i, line in enumerate(lines)
-                  if line.startswith(f"- **{tools_name}**")), None)
+                  if line == f"### {tools_name}"), None)
     if tools is not None:
-        # its own sentences only: a nested bullet about one tool names that tool anyway
-        parts.append(("Tools entry", _bullet(lines, tools, nested=False)))
+        # its own sentences only: the folded part about one tool names that tool anyway
+        parts.append(("Tools entry", _chapter(lines, tools)))
     smart = next((i for i, line in enumerate(lines)
                   if line.startswith("## ") and "SmartScreen" in line), None)
     if smart is not None:
@@ -1548,13 +1551,13 @@ def test_a_sentence_that_leaves_a_sending_tool_out_is_caught():
     check("a name wrapped across two lines still counts",
           unnamed("Ping, and the NAT and\n  STUN tool", names) == [])
     readme = ["- **No telemetry** - Ping and NAT and STUN send.",
-              "- **Tools** - helpers. Only **Ping** sends",
-              "  anything. Today:",
-              "  - **NAT and STUN** - its own entry.",
+              "### Tools", "Helpers.",
+              "<details>", "<summary><b>NAT and STUN</b> - its own part</summary>", "It asks.", "</details>",
+              "Only **Ping** sends anything.",
               "## Privacy", "Ping and NAT and STUN.", "## SmartScreen"]
     parts = dict(_readme_parts(readme, "Tools"))
-    check("a README's Tools entry is read, without the bullets nested in it",
-          parts.get("Tools entry") == "\n".join(readme[1:3]), f"({parts})")
+    check("a README's Tools chapter is read, without the parts folded in it",
+          parts.get("Tools entry") == "Helpers.\nOnly **Ping** sends anything.", f"({parts})")
     check("and a Tools entry that names Ping alone is caught",
           unnamed(parts.get("Tools entry", ""), names) == ["nat"])
 

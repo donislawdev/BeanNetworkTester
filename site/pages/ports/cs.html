@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>S kartou {{app.app.tabs.tools}}</h2>
-  <p>Karta <strong>{{app.app.tabs.tools}}</strong> odpoví na stejné otázky bez konzole:</p>
+  <h2>Se stránkou {{app.app.tabs.tools}}</h2>
+  <p>Stránka <strong>{{app.app.tabs.tools}}</strong> odpoví na stejné otázky bez konzole:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> vypíše každý soket TCP a UDP v počítači, jako <code>netstat -ano</code>: co naslouchá, co je připojeno, v jakém je stavu a který program ho vlastní. Relace není potřeba. Hledat můžete přes <code>lport:8080</code> nebo <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> se ptá na to, na co se ptal váš server: může program tento port použít? Zadejte 8080, seznam jako <code>80, 443</code> nebo rozsah jako <code>9000-9100</code> a stiskněte <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> zkontroluje každý port od 1 do 65535. Každý port se zkouší pro TCP a UDP, v IPv4 a IPv6, a označí se jako <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (s programem a jeho PID) nebo <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Až budete vědět, kdo ho má</h2>
-  <p>Klikněte pravým tlačítkem na řádek v kterékoli tabulce, a program, který port drží, se stane cílem. Tím se jen vyplní pole cíle a nic se nezmění, dokud nestisknete <strong>{{app.buttons.start}}</strong>. Co dál, najdete v části <a href="../cileni-na-jednu-aplikaci/">cílení na jednu aplikaci</a>.</p>
+  <p>Klikněte pravým tlačítkem na řádek v kterékoli tabulce, a program, který port drží, se stane cílem. Tím se jen vyplní pole cíle a nic se nezmění, dokud nestisknete <strong>{{app.win.bar.start}}</strong>. Co dál, najdete v části <a href="../cileni-na-jednu-aplikaci/">cílení na jednu aplikaci</a>.</p>
 </section>
 
 <section>

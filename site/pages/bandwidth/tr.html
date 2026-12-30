@@ -6,9 +6,9 @@
 <section>
   <h2>Pencerede</h2>
   <ol class="steps">
-    <li><strong>{{app.fields.target_process}}</strong> alanını uygulamanıza ayarlayın.</li>
-    <li><strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> ya da ikisini de KB/s olarak doldurun. O yöne dokunmamak için bir alanı 0’da bırakın.</li>
-    <li><strong>{{app.buttons.start}}</strong> düğmesine basın.</li>
+    <li><strong>{{app.win.name.target}}</strong> alanını uygulamanıza ayarlayın.</li>
+    <li><strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> ya da ikisini de KB/s olarak doldurun. O yöne dokunmamak için bir alanı 0’da bırakın.</li>
+    <li><strong>{{app.win.bar.start}}</strong> düğmesine basın.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>Kuyruk, sınır kadar önemlidir</h2>
-  <p>Bir hız sınırının henüz sığmayan paketleri koyacak bir yere ihtiyacı vardır. Bu, milisaniye cinsinden <strong>{{app.fields.buffer}}</strong> ayarıdır ve bir market kasasındaki kuyruk gibi davranır:</p>
+  <p>Bir hız sınırının henüz sığmayan paketleri koyacak bir yere ihtiyacı vardır. Bu, milisaniye cinsinden <strong>{{app.win.link.buffer}}</strong> ayarıdır ve bir market kasasındaki kuyruk gibi davranır:</p>
   <ul>
     <li><strong>Kısa bir kuyruk</strong>, hat dolar dolmaz paketlerin atılması demektir. Uygulamanız kayıp görür ve hızlı tepki verir.</li>
     <li><strong>Uzun bir kuyruk</strong>, hiçbir şeyin atılmadığı ama her şeyin beklediği anlamına gelir. Uygulamanız bağlantının başarısız olmak yerine giderek yavaşladığını görür; bu, tıkanmış bir ev hattının etkisidir ve bir indirme sürerken görüntülü görüşmenin kötüleşmesinin nedenidir.</li>

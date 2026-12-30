@@ -41,6 +41,7 @@ class Theme(QObject):
         self.chosen, self.active = None, None
         self._colors, self._pixmaps, self._fonts = {}, {}, {}
         self.calm = False                # the system asked for less motion
+        self.blends = True               # it draws windows that can be seen through (``screen.sees_through``)
         self.families = {}               # kind of letters -> the font of this system
         self.signs = []                  # the font for the signs of the chosen language, if it needs one
         self._measure()

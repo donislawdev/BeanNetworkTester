@@ -1,6 +1,7 @@
 """The one request for support (``window/core/support.py``): who gets it, when, and that it comes only once.
 
-It is a promise to a person, so every way it could come twice, too early or in the middle of a work is here.
+It is a promise to a person, so every way it could come twice, too early, at the start or in the middle of a
+work is here.
 """
 import json
 import os
@@ -15,15 +16,18 @@ from hypothesis import strategies as st
 from beantester import paths
 from beantester.gui import assistant_link, links
 from beantester.i18n import T, language_codes, set_language
+from beantester.tool_registry import TOOL_BY_ID
 from beantester.window.core import support
-from beantester.window.core.support import DAYS, MOMENT_MS, SECONDS, Support, Used, read
+from beantester.window.core.pages import PAGES
+from beantester.window.core.support import DAYS, MOMENT_MS, Support, Used, read
+from beantester.window.core.toolbox.base import JobState, Said, ToolState
 
-LONG_USED = {"days": DAYS + 5, "last": "2026-12-01", "seconds": SECONDS * 3}
+LONG_USED = {"days": DAYS + 5, "last": "2026-12-01"}
 
 
 @pytest.fixture
 def program(tmp_path):
-    """With sessions that count, although their traffic is made up."""
+    """What is done in it counts, although its traffic is made up."""
     set_language("en")
     with rig.running(tmp_path) as made:
         made.support.counts = True
@@ -51,6 +55,34 @@ def moment(program):
     return program.desk.offers
 
 
+class Work(ToolState):
+    """A tool whose work a test begins and ends."""
+    on = False
+
+    @property
+    def working(self):
+        return self.on
+
+    def begin(self):
+        self.on = True
+
+    def stop(self):
+        self.on = False
+
+
+def tool(program, how="stop", broken=None):
+    """The work of a tool, from its button to its end."""
+    made = program.tools.states["ping"] = Work(program, TOOL_BY_ID["ping"])
+    made.go()
+    assert program.tools.working == {"ping"}
+    if how == "stop":
+        made.halt()
+    else:                               # it found all there was, or it failed
+        made.on, made.broken = False, broken
+        made.tell()
+    assert not program.tools.working
+
+
 def write(program, **held):
     with open(program.support.usage, "w", encoding="utf-8") as file:
         json.dump(held, file)
@@ -75,10 +107,10 @@ def test_a_person_who_used_it_a_lot_is_asked_once_and_never_again(program):
     assert not os.path.exists(program.support.usage), "after the question nothing is counted"
 
 
-@pytest.mark.parametrize("days, seconds, asked", [
-    (DAYS - 2, SECONDS * 100, False), (DAYS + 100, SECONDS - 600, False), (DAYS - 1, SECONDS, True), (0, 0, False)])
-def test_both_the_days_and_the_hours_have_to_be_there(program, days, seconds, asked):
-    write(program, days=days, last="2026-12-01", seconds=seconds)
+@pytest.mark.parametrize("days, asked", [(0, False), (12, False), (13, True), (500, True)])
+def test_the_fourteenth_day_is_the_first_that_asks(program, days, asked):
+    """The number is a decision of the owner of the program, so it stands here once more."""
+    write(program, days=days, last="2026-12-01")
     session(program)
     assert bool(moment(program)) == asked
     assert asked or counted(program).days == days + 1
@@ -87,12 +119,43 @@ def test_both_the_days_and_the_hours_have_to_be_there(program, days, seconds, as
 def test_the_first_session_begins_the_count(program):
     assert not os.path.exists(program.support.usage)
     session(program)
-    used = counted(program)
-    assert used.days == 1 and used.last == date.today().isoformat() and 0 < used.seconds < 60
+    assert counted(program) == Used(1, date.today().isoformat())
     session(program)
-    assert counted(program).days == 1 and counted(program).seconds > used.seconds, "the same day is one day"
+    tool(program)
+    assert counted(program).days == 1, "the same day is one day"
     with open(program.support.usage, encoding="utf-8") as file:
-        assert set(json.load(file)) == {"days", "last", "seconds"}, "nothing about what was tested"
+        assert set(json.load(file)) == {"days", "last"}, "nothing about what was tested"
+
+
+def test_the_work_of_a_tool_is_use_too(program):
+    """Some never need a session: they come for the ping and the port scan."""
+    write(program, days=DAYS - 1, last="2026-12-01")
+    tool(program, how="by itself")
+    assert counted(program).days == DAYS and moment(program) == [], "a person reads what was found now"
+    tool(program)
+    assert len(moment(program)) == 1
+
+
+def test_a_tool_that_did_nothing_does_not_count(program):
+    write(program, **LONG_USED)
+    before = counted(program)
+    tool(program, how="failed", broken=Said("", {"text": "no such name"}))
+    assert counted(program) == before and moment(program) == []
+    job = JobState(program, TOOL_BY_ID["nat"])
+    assert job.achieved
+    job.left = True                             # planned, and a person did not want it after all
+    assert not job.achieved
+
+
+def test_a_saved_file_is_something_done(program):
+    write(program, **LONG_USED)
+    program.app.exported("no space")
+    program.settle()
+    assert moment(program) == [] and counted(program).days == LONG_USED["days"]
+    program.app.exported("")
+    assert moment(program) == [], "the thread that wrote it asks nothing by itself"
+    program.settle()
+    assert len(moment(program)) == 1
 
 
 def test_sessions_that_are_not_a_persons_are_not_counted(program, monkeypatch):
@@ -100,6 +163,7 @@ def test_sessions_that_are_not_a_persons_are_not_counted(program, monkeypatch):
     before = counted(program)
     program.support.counts = False
     session(program)
+    tool(program)
     program.support.counts = True
     monkeypatch.setattr(assistant_link, "test_running", lambda _app: True)
     session(program)
@@ -113,6 +177,24 @@ def test_a_stand_in_for_the_driver_does_not_count(tmp_path):
 
 
 # -- when ------------------------------------------------------------------------------------------------------------------- #
+def test_the_start_of_the_program_never_asks(program):
+    """Whatever the count says: the window opens, a person looks around in it, changes things and starts."""
+    write(program, **LONG_USED)
+    program.open()
+    for page in PAGES:
+        program.go(page)
+        program.tick()
+        program.settle()
+    program.choose_network("presets.lte")
+    program.session.start()
+    program.session.wait()
+    program.tick()
+    assert program.desk.waiting == [] and program.desk.offers == [] and not program.support.settled
+    program.session.stop()
+    program.session.wait()
+    assert len(moment(program)) == 1, "the same count asks after Stop"
+
+
 def test_a_session_that_ends_by_itself_asks_nothing(program):
     """The person is somewhere else. It is counted, and the next Stop asks."""
     write(program, **LONG_USED)
@@ -144,6 +226,13 @@ def test_a_person_who_is_busy_is_asked_after_another_session(program, monkeypatc
 def test_a_window_closed_during_a_session_counts_it(program):
     program.session.start()
     program.session.wait()
+    program.closing()
+    assert counted(program).days == 1 and program.desk.waiting == []
+
+
+def test_a_window_closed_during_the_work_of_a_tool_counts_it(program):
+    program.tools.states["ping"] = made = Work(program, TOOL_BY_ID["ping"])
+    made.go()
     program.closing()
     assert counted(program).days == 1 and program.desk.waiting == []
 
@@ -223,12 +312,11 @@ def test_a_reset_of_the_window_does_not_ask_again(program):
 # -- the file ----------------------------------------------------------------------------------------------------------------- #
 @pytest.mark.parametrize("data", [
     b"", b"{", b"[]", b"null", b"42", b"[" * 100_000, b"\xff\xfe\x00", b'{"days": 99}',
-    b'{"days": "99", "last": "2026-12-01", "seconds": 99999}', b'{"days": true, "last": "2026-12-01", "seconds": 99999}',
-    b'{"days": 99.5, "last": "2026-12-01", "seconds": 99999}', b'{"days": -3, "last": "2026-12-01", "seconds": 99999}',
-    b'{"days": 99, "last": 5, "seconds": 99999}', b'{"days": 99, "last": "yesterday", "seconds": 99999}',
-    b'{"days": 99, "last": "2026-12-01", "seconds": NaN}', b'{"days": 99, "last": "2026-12-01", "seconds": 1e999}',
-    b'{"days": 99, "last": "2026-12-01", "seconds": null}', b'{"days": 99, "last": "2026-12-01", "seconds": {}}',
-    b'{"days": 1' + b"0" * 400 + b', "last": "2026-12-01", "seconds": 1}', b" " * (1 << 25)])
+    b'{"days": "99", "last": "2026-12-01"}', b'{"days": true, "last": "2026-12-01"}',
+    b'{"days": 99.5, "last": "2026-12-01"}', b'{"days": -3, "last": "2026-12-01"}',
+    b'{"days": NaN, "last": "2026-12-01"}', b'{"days": 1e999, "last": "2026-12-01"}',
+    b'{"days": 99, "last": 5}', b'{"days": 99, "last": "yesterday"}', b'{"days": 99, "last": null}',
+    b'{"days": 1' + b"0" * 400 + b', "last": "2026-12-01"}', b" " * (1 << 25)])
 def test_a_damaged_count_begins_from_nothing(program, data):
     """Never an error, and never a question too early."""
     with open(program.support.usage, "wb") as file:
@@ -248,24 +336,23 @@ JSON = st.recursive(st.none() | st.booleans() | st.integers() | st.floats() | st
                     lambda inner: st.lists(inner, max_size=3) | st.dictionaries(st.text(max_size=8), inner, max_size=4))
 
 
-@given(held=st.fixed_dictionaries({}, optional={"days": JSON, "last": JSON | st.dates().map(str), "seconds": JSON}) | JSON)
+@given(held=st.fixed_dictionaries({}, optional={"days": JSON, "last": JSON | st.dates().map(str)}) | JSON)
 def test_no_content_of_the_file_breaks_the_count(tmp_path_factory, held):
     path = str(tmp_path_factory.mktemp("usage") / "usage.json")
     with open(path, "w", encoding="utf-8") as file:
         json.dump(held, file)
-    used = read(path).after(60, "2026-12-29")
+    used = read(path).after("2026-12-29")
     assert used.last == "2026-12-29" and 0 <= used.days <= support.MOST_DAYS + 1
-    assert 60 <= used.seconds <= support.MOST_SECONDS + 60
 
 
-@given(st.lists(st.tuples(st.floats(-1e6, 1e6), st.dates()), max_size=30))
-def test_a_clock_that_moves_never_counts_more_days_than_sessions(sessions):
+@given(st.lists(st.dates(), max_size=30))
+def test_a_clock_that_moves_never_counts_more_days_than_there_were(days):
     used = Used()
-    for seconds, day in sessions:
-        before, used = used, used.after(seconds, day.isoformat())
-        assert used.days - before.days in (0, 1) and used.seconds >= before.seconds
-        assert used.after(0, day.isoformat()).days == used.days, "the same day twice"
-    assert used.days <= len(sessions)
+    for day in days:
+        before, used = used, used.after(day.isoformat())
+        assert used.days - before.days in (0, 1)
+        assert used.after(day.isoformat()) == used, "the same day twice"
+    assert used.days <= len(days)
 
 
 def test_one_program_only_creates_the_marker(tmp_path):

@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>{{app.app.tabs.tools}}タブで調べる</h2>
-  <p><strong>{{app.app.tabs.tools}}</strong>タブなら、コンソールなしで同じことを調べられます。</p>
+  <h2>{{app.app.tabs.tools}}ページで調べる</h2>
+  <p><strong>{{app.app.tabs.tools}}</strong>ページなら、コンソールなしで同じことを調べられます。</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong>は、このコンピューター上のすべてのTCP・UDPソケットを <code>netstat -ano</code> のように一覧にします。待ち受け中のもの、接続中のもの、その状態、所有するプログラムが分かります。セッションは不要です。<code>lport:8080</code> や <code>state:listen</code> で検索できます。</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong>は、あなたのサーバーが尋ねたことをそのまま調べます。このポートをプログラムは使えるか。8080、<code>80, 443</code> のような一覧、<code>9000-9100</code> のような範囲を入力して <strong>{{app.tools.portcheck.check}}</strong> を押します。<strong>{{app.tools.portcheck.all}}</strong> は 1 から 65535 までのすべてのポートを調べます。各ポートをTCPとUDP、IPv4とIPv6で試し、<strong>{{app.tools.portcheck.verdict.free}}</strong>、<strong>{{app.tools.portcheck.verdict.in_use}}</strong>（プログラムとそのPID付き）、<strong>{{app.tools.portcheck.verdict.reserved}}</strong>のいずれかで示します。</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>持ち主が分かったら</h2>
-  <p>どちらの表でも、行を右クリックすると、そのポートを握っているプログラムを対象に設定できます。入力欄が埋まるだけで、<strong>{{app.buttons.start}}</strong> を押すまで何も変わりません。その先は<a href="../hitotsu-no-apuri/">1つのアプリだけを狙う</a>を参照してください。</p>
+  <p>どちらの表でも、行を右クリックすると、そのポートを握っているプログラムを対象に設定できます。入力欄が埋まるだけで、<strong>{{app.win.bar.start}}</strong> を押すまで何も変わりません。その先は<a href="../hitotsu-no-apuri/">1つのアプリだけを狙う</a>を参照してください。</p>
 </section>
 
 <section>

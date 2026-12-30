@@ -51,7 +51,7 @@
   fault injection for a client and its connection, not for a cluster. If you are looking for chaos
   across services and nodes, that is a different kind of tool, and this one is the piece that breaks
   the network under a single Windows application.</p>
-  <p>Everything is reversible on the spot. STOP restores the network, a time limit does the same, and
+  <p>Everything is reversible on the spot. <strong>{{app.win.bar.stop}}</strong> restores the network, a time limit does the same, and
   a watchdog inside the tool shuts the capture down if the tool itself dies - a fault you injected
   must never outlive the run that injected it.</p>
 </section>

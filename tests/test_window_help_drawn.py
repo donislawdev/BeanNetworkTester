@@ -11,16 +11,19 @@ import window_rig as rig
 rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
-from PySide6.QtCore import Qt, QTimer  # noqa: E402
-from PySide6.QtGui import QFontMetricsF, QTextTable  # noqa: E402
+from PySide6.QtCore import QPoint, QPointF, Qt, QTimer  # noqa: E402
+from PySide6.QtGui import QFontMetricsF  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QLabel  # noqa: E402
 
 from beantester.gui import links  # noqa: E402
 from beantester.i18n import T, language_codes, set_language  # noqa: E402
 from beantester.window.core import help as helps  # noqa: E402
 from beantester.window.core.pages import FOOTER, HIDDEN, PAGES, PLACES  # noqa: E402
 from beantester.window.look.theme import theme  # noqa: E402
+from beantester.window.widgets.base import px  # noqa: E402
 from beantester.window.widgets.ask import Explain  # noqa: E402
+from beantester.window.widgets.keycaps import KeyCaps, KeyLines  # noqa: E402
 from beantester.window.widgets.reading import Reading  # noqa: E402
 
 SMALLEST = (800, 480)
@@ -41,7 +44,8 @@ def read(window, press, look=lambda page: None):
         if page is None:
             return
         waits.stop()
-        seen.append((page.windowTitle(), page.findChild(Reading).toPlainText()))
+        keys = [one.text() for one in page.findChild(KeyLines).findChildren(QLabel)]
+        seen.append((page.about, "\n".join([page.findChild(Reading).toPlainText(), *keys])))
         look(page)
         QTest.keyClick(page, Qt.Key.Key_Escape)
     waits.timeout.connect(at_it)
@@ -147,8 +151,10 @@ def test_a_text_is_never_markup():
     rig.app()
     view = Reading("<b>bold</b> <img src='http://example.invalid/a.png'> &amp;")
     assert view.toPlainText() == "<b>bold</b> <img src='http://example.invalid/a.png'> &amp;"
-    view.put("a", [("<h1>x</h1>", [("<i>F1</i>", "<a href='x'>y</a>")])])
-    assert "<i>F1</i>" in view.toPlainText() and "<a href='x'>" in view.toPlainText()
+    view = Reading("a [<i>name</i>] b", named=("[", "]"))
+    assert view.toPlainText() == "a <i>name</i> b"
+    lines = KeyLines([("F1", "<a href='x'>y</a>")])
+    assert [one.textFormat() for one in lines.findChildren(QLabel)] == [Qt.TextFormat.PlainText]
 
 
 def test_what_stands_further_to_the_right_in_a_text_stands_there_on_the_screen():
@@ -168,20 +174,112 @@ def test_the_number_of_a_step_stands_alone_at_the_left():
     view = Reading("1. " + "a long step " * 20 + "\n12. another\n3.5 of them\n    2. inside")
     how = [line.blockFormat() for line in blocks(view)]
     assert [one.leftMargin() + one.textIndent() for one in how] == [0, 0, 0, theme.size("space_l")]
-    assert how[0].leftMargin() < how[1].leftMargin() and how[2].leftMargin() == 0, "3.5 is no step"
+    assert how[0].leftMargin() == how[1].leftMargin() > 0 and how[2].leftMargin() == 0, "3.5 is no step"
+    assert view.toPlainText().startswith("1. a long") and "12. another" in view.toPlainText(), "it can be copied"
     view.resize(300, 300)
     view.show()
     rulers.wait()
     first = blocks(view)[0].layout()
     assert first.lineCount() > 1 and first.lineAt(1).x() > first.lineAt(0).x()
+    words = first.lineAt(0).cursorToX(3)
+    begins = words[0] if isinstance(words, tuple) else words
+    assert abs(begins - first.lineAt(1).x()) <= 1, "the words of every line begin at one place"
 
 
-def test_the_shortcuts_stand_in_two_columns():
+@pytest.mark.parametrize("chord, keys", [("F1", ["F1"]), ("Ctrl+Shift+F", ["Ctrl", "Shift", "F"]), ("Ctrl++", ["Ctrl", "+"]),
+                                         ("Ctrl+-", ["Ctrl", "-"]), ("Ctrl+1 - 4", ["Ctrl", "1 - 4"]), ("+", ["+"])])
+def test_every_key_of_a_shortcut_is_drawn_apart(chord, keys):
     rig.app()
-    view = Reading()
-    view.put("Text", [("Keys", [("F1", "Help"), ("Ctrl+F", "Search")])])
-    tables = [one for one in view.document().rootFrame().childFrames() if isinstance(one, QTextTable)]
-    assert [(one.rows(), one.columns()) for one in tables] == [(2, 2)]
-    assert tables[0].cellAt(1, 0).firstCursorPosition().block().text() == "Ctrl+F"
-    view.put("Other words")
-    assert view.toPlainText() == "Other words"
+    caps = KeyCaps(chord)
+    assert caps.keys == keys and caps.accessibleName() == chord
+    caps.resize(caps.sizeHint())
+    picture, begins = caps.grab().toImage(), 0
+    scale, ink = picture.devicePixelRatio(), theme.color("text").lightness() - 40
+    for wide in caps.widths():
+        inside = range(int((begins + 3) * scale), int((begins + wide - 3) * scale))
+        assert any(picture.pixelColor(x, y).lightness() > ink for x in inside
+                   for y in range(int(3 * scale), int(picture.height() - 3 * scale))), "an empty key says nothing"
+        begins += wide + px("space_xs")
+    assert begins - px("space_xs") == caps.width()
+
+
+def test_what_the_shortcuts_do_begins_at_one_place():
+    rig.app()
+    lines = KeyLines([("F1", "Help"), ("Ctrl+Shift+PageDown", "Something longer")])
+    lines.show()
+    rulers.wait()
+    assert len({one.x() for one in lines.findChildren(QLabel)}) == 1
+    rig.bury(lines)
+
+
+def test_the_name_of_a_button_stands_out_and_loses_its_quotation_marks(window):
+    for code in language_codes():
+        set_language(code)
+        for page in ("simulation", "live", "connections", "tools", "settings", "about"):
+            text = helps.about(window.program, page)
+            for sign in helps.NAMED:
+                assert text.count(sign) == text.count(helps.NAMED[0]) > 0, (code, page)
+            around = [text[at - 1] for at, one in enumerate(text) if at and one == helps.NAMED[0]]
+            around += [text[at + 1] for at, one in enumerate(text[:-1]) if one == helps.NAMED[1]]
+            assert not set(around) & set("\"\N{LEFT DOUBLE QUOTATION MARK}\N{RIGHT DOUBLE QUOTATION MARK}"
+                                         "\N{DOUBLE LOW-9 QUOTATION MARK}\N{LEFT CORNER BRACKET}\N{RIGHT CORNER BRACKET}"
+                                         "\N{LEFT-POINTING DOUBLE ANGLE QUOTATION MARK}"
+                                         "\N{RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK}"), (code, page)
+    set_language("en")
+    view = Reading("Press <Start> now", named=("<", ">"))
+    parts = blocks(view)[0].begin()
+    drawn = []
+    while not parts.atEnd():
+        drawn.append((parts.fragment().text(), parts.fragment().charFormat().fontWeight() > 500))
+        parts += 1
+    assert drawn == [("Press ", False), ("Start", True), (" now", False)]
+
+
+def test_the_words_of_the_help_have_no_scroll_bar_when_all_of_them_are_seen(window):
+    """A tester took a bar beside the whole text for a sign that more of it was hidden below."""
+    seen = []
+
+    def look(page):
+        rulers.wait()               # the bar came with the second layout, after the window was shown
+        words, bar = page.findChild(Reading), page.findChild(Reading).verticalScrollBar()
+        seen.append((bar.isVisible(), words.height() >= words.height_at(words.viewport().width())))
+
+    for page in ("simulation", "live"):
+        window.program.go(page)
+        read(window, window.help, look)
+    assert seen == [(False, True)] * 2
+
+
+@pytest.mark.parametrize("beside", [None, ("Keys", [("F1", "Help")])])
+def test_a_page_of_help_scrolls_by_the_wheel_and_by_the_keys(window, beside):
+    """With the shortcuts beside the words both scroll together, and the words must not keep the wheel to themselves."""
+    made = Explain(window, "A", "A line of words.\n\n" * 60, keys=beside)
+    made.show()
+    made.resize(made.width(), px("dialog_height") // 2)
+    made.activateWindow()
+    rulers.wait(20)
+    bar, seen = made.main.verticalScrollBar(), []
+    # as from the system: a wheel event that is only sent to a widget goes to nobody above it
+    over = made.view.viewport().mapTo(made, QPoint(20, 20))
+    for act in (lambda: QTest.wheelEvent(made.windowHandle(), QPointF(over), QPoint(0, -120)),
+                lambda: QTest.keyClick(made.view, Qt.Key.Key_PageDown),
+                lambda: QTest.keyClick(made.view, Qt.Key.Key_Down)):
+        bar.setValue(0)
+        act()
+        rulers.wait(5)
+        seen.append(bar.value())
+    assert min(seen) > 0, seen
+    rig.bury(made)
+
+
+def test_a_page_of_help_is_as_high_as_its_words_need(window):
+    short, long = (Explain(window, "A", text) for text in ("One line.", "A line.\n\n" * 200))
+    assert short.height() < long.height() <= window.screen().availableGeometry().height()
+    for made in (short, long):
+        made.show()
+        rulers.wait()
+    assert short.view.verticalScrollBar().maximum() == 0 and long.view.verticalScrollBar().maximum() > 0
+    room = short.view.height() - short.view.height_at(short.view.viewport().width())
+    assert 0 <= room <= px("facts_least"), "no empty half of a window"
+    for made in (short, long):
+        rig.bury(made)

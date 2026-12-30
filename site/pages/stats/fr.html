@@ -1,27 +1,34 @@
 <section class="hero">
   <h1>Statistiques, connexions et fichiers CSV expliqués</h1>
-  <p class="lead">Ce que compte chaque compteur de l’onglet {{app.app.tabs.statistics}}, ce que
-  contient chaque colonne de l’onglet {{app.app.tabs.connections}} et ce qu’il y a dans chaque
+  <p class="lead">Ce que compte chaque compteur de la page {{app.win.page.live}}, ce que
+  contient chaque colonne de la page {{app.app.tabs.connections}} et ce qu’il y a dans chaque
   fichier CSV que le programme enregistre. Les noms et les colonnes CSV sont lus dans le programme
   au moment où cette page est générée.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="La page {{app.win.page.live}} pendant une session : la vitesse actuelle, les paquets, la part non remise, un graphique et les compteurs"></a>
+  <figcaption>Une session qui imite le réseau d’un café bondé.</figcaption>
+</figure>
+
 <section>
-  <h2>Les compteurs de l’onglet {{app.app.tabs.statistics}}</h2>
-  <p>Le téléchargement, l’envoi et la file d’attente montrent ce qui se passe en ce moment ; tous
-  les autres compteurs s’additionnent depuis le début de la session. Chacun a aussi une colonne dans
-  le CSV des statistiques, indiquée ci-dessous.</p>
+  <h2>Les compteurs de la page {{app.win.page.live}}</h2>
+  <p>Le téléchargement, l’envoi et la file d’attente montrent ce qui se passe en ce moment ; tous les
+  autres compteurs s’additionnent depuis le début de la session. Quand un compteur a aussi une
+  colonne dans le CSV des statistiques, le nom de la colonne est écrit dessous.</p>
   {{page.counter_reference}}
   <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} et {{app.stats.send_failed}} sont des
   paquets que l’outil a perdus lui-même, pas la dégradation que vous avez demandée. Ils gardent
-  exact le compte des paquets vus, livrés et rejetés, mais ne font pas partie de la perte effective :
-  si l’un d’eux dépasse zéro, une partie de la perte que vous mesurez vient de l’outil. Un clic droit
-  sur une valeur la copie, et {{app.buttons.copy_counters}} copie chaque ligne telle qu’elle
-  s’affiche à l’écran, pratique pour un rapport de bug.</p>
+  exact le compte des paquets vus, livrés et rejetés, mais ne comptent pas dans
+  <strong>{{app.win.live.lost}}</strong> : si l’un d’eux dépasse zéro, une partie de la perte que
+  vous mesurez vient de l’outil. Un clic droit sur une valeur la copie, et {{app.win.live.copy_all}}
+  copie chaque ligne telle qu’elle s’affiche à l’écran, pratique pour un rapport de bug.</p>
 </section>
 
 <section>
-  <h2>Les colonnes de l’onglet {{app.app.tabs.connections}}</h2>
+  <h2>Les colonnes de la page {{app.app.tabs.connections}}</h2>
   <p>Une ligne par connexion, chaque colonne se trie par son en-tête, et chaque en-tête porte la
   même explication en infobulle.</p>
   {{page.column_reference}}
@@ -29,15 +36,18 @@
 
 <section>
   <h2>Où vont les fichiers CSV</h2>
-  <p>{{app.buttons.export_csv}} dans l’onglet {{app.app.tabs.statistics}} ajoute une ligne à un
-  fichier dans votre propre dossier : <code>%LOCALAPPDATA%\BeanNetworkTester</code> sous Windows,
+  <p>{{app.buttons.export_csv}} sur la page {{app.win.page.live}} vous laisse choisir quoi
+  enregistrer : les compteurs avec les détails de la session, la vitesse au fil du temps ou les
+  événements, chacun dans le fichier de votre choix. Pour réunir plusieurs moments dans un même
+  tableau, il peut aussi ajouter une ligne de compteurs à un fichier de votre propre dossier :
+  <code>%LOCALAPPDATA%\BeanNetworkTester</code> sous Windows,
   <code>~/.config/BeanNetworkTester</code> pour le paquet Linux, et le dossier du projet quand il
   tourne depuis les sources. Définissez <code>BEAN_DATA_DIR</code> pour le placer ailleurs. Chaque
   ligne contient l’heure, si la capture était restreinte, puis les compteurs, sous les noms indiqués
   plus haut.</p>
-  <p>L’export d’un tableau, {{app.buttons.export_conns}} ou {{app.tools.sockets.export}} dans les
-  outils, demande où enregistrer et propose un nom contenant la date et l’heure, pour qu’un deuxième
-  export ne remplace pas le premier. Le journal indique le chemin complet de chaque fichier que le
+  <p>L’export d’un tableau, {{app.win.conn.export}} ou {{app.tools.common.export}} dans les outils,
+  demande où enregistrer et propose un nom contenant la date et l’heure, pour qu’un deuxième export
+  ne remplace pas le premier. Le journal indique le chemin complet de chaque fichier que le
   programme enregistre.</p>
 </section>
 

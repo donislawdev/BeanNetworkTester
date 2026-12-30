@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Un ping în direct pierde pachete și capătă întârziere cât timp rulează instrumentul">
-  <figcaption>Adăugarea de întârziere și pierdere de pachete la o conexiune în funcțiune.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Pagina {{app.win.page.simulation}}: carduri cu rețele gata făcute, precum 4G, WiFi slab și tren, iar sub ele viteza, latența și pierderile"></a>
+  <figcaption>Alege o rețea de imitat, schimbă-i valorile dacă vrei și pornește sesiunea.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Descarcă zip-ul de pe pagina de versiuni și dezarhivează-l oriunde.</li>
     <li>Pornește <code>BeanNetworkTester.exe</code>. Cere singur drepturile de administrator, pentru că captura traficului are nevoie de ele.</li>
-    <li>Alege un profil gata făcut, precum „{{app.presets.3g}}”, apasă {{app.buttons.start}} și folosește-ți aplicația.</li>
+    <li>Alege o rețea gata făcută, precum „{{app.presets.3g}}”, apasă
+    <strong>{{app.win.bar.start}}</strong> și folosește-ți aplicația.</li>
   </ol>
   <p>Rulează și pe Linux, dintr-un pachet .tar.gz. Pagina <a href="simulare-retea-pe-linux/">Rețea proastă pe Linux</a> spune de ce are nevoie și ce e diferit acolo.</p>
   <p>Există un mod text în același fișier, deci totul merge și într-un pipeline. O singură comandă ajunge ca să verifici dacă serviciul tău rezistă la 10% pierdere de pachete:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Instrumente de rețea în aceeași fereastră</h2>
-  <p>Fila {{app.app.tabs.tools}} răspunde la întrebările de dinainte și de după un test, fără să instalezi un al doilea program:</p>
+  <p>Pagina {{app.app.tabs.tools}} răspunde la întrebările de dinainte și de după un test, fără să instalezi un al doilea program:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: un <a href="ping-continuu/">ping continuu</a> cu grafic, jitter și pierdere de pachete.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: un <a href="scanner-de-porturi/">scanner de porturi TCP și UDP</a> pentru alt computer.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: un <a href="test-tip-nat/">test al tipului de NAT</a> și o verificare a serverului TURN folosit de apelurile tale.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> și <strong>{{app.tools.portcheck.tab}}</strong>: <a href="ce-program-foloseste-un-port/">ce program ține un port</a> pe acest computer și dacă un port e liber.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="Pagina {{app.app.tabs.tools}}: instrumentele pe grupuri, fiecare cu o propoziție despre ce face"></a>
+    <figcaption>Instrumentele nu au nevoie de o sesiune. Niciunul nu trimite nimic până nu îi apeși butonul.</figcaption>
+  </figure>
   <p>Vii de la alt instrument? Vezi paginile despre <a href="alternativa-clumsy/">Clumsy</a>, <a href="netem-pentru-windows/">netem</a> și <a href="alternativa-newt/">NEWT</a>.</p>
 </section>
 

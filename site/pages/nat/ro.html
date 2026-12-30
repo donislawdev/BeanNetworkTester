@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Ce tip de NAT am și se va conecta un apel?</h1>
-  <p class="lead">Apelurile video, jocurile și aplicațiile WebRTC leagă două dispozitive direct când routerele dintre ele permit asta, iar când nu, trec printr-un releu, un server TURN. Instrumentul {{app.tools.nat.tab}} din fila {{app.app.tabs.tools}} îți spune în câteva secunde care este cazul rețelei tale, chiar de pe computerul tău.</p>
+  <p class="lead">Apelurile video, jocurile și aplicațiile WebRTC leagă două dispozitive direct când routerele dintre ele permit asta, iar când nu, trec printr-un releu, un server TURN. Instrumentul {{app.tools.nat.tab}} din pagina {{app.app.tabs.tools}} îți spune în câteva secunde care este cazul rețelei tale, chiar de pe computerul tău.</p>
 </section>
 
 <section>
   <h2>Cum îl pornești</h2>
   <ol>
-    <li>Deschide fila {{app.app.tabs.tools}}, apoi {{app.tools.group.network}} și {{app.tools.nat.tab}}.</li>
+    <li>Deschide pagina {{app.app.tabs.tools}}, apoi {{app.tools.group.network}} și {{app.tools.nat.tab}}.</li>
     <li>Un server STUN și un server TURN sunt deja completate (cele ale Cloudflare). Scrie-le pe ale tale dacă apelurile tale folosesc altele.</li>
     <li>Apasă <strong>{{app.tools.nat.start}}</strong>. După câteva secunde tabelul se completează, iar un rând deasupra lui rezumă rezultatul în cuvinte simple.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Dacă routerul lasă să intre datagrame de la o adresă căreia acest computer nu i-a trimis nimic (filtrarea).</li>
     <li>Nimic despre un singur router când în spatele lui mai este un NAT. În spatele NAT-ului unui furnizor sau al unui VPN, rezultatul descrie tot lanțul.</li>
-    <li>Nu citește și nu schimbă nimic pe router. Cele două servere văd adresa publică a rețelei tale, iar <strong>{{app.tools.nat.copy}}</strong> copiază tabelul în engleză, cu acea adresă în el.</li>
+    <li>Nu citește și nu schimbă nimic pe router. Cele două servere văd adresa publică a rețelei tale, iar <strong>{{app.tools.common.copy}}</strong> copiază tabelul în engleză, cu acea adresă în el.</li>
   </ul>
 </section>
 
 <section>
   <h2>Apoi testează apelul pe o rețea proastă</h2>
-  <p>Odată ce știi pe ce drum merge un apel, pagina de control poate îndrepta latența și pierderile spre o singură parte a lui: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} sau {{app.fields.call_media}}. Așa vezi dacă un apel rezistă unei verificări lente a conexiunii fără să strice sunetul și imaginea, sau invers. Restul țintirii este descris în <a href="../tinteste-o-aplicatie/">țintește o aplicație</a>.</p>
-  <p>Ca să vezi dacă un apel sau un joc se conectează în spatele unui router care lasă să intre doar răspunsuri, pornește <strong>{{app.fields.nat_filter}}</strong> la {{app.frames.advanced}}. Ca să vezi dacă un apel găsește alt drum când unul este blocat, folosește <a href="../scenarii-in-timp/">scara pentru apeluri</a>.</p>
+  <p>Odată ce știi pe ce drum merge un apel, pagina {{app.win.page.simulation}} poate îndrepta latența
+  și pierderile spre o singură parte a lui: {{app.fields.call_checks}},
+  {{app.fields.call_turn_control}} sau {{app.fields.call_media}}. Așa vezi dacă un apel rezistă unei
+  verificări lente a conexiunii fără să strice sunetul și imaginea, sau invers. Restul țintirii este
+  descris în <a href="../tinteste-o-aplicatie/">țintește o aplicație</a>.</p>
+  <p>Ca să vezi dacă un apel sau un joc se conectează în spatele unui router care lasă să intre doar răspunsuri, pornește <strong>{{app.win.name.nat_filter}}</strong> la {{app.win.tab.block}}. Ca să vezi dacă un apel găsește alt drum când unul este blocat, folosește <a href="../scenarii-in-timp/">scara pentru apeluri</a>.</p>
 </section>
 
 <section class="closing">

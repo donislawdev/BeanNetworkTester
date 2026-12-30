@@ -1,27 +1,35 @@
 <section class="hero">
   <h1>Statistieken, verbindingen en CSV-bestanden uitgelegd</h1>
-  <p class="lead">Wat elke teller op het tabblad {{app.app.tabs.statistics}} telt, wat elke kolom van
-  het tabblad {{app.app.tabs.connections}} bevat en wat er in elk CSV-bestand staat dat het programma
+  <p class="lead">Wat elke teller op de pagina {{app.win.page.live}} telt, wat elke kolom van
+  de pagina {{app.app.tabs.connections}} bevat en wat er in elk CSV-bestand staat dat het programma
   opslaat. De namen en de CSV-kolommen worden uit het programma gelezen wanneer deze pagina wordt
   gebouwd.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="De pagina {{app.win.page.live}} tijdens een sessie: de snelheid nu, de pakketten, het niet afgeleverde deel, een grafiek en de tellers"></a>
+  <figcaption>Een sessie die het netwerk van een druk café nabootst.</figcaption>
+</figure>
+
 <section>
-  <h2>De tellers op het tabblad {{app.app.tabs.statistics}}</h2>
-  <p>Download, upload en de wachtrij laten zien wat er nu gebeurt; elke andere teller telt op vanaf
-  het begin van de sessie. Elke teller heeft ook een kolom in de statistieken-CSV, die hieronder
-  wordt genoemd.</p>
+  <h2>De tellers op de pagina {{app.win.page.live}}</h2>
+  <p>Download, upload en de wachtrij laten zien wat er nu gebeurt; elke andere teller telt op vanaf het
+  begin van de sessie. Heeft een teller ook een kolom in de statistieken-CSV, dan staat de naam van
+  de kolom eronder.</p>
   {{page.counter_reference}}
-  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} en {{app.stats.send_failed}} zijn
-  pakketten die de tool zelf kwijtraakte, niet de verstoring waar je om vroeg. Ze houden de telling
-  van geziene, afgeleverde en weggegooide pakketten eerlijk, maar horen niet bij het effectieve
-  verlies: staat er een boven nul, dan komt een deel van het verlies dat je meet van de tool. Klik met
-  de rechtermuisknop op een waarde om die te kopiëren, of gebruik {{app.buttons.copy_counters}} om
-  elke regel te kopiëren zoals die op het scherm staat, handig voor een foutmelding.</p>
+  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} en {{app.stats.send_failed}} zijn pakketten
+  die de tool zelf kwijtraakte, niet de verstoring waar je om vroeg. Ze houden de telling van
+  geziene, afgeleverde en weggegooide pakketten eerlijk, maar tellen niet mee in
+  <strong>{{app.win.live.lost}}</strong>: staat er een boven nul, dan komt een deel van het verlies
+  dat je meet van de tool. Klik met de rechtermuisknop op een waarde om die te kopiëren, of gebruik
+  {{app.win.live.copy_all}} om elke regel te kopiëren zoals die op het scherm staat, handig voor een
+  foutmelding.</p>
 </section>
 
 <section>
-  <h2>De kolommen van het tabblad {{app.app.tabs.connections}}</h2>
+  <h2>De kolommen van de pagina {{app.app.tabs.connections}}</h2>
   <p>Eén regel per verbinding, elke kolom is te sorteren via de kop, en elke kop draagt dezelfde
   uitleg als tooltip.</p>
   {{page.column_reference}}
@@ -29,15 +37,17 @@
 
 <section>
   <h2>Waar de CSV-bestanden terechtkomen</h2>
-  <p>{{app.buttons.export_csv}} op het tabblad {{app.app.tabs.statistics}} voegt een regel toe aan één
-  bestand in je eigen map: <code>%LOCALAPPDATA%\BeanNetworkTester</code> op Windows,
-  <code>~/.config/BeanNetworkTester</code> bij het Linux-pakket en de projectmap bij starten vanuit de
-  broncode. Stel <code>BEAN_DATA_DIR</code> in om het ergens anders te bewaren. Elke regel bevat de
-  tijd, of het onderscheppen was ingeperkt, en daarna de tellers, onder de namen die hierboven
-  staan.</p>
-  <p>Het exporteren van een tabel, {{app.buttons.export_conns}} of {{app.tools.sockets.export}} in de
-  tools, vraagt waar je wilt opslaan en stelt een naam met datum en tijd voor, zodat een tweede export
-  de eerste niet vervangt. Het logboek noemt het volledige pad van elk bestand dat het programma
+  <p>{{app.buttons.export_csv}} op de pagina {{app.win.page.live}} laat je kiezen wat je opslaat: de
+  tellers met de sessiegegevens, de snelheid in de tijd of de gebeurtenissen, elk in een bestand
+  naar keuze. Om meerdere momenten in één tabel te verzamelen, kan de knop ook één regel met de
+  tellers toevoegen aan een bestand in je eigen map: <code>%LOCALAPPDATA%\BeanNetworkTester</code>
+  op Windows, <code>~/.config/BeanNetworkTester</code> bij het Linux-pakket en de projectmap bij
+  starten vanuit de broncode. Stel <code>BEAN_DATA_DIR</code> in om het ergens anders te bewaren.
+  Elke regel bevat de tijd, of het onderscheppen was ingeperkt, en daarna de tellers, onder de namen
+  die hierboven staan.</p>
+  <p>Het exporteren van een tabel, {{app.win.conn.export}} of {{app.tools.common.export}} in de tools,
+  vraagt waar je wilt opslaan en stelt een naam met datum en tijd voor, zodat een tweede export de
+  eerste niet vervangt. Het logboek noemt het volledige pad van elk bestand dat het programma
   opslaat.</p>
 </section>
 

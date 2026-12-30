@@ -14,9 +14,10 @@ from hypothesis import strategies as st
 
 from beantester import hotkeys
 from beantester.gui.prefs import ui_key
+from beantester.presets import PRESETS
 from beantester.settings import DEFAULT_SETTINGS
 from beantester.window.core import form as form_module
-from beantester.window.core import keys, questions, summary, tables
+from beantester.window.core import keys, networks, questions, summary, tables
 from beantester.window.core.form import FIELDS, read
 from beantester.window.core.pages import PAGES
 from beantester.window.core.prefs import KNOWN, SCALES
@@ -95,9 +96,23 @@ def test_a_file_and_the_way_back(program, first, second):
         form.applied = None
 
 
+# -- the networks on the page ---------------------------------------------------------------------------------- #
+@given(liked=st.sets(st.sampled_from(sorted(PRESETS))), own=st.integers(0, 12),
+                  chosen=st.sampled_from(["", "gone", "Own 0", *PRESETS]))
+def test_any_choice_of_networks_makes_a_list_without_doubles(liked, own, chosen):
+    made = networks.Networks.__new__(networks.Networks)
+    names = [f"Own {at}" for at in range(own)]
+    made.names, made.favourites = lambda: names, lambda: [name for name in PRESETS if name in liked]
+    made.get = lambda name: name in PRESETS or name in names
+    shown = made.quick(chosen)
+    assert len(set(shown)) == len(shown) >= len(networks.QUICK) and shown[0] == "presets.perfect"
+    assert liked <= set(shown) and len(shown) <= max(len(networks.QUICK), len(liked) + 2)
+    assert (chosen in shown) == bool(chosen and made.get(chosen)) or chosen == ""
+
+
 # -- the settings file ------------------------------------------------------------------------------------- #
 OWN = ["page", "conn_sort", "event_sort", "profile", "language", "tables", "main_window", "overlay.pos",
-       "recent_targets", "favourite_networks", "folded_networks"]
+       "recent_targets", "favourite_networks", "open_cards"]
 files = st.dictionaries(st.sampled_from(OWN + [ui_key(key) for key in KNOWN]), json_values, max_size=6)
 GOOD = json.dumps({"page": "live", "language": "pl", ui_key("theme"): "ocean", ui_key("interface_size"): 125,
                    "conn_sort": {"col": "proc", "reverse": False},

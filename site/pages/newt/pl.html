@@ -19,20 +19,20 @@
   <table>
     <tr><th>W NEWT</th><th>Ustawienie w oknie</th><th>Flaga</th></tr>
     <tr><td>Opóźnienie (latency)</td><td>{{app.fields.latency}}, a {{app.fields.jitter}} dla opóźnienia, które się zmienia</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Przepustowość (bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>Kolejka (queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Utrata pakietów (packet loss)</td><td>{{app.fields.loss}}, a {{app.fields.loss_burst}} dla strat, które przychodzą seriami</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Przepustowość (bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>Kolejka (queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Utrata pakietów (packet loss)</td><td>{{app.fields.loss}}, a {{app.win.link.loss_burst}} dla strat, które przychodzą seriami</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Zmiana kolejności (reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Błędy (errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Rozłączanie i łączenie</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>Filtr po adresie IP</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Filtr po protokole</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} albo {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Rozłączanie i łączenie</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>Filtr po adresie IP</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Filtr po protokole</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} albo {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Prędkość.</strong> Pola limitu prędkości są w KB/s, gdzie K = 1024: 122 to około 1 Mbit/s, a 1221 około 10 Mbit/s. Dłuższa tabela jest na <a href="../netem-dla-windows/">stronie o netem</a>.</li>
-    <li><strong>Kolejka.</strong> {{app.fields.buffer}} to czas w milisekundach, a nie liczba pakietów.</li>
-    <li><strong>Zmiana kolejności.</strong> Nie ma procentu zmiany kolejności. Skok zatrzymuje jeden pakiet, więc te wysłane po nim go wyprzedzają, a licznik pakietów poza kolejnością na stronie {{app.app.tabs.statistics}} pokazuje, czy tak się naprawdę stało.</li>
-    <li><strong>Oba kierunki.</strong> Każda wartość działa w drodze tam i z powrotem, więc <code>--latency 100</code> dodaje do pingu około 200 ms. Żeby ustawić kierunki osobno, zaznacz {{app.fields.asym}} albo dodaj <code>--asym</code> i flagi kończące się na <code>-up</code>.</li>
+    <li><strong>Kolejka.</strong> {{app.win.link.buffer}} to czas w milisekundach, a nie liczba pakietów.</li>
+    <li><strong>Zmiana kolejności.</strong> Nie ma procentu zmiany kolejności. Skok zatrzymuje jeden pakiet, więc te wysłane po nim go wyprzedzają, a licznik pakietów poza kolejnością na stronie {{app.win.page.live}} pokazuje, czy tak się naprawdę stało.</li>
+    <li><strong>Oba kierunki.</strong> Każda wartość działa w drodze tam i z powrotem, więc <code>--latency 100</code> dodaje do pingu około 200 ms. Żeby ustawić kierunki osobno, zaznacz {{app.win.name.asym}} albo dodaj <code>--asym</code> i flagi kończące się na <code>-up</code>.</li>
   </ul>
   <p>Typowe łącze z NEWT jako jedna komenda, wycelowana w jeden program na dwie minuty:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

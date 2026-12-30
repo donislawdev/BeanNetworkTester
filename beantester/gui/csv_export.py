@@ -32,6 +32,9 @@ from ..utils import formula_safe
 from ..views import (avg_packet_bytes, connection_proc, filter_sort_connections,
                      scoped_packets)
 
+# the name a failed write is noted under in the crash log
+NOTED = "gui.csv_export"
+
 # Internal stat keys are engine-speak ("seen"); a CSV is read by people and
 # by spreadsheets, so it gets column names that mean something.
 CSV_COLUMNS = {"seen": "packets_seen", "scoped_seen": "packets_in_scope",
@@ -118,6 +121,7 @@ def _ask_with_tk(parent, title, folder, name, ext):
 
 
 def export_stats(app):
+    """True = the line is in the file."""
     snap = app.engine.stats_snapshot()
     info = app.engine.session_info()
     session_cells = [session_value(k, info)
@@ -147,8 +151,10 @@ def export_stats(app):
         # The WHOLE path, not just the file name: these files no longer sit next to
         # the executable, so the name alone would leave the user hunting for them.
         app.log(f"{T('log.stats_saved_to')} {CSV_FILE}")
+        return True
     except Exception as e:
         app.log(f"{T('log.csv_error')}: {e}")
+        return False
 
 # Mirrors the table's columns so the export is the table, on disk. Raw bytes,
 # not KB: a CSV is read by a spreadsheet or a script, where exact, summable
@@ -179,6 +185,20 @@ CONN_CSV_HEADER = ["process", "pid", "proto", "remote_ip", "remote_port",
 # path; the person picks the file now, and one at a time still keeps a double click
 # from writing the same snapshot twice.
 _EXPORT_LOCK = threading.Lock()
+PATIENCE_S = 10
+
+
+class Writer(threading.Thread):
+    """One CSV file on its way to the disk."""
+
+
+def wait_for_files(most_s=PATIENCE_S):
+    """The window is closed and the program ends: the files a person asked for are finished first. A disk that
+    does not answer holds it no longer than ``most_s``."""
+    until = time.monotonic() + most_s
+    for one in threading.enumerate():
+        if isinstance(one, Writer):
+            one.join(max(0.0, until - time.monotonic()))
 
 
 def export_connections(app):
@@ -186,7 +206,7 @@ def export_connections(app):
 
     The display row-limit is a rendering cap, not part of what the user asked
     to see, so the export carries every filtered row - sorted the same way the
-    table is. The file is written whole or not at all (``_replace_csv``): it is a
+    table is. The file is written whole or not at all (``replace_csv``): it is a
     snapshot of "the connections as they are now", not an append log like the
     stats CSV. Where: the person says (``ask_path``).
 
@@ -221,8 +241,8 @@ def export_connections(app):
     except BaseException:
         _EXPORT_LOCK.release()
         raise
-    worker = threading.Thread(target=_write_connections, args=(app, payload),
-                              name="conns-csv", daemon=True)
+    worker = Writer(target=_write_connections, args=(app, payload),
+                    name="conns-csv", daemon=True)
     worker.start()
     return worker
 
@@ -256,12 +276,12 @@ def _write_connections_now(app, payload):
         now=now, proc_map=proc_map, limit=0)
     path = payload["path"]
     try:
-        _replace_csv(path, CONN_CSV_HEADER, (_connection_cells(c, now, proc_map) for c in rows))
+        replace_csv(path, CONN_CSV_HEADER, (_connection_cells(c, now, proc_map) for c in rows))
     except Exception as e:
-        crashlog.note(e, "gui.csv_export")
-        app.log(f"{T('log.csv_error')}: {e}")
+        crashlog.note(e, NOTED)
+        _written(app, f"{T('log.csv_error')}: {e}", str(e) or type(e).__name__)
         return
-    app.log(f"{T('log.conns_saved_to')} {path} ({len(rows)})")
+    _written(app, f"{T('log.conns_saved_to')} {path} ({len(rows)})")
 
 
 def _connection_cells(c, now, proc_map):
@@ -283,7 +303,32 @@ def _connection_cells(c, now, proc_map):
         c.get("ice") or "", scoped_packets(c))]
 
 
-def _replace_csv(path, header, rows):
+def _written(app, line, fault=""):
+    """Worker thread: how an export ended. The log has the line, and the window that can say more than that
+    (``window/core/shared.py``) hears of it too."""
+    app.log(line)
+    tell = getattr(app, "exported", None)
+    if tell is not None:
+        tell(fault)
+
+
+def write_aside(app, path, header, rows, line):
+    """``rows``, ready made, to ``path`` on a worker of its own: a slow disk must not hold the window. ``line``
+    is what the log says when they are there. Returns the worker."""
+    def work():
+        try:
+            replace_csv(path, header, rows)
+        except Exception as e:
+            crashlog.note(e, NOTED)
+            _written(app, f"{T('log.csv_error')}: {e}", str(e) or type(e).__name__)
+        else:
+            _written(app, line)
+    worker = Writer(target=work, name="live-csv", daemon=True)
+    worker.start()
+    return worker
+
+
+def replace_csv(path, header, rows):
     """Put a CSV of ``header`` and ``rows`` at ``path`` whole, or leave the one
     there as it was. Raises what went wrong, with nothing left behind.
 
@@ -341,7 +386,7 @@ def _start(app, lock, default, write, args, name):
         if not path:
             lock.release()
             return None
-        worker = threading.Thread(target=write, args=(*args, path), name=name, daemon=True)
+        worker = Writer(target=write, args=(*args, path), name=name, daemon=True)
         worker.start()
     except BaseException:
         lock.release()
@@ -351,16 +396,16 @@ def _start(app, lock, default, write, args, name):
 
 def _write_table(app, lock, saved_key, header, items, cells, path):
     """Worker thread: one Tools-tab table to its file, a row of ``cells(item)`` each, and the
-    log line that says so. The connections snapshot's write (``_replace_csv``), so a failure
+    log line that says so. The connections snapshot's write (``replace_csv``), so a failure
     leaves a file that was there whole. The rows are made in here too: one that cannot be is
     said in the log like any other failure, and the lock is let go."""
     try:
         rows = [cells(item) for item in items]
-        _replace_csv(path, header, rows)
-        app.log(f"{T(saved_key)} {path} ({len(rows)})")
+        replace_csv(path, header, rows)
+        _written(app, f"{T(saved_key)} {path} ({len(rows)})")
     except Exception as e:
-        crashlog.note(e, "gui.csv_export")
-        app.log(f"{T('log.csv_error')}: {e}")
+        crashlog.note(e, NOTED)
+        _written(app, f"{T('log.csv_error')}: {e}", str(e) or type(e).__name__)
     finally:
         lock.release()
 

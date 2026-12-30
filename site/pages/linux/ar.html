@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>لا تنتقل كل الأرقام كما هي. يؤخّر netem ما يغادر الواجهة فقط، أما هذه الأداة فتلتقط الاتجاهين، لذلك يضيف <code>--latency 100</code> نحو 200 ms إلى زمن الذهاب والإياب: أضف <code>--filter out</code> لتأخير ما يخرج فقط. سرعة netem بالبت في الثانية، وحدّ السرعة هنا بالكيلوبايت في الثانية. تشرح <a href="../netem-lil-windows/">صفحة netem</a> كل فرق.</p>
 </section>
@@ -38,7 +38,9 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>ما الذي يحتاجه</h2>
   <ul>
-    <li><strong>الحزمة</strong> من صفحة الإصدارات، وهي ملف <code>.tar.gz</code> فيه Python وTk خاصّان به. تُبنى على Ubuntu 24.04 وتُفحص على Ubuntu 24.04 و26.04 لمعمارية x86_64، وتحتاج إلى glibc 2.38 أو أحدث.</li>
+    <li><strong>الحزمة</strong> من صفحة الإصدارات، وهي ملف <code>.tar.gz</code> فيه Python وQt خاصّان
+    به. تُبنى على Debian 12 وتُفحص على Ubuntu 24.04 و26.04 لمعمارية x86_64، وتحتاج إلى glibc 2.35 أو
+    أحدث.</li>
     <li><strong>النواة</strong>: Linux 5.10 أو أحدث، مبنية مع BTF. يعمل الالتقاط عبر eBPF.</li>
     <li><strong>صلاحيات root</strong>، أو القدرات CAP_BPF وCAP_PERFMON وCAP_NET_ADMIN وCAP_NET_RAW. تطلب النافذة كلمة مرور المسؤول في مربع حوار سطح المكتب نفسه، ويحتاج سطر الأوامر إلى <code>sudo</code>، ولا يحتاج <code>--simulate</code> إلى أيّ منهما.</li>
   </ul>
@@ -51,7 +53,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>أدوات الشبكة تعمل على Linux أيضًا</h2>
-  <p>يجيب تبويب {{app.app.tabs.tools}} عن الأسئلة قبل الاختبار وأثناءه: {{app.tools.ping.tab}} (ping متواصل مع رسم بياني)، و{{app.tools.nat.tab}}، و{{app.tools.portscan.tab}}، و{{app.tools.sockets.tab}}، و{{app.tools.portcheck.tab}}، و{{app.tools.tcphealth.tab}} (ما تحفظه النواة لكل اتصال، كما يعرضه <code>ss -ti</code>)، و{{app.tools.adapters.tab}} (كما يعرضها <code>ip addr</code> و<code>ip route</code>). لا يحتاج {{app.tools.tcphealth.tab}} و{{app.tools.adapters.tab}} إلى <code>sudo</code>، ولا يحتاج إليه {{app.tools.ping.tab}} إلا حيث لا يسمح النظام لمجموعتك بإرسال ping، كما في Ubuntu 24.04.</p>
+  <p>تجيب صفحة {{app.app.tabs.tools}} عن الأسئلة قبل الاختبار وأثناءه: {{app.tools.ping.tab}} (ping متواصل مع رسم بياني)، و{{app.tools.nat.tab}}، و{{app.tools.portscan.tab}}، و{{app.tools.sockets.tab}}، و{{app.tools.portcheck.tab}}، و{{app.tools.tcphealth.tab}} (ما تحفظه النواة لكل اتصال، كما يعرضه <code>ss -ti</code>)، و{{app.tools.adapters.tab}} (كما يعرضها <code>ip addr</code> و<code>ip route</code>). لا يحتاج {{app.tools.tcphealth.tab}} و{{app.tools.adapters.tab}} إلى <code>sudo</code>، ولا يحتاج إليه {{app.tools.ping.tab}} إلا حيث لا يسمح النظام لمجموعتك بإرسال ping، كما في Ubuntu 24.04.</p>
 </section>
 
 <section>

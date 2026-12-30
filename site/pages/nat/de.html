@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Welchen NAT-Typ habe ich, und kommt ein Anruf durch?</h1>
-  <p class="lead">Videoanrufe, Spiele und WebRTC-Apps verbinden zwei Geräte direkt, wenn die Router dazwischen es erlauben, und weichen sonst auf ein Relay aus, einen TURN-Server. Das Werkzeug {{app.tools.nat.tab}} im Tab {{app.app.tabs.tools}} sagt dir in wenigen Sekunden, welcher Fall in deinem Netz gilt, direkt von deinem eigenen Computer aus.</p>
+  <p class="lead">Videoanrufe, Spiele und WebRTC-Apps verbinden zwei Geräte direkt, wenn die Router dazwischen es erlauben, und weichen sonst auf ein Relay aus, einen TURN-Server. Das Werkzeug {{app.tools.nat.tab}} auf der Seite {{app.app.tabs.tools}} sagt dir in wenigen Sekunden, welcher Fall in deinem Netz gilt, direkt von deinem eigenen Computer aus.</p>
 </section>
 
 <section>
   <h2>So startest du es</h2>
   <ol>
-    <li>Öffne den Tab {{app.app.tabs.tools}}, dann {{app.tools.group.network}} und {{app.tools.nat.tab}}.</li>
+    <li>Öffne die Seite {{app.app.tabs.tools}}, dann {{app.tools.group.network}} und {{app.tools.nat.tab}}.</li>
     <li>Ein STUN-Server und ein TURN-Server sind schon eingetragen (die von Cloudflare). Trag deine eigenen ein, wenn deine Anrufe andere nutzen.</li>
     <li>Drück <strong>{{app.tools.nat.start}}</strong>. Nach ein paar Sekunden füllt sich die Tabelle, und eine Zeile darüber fasst das Ergebnis in einfachen Worten zusammen.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Ob der Router Datagramme von einer Adresse hereinlässt, an die dieser Computer nichts gesendet hat (Filterung).</li>
     <li>Etwas über einen einzelnen Router, wenn dahinter noch ein NAT steht. Hinter dem NAT eines Anbieters oder einem VPN beschreibt das Ergebnis die ganze Kette.</li>
-    <li>Es liest und ändert nichts am Router. Die beiden Server sehen die öffentliche Adresse deines Netzes, und <strong>{{app.tools.nat.copy}}</strong> kopiert die Tabelle auf Englisch, mit dieser Adresse darin.</li>
+    <li>Es liest und ändert nichts am Router. Die beiden Server sehen die öffentliche Adresse deines Netzes, und <strong>{{app.tools.common.copy}}</strong> kopiert die Tabelle auf Englisch, mit dieser Adresse darin.</li>
   </ul>
 </section>
 
 <section>
   <h2>Dann den Anruf im schlechten Netz testen</h2>
-  <p>Sobald du weißt, welchen Weg ein Anruf nimmt, kann die Steuerungsseite Latenz und Verlust auf einen Teil davon richten: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} oder {{app.fields.call_media}}. So siehst du, ob ein Anruf eine langsame Verbindungsprüfung übersteht, ohne dass die Medien leiden, oder umgekehrt. Den Rest der Zielauswahl beschreibt <a href="../eine-app-anvisieren/">eine App anvisieren</a>.</p>
-  <p>Ob ein Anruf oder ein Spiel hinter einem Router verbindet, der nur Antworten hereinlässt, siehst du mit <strong>{{app.fields.nat_filter}}</strong> unter {{app.frames.advanced}}. Ob ein Anruf einen anderen Weg findet, wenn einer gesperrt ist, zeigt die <a href="../szenarien-ueber-zeit/">Leiter für Anrufe</a>.</p>
+  <p>Sobald du weißt, welchen Weg ein Anruf nimmt, kann die Seite {{app.win.page.simulation}} Latenz
+  und Verlust auf einen Teil davon richten: {{app.fields.call_checks}},
+  {{app.fields.call_turn_control}} oder {{app.fields.call_media}}. So siehst du, ob ein Anruf eine
+  langsame Verbindungsprüfung übersteht, ohne dass die Medien leiden, oder umgekehrt. Den Rest der
+  Zielauswahl beschreibt <a href="../eine-app-anvisieren/">eine App anvisieren</a>.</p>
+  <p>Ob ein Anruf oder ein Spiel hinter einem Router verbindet, der nur Antworten hereinlässt, siehst du mit <strong>{{app.win.name.nat_filter}}</strong> unter {{app.win.tab.block}}. Ob ein Anruf einen anderen Weg findet, wenn einer gesperrt ist, zeigt die <a href="../szenarien-ueber-zeit/">Leiter für Anrufe</a>.</p>
 </section>
 
 <section class="closing">

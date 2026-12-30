@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QFrame
 from ...i18n import T
 from ..widgets.base import Icon, Value, px, row
 from ..widgets.buttons import Button
-from .screens import inside, main_room, room_at
+from ..widgets.floating import inside, main_room, room_at
 
 PLACE = "overlay.pos"
 MARKED_MS = 1500                # how long the button says that it was done
@@ -24,13 +24,13 @@ class ClockWindow(QFrame):
         self.program, self.grip = program, None
         self.setWindowTitle(T("win.bar.running"))
         self.words = Value(program.session.clock(), "font_heading", bold=True)
-        self.mark = Button(T("win.clock.mark"), "target", tip=T("win.clock.mark_tip"),
+        self.mark = Button(T("buttons.mark_bug"), "target", tip=T("win.clock.mark_tip"),
                            on_click=program.session.mark)
         self.stop = Button(T("win.bar.stop"), "stop", "danger", on_click=program.session.stop)
         for button in (self.mark, self.stop):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.done = QTimer(self, singleShot=True, interval=MARKED_MS)
-        self.done.timeout.connect(lambda: self.mark.dress("", "target", T("win.clock.mark")))
+        self.done.timeout.connect(lambda: self.mark.dress("", "target", T("buttons.mark_bug")))
         box = row(Icon("dot", "good"), self.words, self.mark, self.stop, gap="space_m")
         gap = px("space_m")
         box.setContentsMargins(gap, px("space_s"), gap, px("space_s"))
