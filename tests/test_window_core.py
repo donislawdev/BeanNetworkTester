@@ -19,7 +19,7 @@ from fuzzing import inputs
 from hypothesis import given
 from hypothesis import strategies as st
 
-from beantester import hotkeys, matchers
+from beantester import capture_backend, driverwait, hotkeys, matchers
 from beantester.damage import IMPAIRMENT_DROP_KEYS
 from beantester.filters import CLI_FILTERS
 from beantester.gui import assistant_link
@@ -887,6 +887,33 @@ def test_what_the_details_say_has_its_unit_beside_it(program):
         title, said = found[name]
         assert "(" not in title and said.split()[1] in ("B", "KB", "MB", "GB") and float(said.split()[0]) > 0
     assert found["eff_loss"][0] == T("win.live.lost"), "one number has one name on this page"
+
+
+@pytest.mark.parametrize("counts, stats, said", [
+    (False, {}, []),
+    (False, {"driver_wait_peak_ms": driverwait.WARN_MS - 0.1}, []),
+    (False, {"driver_wait_peak_ms": driverwait.WARN_MS}, ["win.warn.driver_wait"]),
+    (True, {"driver_wait_peak_ms": 900.0}, []),             # this driver counts what it lost
+    (True, {"driver_dropped": 1, "drop_send": 1}, ["warn.ebpf_driver_dropped"]),
+    (True, {"kernel_bypassed": 1, "driver_dropped": 1}, ["warn.ebpf_bypassed"]),
+    (False, {"drop_send": 1}, ["warn.send_failed"]),
+    (False, {"drop_overflow": 1, "driver_wait_peak_ms": 900.0}, ["warn.queue_overflow", "win.warn.driver_wait"]),
+])
+def test_what_the_program_lost_itself_is_said_above_every_page(program, monkeypatch, counts, stats, said):
+    """The log says it too, but the log is folded until a person opens it."""
+    monkeypatch.setattr(capture_backend.current(), "counts_overload", counts)
+    monkeypatch.setattr(program.samples, "stats", stats)
+    program.warnings.look()
+    for page in PAGES:
+        shown = [words for name, _kind, words in program.warnings.on(page) if name in ("engine", "driver")]
+        assert shown == [T(key) for key in said], page
+    program.warnings.close("driver")
+    assert "driver" not in [name for name, *_ in program.warnings.now]
+    monkeypatch.setattr(program.samples, "stats", {})       # the next session starts from nothing
+    program.warnings.look()
+    monkeypatch.setattr(program.samples, "stats", stats)
+    program.warnings.look()
+    assert ("driver" in [name for name, *_ in program.warnings.now]) == ("win.warn.driver_wait" in said)
 
 
 def test_a_warning_stands_where_it_can_be_answered(program):

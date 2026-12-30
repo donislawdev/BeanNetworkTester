@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Beispiel: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Beispiel: 8080 oder 80, 443, 9000-9100",
   "win.tool.tick_one": "Kreuze {first} oder {second} an.",
+  "win.warn.driver_wait": "Bean Network Tester kam nicht hinterher, deshalb mussten Pakete im Treiber warten. Einige können verloren gegangen sein, und kein Zähler zeigt das an. Damit weniger erfasst wird, beende die Sitzung und wähle nur die Art von Datenverkehr, die du testest.",
   "win.warn.everything": "Diese Sitzung betrifft jedes Programm auf diesem Computer und läuft, bis du sie beendest.",
   "win.warn.hide": "Bis zum Ende der Sitzung ausblenden",
   "win.warn.no_part": "Noch ist nichts betroffen: Die angekreuzten Teile eines Anrufs sind nicht aufgetaucht. Sobald sie es tun, nimmt die Sitzung sie von selbst auf.",

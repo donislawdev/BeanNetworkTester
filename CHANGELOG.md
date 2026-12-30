@@ -33,6 +33,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   settings and the profiles you saved stay.
 - **Two tools have clearer names.** "Port check" is now "Is a port free?", and "Sockets" is now "Open
   sockets".
+- **You see it when the program cannot keep up.** If packets waited too long in the Windows driver, a
+  notice above the page says that some may have been lost. Until now only the log and the list of
+  events said so.
 - **Times read better.** A session of several days shows "3 d 2:12:05" instead of 74 hours, and one
   shorter than a minute shows tenths of a second.
 - **The Linux package starts on older systems**: Ubuntu 22.04, Debian 12 and others with glibc 2.35 or

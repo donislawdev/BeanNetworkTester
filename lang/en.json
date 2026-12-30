@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Example: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Example: 8080 or 80, 443, 9000-9100",
   "win.tool.tick_one": "Tick {first} or {second}.",
+  "win.warn.driver_wait": "Bean Network Tester did not keep up, so packets had to wait in the driver. Some may have been lost, and no counter shows that. To capture less, stop the session and choose only the kind of traffic you test.",
   "win.warn.everything": "This session affects every program on this computer, and it goes on until you stop it.",
   "win.warn.hide": "Hide until the session ends",
   "win.warn.no_part": "Nothing is affected yet: the parts of a call you ticked have not shown up. The session takes them in by itself when they do.",

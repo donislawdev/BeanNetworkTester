@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Contoh: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Contoh: 8080 atau 80, 443, 9000-9100",
   "win.tool.tick_one": "Centang {first} atau {second}.",
+  "win.warn.driver_wait": "Bean Network Tester tidak sanggup mengimbangi, sehingga paket harus menunggu di driver. Sebagian mungkin hilang, dan tidak ada penghitung yang menunjukkannya. Agar yang ditangkap lebih sedikit, hentikan sesi lalu pilih hanya jenis lalu lintas yang Anda uji.",
   "win.warn.everything": "Sesi ini memengaruhi setiap program di komputer ini dan terus berjalan sampai Anda menghentikannya.",
   "win.warn.hide": "Sembunyikan sampai sesi berakhir",
   "win.warn.no_part": "Belum ada yang terpengaruh: bagian panggilan yang Anda centang belum muncul. Sesi akan menyertakannya sendiri begitu muncul.",

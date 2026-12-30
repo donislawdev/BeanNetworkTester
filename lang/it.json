@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Esempio: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Esempio: 8080 oppure 80, 443, 9000-9100",
   "win.tool.tick_one": "Spunta {first} o {second}.",
+  "win.warn.driver_wait": "Bean Network Tester non è riuscito a stare al passo e i pacchetti hanno dovuto aspettare nel driver. Alcuni potrebbero essere andati persi, e nessun contatore lo mostra. Per catturare di meno, ferma la sessione e scegli solo il tipo di traffico che stai provando.",
   "win.warn.everything": "Questa sessione agisce su tutti i programmi di questo computer e continua finché non la fermi.",
   "win.warn.hide": "Nascondi fino alla fine della sessione",
   "win.warn.no_part": "Per ora non agisce su nulla: le parti di chiamata spuntate non sono comparse. Quando compariranno, la sessione le includerà da sola.",

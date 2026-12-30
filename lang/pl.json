@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Przykład: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Przykład: 8080 albo 80, 443, 9000-9100",
   "win.tool.tick_one": "Zaznacz {first} albo {second}.",
+  "win.warn.driver_wait": "Bean Network Tester nie nadążał, więc pakiety musiały czekać w sterowniku. Część mogła przepaść i nie pokaże tego żaden licznik. Żeby przechwytywać mniej, zatrzymaj sesję i wybierz tylko ten rodzaj ruchu, który testujesz.",
   "win.warn.everything": "Ta sesja wpływa na wszystkie programy na tym komputerze i trwa, dopóki jej nie zatrzymasz.",
   "win.warn.hide": "Ukryj do końca sesji",
   "win.warn.no_part": "Na razie sesja na nic nie wpływa: zaznaczone części rozmowy jeszcze się nie pojawiły. Gdy się pojawią, sesja sama je obejmie.",

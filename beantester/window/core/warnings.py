@@ -3,7 +3,7 @@
 Each is a sentence in ``lang/``. They are read from the program anew on every tick, so none can stay after
 its reason went away.
 """
-from ... import capture_backend, crashlog
+from ... import capture_backend, crashlog, driverwait
 from ...gui import assistant_link, session_repro
 from ...gui.banners import reach_text
 from ...i18n import T
@@ -65,6 +65,9 @@ class Warnings:
             yield "rights", "warn", T(capture_backend.current().rights_banner())
         stats = program.samples.stats
         yield "engine", "bad", next((T(words) for key, words in ENGINE if stats.get(key, 0) > 0), "")
+        # A driver that counts what it lost says it above. WinDivert does not count, so its wait is the only sign there is.
+        yield "driver", "warn", T("win.warn.driver_wait") if not capture_backend.current().counts_overload \
+            and stats.get("driver_wait_peak_ms", 0) >= driverwait.WARN_MS else ""
         if session.running:
             yield from self._target()
             met = session.engine.call_parts_met()       # None: no part of a call was chosen

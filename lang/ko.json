@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "예: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "예: 8080 또는 80, 443, 9000-9100",
   "win.tool.tick_one": "{first} 또는 {second}에 체크하세요.",
+  "win.warn.driver_wait": "Bean Network Tester가 따라가지 못해 패킷이 드라이버에서 기다려야 했습니다. 일부는 손실되었을 수 있으며, 어떤 카운터에도 나타나지 않습니다. 캡처하는 양을 줄이려면 세션을 중지하고 테스트하는 종류의 트래픽만 고르세요.",
   "win.warn.everything": "이 세션은 이 컴퓨터의 모든 프로그램에 영향을 주며 중지할 때까지 계속됩니다.",
   "win.warn.hide": "세션이 끝날 때까지 숨기기",
   "win.warn.no_part": "아직 아무 영향도 없습니다. 선택한 통화 부분이 나타나지 않았습니다. 나타나면 세션이 알아서 포함합니다.",

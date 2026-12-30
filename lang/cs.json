@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Příklad: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Příklad: 8080 nebo 80, 443, 9000-9100",
   "win.tool.tick_one": "Zaškrtněte {first} nebo {second}.",
+  "win.warn.driver_wait": "Bean Network Tester nestíhal, takže pakety musely čekat v ovladači. Některé se mohly ztratit a žádné počítadlo to neukáže. Aby se zachytávalo méně, zastavte relaci a vyberte jen ten druh provozu, který testujete.",
   "win.warn.everything": "Tato relace ovlivňuje všechny programy na tomto počítači a běží, dokud ji nezastavíte.",
   "win.warn.hide": "Skrýt do konce relace",
   "win.warn.no_part": "Zatím se nic neovlivňuje: zaškrtnuté části hovoru se neobjevily. Až se objeví, relace je sama zahrne.",

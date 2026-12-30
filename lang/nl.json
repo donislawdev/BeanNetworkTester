@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Voorbeeld: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Voorbeeld: 8080 of 80, 443, 9000-9100",
   "win.tool.tick_one": "Vink {first} of {second} aan.",
+  "win.warn.driver_wait": "Bean Network Tester hield het niet bij, waardoor pakketten in de driver moesten wachten. Misschien zijn er pakketten verloren gegaan, en geen teller laat dat zien. Om minder op te vangen, stop je de sessie en kies je alleen het soort verkeer dat je test.",
   "win.warn.everything": "Deze sessie beïnvloedt elk programma op deze computer en gaat door tot je haar stopt.",
   "win.warn.hide": "Verbergen tot de sessie eindigt",
   "win.warn.no_part": "Er wordt nog niets beïnvloed: de aangevinkte delen van een gesprek zijn nog niet verschenen. Zodra dat gebeurt, neemt de sessie ze vanzelf mee.",

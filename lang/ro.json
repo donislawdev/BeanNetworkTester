@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Exemplu: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Exemplu: 8080 sau 80, 443, 9000-9100",
   "win.tool.tick_one": "Bifează {first} sau {second}.",
+  "win.warn.driver_wait": "Bean Network Tester nu a ținut pasul, iar pachetele au trebuit să aștepte în driver. Unele s-ar putea să se fi pierdut, iar niciun contor nu arată asta. Ca să captezi mai puțin, oprește sesiunea și alege doar tipul de trafic pe care îl testezi.",
   "win.warn.everything": "Această sesiune afectează toate programele de pe acest computer și continuă până o oprești.",
   "win.warn.hide": "Ascunde până la sfârșitul sesiunii",
   "win.warn.no_part": "Încă nu este afectat nimic: părțile bifate ale unui apel nu au apărut. Când apar, sesiunea le include singură.",

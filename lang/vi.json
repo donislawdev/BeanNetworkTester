@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Ví dụ: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Ví dụ: 8080 hoặc 80, 443, 9000-9100",
   "win.tool.tick_one": "Hãy đánh dấu {first} hoặc {second}.",
+  "win.warn.driver_wait": "Bean Network Tester không theo kịp nên các gói phải chờ ở trình điều khiển. Một số gói có thể đã mất và không bộ đếm nào cho thấy điều đó. Để bắt ít hơn, hãy dừng phiên và chỉ chọn loại lưu lượng bạn đang kiểm thử.",
   "win.warn.everything": "Phiên này tác động đến mọi chương trình trên máy này và tiếp tục cho đến khi bạn dừng.",
   "win.warn.hide": "Ẩn cho đến khi phiên kết thúc",
   "win.warn.no_part": "Chưa có gì bị tác động: các phần cuộc gọi bạn đánh dấu chưa xuất hiện. Phiên sẽ tự đưa chúng vào khi chúng xuất hiện.",

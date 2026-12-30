@@ -82,10 +82,11 @@ class Notices(QWidget):
 
     def _answer(self, name):
         """What a person can do about it. Only a fault is over once it was read: the others go away when
-        their reason does. "It reaches everything" may be just what is wanted, so that one can be put away."""
+        their reason does. Two can be put away: "it reaches everything" may be just what is wanted, and one long
+        wait in the driver marks the whole session."""
         program = self.program
+        hide = {"on_close": lambda: program.warnings.close(name), "close_tip": T("win.warn.hide")}
         return {"fault": {"action": T("buttons.close"), "on_click": program.session.heard},
                 "reach": {"action": T("win.sum.choose_program"),
-                          "on_click": lambda: program.go("simulation", "target_process"),
-                          "on_close": lambda: program.warnings.close("reach"),
-                          "close_tip": T("win.warn.hide")}}.get(name, {})
+                          "on_click": lambda: program.go("simulation", "target_process"), **hide},
+                "driver": hide}.get(name, {})

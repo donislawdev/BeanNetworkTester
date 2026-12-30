@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Örnek: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Örnek: 8080 ya da 80, 443, 9000-9100",
   "win.tool.tick_one": "{first} ya da {second} kutusunu işaretleyin.",
+  "win.warn.driver_wait": "Bean Network Tester yetişemedi, bu yüzden paketler sürücüde beklemek zorunda kaldı. Bir kısmı kaybolmuş olabilir ve bunu hiçbir sayaç göstermez. Daha az yakalamak için oturumu durdurun ve yalnızca test ettiğiniz trafik türünü seçin.",
   "win.warn.everything": "Bu oturum bu bilgisayardaki her programı etkiler ve siz durdurana kadar sürer.",
   "win.warn.hide": "Oturum bitene kadar gizle",
   "win.warn.no_part": "Henüz hiçbir şey etkilenmiyor: işaretlediğiniz arama bölümleri görünmedi. Göründüklerinde oturum onları kendiliğinden kapsar.",

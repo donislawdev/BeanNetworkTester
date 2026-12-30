@@ -2380,6 +2380,7 @@
   "win.tool.places_hint": "Exemplo: 1.1.1.1, 8.8.8.8, example.com:443",
   "win.tool.ports_hint": "Exemplo: 8080 ou 80, 443, 9000-9100",
   "win.tool.tick_one": "Marque {first} ou {second}.",
+  "win.warn.driver_wait": "O Bean Network Tester não deu conta, e os pacotes tiveram que esperar no driver. Alguns podem ter se perdido, e nenhum contador mostra isso. Para capturar menos, pare a sessão e escolha só o tipo de tráfego que você está testando.",
   "win.warn.everything": "Esta sessão afeta todos os programas deste computador e continua até você pará-la.",
   "win.warn.hide": "Ocultar até o fim da sessão",
   "win.warn.no_part": "Nada é afetado ainda: as partes da chamada que você marcou não apareceram. Quando aparecerem, a sessão vai incluí-las sozinha.",
