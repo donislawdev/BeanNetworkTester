@@ -60,7 +60,11 @@ env:
   # 6.12.1 wheel on 2026-12-28; GLib and the C libraries are on every image). And one
   # font: without any, every letter is a box of the same width and no text can be measured.
   WINDOW_LIBRARIES: >-
-    libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core
+    libegl1 libgl1 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core libxkbcommon0
+  # The same without what the Linux package brings itself: one of those installed here
+  # would hide that the package has lost it. release.yml writes the same list.
+  DESKTOP_LIBRARIES: >-
+    libegl1 libgl1 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core
 
 jobs:
   # Three quick gates on one runner. A job each cost three places in the queue of an
@@ -659,39 +663,23 @@ jobs:
           python-version: "3.15"
           check-latest: true  # newest 3.15.x, not the runner image's cached one
       - name: Runtime dependencies (hash-pinned)
-        run: pip install --require-hashes -r requirements.txt
+        # In a block: ": " inside a plain one-line value is not YAML, and then no job of this file starts.
+        run: |
+          pip install --require-hashes --only-binary :all: -r requirements.txt -r requirements-gui.txt
       - name: The kernel the capture runs on
         run: uname -r
       - name: Real capture inside a network namespace of its own
         run: sudo "$(command -v python)" tools/ci_linux_capture_smoke.py --require
       # The window asking for root through polkit, with this image's own pkexec and
-      # polkitd (Ubuntu 24.04: polkit 124, which names the person by PKEXEC_UID
-      # only). The runner is thrown away after the job, so a polkit rule that lets
-      # its user run pkexec without a password stands in for the person typing it.
-      # The smoke first asks without the rule and must see pkexec refuse.
+      # polkitd. The runner is thrown away after the job, so a polkit rule that lets its
+      # user run pkexec without a password stands in for the person typing it. The smoke
+      # first asks without the rule and must see pkexec refuse. The libxcb packages are
+      # what Qt's wheel does not bring and the program's own package carries.
       - name: The window asks for root through pkexec (real polkit, Xvfb)
         run: |
-          missing=""
-          for package in pkexec polkitd python3-tk xvfb; do
-            dpkg -s "$package" >/dev/null 2>&1 || missing="$missing $package"
-          done
-          if [ -n "$missing" ]; then
-            echo "installing:$missing"
-            # The mirror and the two-step install: see "GUI render check".
-            for source in /etc/apt/apt-mirrors.txt /etc/apt/sources.list \
-                          /etc/apt/sources.list.d/*.sources \
-                          /etc/apt/sources.list.d/*.list; do
-              if [ -f "$source" ]; then
-                sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' "$source"
-              fi
-            done
-            if ! sudo timeout 180 apt-get install -y --no-install-recommends $missing; then
-              sudo timeout 240 apt-get update \
-                -o Acquire::Retries=2 \
-                -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15
-              sudo timeout 240 apt-get install -y --no-install-recommends $missing
-            fi
-          fi
+          # shellcheck disable=SC2086 # a list of names: it has to come apart
+          bash tools/ci_apt_install.sh pkexec polkitd xvfb $WINDOW_LIBRARIES \
+            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0
           pkexec --version
           timeout 120 xvfb-run -a --server-args="-screen 0 1280x800x24" \
             python -u tools/ci_linux_pkexec_smoke.py --require
@@ -714,14 +702,21 @@ jobs:
           cache: pip
       - name: Install dependencies
         run: |
-          # One hash-checked resolution over both files: the runtime pins and
-          # the freezer's whole closure. Nothing here may resolve to bytes
-          # that are not written down.
-          pip install --require-hashes -r requirements.txt -r requirements-build.txt
+          # One hash-checked resolution over the three files: the runtime pins, the
+          # window's toolkit and the freezer's whole closure. Nothing here may resolve
+          # to bytes that are not written down.
+          pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt
 
       # onedir + console subsystem + asInvoker - see BeanNetworkTester.spec
       - name: Build
         run: pyinstaller --noconfirm BeanNetworkTester.spec
+
+      # Every page of the window is loaded by its name when it is opened: one that did
+      # not get into the build would be missed by a person, not by a start.
+      - name: The parts of the window the build carries
+        run: python tools/window_bundle.py check dist/BeanNetworkTester
+      - name: The window opens, answers and closes
+        run: python tools/ci_windows_package_smoke.py dist/BeanNetworkTester/BeanNetworkTester.exe
 
       # The whole point of the console-subsystem build: the CLI works from the
       # EXECUTABLE, the shell waits for it, and the exit code comes back.
@@ -788,56 +783,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      # The interpreter release.yml freezes - see the Windows build above.
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.15"
-          check-latest: true
-          cache: pip
-      # Tk's own library (setup-python's tkinter links the system's), and the
-      # display, window list and desktop-entry checker the smoke uses.
-      - name: Tk, Xvfb and the X tools
-        run: |
-          missing=""
-          for package in libtk8.6 xvfb x11-utils desktop-file-utils; do
-            dpkg -s "$package" >/dev/null 2>&1 || missing="$missing $package"
-          done
-          if [ -n "$missing" ]; then
-            echo "installing:$missing"
-            # The mirror and the two-step install: see "GUI render check".
-            for source in /etc/apt/apt-mirrors.txt /etc/apt/sources.list \
-                          /etc/apt/sources.list.d/*.sources \
-                          /etc/apt/sources.list.d/*.list; do
-              if [ -f "$source" ]; then
-                sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' "$source"
-              fi
-            done
-            if ! sudo timeout 180 apt-get install -y --no-install-recommends $missing; then
-              sudo timeout 240 apt-get update \
-                -o Acquire::Retries=2 \
-                -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15
-              sudo timeout 240 apt-get install -y --no-install-recommends $missing
-            fi
-          fi
-      - name: Install dependencies
-        run: pip install --require-hashes -r requirements.txt -r requirements-build.txt
+      # In a container of an older system, by the recipe release.yml uses too: a program
+      # built on this runner would start on this Ubuntu and newer ones only. The recipe
+      # ends with the checks of what the package carries (tools/linux_bundle.py and
+      # tools/window_bundle.py say what each costs when it is wrong).
       - name: Build
-        run: pyinstaller --noconfirm BeanNetworkTester.spec
-      # The font stack from the system, Tk, Xft and libebpfdivert in the bundle -
-      # tools/linux_bundle.py says what each costs when it is wrong.
-      - name: The libraries the bundle carries
+        run: docker build -f .github/docker/Dockerfile.linux-package --output dist .
+      - name: The libraries the package carries
+        run: find dist/BeanNetworkTester -name '*.so*' -printf '%f\n' | sort
+      # What the window needs beside the program, on any desktop already there, and the
+      # screen, window list and desktop-entry checker the smoke uses.
+      - name: Xvfb, the X tools and the libraries of a desktop
         run: |
-          python tools/linux_bundle.py check dist/BeanNetworkTester
-          find dist/BeanNetworkTester -name '*.so*' -printf '%f\n' | sort
+          # shellcheck disable=SC2086 # a list of names: it has to come apart
+          bash tools/ci_apt_install.sh xvfb x11-utils desktop-file-utils $DESKTOP_LIBRARIES
       - name: The package as a person runs it (CLI, repro line, user files, window)
         run: |
           timeout 300 xvfb-run -a --server-args="-screen 0 1280x800x24" \
-            python -u tools/ci_linux_package_smoke.py dist/BeanNetworkTester/BeanNetworkTester
+            python3 -u tools/ci_linux_package_smoke.py dist/BeanNetworkTester/BeanNetworkTester
       # A real capture by the frozen program, bounded as the Linux capture job's
       # is: a namespace of its own, --dst-ip, --dst-port and --duration.
       - name: A real capture by the package (namespace of its own)
         run: |
-          sudo "$(command -v python)" tools/ci_linux_capture_smoke.py --require \
+          sudo python3 tools/ci_linux_capture_smoke.py --require \
             --program dist/BeanNetworkTester/BeanNetworkTester
       # The licence registry held to the Linux bundle, as the Windows build holds it
       # to the zip (legal.LINUX_COMPONENTS; the reason is in that job).
@@ -851,8 +819,8 @@ jobs:
           upload-release-assets: false
       - name: The registry must account for everything the scan found
         run: |
-          python -c "import json; print(sorted({a['name'] for a in json.load(open('bundle-scan.json'))['artifacts']}))"
-          python tools/sbom.py --audit-bundle bundle-scan.json
+          python3 -c "import json; print(sorted({a['name'] for a in json.load(open('bundle-scan.json'))['artifacts']}))"
+          python3 tools/sbom.py --audit-bundle bundle-scan.json
       # A tar.gz, not the folder: an artifact zip loses the executable bit.
       - name: Pack
         run: tar -czf BeanNetworkTester-linux-x64.tar.gz -C dist BeanNetworkTester

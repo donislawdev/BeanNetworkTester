@@ -6,8 +6,8 @@ Why this exists
 ``beantester/linuxenv.py`` starts the window again as root through pkexec when it
 opens without root, and the copy takes the person's display back from the process
 that asked. Its tests hand every call to the system in; this runs the real thing on
-GitHub's ubuntu runner (Ubuntu 24.04: polkit 124, which names the person only by
-``PKEXEC_UID`` - the fallback ``paths.invoking_user`` needs there).
+GitHub's ubuntu runner, whose polkit may name the person only by ``PKEXEC_UID``
+(polkit 124 of Ubuntu 24.04 does): the fallback of ``paths.invoking_user``.
 
 What it checks
 --------------
@@ -19,9 +19,9 @@ What it checks
 * GRANTED - a polkit rule lets this runner's user run pkexec without a password,
   standing in for the person typing it (the runner is thrown away after the job).
   The copy, run as root by the product's own ``ask_for_root``, reports: pkexec took
-  ``DISPLAY`` away and Tk could not open (the problem is real here), then
-  ``take_desktop`` gave back this process's display, X authority and folder, Tk
-  opened, and ``invoking_user`` named this runner's user.
+  ``DISPLAY`` away and there was no screen for a window (the problem is real here),
+  then ``take_desktop`` gave back this process's display, X authority and folder, a
+  window opened, and ``invoking_user`` named this runner's user.
 * The same once more as polkit 0.105 runs it, without ``--keep-cwd``: the copy
   starts in root's home and must enter this process's folder by itself.
 
@@ -91,12 +91,12 @@ def judge_child(phase, code, report, person, keep_cwd):
     want("euid", report.get("euid"), 0)
     want("PKEXEC_UID", report.get("pkexec_uid"), str(person["uid"]))
     want("DISPLAY before the take (pkexec drops it)", report.get("display_before"), None)
-    if not str(report.get("tk_before", "")).startswith("TclError"):
-        failures.append(f"{phase}: Tk opened before the take ({report.get('tk_before')!r}) - "
+    if not str(report.get("window_before", "")).startswith("NoScreen"):
+        failures.append(f"{phase}: a screen was there before the take ({report.get('window_before')!r}) - "
                         "the take is not what made it work")
     want("DISPLAY taken", report.get("display_after"), person["display"])
     want("XAUTHORITY taken", report.get("xauthority_after"), person["xauthority"])
-    want("Tk after the take", report.get("tk_after"), "ok")
+    want("a window after the take", report.get("window_after"), "ok")
     want("folder before the take", report.get("cwd_before"),
          person["cwd"] if keep_cwd else report.get("root_home"))
     want("folder after the take", report.get("cwd_after"), person["cwd"])
@@ -114,20 +114,29 @@ def child_report():
               "sudo_uid": os.environ.get("SUDO_UID"),
               "display_before": os.environ.get("DISPLAY"), "cwd_before": os.getcwd(),
               "root_home": pwd.getpwuid(0).pw_dir}
-    report["tk_before"] = _tk()
+    report["window_before"] = _window()
     report["taken"] = linuxenv.take_desktop()
     report.update(display_after=os.environ.get("DISPLAY"),
                   xauthority_after=os.environ.get("XAUTHORITY"), cwd_after=os.getcwd(),
-                  tk_after=_tk(), invoking_user=list(paths.invoking_user() or []) or None)
+                  window_after=_window(), invoking_user=list(paths.invoking_user() or []) or None)
     return report
 
 
-def _tk():
+def _window():
+    """Open a window the way the program does. Its own question comes first: without a
+    screen Qt would end this whole process, and the report with it."""
     try:
-        import tkinter
-        root = tkinter.Tk()
-        root.update()
-        root.destroy()
+        import PySide6
+        from PySide6.QtWidgets import QApplication, QWidget
+
+        from beantester.window import screen
+        app = QApplication(["smoke", *screen.arguments(os.path.dirname(PySide6.__file__))])
+        window = QWidget()
+        window.show()
+        app.processEvents()
+        if not window.isVisible():
+            return "the window is not shown"
+        window.close()
     except Exception as exc:
         return f"{type(exc).__name__}: {exc}"
     return "ok"

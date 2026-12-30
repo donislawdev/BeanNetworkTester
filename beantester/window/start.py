@@ -57,7 +57,7 @@ def main(program=None):
     app = QApplication.instance() or QApplication(
         [*sys.argv[:1], *screen.arguments(os.path.dirname(PySide6.__file__))])
     app.setApplicationName(appinfo.APP_NAME)
-    app.setDesktopFileName(desktop.WINDOW_CLASS)        # the menu entry of Linux names this window
+    app.setDesktopFileName(desktop.ENTRY_ID)            # Linux: the entry in the menu this window belongs to
     program = program or State()
     dress(app, program.prefs)
     icon = QIcon(str(resource_path("bean.ico")))

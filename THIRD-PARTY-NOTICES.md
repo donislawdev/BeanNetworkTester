@@ -17,8 +17,9 @@ To see the exact versions bundled in the copy you are holding, run:
 
 The Windows zip and the Linux `.tar.gz` carry different libraries. Each section says
 which of the two carries it; one that says nothing is in both. The Linux package takes
-some libraries from the system it runs on instead (fontconfig, freetype and the X
-libraries libxcb needs); those are the system's own and are not shipped.
+some libraries from the system it runs on instead (OpenSSL, fontconfig, freetype, GLib,
+D-Bus, the C++ library, and the display's own, such as libxcb and OpenGL); those are not
+shipped.
 
 ---
 
@@ -159,15 +160,72 @@ version is linked above. Contact: https://donislawdev.com/
 
 ---
 
-## Tcl/Tk (used through Python's `tkinter`)
+## Qt
 
-* Copyright (c) Regents of the University of California, Sun Microsystems Inc.,
-  Scriptics Corporation, and other parties
-* Used under: **Tcl/Tk licence (BSD-style)**
-* Licence text: `licenses/Tcl-Tk-LICENSE.txt`
-* Source code: https://www.tcl-lang.org/software/tcltk/
-* Provides the graphical user interface toolkit. In the Linux package it is Tcl/Tk
-  8.6 as Ubuntu 24.04 ships it (`libtcl8.6.so`, `libtk8.6.so`).
+* Copyright (C) The Qt Company Ltd. and other contributors
+* Used under: **GNU Lesser General Public License, version 3 (LGPL-3.0)**
+  (Qt is also available under the GPL and under a commercial licence; this program
+  uses it under the LGPL.)
+* Licence text: `licenses/LGPL-3.0.txt`, `licenses/GPL-3.0.txt`
+* Homepage: https://www.qt.io/
+* Released source of the exact version used in this build:
+  `https://download.qt.io/official_releases/qt/` (the version is printed by
+  `BeanNetworkTester.exe --license`)
+* Draws the window: Qt Core, Qt Gui, Qt Widgets and Qt Svg, with the plugins that open
+  a window on the system and, on Linux, Qt D-Bus.
+* Shipped as: separate libraries in `_internal\PySide6\` (`Qt6Core.dll`, `Qt6Gui.dll`,
+  `Qt6Widgets.dll`, `Qt6Svg.dll` and `plugins\`), in the Linux package in
+  `_internal/PySide6/Qt/` (`lib/` and `plugins/`). They come from the packages of Qt for
+  Python and are used **unmodified**.
+
+**Your LGPL rights, in practice.** The libraries are files of their own that the
+program loads from that folder when its window opens. You may build Qt of the same
+version from its source, changed as you like, and replace the files. You may reverse
+engineer Bean Network Tester to the extent necessary to debug such modifications.
+
+**Written offer:** for at least three years from the date of this release, the
+Author will supply, on request and at no charge beyond the cost of delivery, the
+complete corresponding source of the versions of Qt and of Qt for Python in this
+build. You do not need to take up that offer to get it - the source is public at the
+addresses above and below. Contact: https://donislawdev.com/
+
+---
+
+## Qt for Python (PySide6, Shiboken6)
+
+* Copyright (C) The Qt Company Ltd. and other contributors
+* Used under: **GNU Lesser General Public License, version 3 (LGPL-3.0)**, with the
+  same choice as Qt
+* Licence text: `licenses/LGPL-3.0.txt`, `licenses/GPL-3.0.txt`
+* Released source: `https://download.qt.io/official_releases/QtForPython/pyside6/`
+* What lets this program, written in Python, use Qt. Used **unmodified**.
+* Shipped as: separate libraries in `_internal\PySide6\` and `_internal\shiboken6\`,
+  which you may replace as described for Qt above. The few lines of Python that come
+  with them are compiled into the executable: to change those, rebuild the program or
+  run it from source, as described for PyDivert above.
+
+---
+
+## Libraries inside Qt
+
+* Qt carries the work of others compiled into its own libraries: FreeType, HarfBuzz,
+  PCRE2, libpng, zlib, the Unicode data and some forty more
+* Used under: **each part's own licence**. Nearly all of them are permissive, such as
+  MIT, BSD and zlib. The Wayland KDE DBus Menu protocol, which only the Linux package
+  has, is under the GNU Lesser General Public License, version 2.1 or later. For
+  FreeType, which leaves the choice, the FreeType licence
+* Every part, its owners and its licence text: `licenses/Qt-third-party.txt`
+* Source code: with Qt's, in `src/3rdparty/`
+
+---
+
+## Feather icons
+
+* Copyright (c) 2013-2023 Cole Bemis
+* Used under: **MIT License**
+* Licence text: `licenses/Feather-LICENSE.txt`
+* Source code: https://github.com/feathericons/feather
+* Some of the icons in the window are Feather's, redrawn for it.
 
 ---
 
@@ -191,11 +249,9 @@ version is linked above. Contact: https://donislawdev.com/
 * Used under: **zlib licence** (permissive)
 * Licence text: `licenses/zlib-LICENSE.txt`
 * Source code: https://www.zlib.net/
-* Ships as `zlib1.dll` beside the executable, as part of the CPython Windows
-  runtime. `--license` reports the version the build links against; note that it
-  can read `1.3.1.zlib-ng`, because the `zlib` MODULE is built against zlib-ng
-  while the DLL itself is genuine zlib. Both are under this licence.
-* In the Linux package: `libz.so.1` from Ubuntu 24.04 (zlib 1.3), and zlib
+* In the Windows zip it is inside CPython's own library. `--license` reports its
+  version, which can read `1.3.1.zlib-ng`: that is zlib-ng, under the same licence.
+* In the Linux package: `libz.so.1` from Debian 12 (zlib 1.2.13), and zlib
   1.2.11 inside `libebpfdivert.so` (Copyright (C) 1995-2017 Jean-loup Gailly and
   Mark Adler, as its own strings say).
 
@@ -210,8 +266,8 @@ version is linked above. Contact: https://donislawdev.com/
 * Source code: https://github.com/libffi/libffi
 * Ships as `libffi-8.dll`; it is what `ctypes` calls into, and this project
   reaches the WinDivert driver and several Windows APIs through `ctypes`. In the
-  Linux package: `libffi.so.8` from Ubuntu 24.04 (libffi 3.4.6), through which
-  `ctypes` reaches eBPFDivert.
+  Linux package: `libffi.so.8` from Debian 12 (libffi 3.4.4), through which `ctypes`
+  reaches eBPFDivert.
 
 ---
 
@@ -234,17 +290,30 @@ version is linked above. Contact: https://donislawdev.com/
 
 ---
 
-## X.Org libraries (`libX11`, `libXext`, `libXft`, `libXrender`, `libXss`, the Linux package)
+## ICU (the Linux package)
 
-* Copyright: the X Consortium, The Open Group, Keith Packard and many others; each
-  library's holders are listed in its own section of the licence file
+* Copyright (c) 1991-2023 Unicode, Inc.
+* Used under: **Unicode licence (Unicode-DFS-2016)**
+* Licence text: `licenses/ICU-LICENSE.txt`, with those of the parts ICU itself contains
+* Source code: https://github.com/unicode-org/icu
+* Ships as `_internal/PySide6/Qt/lib/libicudata.so.73`, `libicui18n.so.73` and
+  `libicuuc.so.73`, which come with Qt. Qt Core reads texts of all languages with it.
+
+---
+
+## X.Org libraries (`libX11`, `libxcb-*`, `libxkbcommon`, the Linux package)
+
+* Copyright: the X Consortium, The Open Group, the XCB and xkbcommon authors and many
+  others; each library's holders are listed in its own section of the licence file
 * Used under: **MIT and X11-style permission notices** (permissive)
-* Licence text: `licenses/X.Org-libraries.txt` - the copyright files Ubuntu 24.04
+* Licence text: `licenses/X.Org-libraries.txt` - the copyright files Debian 12
   ships with these libraries, unchanged
-* Source code: https://gitlab.freedesktop.org/xorg/lib
-* Ship as `_internal/libX11.so.6`, `libXext.so.6`, `libXft.so.2`, `libXrender.so.1`
-  and `libXss.so.1`: libX11 1.8.7, libXext 1.3.4, libXft 2.3.6, libXrender 0.9.10 and
-  libXss 1.2.3, as Ubuntu 24.04 builds them. Tk draws the window through them.
+* Source code: https://gitlab.freedesktop.org/xorg/lib (libX11, libxcb and its helper
+  libraries) and https://github.com/xkbcommon/libxkbcommon
+* Ship in `_internal/` as Debian 12 builds them: libX11 and libX11-xcb, the extensions
+  and helpers of libxcb (`libxcb-cursor`, `-icccm`, `-image`, `-keysyms`, `-randr`,
+  `-render`, `-render-util`, `-shape`, `-shm`, `-sync`, `-util`, `-xfixes`, `-xkb`),
+  libxkbcommon and libxkbcommon-x11. Qt opens its window through them.
 
 ---
 
@@ -276,7 +345,7 @@ version is linked above. Contact: https://donislawdev.com/
 
 ---
 
-## Zstandard (inside `libebpfdivert.so`, the Linux package)
+## Zstandard (the Linux package)
 
 * Copyright (c) Meta Platforms, Inc. and affiliates
 * Used under: **BSD 3-Clause License** (Zstandard is dual-licensed under
@@ -284,24 +353,13 @@ version is linked above. Contact: https://donislawdev.com/
 * Licence text: `licenses/zstd-LICENSE.txt`
 * Source code: https://github.com/facebook/zstd, version 1.5.7 (the release
   tarball eBPFDivert 0.0.5 builds it from)
-* libelf's decompression; nothing in this program calls it directly.
+* libelf's decompression, inside `libebpfdivert.so`. A second copy, `libzstd.so.1` from
+  Debian 12 (Zstandard 1.5.4), is there for Qt Core. Nothing in this program calls either
+  directly.
 
 ---
 
-## libtommath (the Windows zip)
-
-* Copyright: none claimed - the authors dedicate the work to the public domain
-* Used under: **the Unlicense** (a public-domain dedication)
-* Licence text: `licenses/libtommath-LICENSE.txt`
-* Source code: https://github.com/libtom/libtommath
-* Ships as `libtommath.dll`, as part of the CPython Windows runtime. Python ships
-  Tcl/Tk 9 since 3.14, and Tcl 9 links libtommath for its arbitrary-precision
-  integer arithmetic. Nothing in this project calls it directly - it arrives
-  because the graphical interface needs Tk.
-
----
-
-## Microsoft C Runtime (`ucrtbase.dll`, `VCRUNTIME140*.dll`, `api-ms-win-*.dll`, the Windows zip)
+## Microsoft C Runtime (`ucrtbase.dll`, `VCRUNTIME140*.dll`, `MSVCP140*.dll`, `api-ms-win-*.dll`, the Windows zip)
 
 * Copyright (c) Microsoft Corporation
 * Used under: **Microsoft's redistributable terms** for the Visual C++ runtime
@@ -310,13 +368,12 @@ version is linked above. Contact: https://donislawdev.com/
 * Licence text: not bundled - Microsoft distributes the terms rather than a text
   to include; see the link below
 * Terms: https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files
-* These arrive with the CPython Windows runtime, not from this project directly.
-  They are the C runtime the interpreter and its extension modules are built
-  against.
-* It is a larger set than it looks: **42 files, more than half the bundle by
-  count** - `ucrtbase.dll`, `VCRUNTIME140.dll`, `VCRUNTIME140_1.dll` and 39
-  `api-ms-win-core-*` / `api-ms-win-crt-*` ApiSet stubs (version 10.0.26100.8249,
-  Microsoft Corporation). The stubs are easy to mistake for Windows itself rather
+* These arrive with the CPython Windows runtime and with Qt, not from this project
+  directly. They are the C and C++ runtime the interpreter, its extension modules and
+  Qt are built against.
+* It is a larger set than it looks: `ucrtbase.dll`, `VCRUNTIME140.dll`,
+  `VCRUNTIME140_1.dll`, the `MSVCP140` files beside Qt and 39 `api-ms-win-core-*` /
+  `api-ms-win-crt-*` ApiSet stubs. The stubs are easy to mistake for Windows itself rather
   than for something shipped alongside the program, which is exactly why they are
   named here.
 
@@ -334,10 +391,9 @@ The names in it belong to their owners. The program reads this file and download
 
 ## Artwork and everything else
 
-The application icon, the drawn-in-code widgets (the checkbox indicator, the bean
-icon fallback), the theme, the translations and all remaining source code are the
-work of the Author and are covered by `LICENSE`. No third-party icon set, font or
-artwork is bundled: the interface uses the fonts already installed on the system.
+The application icon, the themes, the translations and all remaining source code are the
+work of the Author and are covered by `LICENSE`. No font is bundled: the window uses the
+fonts already installed on the system.
 
 ## Telemetry
 

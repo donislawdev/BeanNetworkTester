@@ -8,6 +8,7 @@ testable on any OS.
 
 ```bash
 pip install --require-hashes -r requirements.txt   # runtime, pinned to exact artefacts
+pip install --require-hashes -r requirements-gui.txt   # PySide6, the toolkit of the window
 pip install -r requirements-dev.txt
 pip install --require-hashes -r requirements-lint.txt   # ruff, mypy and diff-cover
 pip install -r requirements-scan.txt   # semgrep (Linux and macOS) and pip-audit

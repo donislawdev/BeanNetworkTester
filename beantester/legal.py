@@ -91,17 +91,29 @@ WINDOWS_COMPONENTS = (
     ("Python", None, "PSF License",
      "https://www.python.org/downloads/source/",
      "PSF-2.0"),
-    ("Tcl/Tk", None, "Tcl/Tk licence (BSD-style)",
-     "https://www.tcl-lang.org/software/tcltk/",
-     "TCL"),
+    # The window. Three rows, because they are three works: Qt's libraries, the Python layer
+    # over them, and the parts of others inside Qt, whose list and texts
+    # tools/qt_notices.py writes from Qt's own source. The wheel of PySide6 carries the Qt
+    # of its own number, so one module answers for all of them.
+    ("Qt", "PySide6", "LGPL-3.0 (also GPL-2.0, GPL-3.0 or commercial)",
+     "https://code.qt.io/cgit/qt/qtbase.git/",
+     "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"),
+    ("Qt for Python (PySide6, Shiboken6)", "PySide6", "LGPL-3.0 (also GPL-2.0, GPL-3.0 or commercial)",
+     "https://code.qt.io/cgit/pyside/pyside-setup.git/",
+     "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"),
+    ("Libraries inside Qt", "PySide6", "each its own (licenses/Qt-third-party.txt)",
+     "https://doc.qt.io/qt-6/licenses-used-in-qt.html",
+     "LicenseRef-Qt-third-party"),
+    ("Feather icons", None, "MIT",
+     "https://github.com/feathericons/feather",
+     "MIT"),
     ("PyInstaller (bootloader)", None, "GPL-2.0+ with the bootloader exception",
      "https://github.com/pyinstaller/pyinstaller",
      "GPL-2.0-or-later WITH Bootloader-exception"),
-    # 🔴 The three below were found by SCANNING THE BUILT BUNDLE (Syft, 2026-08-11),
-    # not by reading a manifest - they arrive with the CPython Windows runtime and
-    # no requirements file mentions them. They shipped in every release so far while
-    # this list claimed to be complete. Permissive or redistributable every one, so
-    # nothing was breached; the defect was the claim, not the licences.
+    # 🔴 The next two and the Microsoft runtime were found by SCANNING THE BUILT BUNDLE
+    # (Syft, 2026-08-11), not by reading a manifest: they arrive with the CPython Windows
+    # runtime and no requirements file mentions them. Hence the scan in CI that holds this
+    # list to the bundle (tools/sbom.py --audit-bundle).
     ("zlib", None, "zlib licence",
      "https://www.zlib.net/",
      "Zlib"),
@@ -116,34 +128,23 @@ WINDOWS_COMPONENTS = (
     ("OpenSSL", None, "Apache-2.0 (text inside Python-LICENSE.txt)",
      "https://github.com/openssl/openssl",
      "Apache-2.0"),
-    # 🔴 Found the same way, six days later (bundle scan, 2026-08-17), and it
-    # arrived without a commit of ours: Python 3.14 ships Tcl/Tk 9.0, and Tcl 9
-    # links libtommath for its bignum support. `libtommath.dll` sits in the
-    # CPython DLLs directory, so it lands in the bundle with everything else Tk
-    # needs. Nothing in any requirements file names it - which is the whole reason
-    # the scan guards this list instead of the other way round.
-    # Licence read at the source (libtom/libtommath LICENSE): "This is free and
-    # unencumbered software released into the public domain", pointing at
-    # unlicense.org - so SPDX `Unlicense`, and compatible with GPLv3.
-    ("libtommath", None, "public domain (the Unlicense)",
-     "https://github.com/libtom/libtommath",
-     "Unlicense"),
-    # 42 files, over half the bundle by count: ucrtbase, VCRUNTIME140(_1) and 39
-    # `api-ms-win-*` ApiSet stubs. The stubs were nearly missed - they are easy to
-    # read as Windows itself rather than as something we redistribute.
+    # ucrtbase, VCRUNTIME140(_1), the MSVCP140 that Qt needs, and 39 `api-ms-win-*`
+    # ApiSet stubs. The stubs were nearly missed - they are easy to read as Windows
+    # itself rather than as something we redistribute.
     ("Microsoft C Runtime", None,
-     "Microsoft redistributable (ucrtbase, VCRUNTIME140, api-ms-win-* stubs)",
+     "Microsoft redistributable (ucrtbase, VCRUNTIME140, MSVCP140, api-ms-win-* stubs)",
      "https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files",
      "LicenseRef-Microsoft-Redistributable"),
 )
 
-_SHARED = ("PyDivert", "psutil", "Python", "Tcl/Tk", "PyInstaller (bootloader)", "zlib",
-           "libffi")
+_SHARED = ("PyDivert", "psutil", "Python", "Qt", "Qt for Python (PySide6, Shiboken6)", "Libraries inside Qt",
+           "Feather icons", "PyInstaller (bootloader)", "zlib", "libffi")
 
-# The Linux .tar.gz (2026-10-28), read off a bundle built on Ubuntu 24.04 - the
-# libraries it carries beside the program come from that system's packages (the
-# X.Org ones' copyright files are licenses/X.Org-libraries.txt), and
-# tools/linux_bundle.py says which ones the system provides instead.
+# The Linux .tar.gz (2026-12-29), read off a package built in Debian 12
+# (.github/docker/Dockerfile.linux-package) - the libraries it carries beside the
+# program come from that system's packages (the X11 ones' copyright files are
+# licenses/X.Org-libraries.txt), and tools/linux_bundle.py says which ones the system
+# provides instead. Its CARRIED leads from every library to a row here.
 # libebpfdivert.so, pydivert's Linux library, is a separate file that carries
 # libbpf, elfutils' libelf, Zstandard and zlib inside it, built from their own
 # sources rather than taken from a distribution (EBPFDIVERT_PARTS).
@@ -156,6 +157,11 @@ LINUX_COMPONENTS = (
     ("Jeepney", "jeepney", "MIT",
      "https://gitlab.com/takluyver/jeepney",
      "MIT"),
+    # Qt for Linux is linked to the ICU its own wheel brings. For Windows it uses the
+    # system's.
+    ("ICU", None, "Unicode licence",
+     "https://github.com/unicode-org/icu",
+     "Unicode-DFS-2016"),
     ("X.Org libraries", None, "MIT and X11-style permission notices",
      "https://gitlab.freedesktop.org/xorg/lib",
      "LicenseRef-X.Org-libraries"),
@@ -202,21 +208,11 @@ def _module_version(name):
     return str(getattr(module, "__version__", "present"))
 
 
-def _tk_version():
-    try:
-        import tkinter
-        return str(tkinter.TkVersion)
-    except Exception:          # noqa: BLE001 - a console build has no Tk
-        return "-"
-
-
 def _zlib_version():
     """The zlib the build links against.
 
-    `ZLIB_VERSION` can carry a suffix - CPython 3.14 reports "1.3.1.zlib-ng",
-    because the `zlib` MODULE is built against zlib-ng while `zlib1.dll` beside
-    the exe is genuine zlib (its own strings say "deflate 1.3.1 Copyright
-    1995-2024 Jean-loup Gailly and Mark Adler"). Both carry the zlib licence, so
+    `ZLIB_VERSION` can carry a suffix - CPython on Windows reports "1.3.1.zlib-ng",
+    because its `zlib` module is built with zlib-ng. Both carry the zlib licence, so
     one entry covers them; the suffix is kept rather than trimmed, because it is
     the honest answer to "what is in this build".
     """
@@ -285,8 +281,6 @@ def component_rows(platform=None):
             version = _module_version(module)
         elif name == "Python":
             version = "%d.%d.%d" % sys.version_info[:3]
-        elif name == "Tcl/Tk":
-            version = _tk_version()
         elif name == "zlib":
             version = _zlib_version()
         elif name == "WinDivert":
@@ -300,8 +294,7 @@ def component_rows(platform=None):
         elif name in EBPFDIVERT_PARTS:
             version = EBPFDIVERT_PARTS[name]
         else:
-            version = "bundled"          # libffi, the MS runtime, the X.Org libraries:
-                                         # no version to read
+            version = "bundled"          # libffi, the MS runtime, the icons: no version to read
         rows.append((name, version, licence, url))
     return rows
 

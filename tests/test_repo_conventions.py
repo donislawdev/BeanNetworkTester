@@ -593,6 +593,8 @@ SEMGREP_SUPPRESSIONS = {
                            ".dynamic-urllib-use-detected"),
     ("tools/pin_hashes.py", "python.lang.security.audit.dynamic-urllib-use-detected"
                             ".dynamic-urllib-use-detected"),
+    ("tools/qt_notices.py", "python.lang.security.audit.dynamic-urllib-use-detected"
+                            ".dynamic-urllib-use-detected"),
     # The container image runs as root because `docker run --cap-add` grants its
     # capabilities to root only (the Dockerfile's comment, and the README).
     (".github/docker/Dockerfile", "dockerfile.security.missing-user-entrypoint"
@@ -606,7 +608,7 @@ def test_every_semgrep_suppression_is_named_and_inventoried():
 
     Semgrep takes the comment in two forms: bare, which silences EVERY rule on that
     line for ever, and with a rule id, which silences exactly the one that was
-    audited. This repository had none until 2026-08-24. Two sit over a URL whose
+    audited. This repository had none until 2026-08-24. Three sit over a URL whose
     scheme and host are literals and whose one dynamic part is escaped or
     regex-checked before it gets there, and two over the container image's
     entrypoint, which runs as root because only root holds what `--cap-add` grants.

@@ -19,6 +19,7 @@ rig.needs_qt()
 
 import window_rulers as rulers  # noqa: E402
 from PySide6.QtCore import QEvent, QRect, QSize, Qt, QTimer  # noqa: E402
+from PySide6.QtGui import QKeySequence  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import (  # noqa: E402
     QApplication,
@@ -31,7 +32,7 @@ from PySide6.QtWidgets import (  # noqa: E402
 from shiboken6 import isValid  # noqa: E402
 from window_rulers import alive  # noqa: E402
 
-from beantester import globalkeys, hotkeys  # noqa: E402
+from beantester import desktop, globalkeys, hotkeys  # noqa: E402
 from beantester.gui.global_shortcuts import ENABLED  # noqa: E402
 from beantester.gui.links import DONATE, GITHUB  # noqa: E402
 from beantester.i18n import T, current_language, language_codes, translate  # noqa: E402
@@ -483,6 +484,7 @@ def test_a_fault_is_told_and_ctrl_c_closes_the_window(tmp_path, monkeypatch):
     with rig.running(tmp_path) as program:
         assert start.main(program) == 0
         order.append(("closed", len(faults), made[0].isVisible()))
+        assert (rig.app().desktopFileName(), rig.app().applicationName()) == (desktop.ENTRY_ID, desktop.WINDOW_CLASS)
         assert any("a planted fault" in line[-1] for line in program.log.lines)
     rig.bury(made[0])
     assert order == [("told", 1, True), ("closed", 1, False)]
@@ -591,6 +593,39 @@ def test_the_window_is_free_only_with_nothing_over_it(tmp_path):
         window.activateWindow()
         rulers.wait()
         assert window.program.desk.free()
+
+
+def test_the_left_panel_folds_to_its_icons_and_stays_so(tmp_path):
+    """More room for the page. Nothing loses its name: a tooltip and a screen reader still say it."""
+    with rig.shown(tmp_path) as window:
+        window.activateWindow()
+        wide, room = window.rail.width(), window.stack.width()
+        names = [item.accessibleName() or item.text() for item in window.rail.items.values()]
+        assert names[0] == T("win.page.simulation")
+        QTest.keySequence(window, QKeySequence("Ctrl+B"))
+        rulers.wait()
+        assert window.rail.width() < wide and window.stack.width() == room + wide - window.rail.width()
+        assert [item.accessibleName() or item.text() for item in window.rail.items.values()] == names
+        assert all(name in item.toolTip() for name, item in zip(names, window.rail.items.values(), strict=True))
+        assert T("win.rail.unfold") in window.rail.folder.toolTip() and rulers.faults(window) == []
+        scale(window, 150)                          # built again
+        rulers.wait()
+        assert window.rail.items["simulation"].folded and rulers.faults(window) == []
+        _seen, wrong = rulers.walk(window)
+        assert wrong == []
+        window.rail.folder.click()
+        assert not window.rail.items["simulation"].folded and T("win.rail.fold") in window.rail.folder.toolTip()
+        window.rail.folder.click()
+    with rig.shown(tmp_path) as again:              # the next start
+        assert again.rail.items["simulation"].folded and again.rail.width() < wide
+
+
+@pytest.mark.parametrize("held, folded", [(True, True), (False, False), ("yes", False), (1, False), (None, False)])
+def test_an_odd_value_for_the_panel_opens_it(tmp_path, held, folded):
+    with open(tmp_path / rig.UI_FILE, "w", encoding="utf-8") as file:
+        json.dump({"folded_rail": held}, file)
+    with rig.shown(tmp_path) as window:
+        assert window.rail.items["simulation"].folded is folded
 
 
 def test_the_heart_in_the_panel_tells_the_program(tmp_path, monkeypatch):

@@ -14,10 +14,9 @@ What the entry is, and why:
 * ``Exec`` is the program itself, not pkexec: the window asks for root on its
   own (``linuxenv``). The path is absolute, so a folder moved after this points
   at nothing; running the option again from the new place repairs it.
-* ``StartupWMClass`` is the window's class. Tk's default is "Tk" (measured with
-  xwininfo on the package), and GNOME shows a window whose class matches no entry
-  as a program of its own in the dock, without the entry's name and icon - so the
-  window's root is created with ``className=WINDOW_CLASS`` (``cli._run_gui``).
+* ``StartupWMClass`` is the window's class, and ``ENTRY_ID`` the name the window gives
+  for its entry (``window/start.py``). GNOME shows a window that matches no entry as a
+  program of its own in the dock, without the entry's name and icon.
 * Only the package (a frozen build on Linux): from sources ``Exec`` would be an
   interpreter in a virtual environment, which is a different question.
 * Never as root: under ``sudo`` the file would be root's, in the person's folder.
@@ -37,10 +36,10 @@ from . import appinfo, paths
 
 ENTRY_ID = "com.donislawdev.BeanNetworkTester"   # reverse DNS, as the spec recommends
 FILE_NAME = ENTRY_ID + ".desktop"
-# Already in the form Tk gives a class: the first letter up, the rest down. MEASURED
-# 2026-10-28 (xwininfo on the package): className "BeanNetworkTester" became the
-# class "Beannetworktester", so an entry naming "BeanNetworkTester" matched nothing.
-WINDOW_CLASS = "Beannetworktester"
+# Qt gives a window the name of the program as its class: MEASURED 2026-12-29 with xprop
+# (PySide 6.12.1). An entry an older version wrote names another class, and is still
+# found by ENTRY_ID, which has not changed.
+WINDOW_CLASS = appinfo.APP_NAME
 ICON_NAME = "bean.png"
 COMMENT = "Simulate a poor network: latency, loss, jitter, a narrow link"
 
@@ -89,11 +88,15 @@ def string_value(text):
 
 
 def entry_text(program, icon):
-    """The whole Desktop Entry file for ``program`` with ``icon``."""
+    """The whole Desktop Entry file for ``program`` with ``icon``.
+
+    ``Version`` is the version of the SPECIFICATION the file keeps to. Every key here is
+    as old as 1.0, and a newer number is an error to the tools of an older system:
+    MEASURED 2026-12-29, Ubuntu 22.04 and Debian 12 do not know 1.5."""
     return "\n".join((
         "[Desktop Entry]",
         "Type=Application",
-        "Version=1.5",
+        "Version=1.0",
         f"Name={appinfo.APP_NAME}",
         f"Comment={COMMENT}",
         f"Exec={exec_value(program)}",

@@ -26,6 +26,7 @@ DEFAULTS = {
     "folded_networks": [],    # groups of networks a person folded away
     "favourite_tools": [],    # ids of tools (window/core/toolbox)
     "folded_tools": [],       # groups of tools a person folded away
+    "folded_rail": False,     # the left panel shows only its icons
 }
 
 

@@ -5,15 +5,19 @@ the address the person typed, and nothing anywhere else. So the first tests are 
 what NEVER reaches the name lookup: a text that is not plainly an address or a host
 name is refused before anything could put a DNS query for it on the wire.
 """
+import ipaddress
 import json
 import os
 import socket
 import sys
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from beantester import icmp, icmpsock
 from beantester.nettools import Refused, ping
+from beantester.nettools import portscan as ps
 from beantester.nettools.adapters import Words
 from fakes import LANGS, ROOT, check
 
@@ -62,6 +66,34 @@ def test_what_is_not_one_address_or_name_is_refused_before_any_lookup(typed, key
         ping.parse(typed)
     check("refused with its reason", refused.value.user_key == key,
           f"({typed!r}: {refused.value.user_key})")
+
+
+@pytest.mark.parametrize("zone", ["\N{SUPERSCRIPT TWO}", "1\N{SUPERSCRIPT TWO}", "\N{ARABIC-INDIC DIGIT TWO}",
+                                  str(2 ** 32), "9" * 5000])
+def test_a_zone_that_only_looks_like_a_number_is_refused_in_words(zone):
+    """``str.isdigit`` is True for all of them. ``int`` ended in an error of Python's own for the raised ones and
+    the longest, and the number above 32 bits would have gone out as zone 0."""
+    with pytest.raises(Refused) as refused:
+        ping.parse(f"fe80::1%{zone}")
+    assert refused.value.user_key == "tools.ping.refused.bad_address"
+    assert ps.sockaddr(f"fe80::1%{zone}", 80) == ("fe80::1", 80, 0, 0)
+
+
+@given(st.text(max_size=12))
+def test_any_zone_is_taken_or_refused_and_never_an_error(zone):
+    try:
+        target = ping.parse(f"fe80::1%{zone}")
+    except Refused:
+        return
+    if target.address:
+        assert 0 <= ps.sockaddr(target.address, 80)[3] <= icmpsock.MAX_ZONE
+        assert 0 <= icmpsock._target(ipaddress.ip_address(target.address))[3] <= icmpsock.MAX_ZONE
+
+
+@pytest.mark.parametrize("name", [chr(0), "eth0" + chr(0), chr(0xD800), "no such interface", ""])
+def test_a_name_no_interface_can_have_is_no_interface(name):
+    """Python refuses the first three before it asks the system, and not with an OSError."""
+    assert icmpsock.zone_index(name) is None
 
 
 def test_a_named_zone_is_an_interface_on_linux_and_nowhere_on_windows(monkeypatch):

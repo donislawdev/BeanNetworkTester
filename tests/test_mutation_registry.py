@@ -1264,12 +1264,12 @@ MUTATIONS = [
     {
         # The GUI half of native-crash capture. Without it a hard crash in a
         # process that never started a session is recorded NOWHERE - which is how
-        # the 2026-08-04 access violation in `tkinter mainloop` came within one
+        # the 2026-08-04 access violation in the loop of the window came within one
         # earlier session of leaving nothing at all behind.
         "label": "crash: the GUI entry point stops arming native capture",
         "file": "beantester/cli.py",
-        "old": "    crashlog.arm_native()\n    root = None\n",
-        "new": "    root = None\n",
+        "old": "    crashlog.arm_native()\n    try:\n        return window.run()\n",
+        "new": "    try:\n        return window.run()\n",
         "test": "test_the_gui_arms_native_capture_without_ever_starting_a_capture",
     },
     {
@@ -2090,7 +2090,7 @@ MUTATIONS = [
         # the same commit built a working exe there and a crashing one here.
         "label": "release: a workflow installs the freezer unpinned again",
         "file": ".github/workflows/ci.yml",
-        "old": "          pip install --require-hashes -r requirements.txt -r requirements-build.txt",
+        "old": "          pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt",
         "new": "          pip install -r requirements.txt pyinstaller",
         "test": "test_both_workflows_install_the_same_pinned_builder",
     },
@@ -2119,9 +2119,9 @@ MUTATIONS = [
         # here, so extending the linter install again cannot break it.
         "label": "supply chain: a workflow upgrades pip from the index again",
         "file": ".github/workflows/ci.yml",
-        "old": "          pip install --require-hashes -r requirements.txt -r requirements-build.txt",
+        "old": "          pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt",
         "new": "          python -m pip install --upgrade pip\n"
-               "          pip install --require-hashes -r requirements.txt -r requirements-build.txt",
+               "          pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt",
         "test": "test_no_workflow_bootstraps_pip_from_the_index",
     },
     {
@@ -2264,7 +2264,7 @@ MUTATIONS = [
     {
         "label": "release: the Linux package ships without a real capture",
         "file": ".github/workflows/release.yml",
-        "old": "          sudo \"$(command -v python)\" tools/ci_linux_capture_smoke.py --require \\\n",
+        "old": "          sudo python3 tools/ci_linux_capture_smoke.py --require \\\n",
         "new": "          true \\\n",
         "test": "test_the_linux_package_is_checked_and_in_the_draft_before_signing_is_asked",
     },
@@ -7565,19 +7565,19 @@ MUTATIONS = [
     },
     {
         # P3-40: every failure at the GUI import was "No tkinter".
-        "label": "cli: any failure before the window is called a missing tkinter",
+        "label": "cli: any failure before the window is called a missing toolkit",
         "file": "beantester/cli.py",
-        "old": "    if toolkit in _TOOLKITS and (missing or isinstance(exc, ModuleNotFoundError)):\n",
+        "old": "    if toolkit in _TOOLKIT and (missing or isinstance(exc, ModuleNotFoundError)):\n",
         "new": "    if True:\n",
-        "test": "test_a_broken_gui_package_is_not_called_a_missing_tkinter",
+        "test": "test_a_bug_in_the_window_is_not_called_a_missing_toolkit",
     },
     {
-        # P3-40: a Python without Tk is not a crash of this program.
-        "label": "cli: a missing tkinter is recorded as a crash",
+        # P3-40: a Python without the toolkit is not a crash of this program.
+        "label": "cli: a missing toolkit is recorded as a crash",
         "file": "beantester/cli.py",
-        "old": "    if toolkit in _TOOLKITS and (missing or isinstance(exc, ModuleNotFoundError)):\n",
+        "old": "    if toolkit in _TOOLKIT and (missing or isinstance(exc, ModuleNotFoundError)):\n",
         "new": "    if False:\n",
-        "test": "test_a_missing_tkinter_is_not_a_crash",
+        "test": "test_a_missing_toolkit_is_not_a_crash",
     },
     {
         # P3-40: the bug reached no crash log.
@@ -7585,7 +7585,7 @@ MUTATIONS = [
         "file": "beantester/cli.py",
         "old": "        if crashlog.record(exc, source=\"gui-start\") is not None:\n",
         "new": "        if False:\n",
-        "test": "test_a_broken_gui_package_is_not_called_a_missing_tkinter",
+        "test": "test_a_bug_in_the_window_is_not_called_a_missing_toolkit",
     },
     {
         # P3-40: the frozen build has no console left - the exe just vanished.
@@ -7596,34 +7596,12 @@ MUTATIONS = [
         "test": "test_the_frozen_build_shows_why_its_window_did_not_open",
     },
     {
-        # P3-40: the Tk root is the same failure as the import - no window.
-        "label": "cli: a Tk that cannot start escapes the window guard",
+        # P3-40: a window that breaks at its start is the same failure as the import.
+        "label": "cli: a window that breaks at its start escapes the guard",
         "file": "beantester/cli.py",
-        "old": "        winenv.set_dpi_awareness()            # before the Tk root exists\n"
-               "        # The class the Linux menu entry names (StartupWMClass): Tk's default \"Tk\"\n"
-               "        # matches no entry, and GNOME shows such a window as a program of its own.\n"
-               "        root = tk.Tk(className=desktop.WINDOW_CLASS)\n"
-               "        App(root)\n"
-               "    except Exception as exc:\n"
-               "        # A copy pkexec started whose Tk cannot start (the person's display out of its\n"
-               "        # reach) answers NO_WINDOW: the person's process then opens the window. Not a\n"
-               "        # failure, so no crash report: until 2026-11-04 this went through\n"
-               "        # _window_did_not_open first, which said \"The window could not open\" and left\n"
-               "        # a crash report in the person's data folder a moment before the window\n"
-               "        # opened (measured by the `linux_pkexec` rig's no_window case). The line names\n"
-               "        # no cause on purpose: a Tk that cannot start for any OTHER reason fails the\n"
-               "        # same way in the person's process, which then reports it as theirs.\n"
-               "        if root is None and type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():\n"
-               "            print(\"The window could not open as administrator: it opens without \"\n"
-               "                  \"administrator rights\", file=sys.stderr)\n"
-               "            return linuxenv.NO_WINDOW\n"
-               "        return _window_did_not_open(exc)\n",
-        "new": "    except Exception as exc:\n"
-               "        return _window_did_not_open(exc)\n"
-               "    winenv.set_dpi_awareness()\n"
-               "    root = tk.Tk(className=desktop.WINDOW_CLASS)\n"
-               "    App(root)\n",
-        "test": "test_a_tk_that_cannot_start_is_said_and_recorded",
+        "old": "        return window.run()\n    except Exception as exc:\n",
+        "new": "        return window.run()\n    except ImportError as exc:\n",
+        "test": "test_a_bug_in_the_window_is_not_called_a_missing_toolkit",
     },
     {
         # pkexec's copy without a screen reports a failed window again: "The window
@@ -9817,8 +9795,8 @@ MUTATIONS = [
     {
         "label": "ping on Linux: a zone typed as an interface name is refused",
         "file": "beantester/nettools/ping.py",
-        "old": "    if scope is not None and not scope.isdigit() and not _interface(scope):\n",
-        "new": "    if scope is not None and not scope.isdigit():\n",
+        "old": "    if scope is not None and icmpsock.zone_number(scope) is None and not _interface(scope):\n",
+        "new": "    if scope is not None and icmpsock.zone_number(scope) is None:\n",
         "test": "test_a_named_zone_is_an_interface_on_linux_and_nowhere_on_windows",
     },
     {
@@ -10789,32 +10767,25 @@ MUTATIONS = [
         "test": "test_the_library_path_is_restored_before_the_program_does_anything",
     },
     {
-        "label": "a missing library of the system is called No tkinter",
+        "label": "a missing library of the system is called a missing toolkit",
         "file": "beantester/cli.py",
         "old": "        if missing:\n",
         "new": "        if False:\n",
-        "test": "test_a_library_of_the_system_tk_cannot_load_is_named",
+        "test": "test_a_library_of_the_system_the_toolkit_cannot_load_is_named",
     },
     {
         "label": "linux bundle: a bundled fontconfig passes",
         "file": "tools/linux_bundle.py",
         "old": "FROM_SYSTEM = (\"libfontconfig.so\", ",
         "new": "FROM_SYSTEM = (",
-        "test": "test_a_bundle_carrying_the_systems_font_stack_fails",
-    },
-    {
-        "label": "linux bundle: a bundle without Xft passes",
-        "file": "tools/linux_bundle.py",
-        "old": "MUST_CARRY = (\"libtk\", \"libXft.so\", ",
-        "new": "MUST_CARRY = (\"libtk\", ",
-        "test": "test_a_bundle_missing_what_it_must_carry_fails",
+        "test": "test_what_the_system_has_is_not_carried",
     },
     {
         "label": "linux bundle: the check never fails the build",
         "file": "tools/linux_bundle.py",
         "old": "    return 1 if found else 0\n",
         "new": "    return 0\n",
-        "test": "test_a_bundle_carrying_the_systems_font_stack_fails",
+        "test": "test_what_the_system_has_is_not_carried",
     },
     {
         "label": "package smoke: a simulation under sudo passes",
@@ -10925,11 +10896,11 @@ MUTATIONS = [
         "test": "test_the_entry_starts_the_program_itself_and_names_the_windows_class",
     },
     {
-        "label": "menu entry: the class is not in Tk's form",
+        "label": "menu entry: a class no window has",
         "file": "beantester/desktop.py",
-        "old": "WINDOW_CLASS = \"Beannetworktester\"",
+        "old": "WINDOW_CLASS = appinfo.APP_NAME",
         "new": "WINDOW_CLASS = \"BeanNetworkTester\"",
-        "test": "test_the_class_is_written_the_way_tk_gives_it",
+        "test": "test_the_class_is_the_one_the_window_has",
     },
     {
         "label": "menu entry: written under sudo",
@@ -10977,25 +10948,11 @@ MUTATIONS = [
         "test": "test_a_failed_write_takes_away_its_own_temporary_file_only",
     },
     {
-        "label": "menu entry: the window's class is Tk's shared one",
-        "file": "beantester/desktop.py",
-        "old": "WINDOW_CLASS = \"Beannetworktester\"",
-        "new": "WINDOW_CLASS = \"Tk\"",
-        "test": "test_the_class_is_written_the_way_tk_gives_it",
-    },
-    {
         "label": "menu entry: remove removes nothing",
         "file": "beantester/desktop.py",
         "old": "        os.unlink(target)\n",
         "new": "        pass\n",
         "test": "test_remove_takes_only_its_own_file",
-    },
-    {
-        "label": "window: Tk's default class, which no menu entry names",
-        "file": "beantester/cli.py",
-        "old": "        root = tk.Tk(className=desktop.WINDOW_CLASS)\n",
-        "new": "        root = tk.Tk()\n",
-        "test": "test_the_window_carries_the_class_the_entry_names",
     },
     {
         "label": "--install-desktop: a refusal answers 0",
@@ -11049,7 +11006,7 @@ MUTATIONS = [
     {
         "label": "package smoke: looks for another class than the window has",
         "file": "tools/ci_linux_package_smoke.py",
-        "old": "WINDOW_CLASS = \"Beannetworktester\"",
+        "old": "WINDOW_CLASS = \"Bean Network Tester\"",
         "new": "WINDOW_CLASS = \"BeanNetworkTester\"",
         "test": "test_it_looks_for_what_the_program_writes",
     },
@@ -11115,7 +11072,7 @@ MUTATIONS = [
     {
         "label": "gui start: the copy never takes the person's screen",
         "file": "beantester/cli.py",
-        "old": "    linuxenv.take_desktop(switches=(window.SWITCH,))    # in the copy pkexec started: the person's screen\n",
+        "old": "    linuxenv.take_desktop()                  # in the copy pkexec started: the person's screen\n",
         "new": "",
         "test": "test_the_window_waits_for_the_copy_and_opens_here_only_when_it_did_not_run",
     },
@@ -11123,15 +11080,15 @@ MUTATIONS = [
         # Authenticated, and then no window anywhere.
         "label": "gui start: pkexec's copy without a screen does not hand the window back",
         "file": "beantester/cli.py",
-        "old": "        if root is None and type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():\n",
+        "old": "        if type(exc).__name__ == _NO_SCREEN and linuxenv.started_by_pkexec():\n",
         "new": "        if False:\n",
         "test": "test_a_copy_that_cannot_reach_the_screen_hands_the_window_back",
     },
     {
         "label": "gui start: a fault in the window itself is handed back as well",
         "file": "beantester/cli.py",
-        "old": "        if root is None and type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():\n",
-        "new": "        if type(exc).__name__ in _NO_SCREEN and linuxenv.started_by_pkexec():\n",
+        "old": "        if type(exc).__name__ == _NO_SCREEN and linuxenv.started_by_pkexec():\n",
+        "new": "        if linuxenv.started_by_pkexec():\n",
         "test": "test_a_copy_that_cannot_reach_the_screen_hands_the_window_back",
     },
     {
@@ -12372,13 +12329,13 @@ MUTATIONS = [
         "file": "tools/linux_bundle.py",
         "old": "\"libssl.so\", \"libcrypto.so\")\n",
         "new": ")\n",
-        "test": "test_the_systems_openssl_is_not_carried",
+        "test": "test_what_the_system_has_is_not_carried",
     },
     {
         "label": "linux bundle: a bundle without _ssl passes",
         "file": "tools/linux_bundle.py",
-        "old": "\"libebpfdivert.so\", \"_ssl.\")\n",
-        "new": "\"libebpfdivert.so\")\n",
+        "old": "\"libebpfdivert.so\", \"_ssl.\", ",
+        "new": "\"libebpfdivert.so\", ",
         "test": "test_a_bundle_missing_what_it_must_carry_fails",
     },
     {

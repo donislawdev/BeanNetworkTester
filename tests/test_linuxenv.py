@@ -8,11 +8,11 @@ import os
 import signal
 import subprocess
 import sys
-import types
 
 import pytest
 
 from beantester import capture_backend, cli, crashlog, exitcodes, linuxenv, winenv
+from beantester.window import screen
 from fakes import check
 
 PKEXEC = "/usr/bin/pkexec"
@@ -260,19 +260,6 @@ def test_the_copy_takes_the_desktop_of_the_person_who_asked():
     check("a folder that cannot be read is left", "cwd" not in gone and gone["DISPLAY"] == ":0")
 
 
-def test_the_copy_takes_a_switch_only_when_it_is_on():
-    """pkexec clears the environment, so the window a person asked for would not be the one that opens."""
-    def taken(value, switches=("BEAN_X",), display=":0"):
-        parent = _Person(env={"DISPLAY": display, "BEAN_X": value, "LD_PRELOAD": "/tmp/x.so"})
-        return {name: said for name, said in
-                linuxenv.desktop_of_parent({"PKEXEC_UID": "1000"}, parent, 42, switches).items() if name != "cwd"}
-    check("on in the person's process: on in the copy", taken("1") == {"DISPLAY": ":0", "BEAN_X": "1"}, f"({taken('1')})")
-    for value in ("0", "", "1 ", "/tmp/x.so"):
-        check(f"{value!r} is not on", taken(value) == {"DISPLAY": ":0"}, f"({taken(value)})")
-    check("nobody asked for it: left", taken("1", switches=()) == {"DISPLAY": ":0"})
-    check("no screen to open on: nothing at all", taken("1", display="") == {})
-
-
 def test_only_the_copy_pkexec_started_takes_anything(monkeypatch):
     moved = []
     monkeypatch.setattr(sys, "platform", "linux")
@@ -325,45 +312,27 @@ def test_an_x_authority_file_is_a_regular_file_of_the_person(tmp_path):
           linuxenv._System(str(tmp_path / "proc")).cwd(77) == str(tmp_path))
 
 
-def _fake_tk(tk_fails):
-    tkinter = types.ModuleType("tkinter")
-
-    class TclError(Exception):
-        pass
-
-    def tk(**_options):
-        if tk_fails:
-            raise TclError("no display name and no $DISPLAY environment variable")
-        return types.SimpleNamespace(mainloop=lambda: None)
-
-    tkinter.TclError, tkinter.Tk = TclError, tk
-    return tkinter
-
-
-def _gui(monkeypatch, tk_fails=True, app_fails=False):
+def _gui(monkeypatch, fails=None):
     """cli._run_gui up to the window, with nothing real; returns the window's failures
     and the times the copy's desktop was taken."""
     failed, taken = [], []
-    gui = types.ModuleType("beantester.gui")
 
-    def app(root):
-        if app_fails:
-            raise sys.modules["tkinter"].TclError("a widget option")
-    gui.App = app
+    def opens():
+        if fails:
+            raise fails
+        return exitcodes.OK
+    monkeypatch.setattr(cli.window, "run", opens)
     monkeypatch.setattr(winenv, "is_windows", lambda: False)
-    monkeypatch.setattr(winenv, "set_dpi_awareness", lambda: None)
     monkeypatch.setattr(crashlog, "arm_native", lambda: None)
     monkeypatch.setattr(cli, "is_frozen", lambda: False)
     monkeypatch.setattr(cli, "_window_did_not_open",
                         lambda exc: failed.append(type(exc).__name__) or exitcodes.RUNTIME)
-    monkeypatch.setattr(linuxenv, "take_desktop", lambda switches: taken.append(switches) or [])
-    monkeypatch.setitem(sys.modules, "tkinter", _fake_tk(tk_fails))
-    monkeypatch.setitem(sys.modules, "beantester.gui", gui)
+    monkeypatch.setattr(linuxenv, "take_desktop", lambda: taken.append(True) or [])
     return failed, taken
 
 
 def test_the_window_waits_for_the_copy_and_opens_here_only_when_it_did_not_run(monkeypatch):
-    _failed, taken = _gui(monkeypatch, tk_fails=False)
+    _failed, taken = _gui(monkeypatch)
     asked = []
     monkeypatch.setattr(linuxenv, "wants_root", lambda: True)
     monkeypatch.setattr(linuxenv, "ask_for_root", lambda argv: asked.append(argv) or 7)
@@ -371,8 +340,7 @@ def test_the_window_waits_for_the_copy_and_opens_here_only_when_it_did_not_run(m
           and asked == [["--gui"]] and not taken, f"({asked}, {taken})")
     monkeypatch.setattr(linuxenv, "ask_for_root", lambda argv: None)
     check("it did not run: the window opens here", cli._run_gui([]) == exitcodes.OK)
-    check("and the screen is taken before Tk (a no-op outside pkexec's copy), with the choice of the window",
-          taken == [("BEAN_NEW_WINDOW",)], f"({taken})")
+    check("and the screen is taken before the window (a no-op outside pkexec's copy)", taken == [True], f"({taken})")
     monkeypatch.setattr(linuxenv, "wants_root", lambda: False)
     monkeypatch.setattr(linuxenv, "ask_for_root", lambda argv: asked.append("asked") or 7)
     asked.clear()
@@ -384,7 +352,7 @@ def test_a_copy_that_cannot_reach_the_screen_hands_the_window_back(monkeypatch, 
     later as the person. MEASURED 2026-11-04 (`linux_pkexec`, no_window case): the copy
     used to say "The window could not open" and leave crashes.ndjson and
     latest-crash.txt in the person's data folder."""
-    failed, _taken = _gui(monkeypatch, tk_fails=True)
+    failed, _taken = _gui(monkeypatch, fails=screen.NoScreen("no screen answers here"))
     monkeypatch.setattr(linuxenv, "wants_root", lambda: False)
     monkeypatch.setattr(linuxenv, "started_by_pkexec", lambda: True)
     check("pkexec's copy without a screen: NO_WINDOW, so the person's process opens it",
@@ -396,8 +364,8 @@ def test_a_copy_that_cannot_reach_the_screen_hands_the_window_back(monkeypatch, 
                   "administrator rights\n", f"({said!r})")
     monkeypatch.setattr(linuxenv, "started_by_pkexec", lambda: False)
     check("a window that cannot open anywhere else: as before",
-          cli._run_gui([]) == exitcodes.RUNTIME)
-    _gui(monkeypatch, tk_fails=False, app_fails=True)
+          cli._run_gui([]) == exitcodes.RUNTIME and failed == ["NoScreen"], f"({failed})")
+    _gui(monkeypatch, fails=ValueError("a fault"))
     monkeypatch.setattr(linuxenv, "started_by_pkexec", lambda: True)
     check("a fault in the window itself is not handed back", cli._run_gui([]) == exitcodes.RUNTIME)
 

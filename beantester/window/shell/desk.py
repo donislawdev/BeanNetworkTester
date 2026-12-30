@@ -1,8 +1,8 @@
 """The window's answers to what the core asks (``core/desk.py``)."""
 import os
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QGuiApplication
 from PySide6.QtWidgets import QApplication, QFileDialog
 
 from ...i18n import T
@@ -62,6 +62,10 @@ class WindowDesk(QObject):
         if name:
             dialog.selectFile(name)
         return self._chosen(dialog)
+
+    def open_folder(self, path):
+        """``fromLocalFile``: whatever the name of the folder holds, it is a place on this computer."""
+        return os.path.isdir(path) and QDesktopServices.openUrl(QUrl.fromLocalFile(path))
 
     def open_path(self, title, folder="", ext=".json"):
         dialog = self._files(title, folder, ext)

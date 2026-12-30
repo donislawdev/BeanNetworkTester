@@ -28,7 +28,7 @@ on:
         required: true
   pull_request:
     paths:
-      - ".github/docker/**"
+      - ".github/docker/Dockerfile"
       - ".github/workflows/docker.yml"
       - "tools/ci_docker_image.py"
 

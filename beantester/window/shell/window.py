@@ -33,7 +33,7 @@ from .screens import Screens, inside, main_room, room_at
 from .session_bar import SessionBar
 
 HIDDEN_MS = 1000                # minimised: only the history of the speed is kept going
-PLACE = "main_window"
+PLACE, FOLDED_RAIL = "main_window", "folded_rail"
 EDGE = 40                       # dots of a screen a window leaves free
 CAPTION_COLOR = 35              # DWMWA_CAPTION_COLOR: the bar with the title, on Windows 11
 
@@ -88,6 +88,7 @@ class Window(QMainWindow):
                 "next_tab": lambda: self._step(1), "prev_tab": lambda: self._step(-1),
                 "settings": lambda: program.go("settings"), "countdown_window": program.toggle_clock,
                 "clear_log": program.log.clear, "help": self.help, "find": self.to_search, "log": self.toggle_log,
+                "rail": self.toggle_rail,
                 "bigger": lambda: self.zoom(1), "smaller": lambda: self.zoom(-1), "normal": lambda: self.zoom(0),
                 "catalogue": lambda: program.go("catalogue")}
 
@@ -95,8 +96,9 @@ class Window(QMainWindow):
     def _build(self):
         """Everything drawn, new. Pages come when they are opened."""
         program = self.program
-        self.rail = Rail(PLACES, FOOTER, program.go_to_place, self.icons[0],
-                         [(*link, lambda page=link[0]: program.follow(page)) for link in LINKS])
+        self.rail = Rail(PLACES, FOOTER, program.go_to_place,
+                         [(*link, lambda page=link[0]: program.follow(page)) for link in LINKS],
+                         program.ui.get(FOLDED_RAIL) is True, self.toggle_rail)
         self.bar, self.notices = SessionBar(program), Notices(program)
         self.stack, self.log = QStackedWidget(), LogPanel(program.log, self.log_open, self.toggle_log)
         right = QVBoxLayout()
@@ -291,9 +293,7 @@ class Window(QMainWindow):
         view, frame = self.pages[page.id]
         self.stack.setCurrentWidget(frame)
         self.rail.mark(place_of(page.id))
-        if self.bar.quiet == page.changes_traffic:
-            self.bar.quiet = not page.changes_traffic
-            self.bar.refresh()
+        self.bar.on_page(page)
         if self.program.card and hasattr(view, "open_card"):
             view.open_card(self.program.card)
         self.program.card = ""
@@ -328,6 +328,13 @@ class Window(QMainWindow):
         view = self.pages[self.program.page][0]
         if hasattr(view, "to_search"):
             view.to_search()
+
+    def toggle_rail(self):
+        """The left panel with the names of the places, or only their icons. The next start remembers it."""
+        folded = self.program.ui.get(FOLDED_RAIL) is not True
+        self.program.ui.set(FOLDED_RAIL, folded)
+        self.program.keep_ui()
+        self.rail.fold(folded)
 
     def toggle_log(self):
         self.log_open = not self.log_open

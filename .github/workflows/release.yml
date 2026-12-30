@@ -59,7 +59,7 @@ jobs:
         run: |
           python -m venv audit-env
           audit-env/Scripts/python -m pip install --quiet \
-            --require-hashes -r requirements.txt -r requirements-build.txt
+            --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt
           # 🔴 The next line is OpenSSF Scorecard alert 19, dismissed as "won't fix"
           # on 2026-08-24. For that check "pinned" means exactly one thing - the
           # `--require-hashes` flag (`isUnpinnedPipInstall` finds it and stops looking)
@@ -191,9 +191,9 @@ jobs:
           test "$fail" = "0" || exit 1
           echo "changelogs closed for $version"
 
-  # The Linux .tar.gz (since 1.0), built on the
-  # oldest supported Ubuntu as ci.yml's build-linux job builds it: the libraries in
-  # the bundle come from the system it is built on. Its bytes are FINAL here - there
+  # The Linux .tar.gz (since 1.0), built in a container by the recipe ci.yml's
+  # build-linux job uses: .github/docker/Dockerfile.linux-package says which systems
+  # the package then starts on. Its bytes are FINAL here - there
   # is nothing to sign on Linux - so its provenance is attested over the file the
   # user downloads, and the Windows job puts it into the draft. Its checksum is
   # written with the Windows one, by tools/sign_release.py.
@@ -211,55 +211,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      # The interpreter the bundle carries: the same one the Windows job freezes and
-      # ci.yml's build jobs test.
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: "3.15"
-          check-latest: true
-      # Tk's own library (setup-python's tkinter links the system's), and the display,
-      # window list and desktop-entry checker the smoke uses. The mirror swap and the
-      # two-step install are ci.yml's (its "GUI render check" says why).
-      - name: Tk, Xvfb and the X tools
-        run: |
-          missing=""
-          for package in libtk8.6 xvfb x11-utils desktop-file-utils; do
-            dpkg -s "$package" >/dev/null 2>&1 || missing="$missing $package"
-          done
-          if [ -n "$missing" ]; then
-            echo "installing:$missing"
-            for source in /etc/apt/apt-mirrors.txt /etc/apt/sources.list \
-                          /etc/apt/sources.list.d/*.sources \
-                          /etc/apt/sources.list.d/*.list; do
-              if [ -f "$source" ]; then
-                sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' "$source"
-              fi
-            done
-            # $missing unquoted on purpose: it is a list of package names.
-            # shellcheck disable=SC2086
-            if ! sudo timeout 180 apt-get install -y --no-install-recommends $missing; then
-              sudo timeout 240 apt-get update \
-                -o Acquire::Retries=2 \
-                -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15
-              sudo timeout 240 apt-get install -y --no-install-recommends $missing
-            fi
-          fi
-      - name: Install dependencies
-        run: pip install --require-hashes -r requirements.txt -r requirements-build.txt
-      - name: Build
-        run: pyinstaller --noconfirm BeanNetworkTester.spec
-      # The checks ci.yml's build-linux job runs, on the bytes this tag ships: what
-      # the bundle carries, the program as a person runs it, and a real capture in a
+      # The recipe ends with the checks of what the package carries and of the oldest
+      # glibc it starts with. The steps after it are ci.yml's build-linux job's, on the
+      # bytes this tag ships: the program as a person runs it, and a real capture in a
       # namespace of its own (--dst-ip, --dst-port and --duration).
-      - name: The libraries the bundle carries
-        run: python tools/linux_bundle.py check dist/BeanNetworkTester
+      - name: Build
+        run: docker build -f .github/docker/Dockerfile.linux-package --output dist .
+      # What the window needs beside the program, on any desktop already there, and the
+      # screen, window list and desktop-entry checker the smoke uses.
+      - name: Xvfb, the X tools and the libraries of a desktop
+        run: |
+          bash tools/ci_apt_install.sh xvfb x11-utils desktop-file-utils \
+            libegl1 libgl1 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core
       - name: The package as a person runs it (CLI, repro line, user files, window)
         run: |
           timeout 300 xvfb-run -a --server-args="-screen 0 1280x800x24" \
-            python -u tools/ci_linux_package_smoke.py dist/BeanNetworkTester/BeanNetworkTester
+            python3 -u tools/ci_linux_package_smoke.py dist/BeanNetworkTester/BeanNetworkTester
       - name: A real capture by the package (namespace of its own)
         run: |
-          sudo "$(command -v python)" tools/ci_linux_capture_smoke.py --require \
+          sudo python3 tools/ci_linux_capture_smoke.py --require \
             --program dist/BeanNetworkTester/BeanNetworkTester
       - name: Scan the bundle and hold the licence registry to it
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56  # v0.24.4
@@ -270,7 +240,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       - name: The registry must account for everything the scan found
-        run: python tools/sbom.py --audit-bundle bundle-scan.json
+        run: python3 tools/sbom.py --audit-bundle bundle-scan.json
       # Owned by root in the archive: unpacked with sudo, the files are root's rather
       # than whoever has the runner's uid on that machine, and unpacked by a person
       # they are that person's, as tar always does.
@@ -281,13 +251,17 @@ jobs:
           tar --owner=0 --group=0 --numeric-owner -czf "${name}.tar.gz" -C dist BeanNetworkTester
           sha256sum "${name}.tar.gz"
           echo "LINUX_ARCHIVE=${name}.tar.gz" >> "$GITHUB_ENV"
-      # The Linux build's own SBOM, from legal.LINUX_COMPONENTS on this system (the
-      # versions --license reports in the package), with a namespace of its own.
+      # The Linux build's own SBOM, from legal.LINUX_COMPONENTS, with a namespace of its
+      # own. Written inside the image the package was built in, whose Python and
+      # libraries are the ones the package carries: this runner has others. The build is
+      # in Docker's cache by now, so the image takes a second.
       - name: Generate the Linux SBOM (SPDX 2.3)
         shell: bash
         run: |
-          python tools/sbom.py --platform linux --namespace-seed "$GITHUB_REF_NAME" \
-                 -o "BeanNetworkTester-${GITHUB_REF_NAME}-linux.spdx.json"
+          docker build -q -f .github/docker/Dockerfile.linux-package --target build -t linux-package .
+          docker run --rm linux-package \
+            python tools/sbom.py --platform linux --namespace-seed "$GITHUB_REF_NAME" \
+            > "BeanNetworkTester-${GITHUB_REF_NAME}-linux.spdx.json"
           echo "LINUX_SBOM=BeanNetworkTester-${GITHUB_REF_NAME}-linux.spdx.json" >> "$GITHUB_ENV"
       # Over the bytes the user downloads: unlike the Windows zip, nothing changes
       # this file after the build, so the provenance describes the published file
@@ -358,10 +332,10 @@ jobs:
 
       - name: Install dependencies
         run: |
-          # One hash-checked resolution over both files - the same command the
+          # One hash-checked resolution over the three files - the same command the
           # build job in ci.yml runs, so a release cannot be built from a
           # different set of bytes than the one CI proved.
-          pip install --require-hashes -r requirements.txt -r requirements-build.txt
+          pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt
 
       # The tag, the version and the changelogs were checked by the gate job above,
       # which also says whether this is a pre-release (PRERELEASE and TITLE).
@@ -373,6 +347,10 @@ jobs:
       # onedir + console subsystem + asInvoker - see BeanNetworkTester.spec
       - name: Build
         run: pyinstaller --noconfirm BeanNetworkTester.spec
+      - name: The parts of the window the build carries
+        run: python tools/window_bundle.py check dist/BeanNetworkTester
+      - name: The window opens, answers and closes
+        run: python tools/ci_windows_package_smoke.py dist/BeanNetworkTester/BeanNetworkTester.exe
 
       # Prove the shipped artefact actually runs before it is attached to a public
       # release (the console-subsystem build means the exe returns an exit code).

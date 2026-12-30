@@ -331,5 +331,5 @@ def test_a_change_to_the_image_is_tried_before_it_merges():
     text = _read(WORKFLOW)
     paths = re.search(r"pull_request:\n\s+paths:\n((?:\s+- .*\n)+)", text)
     listed = re.findall(r'- "([^"]+)"', paths.group(1)) if paths else []
-    for needed in (".github/docker/**", ".github/workflows/docker.yml", "tools/ci_docker_image.py"):
+    for needed in (".github/docker/Dockerfile", ".github/workflows/docker.yml", "tools/ci_docker_image.py"):
         check(f"a pull request touching {needed} tries the image", needed in listed, f"({listed})")

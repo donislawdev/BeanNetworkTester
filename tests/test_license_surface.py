@@ -297,9 +297,9 @@ def test_the_written_offer_lasts_as_long_as_the_licence_demands():
     """
     notices = legal.notices_text()
     offers = notices.split("**Written offer:**")[1:]
-    # PyDivert's, and eBPFDivert's for the Linux package (2026-10-28): EACH one, or a
-    # weaker second offer would hide behind the first one's words.
-    check("notices: both written offers are there", len(offers) == 2, f"({len(offers)})")
+    # PyDivert's, Qt's, and eBPFDivert's for the Linux package: EACH one, or a weaker
+    # second offer would hide behind the first one's words.
+    check("notices: the three written offers are there", len(offers) == 3, f"({len(offers)})")
     for offer in offers:
         check("notices: the written offer names the three-year floor",
               "three years" in offer.split("\n\n")[0],
@@ -363,7 +363,9 @@ def test_both_builds_are_in_the_registry_and_the_notices():
     check("Linux carries eBPFDivert, not WinDivert",
           "eBPFDivert" in linux and "WinDivert" not in linux and "WinDivert" in windows)
     check("the Windows runtime is not claimed for Linux",
-          not linux & {"Microsoft C Runtime", "libtommath"})
+          "Microsoft C Runtime" in windows and "Microsoft C Runtime" not in linux)
+    check("both carry Qt, and only the one for Linux an ICU of its own",
+          "Qt" in linux & windows and "ICU" in linux - windows)
     check("OpenSSL ships in the Windows zip, and Linux takes the system's",
           "OpenSSL" in windows and "OpenSSL" not in linux)
     check("this system's list is the one --license reports",

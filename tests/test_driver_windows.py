@@ -870,7 +870,7 @@ def test_a_driver_error_is_never_answered_with_the_elevation_advice(monkeypatch)
 
 
 def test_a_disabled_service_is_answered_with_the_button_that_clears_it():
-    """1058 that outlived the retries: the service is disabled, and START never works again
+    """1058 that outlived the retries: the service is disabled, and Start never works again
     in that window until the clean-up. The advice has to name the button as the screen
     does, in every language - a renamed button would send the reader looking."""
     import json
@@ -883,7 +883,7 @@ def test_a_disabled_service_is_answered_with_the_button_that_clears_it():
         with open(os.path.join(root, "lang", f"{code}.json"), encoding="utf-8") as f:
             texts = json.load(f)
         for name in ("tools.diagnostics.clean", "tools.diagnostics.tab", "app.tabs.tools",
-                     "buttons.start"):
+                     "win.bar.start"):
             check(f"{code}: the advice names {name} as the screen does",
                   texts[name] in texts[key], f"({texts[name]!r} not in {texts[key]!r})")
 

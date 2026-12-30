@@ -814,6 +814,15 @@ def _adapters_phase():
         outside, "on this machine", private=True)
 
 
+def _library_loaded():
+    """Whether this Python's own pydivert found its library: what the source tree captures with."""
+    try:
+        from pydivert import bpf
+        return bpf.libebpfdivert is not None
+    except ImportError:
+        return False
+
+
 def main(argv=None, environment=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--require", action="store_true",
@@ -824,13 +833,9 @@ def main(argv=None, environment=None):
     args = parser.parse_args(argv)
     global PROGRAM
     PROGRAM = os.path.abspath(args.program) if args.program else None
-    if environment is None:
-        try:
-            from pydivert import bpf
-            loaded = bpf.libebpfdivert is not None
-        except ImportError:
-            loaded = False
-        environment = (sys.platform, os.geteuid() if hasattr(os, "geteuid") else -1, loaded)
+    if environment is None:         # the package brings the library itself: no pydivert is needed here
+        environment = (sys.platform, os.geteuid() if hasattr(os, "geteuid") else -1,
+                       PROGRAM is not None or _library_loaded())
     reason = skip_reason(*environment)
     if reason:
         print(("FAIL" if args.require else "SKIP") + f": {reason}")
