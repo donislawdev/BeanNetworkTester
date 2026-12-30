@@ -8,6 +8,7 @@ from PySide6.QtGui import QIcon, QPainter
 from PySide6.QtWidgets import QApplication
 
 from .. import appinfo, desktop
+from ..gui import csv_export
 from ..i18n import current_language
 from ..paths import resource_path
 from . import screen
@@ -66,4 +67,6 @@ def main(program=None):
     sys.excepthook = on_fault(window)
     window.show()
     QTimer.singleShot(0, program.open)
-    return app.exec()
+    code = app.exec()
+    csv_export.wait_for_files()
+    return code

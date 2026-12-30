@@ -226,6 +226,21 @@ def test_the_name_of_a_button_stands_out_and_loses_its_quotation_marks(window):
     assert drawn == [("Press ", False), ("Start", True), (" now", False)]
 
 
+def test_the_words_of_the_help_have_no_scroll_bar_when_all_of_them_are_seen(window):
+    """A tester took a bar beside the whole text for a sign that more of it was hidden below."""
+    seen = []
+
+    def look(page):
+        rulers.wait()               # the bar came with the second layout, after the window was shown
+        words, bar = page.findChild(Reading), page.findChild(Reading).verticalScrollBar()
+        seen.append((bar.isVisible(), words.height() >= words.height_at(words.viewport().width())))
+
+    for page in ("simulation", "live"):
+        window.program.go(page)
+        read(window, window.help, look)
+    assert seen == [(False, True)] * 2
+
+
 @pytest.mark.parametrize("beside", [None, ("Keys", [("F1", "Help")])])
 def test_a_page_of_help_scrolls_by_the_wheel_and_by_the_keys(window, beside):
     """With the shortcuts beside the words both scroll together, and the words must not keep the wheel to themselves."""

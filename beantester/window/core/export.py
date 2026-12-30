@@ -12,19 +12,27 @@ from ...paths import user_data_dir
 from ...utils import formula_safe
 
 STAMP = "%Y-%m-%d %H:%M:%S"
+HOUR_S = 3600
+# what ``session_info`` calls a detail: its name in the file
+SESSION = {"start": "session_start", "stop": "session_stop", "elapsed": "session_elapsed_s", "seed": "seed",
+           "filter": "capture_filter", **csv_export.CSV_SESSION_COLUMNS, "connections_affected": "connections_affected"}
 
 
 def _counters(program):
-    engine = program.session.engine
-    info = engine.session_info()
-    yield from ((name, csv_export.session_value(key, info)) for key, name in csv_export.CSV_SESSION_COLUMNS.items())
+    info = program.session.engine.session_info()
+    for key, name in SESSION.items():
+        value = csv_export.session_value(key, info)
+        yield name, "" if value is None else value          # a session that runs has no end yet
     yield from ((csv_export.CSV_COLUMNS.get(key, key), value) for key, value in program.samples.stats.items())
 
 
 def _speed(program):
     began = time.time() - time.monotonic()          # the readings are taken by a clock that is never set back
-    for at, down, up in list(program.samples.history):
-        yield time.strftime(STAMP, time.localtime(began + at)), f"{down:.1f}", f"{up:.1f}"
+    # a copy: this runs beside the window, which goes on adding to it
+    readings = list(program.samples.history)
+    for at, down, up in readings:
+        if readings[-1][0] - at <= HOUR_S:      # a window that is out of sight reads half as often: two hours of them
+            yield time.strftime(STAMP, time.localtime(began + at)), f"{down:.1f}", f"{up:.1f}"
 
 
 def _events(program):

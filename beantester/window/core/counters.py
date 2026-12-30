@@ -68,9 +68,13 @@ def lost_percent(stats):
 
 
 def why_lost(stats, most=3):
-    """"2,828 over the speed limit, 294 lost at random": the largest reason first."""
-    found = sorted(((stats.get(key, 0), key) for key in IMPAIRMENT_DROP_KEYS), reverse=True)
-    return ", ".join(T(WHY_LOST[key], n=f"{count:,}") for count, key in found[:most] if count)
+    """"2,828 over the speed limit, 294 lost at random": the largest reason first, and the numbers add up to
+    what was lost. A single reason too many is named too, "other reasons" would be as long."""
+    found = sorted(((stats[key], key) for key in IMPAIRMENT_DROP_KEYS if stats.get(key)), reverse=True)
+    named = found if len(found) <= most + 1 else found[:most]
+    said = [T(WHY_LOST[key], n=f"{count:,}") for count, key in named]
+    rest = sum(count for count, _key in found[len(named):])
+    return ", ".join([*said, T("win.why.other", n=f"{rest:,}")] if rest else said)
 
 
 def limit_explains(stats):

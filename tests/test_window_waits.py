@@ -16,7 +16,7 @@ from window_rulers import alive  # noqa: E402
 from beantester.i18n import T, language_codes  # noqa: E402
 from beantester.window.core import questions  # noqa: E402
 from beantester.window.look.theme import theme  # noqa: E402
-from beantester.window.pages.fields import FormGrid, LinkBlock  # noqa: E402
+from beantester.window.pages.fields import FormGrid, LinkBlock, LinkGrid  # noqa: E402
 from beantester.window.pages.simulation import SUMMARY  # noqa: E402
 from beantester.window.widgets.buttons import CheckBox  # noqa: E402
 from beantester.window.widgets.tiles import Tile  # noqa: E402
@@ -232,3 +232,50 @@ def test_the_mark_goes_from_a_field_in_a_folded_card_as_well(tmp_path, card, key
         program.session.stop()
         rig.until(lambda: program.session.state == "stopped", lambda: alive(window))
         assert not ink_of(field, "warn"), "nothing runs, so nothing waits"
+
+
+def test_a_box_that_is_set_without_a_word_is_drawn_as_it_is():
+    """The box of a scenario that repeats looked empty: whoever set it had asked for silence."""
+    rig.app()
+    box = CheckBox("Words")
+    box.resize(box.sizeHint())
+    for on in (True, False):
+        box.blockSignals(True)
+        box.setChecked(on)
+        box.blockSignals(False)
+        assert ink_of(box, "accent") == on
+
+
+def test_the_upload_fields_and_what_stands_in_their_place_are_never_both_there(tmp_path):
+    with rig.shown(tmp_path) as window:
+        form = window.program.form
+        for separate in (False, True):
+            form.put("asym", separate)
+            block = LinkBlock(window.program, questions.LINK_MORE, headed=False)
+            assert block.same and all((field.widget.isHidden(), words.isHidden()) == (not separate, separate)
+                                      for field, words in block.same)
+            rig.bury(block)
+
+
+def test_a_folded_part_says_what_the_values_mean_now(tmp_path):
+    with rig.shown(tmp_path) as window:
+        form, more = window.program.form, window.findChild(LinkGrid).more
+        for key, value in {"asym": True, "jitter": "10", "jitter_up": "30"}.items():
+            form.put(key, value)
+        both = more.words.text()
+        form.put("asym", False)
+        assert "30" in both and "30" not in more.words.text() and "10" in more.words.text()
+
+
+def test_an_upload_value_that_was_not_used_is_not_said_to_be_what_the_session_has(tmp_path):
+    with rig.shown(tmp_path) as window:
+        program = window.program
+        for key, value in {"asym": True, "latency": "120", "latency_up": "300", "asym ": False}.items():
+            program.form.put(key.strip(), value)
+        program.session.start()
+        rig.until(lambda: program.session.running, lambda: alive(window))
+        program.form.put("asym", True)
+        program.form.put("latency_up", "200")
+        field = next(one.widget for block in window.findChildren(LinkBlock) for one in block.bound
+                     if getattr(one, "key", "") == "latency_up")
+        assert T("win.field.waits", was="120 ms") in field.toolTip()

@@ -1,6 +1,8 @@
 """What floats over the new window and what a person takes away from it, drawn into memory: the sign that copies one
 value, the word "Copied" at the pointer, the tips, the panel with the columns of a table, the menu of an export.
 """
+from types import SimpleNamespace
+
 import pytest
 import window_rig as rig
 
@@ -68,7 +70,8 @@ def test_each_detail_of_the_session_can_be_copied_alone(window):
     cards = cards_of(window)
     assert len(cards) == len(counters.FACTS)
     said = {name: words for name, _title, words, _tip in counters.all_facts(program)}
-    for card in cards:
+    for card, (_title, names) in zip(cards, counters.FACTS, strict=True):
+        assert set(card.signs) == set(names) <= set(card.values)
         for name, sign in card.signs.items():
             words = card.values[name].text
             assert sign.isVisible() == (words not in ("", "-")), name
@@ -333,3 +336,26 @@ def test_words_are_said_in_the_window_when_the_pointer_is_elsewhere(window, monk
     made = say_here(window, tip_html("Copied"))
     assert window.frameGeometry().contains(made.geometry().center())
     rig.bury(made)
+
+
+def test_the_panel_of_the_columns_fits_a_low_screen_and_says_what_a_column_is(window):
+    table = table_of(window)
+    panel = ColumnsPanel(table)
+    panel.fit(10_000)
+    whole = panel.sizeHint().height()
+    panel.fit(whole - 150)
+    assert panel.sizeHint().height() == whole - 150 and panel.scroll.widget() is panel.list
+    assert all(bool(tick.toolTip()) == bool(table.tip_of(key)) for key, tick in panel.boxes.items())
+    assert panel.boxes["ice"].toolTip()
+    rig.bury(panel)
+
+
+def test_rows_that_stand_still_are_not_said_to_go_with_the_next_session(window):
+    table_of(window)
+    page = window.pages["connections"][0]
+    page.listed = SimpleNamespace(total=5, frozen=False)
+    page._say_whose()
+    assert not page.note.isHidden()
+    page.listed.frozen = True
+    page._say_whose()
+    assert page.note.isHidden()

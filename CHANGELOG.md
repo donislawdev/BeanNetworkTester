@@ -49,6 +49,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   when you type it into a filter.** As a target, a raised digit is a part of a program's name now, and
   a port filter says what is wrong. Ping and "Port scan" say so too when it stands after the `%` of an
   IPv6 address.
+- **The short description of your settings says "+100 ms latency", not "+100 ms ping".** The delay is
+  added to every packet, on the way out and on the way back, so ping grows by about twice as much.
 
 ## [1.3.0] - 2026-12-24
 

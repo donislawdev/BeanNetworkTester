@@ -6,6 +6,7 @@ language, so everything that must not be lost lives here and is checked here.
 import inspect
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -106,6 +107,13 @@ def test_every_reason_of_a_loss_has_words():
     assert set(IMPAIRMENT_DROP_KEYS) <= set(counters.WHY_LOST)
     shown = {key for _title, _about, found in counters.groups() for key, _name, _tip in found}
     assert set(IMPAIRMENT_DROP_KEYS) <= shown
+
+
+@given(st.dictionaries(st.sampled_from(sorted(IMPAIRMENT_DROP_KEYS)), st.integers(0, 10 ** 9)))
+def test_the_reasons_add_up_to_what_was_lost(stats):
+    """The sentence named three reasons and was silent about a fourth: seen by a tester who added them up."""
+    numbers = [int(one.replace(",", "")) for one in re.findall(r"(?:^|, )([\d,]+) ", counters.why_lost(stats))]
+    assert sum(numbers) == sum(stats.values()) and len(numbers) <= 4
 
 
 # -- a session --------------------------------------------------------------------------------------------- #

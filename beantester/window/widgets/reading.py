@@ -27,8 +27,14 @@ class Reading(QTextEdit):
         self.setProperty("look", "help")
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.document().setDocumentMargin(0)
-        self.named, self.steps, self.whole = named, [], False       # whole: as high as its words, others scroll it
+        self.named, self.steps, self.whole = named, [], False
         self.put(text)
+
+    def stand_whole(self):
+        """As high as its words from now on, and whoever holds it scrolls it. Its own bar goes away: Qt left it
+        standing beside words that were all to be seen, as if something were hidden below them."""
+        self.whole = True
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
     def put(self, text):
         self.clear()

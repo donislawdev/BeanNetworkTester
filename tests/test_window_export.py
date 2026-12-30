@@ -110,8 +110,7 @@ def test_the_peak_is_never_below_the_average(measured, average):
     if average is None:
         assert peak == (measured if any(measured) else None), "a session too short for any speed says nothing"
     else:
-        assert all(most >= mean for most, mean in zip(peak, average, strict=True))
-        assert set(peak) <= {*measured, *average}
+        assert peak == tuple(map(max, measured, average))
 
 
 def test_before_a_session_and_right_after_its_start_there_is_no_speed(program):
@@ -188,7 +187,7 @@ def test_a_file_that_cannot_be_written_is_said_and_the_old_one_stays(after, tmp_
         raise OSError("the disk is full")
     monkeypatch.setattr(csv_export, "write_atomically", full)
     assert not saved(after, "speed")
-    assert after.desk.faults == [(T("log.csv_error"), "the disk is full")] and after.desk.told == []
+    assert after.desk.faults == [(T("log.csv_error"), f"{T('win.export.failed')}\n\nthe disk is full")] and after.desk.told == []
     assert path.read_text(encoding="utf-8") == "mine"
 
 
@@ -217,7 +216,7 @@ def test_the_connections_say_where_the_person_looks_that_they_are_saved(after, t
     monkeypatch.setattr(csv_export, "write_atomically", full)
     csv_export.export_sockets(after.app, [])
     rig.until(lambda: after.desk.faults, after.settle)
-    assert after.desk.faults == [(T("log.csv_error"), "the disk is full")] and len(after.desk.told) == 1
+    assert after.desk.faults == [(T("log.csv_error"), f"{T('win.export.failed')}\n\nthe disk is full")] and len(after.desk.told) == 1
 
 
 def test_a_line_of_the_counters_is_added_to_the_file_that_grows(after, tmp_path):
@@ -250,3 +249,29 @@ def test_a_clipboard_that_is_taken_is_no_copy(program, monkeypatch):
 def test_every_fact_stands_on_one_card_of_the_details(program):
     on_cards = [name for _title, names in counters.FACTS for name in names]
     assert sorted(on_cards) == sorted(name for name, *_rest in counters.all_facts(program))
+
+
+def test_the_counters_come_with_the_session_they_are_of(after, tmp_path):
+    after.desk.path = str(tmp_path / "out.csv")
+    saved(after, "counters")
+    kept, info = dict(read(after.desk.path)[1:]), after.session.engine.session_info()
+    assert (kept["session_start"], kept["session_stop"], kept["seed"]) == (info["start"], info["stop"], str(info["seed"]))
+    assert float(kept["session_elapsed_s"]) > 0 and None not in kept.values() and "None" not in kept.values()
+
+
+def test_the_speed_is_that_of_the_last_hour(after):
+    """A window that is out of sight takes a reading a second, and as many of them are two hours."""
+    line = after.samples.history
+    line.clear()
+    line.extend((float(at), 1.0, 1.0) for at in range(7200))
+    assert len(list(export.KINDS["speed"][2](after))) == export.HOUR_S + 1
+
+
+def test_the_program_ends_after_the_files_it_was_asked_for():
+    written, never = [], threading.Event()
+    csv_export.Writer(target=lambda: written.append(not never.wait(0.3)), daemon=True).start()
+    csv_export.wait_for_files()
+    assert written == [True]
+    csv_export.Writer(target=lambda: never.wait(120), daemon=True).start()
+    csv_export.wait_for_files(0.1)              # a disk that does not answer does not hold it for ever
+    never.set()

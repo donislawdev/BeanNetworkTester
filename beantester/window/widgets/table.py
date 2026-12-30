@@ -356,6 +356,10 @@ class DataTable(QWidget):
     def title_of(self, key):
         return self.model.titles[self.keys.index(key)]
 
+    def tip_of(self, key):
+        tip = self.model.table.columns[self.keys.index(key)].tip
+        return T(tip) if tip else ""
+
     def _head_menu(self, at):
         where = self._head().mapToGlobal(at)
         self.column_menu(self._head().logicalIndexAt(at), where).open_at(where)

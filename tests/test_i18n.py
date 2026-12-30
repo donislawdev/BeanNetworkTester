@@ -674,7 +674,7 @@ def test_translate_placeholders():
     check("placeholders: missing argument never raises",
           isinstance(n.T("errors.field_number"), str))
     check("placeholders: unused kwargs are harmless",
-          "ping" in n.translate("summary.latency", "en", v=100, extra=1))
+          "latency" in n.translate("summary.latency", "en", v=100, extra=1))
 
 
 def test_a_translation_file_cannot_reach_inside_the_values_it_formats():

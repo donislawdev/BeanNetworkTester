@@ -55,6 +55,8 @@ from .tools import ToolTile
 LINK = "+30 ms"
 LONG = "A very long text that takes even more room in another language and still has to fit"
 PATH = "/a/path/without/a/single/space" * 6
+WAITS = "Not applied yet"
+LONGEST_KEYS = "Ctrl+Shift+PageDown"
 ANSWERS = Chart("answers", (Series("ms", "win.live.waiting", "chart_down"),), "ms", dots=True)
 LOOKS = ("start", "primary", "big", "go", "", "quiet", "link", "back", "give", "inline", "danger", "harm")
 QUESTIONS = (Ask("address", "Address", hint="A name or an address"),
@@ -117,7 +119,7 @@ class CataloguePage(QWidget):
         wrong.set_fault("This must be a number.")
         good = Input("ms", "number_width", name="Right", number=True)
         good.setText("999999.99")
-        late, later = Input("ms", "number_width", name="Not applied yet", number=True), Choice(((1, "Not applied yet"),), "List")
+        late, later = Input("ms", "number_width", name=WAITS, number=True), Choice(((1, WAITS),), "List")
         late.setText("300")
         for one in (late, later):
             one.set_waits(True)
@@ -131,7 +133,7 @@ class CataloguePage(QWidget):
         said = label("", ink="bad")
         box = KeyBox("Keys", "", lambda chord: chord and keys.hotkeys.check_window(chord),
                      lambda error: said.setText(keys.words(error)))
-        box.put("Ctrl+Shift+PageDown")
+        box.put(LONGEST_KEYS)
         none = KeyBox("No keys", "", None, None)
         card.add(row(box, _off(none), said, stretch_last=True, gap="space_m"))
         said.setText(keys.words(ChordError("win_key")))
@@ -146,7 +148,7 @@ class CataloguePage(QWidget):
     @staticmethod
     def _choices(card):
         on = CheckBox("Ticked", LONG + ". " + LONG + ".")
-        late = CheckBox("Not applied yet"), CheckBox("Ticked, not applied yet")
+        late = CheckBox(WAITS), CheckBox("Ticked, not applied yet")
         for one in late:
             one.set_waits(True)
         for one in (on, late[1]):
@@ -156,7 +158,7 @@ class CataloguePage(QWidget):
         tabs = Tabs(["Active", "Something is set", "Something is wrong", "Something waits", "Ordinary"])
         tabs.items[1].set_count(4, "4 settings")
         tabs.items[2].set_count(1, "Wrong", wrong=True)
-        tabs.items[3].set_count(0, "Not applied yet", waits=True)
+        tabs.items[3].set_count(0, WAITS, waits=True)
         tabs.pick(0)
         card.add(tabs)
 
@@ -282,7 +284,7 @@ class CataloguePage(QWidget):
             card.add(label(f"{role or 'ordinary'}: Zażółć gęślą jaźń, Ünïcode 0123456789", role=role))
         card.add(row(*(label(ink or "text", ink=ink) for ink in ("", "soft", "muted", "accent", "good", "warn", "bad")),
                      stretch_last=True, gap="space_l"))
-        card.add(KeyLines([("F1", "Help"), ("Ctrl++", "The plus is a key too"), ("Ctrl+Shift+PageDown", LONG)]))
+        card.add(KeyLines([("F1", "Help"), ("Ctrl++", "The plus is a key too"), (LONGEST_KEYS, LONG)]))
         card.add(ElidedLabel(LONG + ". " + LONG + ". " + LONG + "."))
         card.add(FitScroll(label("Words in room that scrolls when it is low. " + LONG, wrap=True), "facts_least"))
         for said in (("Latency", "120 ms"), ("Changed", "9 %", (), True), (LONG, "1 ms"), ("Programs", LONG),
@@ -320,7 +322,7 @@ class CataloguePage(QWidget):
                          ("Go there", LONG, lambda: f"It did not open: {PATH}"), LONG + ".").exec()),
                      Button("A page of help", on_click=lambda: Explain(
                          self.window(), "What it is for", f"1. {LONG}.\n2. {LONG}.",
-                         keys=("Shortcuts", [("F1", "Help"), ("Ctrl+Shift+PageDown", LONG)])).exec()),
+                         keys=("Shortcuts", [("F1", "Help"), (LONGEST_KEYS, LONG)])).exec()),
                      Button("A fault", on_click=lambda: Tell(self.window(), "It did not work", LONG + ".").show_now()),
                      stretch_last=True))
 

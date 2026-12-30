@@ -85,26 +85,35 @@ class Bound:
     def refresh(self):
         form, widget, key = self.form, self.widget, self.key
         fault = form.faults.get(key, "")
-        # the same in both directions, and it says so
-        value = form.values[self.field.mirror_of if self.field.mirror_of and form.dormant(key) else key]
+        value = self._meant_by(form.values)
         asleep, why = form.asleep(key)
         widget.setEnabled(not asleep)
-        if self.field.kind == registry.BOOL:
-            widget.setChecked(bool(value))      # tells nobody but the knob of a switch
-        blocked = widget.blockSignals(True)
-        if self.field.kind == registry.CHOICE:
-            widget.choose(value)
-        elif self.field.kind != registry.BOOL:
-            if not self._being_typed(value, fault):
-                widget.put(form.typed[key] if fault else shown(self.field, value))
-            widget.set_fault(fault)
-        widget.blockSignals(blocked)
+        self._show(value, fault)
         waits = not fault and not asleep and form.unapplied(key)
         if not isinstance(widget, Switch):
             widget.set_waits(waits)
         if not fault:
-            still = T("win.field.waits", was=said(self.field, form.applied[key])) if waits else ""
+            still = T("win.field.waits", was=said(self.field, self._meant_by(form.applied))) if waits else ""
             set_tip(widget, "\n\n".join(filter(None, (still, self.tip, T(why) if why else ""))), self.name)
+
+    def _meant_by(self, values):
+        """An upload field that is not used is the same as download, and says so."""
+        same = self.field.mirror_of and self.form.dormant(self.key, values)
+        return values[self.field.mirror_of if same else self.key]
+
+    def _show(self, value, fault):
+        widget, kind = self.widget, self.field.kind
+        if kind == registry.BOOL:
+            widget.setChecked(bool(value))      # tells nobody but the knob of a switch
+            return
+        blocked = widget.blockSignals(True)
+        if kind == registry.CHOICE:
+            widget.choose(value)
+        else:
+            if not self._being_typed(value, fault):
+                widget.put(self.form.typed[self.key] if fault else shown(self.field, value))
+            widget.set_fault(fault)
+        widget.blockSignals(blocked)
 
 
 class BoundOneOf:
@@ -313,6 +322,8 @@ class Rare(Folding):
     def __init__(self, program, name, words, keys, make, opened=False):
         """``name``: what it is remembered by. ``words``: its title and what is inside. ``make()``: that."""
         self.program, self.keys = program, set(keys)
+        # what is said on its line changes with these too: "separate upload" decides what the upload values mean
+        self.told_by = self.keys | {FIELDS[key].live_when for key in keys if key in FIELDS} - {None, ""}
         super().__init__(*words, make, lambda on: program.open_cards.put(name, on),
                          opened or program.open_cards.has(name))
         self.refresh(None)
@@ -320,7 +331,7 @@ class Rare(Folding):
     def refresh(self, keys):
         if self.inside is not None:
             self.inside.refresh(keys)
-        if keys is None or keys & self.keys or not keys:
+        if keys is None or keys & self.told_by or not keys:
             if self.keys & set(self.program.form.faults) and not self.opened:
                 self.open()
             self.say(set_in(self.program, self.keys))
@@ -348,6 +359,7 @@ class LinkBlock(QWidget):
                                         gap="space_xs", stretch_last=True), 0, column)
         for down, up, name, about in rows:
             self._put(down, up, field_name(name), about)
+        self.refresh(None)              # an upload field and the words in its place share one cell
 
     def _put(self, down, up, name, about):
         line = self.grid.rowCount()

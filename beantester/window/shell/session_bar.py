@@ -83,13 +83,8 @@ class SessionBar(QFrame):
         state, faults = self.session.state, self.form.faults
         live = state in (RUNNING, STOPPING)
         pending = self.form.pending() if live else ()       # while it opens there is nothing to hand it to
-        title, ink, icon = _STATES[state]
-        title = T(title)
-        if state == STOPPED and self.session.fault:
-            title, ink, icon = T("win.bar.failed"), "bad", "alert"
         idle = live and self.program.warnings.idle
-        if idle:                # green would say that the test works
-            ink, icon = "warn", "alert"
+        title, ink, icon = self._heading(state, idle)
         # somebody who came for a tool would take the big button for the one that starts it
         text = T("win.bar.tools_alone") if self.tools and state == STOPPED and not self.session.fault \
             else self._in_words(live, idle, pending)
@@ -105,6 +100,14 @@ class SessionBar(QFrame):
         self.icon.show_icon(icon, "text_muted" if ink == "text" else ink)
         self.what.setText(text)
         self._buttons(live, bool(faults), bool(pending))
+
+    def _heading(self, state, idle):
+        """(words, their ink, the icon) of a state, before anybody asks for mistakes in the form."""
+        if state == STOPPED and self.session.fault:
+            return T("win.bar.failed"), "bad", "alert"
+        title, ink, icon = _STATES[state]
+        # green would say that the test works
+        return (T(title), "warn", "alert") if idle else (T(title), ink, icon)
 
     def _measure(self):
         """The room of every button with its words and its icon. Once per state, `_fit` only counts with it."""

@@ -32,6 +32,9 @@ from ..utils import formula_safe
 from ..views import (avg_packet_bytes, connection_proc, filter_sort_connections,
                      scoped_packets)
 
+# the name a failed write is noted under in the crash log
+NOTED = "gui.csv_export"
+
 # Internal stat keys are engine-speak ("seen"); a CSV is read by people and
 # by spreadsheets, so it gets column names that mean something.
 CSV_COLUMNS = {"seen": "packets_seen", "scoped_seen": "packets_in_scope",
@@ -182,6 +185,20 @@ CONN_CSV_HEADER = ["process", "pid", "proto", "remote_ip", "remote_port",
 # path; the person picks the file now, and one at a time still keeps a double click
 # from writing the same snapshot twice.
 _EXPORT_LOCK = threading.Lock()
+PATIENCE_S = 10
+
+
+class Writer(threading.Thread):
+    """One CSV file on its way to the disk."""
+
+
+def wait_for_files(most_s=PATIENCE_S):
+    """The window is closed and the program ends: the files a person asked for are finished first. A disk that
+    does not answer holds it no longer than ``most_s``."""
+    until = time.monotonic() + most_s
+    for one in threading.enumerate():
+        if isinstance(one, Writer):
+            one.join(max(0.0, until - time.monotonic()))
 
 
 def export_connections(app):
@@ -224,8 +241,8 @@ def export_connections(app):
     except BaseException:
         _EXPORT_LOCK.release()
         raise
-    worker = threading.Thread(target=_write_connections, args=(app, payload),
-                              name="conns-csv", daemon=True)
+    worker = Writer(target=_write_connections, args=(app, payload),
+                    name="conns-csv", daemon=True)
     worker.start()
     return worker
 
@@ -261,7 +278,7 @@ def _write_connections_now(app, payload):
     try:
         replace_csv(path, CONN_CSV_HEADER, (_connection_cells(c, now, proc_map) for c in rows))
     except Exception as e:
-        crashlog.note(e, "gui.csv_export")
+        crashlog.note(e, NOTED)
         _written(app, f"{T('log.csv_error')}: {e}", str(e) or type(e).__name__)
         return
     _written(app, f"{T('log.conns_saved_to')} {path} ({len(rows)})")
@@ -302,11 +319,11 @@ def write_aside(app, path, header, rows, line):
         try:
             replace_csv(path, header, rows)
         except Exception as e:
-            crashlog.note(e, "gui.csv_export")
+            crashlog.note(e, NOTED)
             _written(app, f"{T('log.csv_error')}: {e}", str(e) or type(e).__name__)
         else:
             _written(app, line)
-    worker = threading.Thread(target=work, name="live-csv", daemon=True)
+    worker = Writer(target=work, name="live-csv", daemon=True)
     worker.start()
     return worker
 
@@ -369,7 +386,7 @@ def _start(app, lock, default, write, args, name):
         if not path:
             lock.release()
             return None
-        worker = threading.Thread(target=write, args=(*args, path), name=name, daemon=True)
+        worker = Writer(target=write, args=(*args, path), name=name, daemon=True)
         worker.start()
     except BaseException:
         lock.release()
@@ -387,7 +404,7 @@ def _write_table(app, lock, saved_key, header, items, cells, path):
         replace_csv(path, header, rows)
         _written(app, f"{T(saved_key)} {path} ({len(rows)})")
     except Exception as e:
-        crashlog.note(e, "gui.csv_export")
+        crashlog.note(e, NOTED)
         _written(app, f"{T('log.csv_error')}: {e}", str(e) or type(e).__name__)
     finally:
         lock.release()

@@ -141,6 +141,12 @@ class CheckBox(KeyRing, QCheckBox):
         if tip:
             set_tip(self, tip)
 
+    def setChecked(self, on):
+        """The tick is drawn also when the box is told to be quiet (``blockSignals``)."""
+        super().setChecked(on)
+        if self.signalsBlocked():
+            self.drawn.go(on)
+
     def set_waits(self, on):
         """It was changed, and the running session does not have it yet."""
         if on != self.waits:

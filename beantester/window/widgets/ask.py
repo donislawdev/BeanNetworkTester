@@ -189,7 +189,7 @@ class Explain(Modal):
             both.layout().setContentsMargins(0, 0, 0, 0)
             both.layout().addWidget(view, 1, Qt.AlignmentFlag.AlignTop)
             both.layout().addWidget(self.keys, 0, Qt.AlignmentFlag.AlignTop)
-            view.whole = True
+            view.stand_whole()
             self.main = Scroll(both)
         self.box.addWidget(self.main, 1)
         self.waits = read is not None
@@ -206,10 +206,10 @@ class Explain(Modal):
     def fit(self):
         """A short text in a high window looks as if something were missing."""
         wide = px("manual_width" if self.keys else "help_width")
-        self.setMinimumWidth(px("help_width"))
         most = self.parentWidget().screen().availableGeometry() if self.parentWidget() else None
         if most is not None:
             wide = min(wide, most.width())
+        self.setMinimumWidth(min(px("help_width"), wide))
         for part in self.findChildren(QWidget):
             part.ensurePolished()               # before that it does not know its letters
         inner = wide - 2 * px("space_l") - (self.keys.width() + px("space_xl") if self.keys else 0)

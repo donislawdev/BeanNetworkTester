@@ -98,8 +98,10 @@ class ConnectionsPage(QWidget):
         self.covers.refresh()
 
     def _say_whose(self):
-        """The next session begins with an empty list: said while there is still time to save this one."""
-        self.note.setVisible(bool(self.listed.total) and self.program.session.state == STOPPED)
+        """The next session begins with an empty list: said while there is still time to save this one. Rows that
+        stand still can be of an older session, and the next one leaves them."""
+        listed = self.listed
+        self.note.setVisible(bool(listed.total) and not listed.frozen and self.program.session.state == STOPPED)
 
     def _why_empty(self):
         if self.listed.total:

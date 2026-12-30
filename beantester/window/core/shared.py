@@ -176,7 +176,7 @@ class SharedApp:
         """From the thread that wrote a CSV file. "" = it is there."""
         def say():
             if fault:
-                self.program.desk.fault(T("log.csv_error"), fault)
+                self.program.desk.fault(T("log.csv_error"), f"{T('win.export.failed')}\n\n{fault}")
             else:
                 self.program.desk.tell(T("win.export.saved"))
                 self.program.support.did(by_hand=True)

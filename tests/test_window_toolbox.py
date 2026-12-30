@@ -748,7 +748,7 @@ def test_a_ping_counts_to_its_number_and_ends(program, monkeypatch):
     finish(program, state)
     assert echoes.sent == [100] * 4 and state.run.sent == 4 and state.run.lost == 1
     assert state.verdict() == ("warn", T("tools.ping.verdict.some", target=state.named(), sent=4, lost=1))
-    assert "192.0.2.10" in state.named() and "example.com" in state.named()
+    assert state.named() == "example.com (192.0.2.10)"
     assert [ms for _at, ms in state.line] == [20, None, 24, 22]
     assert [one.seq for one in state.rows("ping")] == [4, 3, 2, 1], "the newest on top"
     assert [one.value for one in state.figures()][:2] == [T("win.ping.lost_of", lost=1, sent=4, pct="25.0"), "22 ms"]
@@ -992,7 +992,7 @@ def test_servers_are_read_before_anything_is_sent(program, world, monkeypatch):
     state.go()
     work(program, lambda: state.done)
     assert [row.place.typed for row in state.rows("compare")][0] == "eu-west.example.com"
-    assert "eu-west.example.com" in state.verdict()[1]
+    assert state.verdict()[1].split()[0] == "eu-west.example.com"
 
 
 # -- the tools that show this computer ---------------------------------------------------------------------------------------------------------- #

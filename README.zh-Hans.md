@@ -1483,7 +1483,7 @@ BeanNetworkTester.exe --cleanup-driver
 在 Windows 上：
 
 ```bat
-pip install pyinstaller -r requirements.txt -r requirements-gui.txt
+pip install --require-hashes -r requirements.txt -r requirements-gui.txt -r requirements-build.txt
 pyinstaller --noconfirm BeanNetworkTester.spec
 ```
 
