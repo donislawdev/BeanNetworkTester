@@ -277,6 +277,11 @@ def test_a_machine_that_cannot_run_it_skips_and_ci_turns_that_into_a_failure(cap
     check("not root", "root" in smoke.skip_reason("linux", 1000, True))
     check("no library", "libebpfdivert" in smoke.skip_reason("linux", 0, False))
     check("a ready machine runs it", smoke.skip_reason("linux", 0, True) is None)
+    check("a skip exits 0", smoke.main([], environment=("linux", 1000, True)) == 0)
+    check("and says SKIP out loud", "SKIP" in capsys.readouterr().out)
+    check("--require: the same machine is a failure",
+          smoke.main(["--require"], environment=("linux", 1000, True)) == 1)
+    check("and says FAIL", "FAIL" in capsys.readouterr().out)
 
 
 def test_a_package_is_asked_for_its_own_library(monkeypatch, capsys):
@@ -295,11 +300,6 @@ def test_a_package_is_asked_for_its_own_library(monkeypatch, capsys):
         smoke.main(["--require", "--program", "BeanNetworkTester"])
     check("the source tree needs one", smoke.main(["--require"]) == 1
           and "libebpfdivert" in capsys.readouterr().out)
-    check("a skip exits 0", smoke.main([], environment=("linux", 1000, True)) == 0)
-    check("and says SKIP out loud", "SKIP" in capsys.readouterr().out)
-    check("--require: the same machine is a failure",
-          smoke.main(["--require"], environment=("linux", 1000, True)) == 1)
-    check("and says FAIL", "FAIL" in capsys.readouterr().out)
 
 
 def test_the_sessions_run_the_program_they_are_given(monkeypatch):

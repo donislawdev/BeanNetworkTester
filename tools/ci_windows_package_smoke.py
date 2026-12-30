@@ -81,8 +81,7 @@ def window_of(pid):
 def start(program, folder):
     """One start of ``program`` with its files in ``folder``: what ``judge`` wants to know."""
     env = {**os.environ, "BEAN_NO_ELEVATE": "1", "BEAN_DATA_DIR": folder}
-    child = subprocess.Popen([program], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                             text=True, encoding="utf-8", errors="replace")
+    child = subprocess.Popen([program], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     began, window, answers = time.monotonic(), None, False
     while window is None and child.poll() is None and time.monotonic() - began < WAIT_S:
         time.sleep(0.05)
@@ -102,7 +101,7 @@ def start(program, folder):
         printed, _ = child.communicate()
         code = None
     reports = [name for _base, _dirs, files in os.walk(folder) for name in files if "crash" in name.lower()]
-    return window is not None, answers, code, printed or "", reports
+    return window is not None, answers, code, (printed or b"").decode("utf-8", "replace"), reports
 
 
 def main(argv=None):

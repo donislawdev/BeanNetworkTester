@@ -679,7 +679,7 @@ jobs:
         run: |
           # shellcheck disable=SC2086 # a list of names: it has to come apart
           bash tools/ci_apt_install.sh pkexec polkitd xvfb $WINDOW_LIBRARIES \
-            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-xkb1 libxkbcommon-x11-0
+            libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0
           pkexec --version
           timeout 120 xvfb-run -a --server-args="-screen 0 1280x800x24" \
             python -u tools/ci_linux_pkexec_smoke.py --require
