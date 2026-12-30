@@ -1757,8 +1757,8 @@ MUTATIONS = [
     {
         "label": "readme: a semicolon hides inside a nested list again",
         "file": "README.md",
-        "old": "With nothing set they are equal. The moment",
-        "new": "With nothing set they are equal; the moment",
+        "old": "    nothing else to cover. It is fixed",
+        "new": "    nothing else to cover; it is fixed",
         "test": "test_no_semicolons_in_readme_prose",
     },
     {
@@ -3428,8 +3428,8 @@ MUTATIONS = [
         # guard below it would go quiet while the reworded promise stood unchecked.
         "label": "toolbox promise: the README sentence is reworded behind the check",
         "file": "README.md",
-        "old": "  press Check. **Port scan** connects to the ports you choose on the address you type, from Scan to\n",
-        "new": "  press Check. **Port scan** connects to any ports it likes on the address you type, from Scan to\n",
+        "old": "when you press Check. **Port scan** connects to the ports you choose on the address you\n",
+        "new": "when you press Check. **Port scan** connects to any ports it likes on the address you\n",
         "test": "test_the_tools_tab_promise_holds_for_everything_its_code_can_send",
     },
     {

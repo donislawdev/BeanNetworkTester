@@ -26,12 +26,13 @@
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
 ![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624)
 
-**Bean Network Tester** es una herramienta para testers y desarrolladores: permite comprobar cómo
-se comporta una aplicación con una mala conexión. Igual que Clumsy o NetLimiter, sirve para degradar
-la red a propósito: añadir ping, descartar paquetes, limitar la velocidad, cortar conexiones y más.
-Funciona interceptando el tráfico con el controlador **[WinDivert](https://www.reqrypt.org/windivert.html)**
-(a través de **[PyDivert](https://github.com/ffalcinelli/pydivert)**), y ofrece tanto una interfaz de
-ventanas clara con tooltips como un modo de línea de comandos para CI.
+**Bean Network Tester** es una herramienta para testers y desarrolladores: permite comprobar cómo se
+comporta una aplicación con una mala conexión. Igual que Clumsy o NetLimiter, sirve para degradar la
+red a propósito: añadir ping, descartar paquetes, limitar la velocidad, cortar conexiones y más.
+Funciona interceptando el tráfico con el controlador
+**[WinDivert](https://www.reqrypt.org/windivert.html)** (a través de
+**[PyDivert](https://github.com/ffalcinelli/pydivert)**), y ofrece tanto una interfaz de ventanas
+clara con tooltips como un modo de línea de comandos para CI.
 
 ⭐ **Si le ha ahorrado tiempo, deje una estrella.** Así es como se entera de que existe el próximo
 tester que lo necesite.
@@ -52,8 +53,7 @@ tester que lo necesite.
   y de solo internet (sin red local).
 - **Elegir a qué afecta** - una aplicación o varias (por nombre de proceso o PID), IP y puertos
   remotos, o una sola familia de direcciones. Si no eliges nada, afecta a todo el equipo.
-- **Perfiles predefinidos y guardados** - Módem de 56k, Cafetería, Satélite, Wi-Fi en el avión
-  y más.
+- **Redes listas, y las suyas** - Módem de 56k, Cafetería, Satélite, Wi-Fi en el avión y más.
 - **Ejecutar escenarios** - pasos temporizados que cambian la red por sí solos.
 - **Programar el límite de velocidad** - una línea de tiempo repetida de velocidades, sin escribir
   un escenario.
@@ -61,9 +61,10 @@ tester que lo necesite.
   aleatorios.
 - **Pasar un error a otra persona** - un informe con todos los ajustes, los contadores y la
   línea de comandos que repite la ejecución.
-- **Verlo en directo** - gráfico, contadores, una tabla de conexiones con búsqueda y un registro de
+- **Verlo en directo** - gráfico, contadores, una tabla de conexiones con búsqueda y una lista de
   eventos.
-- **Exportar a CSV** - estadísticas de la sesión e instantánea de la tabla de conexiones.
+- **Exportar a CSV** - los contadores, la velocidad a lo largo del tiempo, los eventos y la tabla de
+  conexiones.
 - **Modo de línea de comandos** - automatizable para CI, con códigos de salida y salida JSON.
 - **En las pruebas** - un fixture de pytest y un fixture de Playwright Test ralentizan la red
   real durante una prueba, apuntando a un servidor.
@@ -103,7 +104,8 @@ tester que lo necesite.
 - [Formato del archivo de escenario](#formato-del-archivo-de-escenario)
 - [Recetas de CI/CD](#recetas-de-cicd)
 - [Cómo crear un .exe](#cómo-crear-un-exe)
-- [Trampas habituales (leer antes de abrir un informe de error)](#trampas-habituales-leer-antes-de-abrir-un-informe-de-error)
+- [Trampas habituales (leer antes de abrir un informe de
+  error)](#trampas-habituales-leer-antes-de-abrir-un-informe-de-error)
 - [Pruebas](#pruebas)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Cómo funciona (en resumen)](#cómo-funciona-en-resumen)
@@ -124,16 +126,17 @@ tester que lo necesite.
    administrador). O compílelo: `pyinstaller --noconfirm BeanNetworkTester.spec`.
 2. Ejecute `BeanNetworkTester.exe` - el programa **solicita por sí mismo los derechos de
    administrador** (WinDivert los necesita). Desde el repositorio: `python bean_network_tester.py`.
-3. Elija un perfil de la lista "Perfiles" (p. ej. "Red 3G") y haga clic en **INICIAR**.
+3. Pulse una red, como *Red 3G*, y después **Empezar sesión**. **Detener sesión** devuelve su red
+   normal.
 
-El **mismo archivo** ejecuta el modo de texto: `BeanNetworkTester.exe --simulate --loss 10 --duration 5`.
+El **mismo archivo** ejecuta el modo de texto:
+`BeanNetworkTester.exe --simulate --loss 10 --duration 5`.
 
-En la parte superior de la ventana, una barra "Activo: ..." resume lo que está haciendo el programa
-en ese momento (p. ej. *Activo: +150 ms de ping, 1 % de pérdida, descarga <= 384 KB/s*). Al pasar el
-cursor sobre cualquier campo aparece un tooltip que explica para qué sirve.
+Mientras no se elija un programa en la pestaña **Objetivo**, una sesión afecta a todos los programas de
+este equipo. La barra de arriba dice siempre qué hace la sesión y a quién. Señale un campo para leer qué
+hace, o pulse `F1` para la ayuda de la página.
 
-> Nota: seleccionar un perfil solo rellena los campos - el deterioro empieza únicamente con
-> **INICIAR**. Sin derechos de administrador, el controlador WinDivert no se carga.
+> Elegir una red solo rellena los valores. Nada cambia hasta pulsar **Empezar sesión**. Sin derechos de administrador, el controlador WinDivert no se carga.
 
 ¿Se busca una tarea concreta y no el manual completo que sigue? Las
 [guías del sitio web](https://beannetworktester.donislawdev.com/es/) explican la pérdida de paquetes,
@@ -147,31 +150,37 @@ Las guías están escritas en 22 idiomas, desde inglés y polaco hasta árabe y 
 La ventana habla **19 idiomas**: inglés, alemán, checo, chino (simplificado y tradicional), coreano,
 español, francés, indonesio, italiano, japonés, neerlandés, polaco, portugués de Brasil, rumano,
 ruso, turco, ucraniano y vietnamita. Mientras no elija uno, el programa arranca en el idioma del
-sistema si lo tiene, y en inglés si no. La lista **Idioma** de la ventana Ajustes (el engranaje de
-la esquina superior derecha) lo cambia en cualquier momento, y el programa recuerda su elección: la
-interfaz se reconstruye en el idioma elegido y conserva los ajustes actuales.
+sistema si lo tiene, y en inglés si no. La lista **Idioma** de los
+**Ajustes** lo cambia al instante, también durante una sesión, y el programa recuerda su elección.
 
 Cada idioma es un archivo, **`lang/<code>.json`**. Al arrancar, la aplicación **examina el
 directorio `lang/`** y ofrece todos los idiomas que encuentra en él.
 
-**Todo** en la interfaz está traducido: pestañas, etiquetas, botones, tooltips, encabezados de
-columna, estadísticas, el panel de sesión, el registro de eventos, los mensajes de registro, los
-cuadros de diálogo y los mensajes de error (las excepciones que se muestran al usuario). El código
-usa solo **claves** (p. ej. `app.tabs.statistics`) y el texto sale del archivo de idioma. Cuando
+**Todo** en la ventana está traducido, hasta el registro y los mensajes de error. El código
+usa solo **claves** (p. ej. `win.bar.start`) y el texto sale del archivo de idioma. Cuando
 falta una clave en el idioma elegido se usa el inglés y, como último recurso, la propia clave. (La
 línea de comandos - CLI - está **siempre en inglés**, con independencia del idioma del sistema y de
 la interfaz.)
 
 **Añadir un idioma nuevo** no requiere cambios en el código: copie `lang/en.json` a, por ejemplo,
-`lang/sv.json`, traduzca los valores y complete el encabezado `"_meta": {"code": "sv", "name": "Svenska"}`.
-El idioma aparece en la lista tras reiniciar. Un archivo de idioma dañado no se usa ni hace que la
-aplicación se cierre con un error: al elegir ese idioma, la ventana lo indica y conserva el que tiene.
+`lang/sv.json`, traduzca los valores y complete el encabezado
+`"_meta": {"code": "sv", "name": "Svenska"}`. El idioma aparece en la lista tras reiniciar. Un
+archivo de idioma dañado no se usa ni hace que la aplicación se cierre con un error: al elegir ese
+idioma, la ventana lo indica y conserva el que tiene.
 
 ## Requisitos
 
-- Windows 10/11 (64 bits), Python 3.10+ (con la opción tcl/tk)
+- Windows 10/11 (64 bits)
 - Derechos de administrador
-- `pydivert` (captura de tráfico), `psutil` (una alternativa, véase más abajo)
+- Desde el código fuente: Python 3.10+ con `pydivert` (captura de tráfico) y `psutil` (una alternativa,
+  véase más abajo), y `PySide6-Essentials` (Qt) para la ventana. Las descargas incluyen todo.
+
+```bash
+pip install --require-hashes -r requirements.txt -r requirements-gui.txt
+python bean_network_tester.py
+```
+
+La línea de comandos no necesita Qt: sin la ventana basta con `requirements.txt`.
 
 La instalación desde el código fuente funciona con Python 3.10 y posteriores. CI prueba y compila
 **solo con 3.15**, la versión con la que se congela el `.exe` publicado, de modo que las anteriores
@@ -242,9 +251,9 @@ services:
 - **Parada.** `docker stop` termina la sesión limpiamente (código de salida 143) y el tráfico
   vuelve a la normalidad al instante. Tras `docker kill`, vuelve a fluir en unos 3 segundos.
 
-La guía con todas las mediciones:
-[Simular latencia de red en Docker](https://beannetworktester.donislawdev.com/es/latencia-de-red-en-docker/).
-Para comprobar una imagen descargada:
+La guía con todas las mediciones: [Simular latencia de red en
+Docker](https://beannetworktester.donislawdev.com/es/latencia-de-red-en-docker/). Para comprobar una
+imagen descargada:
 
 ```bash
 gh attestation verify oci://ghcr.io/donislawdev/beannetworktester:1.3.0 --owner donislawdev --predicate-type https://slsa.dev/provenance/v1
@@ -290,265 +299,343 @@ La página de cada paquete explica el resto: [PyPI](https://pypi.org/project/bea
 
 ## La ventana
 
-La ventana **se adapta a la pantalla y al escalado del sistema (DPI)**. El tamaño inicial se calcula
-a partir de la resolución (cabe en 1366x768 y crece en Full HD / 2K / 4K), y todas las dimensiones
-(anchos de columna, alturas de fila de las tablas, márgenes del gráfico, ajuste de texto) se escalan
-con la fuente. El programa se declara **compatible con DPI Per-Monitor-V2**, así que mover la
-ventana a un segundo monitor con otro escalado no desenfoca la interfaz.
+<p align="center">
+  <img src="docs/window-simulation.png" alt="La página Simulación: redes listas, los valores del enlace y una lista de lo que hará la sesión" width="820">
+</p>
 
-El tamaño y la posición de la ventana, la pestaña seleccionada, el idioma, las secciones plegadas,
-la división entre el registro y las pestañas, el orden de la tabla Conexiones y del registro de
-eventos, y la disposición de cada tabla se recuerdan en
-`bean_network_tester_ui.json` (junto a los perfiles). La geometría guardada se valida antes de
-usarla: una ventana que quedó en un segundo monitor se abre de nuevo allí, y si ese monitor ya no
-está, vuelve al centro de la pantalla actual.
+Las imágenes muestran la ventana en inglés. El panel de la izquierda lleva a las páginas. La barra de
+arriba es la misma en todas: dice si hay una sesión en marcha, qué hace y con qué programas, y tiene
+**Empezar sesión**, **Detener sesión** y **Aplicar cambios**.
 
-**Cada tabla se puede organizar a su gusto.** Arrastre un encabezado para mover la columna, y haga clic
-derecho en él para ocultarla o desplazarla un lugar. El botón de la esquina superior derecha de la
-tabla abre una lista con todas sus columnas, donde se elige cuáles se muestran y en qué orden.
-Arrastre la línea entre dos encabezados para fijar un ancho, o haga doble clic en ella para que la
-columna sea tan ancha como necesita el texto en pantalla. Cada tabla conserva su orden, sus columnas
-ocultas y sus anchos para la próxima vez.
+| Página | Para qué sirve |
+|---|---|
+| **Simulación** | Elegir la red que se imita y a qué se aplica |
+| **En vivo** | Qué pasa ahora con su tráfico, los eventos y los detalles de la sesión |
+| **Conexiones** | Cada conexión que pasó por el programa, con lo que perdió |
+| **Herramientas** | Ping, escaneo de puertos, sockets abiertos y diez más, también sin sesión |
+| **Ajustes** | Tema, tamaños, idioma, atajos de teclado y asistentes de IA |
+| **Acerca de** | Versión, licencias y la carpeta con sus archivos |
 
-`Ctrl+A` selecciona todas las filas y `Ctrl+C` copia las seleccionadas. El menú contextual también
-copia el valor concreto en el que hizo clic, o las filas con los nombres de las columnas encima. Se
-copia lo que se ve: las columnas visibles, en su orden.
+`F1` explica la página en la que se está, y al señalar un campo se lee para qué sirve. La flecha de la
+parte superior del panel, o `Ctrl+B`, lo pliega hasta dejar solo los iconos cuando se quiere más
+espacio.
 
-- **Control** - todos los ajustes de deterioro, agrupados en **secciones plegables** (el estado
-  plegado se recuerda). En una ventana ancha las secciones se disponen **en dos columnas** (en lugar
-  de una columna estrecha y una mitad derecha vacía), así que hay mucho menos desplazamiento. Toda
-  la pestaña se desplaza, también con la **rueda del ratón**.
-- **Estadísticas** - tres subpestañas, para que nada quede cortado en pantallas pequeñas:
-  - **En vivo** - contadores (paquetes, perdidos, corrompidos, cortados...) y un gráfico de
-    rendimiento. La cuadrícula de contadores elige su número de columnas según el ancho de la
-    ventana. Un botón "Exportar CSV".
-  - **Sesión** - semilla, duración, datos usados, picos + los botones "Marcar el momento del fallo",
-    "Guardar informe de reproducción" y "Copiar comando de CLI".
-  - **Eventos** - el registro de eventos (INICIO/PARADA/CAMBIO/ESCENARIO/FALLO/RESET/RUTA).
-- **Conexiones** - una vista de con qué IP:puerto habla el sistema probado. Cada columna está
-  documentada en [Columnas de Conexiones](#columnas-de-conexiones) más abajo, y cada una tiene
-  además un tooltip en su encabezado. El tráfico que no tiene puertos, como el ping (ICMP), también
-  aparece, con una fila por dirección y las celdas de puerto vacías.
-  - **"bajada"/"subida"/"total" son lo que la aplicación recibió realmente**, la misma magnitud que
-    el panel de sesión llama "Descargado (MB)". **"bajada vista"/"subida vista" son lo que la
-    herramienta capturó** antes de deteriorar nada. Sin ningún ajuste, son iguales. En cuanto se
-    añade pérdida o un límite de velocidad, se separan, y **la diferencia entre ambas es el daño en
-    esa conexión**. Al pasar el cursor sobre cualquiera de ellas se ve la frase completa. (Antes de
-    esta separación había un solo par, que mostraba los bytes capturados bajo encabezados que
-    significaban entregados: una fila podía indicar 5 MB recibidos mientras que su aplicación había
-    recibido 0,4 MB.) Además hay un cuadro de búsqueda (con retardo antes de actuar, para que la
-    tabla no se reorganice a cada pulsación de tecla), encabezados que ordenan con un clic,
-    **"Congelar"** (las filas dejan de escaparse de debajo del cursor) y un **menú contextual**:
-    copiar, **"Mostrar solo"** y **"Ocultar"** para el valor en el que hizo clic (lo escriben por
-    usted en el cuadro de búsqueda), **"Poner este proceso como objetivo"**, **"Limitar a esta
-    IP:puerto"**, que rellena los campos del filtro con un solo clic. **"Reiniciar esta conexión"**
-    corta esa conexión al instante, con o sin sesión en marcha: el programa que la usa recibe un
-    error y el otro extremo recibe un TCP reset. Durante una sesión, ese reset pasa por los
-    deterioros como cualquier otro paquete, de modo que una pérdida alta puede descartarlo por el
-    camino. Solo funciona con TCP sobre IPv4 (Windows no tiene forma de restablecer una conexión
-    IPv6), por lo que la entrada aparece atenuada en las demás filas, y requiere derechos de
-    administrador. La tabla está **virtualizada**: dibuja solo las filas que realmente están en
-    pantalla, así que el desplazamiento es instantáneo tanto si contiene 400 filas como unos cientos
-    de miles. El antiguo límite fijo de 400 filas ha desaparecido: cuántas se muestran se define en
-    el campo **"Límite de filas"** (sección *Tablas*, 0 = sin límite, 50 000 por defecto).
-- **Herramientas** - pequeñas utilidades para las preguntas que surgen antes o durante una prueba,
-  en cuatro grupos de subpestañas: **Red** (Ping, NAT y STUN, Escaneo de puertos, Dispositivos),
-  **Casa y juegos** (¿Dónde está el problema?, Lag con carga, Comparar servidores), **Este equipo**
-  (Sockets, Salud TCP, Comprobación de puertos, Adaptadores) y **Este programa** (Probador de
-  filtros, Diagnóstico). Solo **Ping**, **NAT y STUN**, **Escaneo de puertos**, **Dispositivos**,
-  **¿Dónde está el problema?**, **Lag con carga** y **Comparar servidores** envían algo por la red
-  en esta pestaña, cada una solo después de pulsar su botón y como mucho hasta "Detener". **Ping**
-  envía solicitudes de eco a la dirección que se escribe. **NAT y STUN** envía unas pocas
-  solicitudes a los dos servidores que se escriben y pequeños paquetes de prueba a la propia
-  dirección pública de esta red. **Escaneo de puertos** se conecta a los puertos que se eligen en la
-  dirección que se escribe. **Dispositivos** pregunta a cada dirección de la red elegida si hay allí
-  un dispositivo, luego hace ping a los que encuentra y busca sus nombres. **¿Dónde está el
-  problema?** pregunta al router, a la red del proveedor, a 1.1.1.1 (Cloudflare), a 8.8.8.8
-  (Google), al servidor DNS y al servidor que se escribe. **Lag con carga** hace ping a 1.1.1.1 o a
-  8.8.8.8. **Comparar servidores** pregunta a los servidores que se escriben. Solo se deben escanear
-  equipos y redes que se tenga permiso para probar. Hoy:
-  - **Dispositivos** - ¿qué más hay en su red? Elija la red y pulse **Escanear**. En unos diez
-    segundos, cada dispositivo encendido y conectado es una fila, también el que no responde a los
-    pings: su nombre, dirección, fabricante, tiempo de respuesta y dirección MAC. El programa
-    recuerda los dispositivos encontrados solo en este equipo, en
-    `bean_network_tester_devices.json`, junto a sus ajustes. Un dispositivo visto por primera vez en
-    esta red en las últimas 24 horas aparece marcado como **nuevo**. Haga clic derecho en una fila
-    para dar un nombre propio al dispositivo, hacerle ping o escanear sus puertos. **Olvidar
-    dispositivos...** borra todo de una vez. Una red con más de 1022 direcciones se escanea solo
-    alrededor de este equipo (254 direcciones). **Guardar CSV** escribe las filas en un archivo:
-    contiene las direcciones MAC y los nombres que usted ha dado, así que revíselo antes de pasarlo
-    a alguien.
-  - **¿Dónde está el problema?** - ¿es este equipo, el router, el proveedor o la propia página?
-    Pulse **Comprobar** y lea la frase en negrita: dice dónde se corta la conexión y qué hacer. Un
-    punto que calla mientras responden los que están detrás no se considera un fallo. La
-    comprobación sigue hasta **Detener**, también detrás de otras pestañas, y anota cada corte de
-    dos rondas seguidas o más (normalmente unos cuatro segundos) con su inicio, su fin y su
-    duración. **Copiar resultados** da la lista para el proveedor.
-  - **Lag con carga** - ¿el juego va a tirones en cuanto alguien de la casa ve una película? Pulse
-    **Medir**: primero se mide la línea tranquila, luego la herramienta le pide que inicie una
-    descarga grande y mide la línea ocupada. El resultado dice cuánto más tardan entonces las
-    respuestas. La herramienta no descarga nada.
-  - **Comparar servidores** - ¿Fráncfort, Varsovia o Estocolmo? Escriba hasta 20 servidores y pulse
-    **Comparar**. Se pregunta a todos en el mismo instante, dos veces por segundo, y el mejor queda
-    arriba. La puntuación es el tiempo medio en ms, más el jitter, más 10 por cada uno por ciento de
-    respuestas perdidas. A un servidor que no responde a los pings se le pregunta con una conexión
-    TCP.
-  - **Sockets** - todos los sockets TCP y UDP de este equipo, como `netstat -ano`, sin necesidad de
-    sesión: qué está escuchando, qué está conectado, su estado (LISTEN, ESTABLISHED, TIME_WAIT...) y
-    el programa que lo posee. Sirve para ver en qué puerto escucha la aplicación antes de
-    deteriorarla, o qué programa ocupa un puerto. La tabla se lee al abrir la pestaña y al pulsar
-    **Actualizar**. Se puede buscar igual que en la tabla de conexiones (`lport:8080`,
-    `state:listen`, `proc:chrome`), y con el botón derecho sobre una fila se puede apuntar a su
-    programa, dejarlo en paz, o limitar o bloquear su dirección remota. Los nombres de programa se
-    muestran sin derechos de administrador.
-  - **Comprobación de puertos** - ¿puede su programa usar un puerto? Escriba un puerto, una lista o
-    un rango, como se escriben los puertos en la página Control (`8080`, `80, 443`, `9000-9100`), y
-    pulse **Comprobar** (o Enter), o **Todos los puertos** para comprobar todos los puertos del 1 al
-    65535 (**Detener** lo termina antes). Cada puerto se comprueba para los protocolos y versiones
-    de IP marcados (TCP y UDP, IPv4 e IPv6), y se marca como **Libre**, **En uso** (con el programa
-    que lo ocupa y su PID) o **Reservado por Windows**: un rango que Windows apartó, la razón
-    habitual por la que un servidor no arranca en un puerto que parece no usar nadie. Los rangos son
-    por protocolo, así que un puerto puede estar libre para UDP y no para TCP. Para cada puerto, la
-    herramienta lo solicita al sistema en la dirección de loopback de este mismo equipo y lo
-    devuelve al instante. Quién ocupa un puerto sale de la misma tabla que en **Sockets**. Con el
-    botón derecho sobre una fila se puede apuntar al programa que ocupa el puerto o dejarlo en paz.
-  - **Adaptadores** - todos los adaptadores de red de este equipo y los ajustes de los que depende
-    una prueba, del tipo que imprime `ipconfig /all` (solo Windows). El adaptador por el que sale el
-    tráfico de internet aparece arriba, y después los que están activos. Al elegir uno se ven sus
-    direcciones con sus prefijos, la puerta de enlace, los servidores DNS, DHCP, la dirección MAC, la
-    MTU y la velocidad del enlace. Una nota avisa cuando otro dispositivo usa la misma dirección. La
-    lista se lee al abrir la pestaña y al pulsar **Actualizar**. Con el botón derecho sobre una
-    puerta de enlace o un servidor DNS se pone su dirección en el campo de IP de destino de la
-    página Control (el puerto de ese campo se conserva). La primera fila, **Proxy**, muestra si los
-    programas pasan por un proxy: los ajustes de esta cuenta (detección automática, un script de
-    configuración, un servidor proxy y lo que se salta), el proxy que usan los servicios de Windows
-    (WinHTTP) y las variables `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` y `NO_PROXY`. Un programa que
-    usa un proxy se conecta al proxy, no a su objetivo: con el botón derecho sobre el servidor proxy
-    se limitan los deterioros a su dirección. Un proxy indicado por nombre no se resuelve, y las
-    contraseñas que haya en una dirección se ocultan. **"Copiar informe"** copia todos los
-    adaptadores y los ajustes de proxy en inglés: el texto contiene las direcciones y las
-    direcciones MAC de este equipo.
-  - **Probador de filtros** - elija un campo de la página Control (proceso objetivo, IP o puerto de
-    destino, IP o puerto bloqueados), escriba una expresión y un valor, y vea de inmediato si
-    coinciden. También muestra qué parte de la expresión seleccionó el valor, qué parte con `!` lo
-    excluyó y cómo interpreta el programa lo que se escribió. Un valor que no es una dirección, un
-    puerto ni un PID se indica como tal, no como "no coincide". **"Usar en el campo de Control"**
-    pone la expresión en ese campo, sustituyendo lo que haya. Lo que se escribe se conserva hasta
-    cerrar el programa, incluso si se cambia el idioma.
-  - **Diagnóstico** - por qué INICIAR no funciona, sin consola. Ejecuta las mismas comprobaciones
-    que `--doctor` (derechos de administrador, el controlador WinDivert, restos en la carpeta
-    temporal...) y marca cada una como OK, Aviso o Problema. **"Limpiar el controlador"** descarga
-    un controlador WinDivert que se quedó cargado (solo administrador, nunca durante una sesión).
-    **"Copiar informe del entorno"** copia la línea de `--version` y la salida de `--doctor`, lista
-    para pegar en un informe de error. El informe incluye rutas de carpetas, y una ruta puede
-    contener el nombre de usuario de Windows. Marque **"Añadir adaptadores de red"** o **"Añadir
-    ajustes de proxy"** para incluir también en el informe los adaptadores o el proxy: ambas
-    opciones están desactivadas hasta que se marquen, porque las direcciones dicen en qué red está
-    este equipo.
-- En la parte inferior: **INICIAR/DETENER**, **Aplicar cambios** y **Cargar archivo... / Guardar
-  archivo...**, con el registro debajo. Esta barra está anclada al borde inferior, así que ninguna
-  pestaña puede taparla.
+### Simulación
+
+1. **Red** - pulse una tarjeta, como *LTE / 4G* o *Wi-Fi débil*, y rellena debajo la velocidad, la
+   latencia, la pérdida y lo demás. Cambie cualquiera de ellos para hacer la suya. **Todas las
+   redes** abre la lista completa con una búsqueda. La estrella de una red la mantiene arriba.
+2. **Objetivo** - elija los programas, los servidores o las clases de tráfico a los que se aplica.
+   Mientras esta pestaña está vacía, una sesión afecta a **todos los programas de este equipo**.
+3. **Bloqueo y NAT** - corte internet, la red local, direcciones o puertos, y elija cómo trata el
+   router las conexiones.
+4. **Sesión** - cuánto dura la sesión, la semilla que repite las mismas pérdidas al azar y un
+   archivo de escenario que cambia la red paso a paso.
+
+El panel de la derecha enumera con palabras todo lo que se ha definido. La cruz junto a una línea
+deshace ese ajuste, y **Borrar todo** los deshace todos (se puede recuperar). En una ventana estrecha la
+lista es una pestaña llamada **Resumen**.
+
+**Guardar red...** conserva los valores del enlace con un nombre propio. **Archivo de ajustes** guarda
+o carga *todos* los ajustes, de todas las pestañas. El cuadro de búsqueda de arriba encuentra una red o
+un ajuste por su nombre o por su opción de la línea de comandos, como `--loss`.
 
 ### Cuándo surten efecto los cambios
 
-**Nada se aplica por sí solo.** Un perfil, un preset, el modo LAN y un archivo de configuración
-cargado **solo rellenan el formulario**. Llegan a una sesión en marcha únicamente mediante
-**"Aplicar cambios"**: el botón se **resalta** cuando el formulario difiere de lo que el motor está
-haciendo realmente. La barra bajo el título indica qué se está viendo:
+**Nada se aplica solo.** Una red, un archivo cargado y un campo cambiado solo rellenan el formulario.
+Antes de una sesión esperan a **Empezar sesión**. Durante una, esperan a **Aplicar cambios**, y hasta
+entonces:
 
-| Prefijo | Significado |
-|---|---|
-| `Vista previa:` | la aplicación está detenida: describe lo que ocurrirá después de INICIAR. Un campo con un error queda fuera, y la barra lo dice |
-| `Activo:` | esto es exactamente lo que se está aplicando al tráfico ahora mismo |
-| `Después de "Aplicar cambios":` | cambió el formulario durante una sesión: va después de "Activo: ...", que sigue describiendo lo que se ejecuta, y dice lo que se ejecutará al hacer clic en "Aplicar cambios" |
+- el campo y su pestaña llevan una marca ámbar, y la ayuda del campo dice qué tiene aún la sesión,
+- la barra de arriba nombra lo que todavía no se ha aplicado,
+- la lista de la derecha muestra el valor antiguo junto al nuevo.
 
-La barra muestra tres líneas. Un texto más largo termina allí con "...", y el texto completo aparece
-al señalar la barra con el ratón.
+**Descartar cambios** vuelve a lo que la sesión tiene ahora.
 
-Mientras una sesión está en marcha, **dos elementos quedan bloqueados** (se desbloquean con
-DETENER): el **filtro de tráfico** (se aplica solo en INICIAR) y el **selector de idioma** (cambiar
-el idioma reconstruye toda la interfaz). El botón DETENER es rojo, para que no se confunda con
-INICIAR.
+Algunos ajustes, como la clase de tráfico, solo valen desde el inicio de una sesión. Quedan bloqueados
+mientras hay una en marcha. Un ajuste que en ese momento no hace nada está gris, junto con su nombre:
+"Un corte dura", por ejemplo, despierta al definir "Conexiones cortadas".
 
-Un campo del que se ha adueñado otro ajuste aparece **atenuado junto con su etiqueta**, con una nota
-que indica qué ajuste lo ha tomado: "Descarga"/"Subida" lo hacen cuando hay un Plan, porque
-entonces el rendimiento procede de los pasos de la programación. Se ve de un vistazo qué está
-realmente en vigor.
+Un valor que no puede ser correcto se marca en rojo mientras se escribe, con el motivo debajo (la
+pérdida va de 0 a 100 %, la latencia de 0 a 600000 ms), y el inicio espera a la corrección. La línea de
+comandos tiene los mismos límites: `--loss 250` es un error.
+
+### En vivo
+
+<p align="center">
+  <img src="docs/window-live.png" alt="La página En vivo durante una sesión: velocidad, paquetes en espera, la parte no entregada y un gráfico" width="820">
+</p>
+
+- **Resumen** - la velocidad de este momento, los paquetes que esperan, la parte que no se entregó y por
+  qué, un gráfico de la velocidad y todos los contadores.
+  [Qué significan los contadores](#estadísticas-qué-significan-los-contadores).
+- **Eventos** - cuándo empezó la sesión, se detuvo, cambió o llegó al paso siguiente de un escenario, y
+  los momentos de fallo que se marcaron. **Escribir una nota** añade sus palabras a un momento de fallo.
+- **Detalles de la sesión** - el nombre y las direcciones de este equipo, la semilla, la duración y
+  la cantidad de datos. Cada valor se puede copiar por separado. **Copiar comando de CLI** da el
+  comando que repite la sesión, y **Guardar informe de reproducción...** escribe un archivo para
+  quien vaya a corregir el error.
+
+**Marcar el momento del fallo** anota la hora a la que se vio un error. **Cortar conexiones TCP**
+termina las conexiones TCP abiertas, para ver si un programa se reconecta solo. **Exportar CSV**
+guarda los contadores, la velocidad a lo largo del tiempo o los eventos.
+
+### Conexiones
+
+Cada conexión que pasó por el programa durante la sesión tiene una fila, y la fila se queda cuando la
+conexión termina. El ping (ICMP) no tiene puertos, así que ocupa una fila por dirección con esas celdas
+vacías. Señale el nombre de una columna para leer qué significa, o consulte
+[Columnas de Conexiones](#columnas-de-conexiones).
+
+- **Busque** cualquier texto, o en una sola columna: `port:443`, `ip:10.0.0.0/8`, `proc:chrome`. El
+  signo de interrogación junto al cuadro muestra más.
+- **Congelar la tabla** deja las filas quietas mientras se leen. La sesión sigue.
+- **Haga clic derecho en una fila** para copiar de ella, para mostrar solo las que se le parecen u
+  ocultarlas, o para usarla en la página Simulación: **Poner este proceso como objetivo**, **Dejar
+  en paz este proceso**, **Limitar a esta IP:puerto** o **Bloquear esta dirección IP**.
+- **Reiniciar esta conexión**, en el mismo menú, corta al instante esa única conexión, con sesión o
+  sin ella: el programa que la usa recibe un error y el otro extremo recibe un TCP reset. Durante
+  una sesión el reset pasa por los deterioros como cualquier otro paquete, así que una pérdida alta
+  puede descartarlo. En Windows funciona con TCP sobre IPv4 (Windows no tiene forma de reiniciar una
+  conexión IPv6) y necesita derechos de administrador. En Linux funciona también con IPv6.
+- **Mostrar la salud TCP** y **Hacer ping a esta dirección** abren esas herramientas para la fila.
+
+"Descargado" y "Subido" son lo que el programa recibió y envió de verdad. Las columnas "Bajada,
+capturada" y "Subida, capturada", ocultas al principio, son lo que había antes de los deterioros. La
+diferencia es el daño causado a esa conexión.
+
+Una sesión nueva empieza con la tabla vacía, así que exporte antes la última si aún la necesita. Cuántas
+filas muestra la tabla se define en Ajustes (50 000 al principio, 0 para no poner límite). Sigue siendo
+rápida con cientos de miles.
+
+**Cada tabla se puede ordenar a su manera**, aquí y en las herramientas. Arrastre el nombre de una
+columna para moverla, y la línea que tiene al lado para cambiar su ancho. El botón **Columnas**, o
+un clic derecho en el nombre de una columna, lleva a la lista donde se elige qué columnas se ven.
+`Ctrl+A` selecciona todas las filas y `Ctrl+C` copia las seleccionadas, con las columnas visibles y
+en su orden. Todo se conserva para la próxima vez.
+
+### Ajustes
+
+- **Aspecto** - siete temas (claro, oscuro, alto contraste, terminal y más) o el del sistema, el
+  tamaño de la interfaz (80-200 %) y el tamaño del texto (90-150 %). `Ctrl` con `+`, `-` y `0` cambia el
+  tamaño al instante.
+- **General** - el idioma, la unidad de velocidad, hasta dónde llega el gráfico, los sonidos y una
+  ventana pequeña con el tiempo de la sesión que se queda por encima de los demás programas.
+- **Atajos de teclado** - véase [Atajos de teclado](#atajos-de-teclado).
+- **Asistentes de IA** - qué puede hacer un asistente con este programa. Nada hasta que usted lo
+  permita. Véase [Asistentes de IA (MCP)](#asistentes-de-ia-mcp).
+
+La ventana se abre donde se dejó, también en un segundo monitor. Si ese monitor ya no está, se abre
+en el que hay. La nitidez sigue la escala de cada monitor. Lo elegido se guarda en
+`bean_network_tester_ui.json`, junto a las redes guardadas, y **Acerca de** tiene un botón que abre
+la carpeta.
+
+El día número 14 en que se usa el programa, después de terminar algo en él (una sesión, el trabajo
+de una herramienta, una exportación), una ventana pregunta una vez, y solo una, si se quiere apoyar
+su desarrollo. Nunca pregunta al arrancar. Los días se cuentan solo en este equipo y no se envían a
+ninguna parte.
 
 ### Atajos de teclado
 
-| Atajo | Acción |
+| Atajo | Qué hace |
 |---|---|
-| `Ctrl+E` | INICIAR / DETENER |
-| `Ctrl+Enter` | Aplicar cambios |
-| `Ctrl+S` / `Ctrl+O` | Guardar / cargar el archivo de configuración |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Pestaña siguiente / anterior |
-| `Ctrl+,` | Abrir Ajustes |
-| `Ctrl+T` | Activar o desactivar la ventana de sesión (aparece mientras hay una sesión en marcha) |
-| `Ctrl+F` | Búsqueda: la búsqueda de campos en Control, la búsqueda en la tabla de Conexiones, la búsqueda de sockets en Herramientas > Sockets |
-| `Up` / `Down`, `Page Up` / `Page Down`, `Home` / `End` | En una tabla: mover la selección. Con `Shift`, seleccionar un rango, que puede pasar de una pantalla. `Ctrl+C` copia las filas seleccionadas y `Shift+F10` abre el menú contextual |
-| `Enter` / `Tab` / `Escape` | En una ventana de pregunta o de mensaje: `Enter` pulsa el botón resaltado (el predeterminado al abrirse la ventana), `Tab` pasa al botón siguiente, `Escape` la cierra, respondiendo "No" o "Cancelar" donde se pregunta |
+| `Ctrl+E` | Empezar o detener una sesión |
+| `Ctrl+Enter` | Aplicar los cambios |
+| `Ctrl+S` / `Ctrl+O` | Guardar los ajustes en un archivo / abrir un archivo con ajustes |
+| `Ctrl+1` ... `Ctrl+4` | Abrir Simulación, En vivo, Conexiones o Herramientas |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Página siguiente / anterior |
+| `Ctrl+,` | Abrir los Ajustes |
+| `Ctrl+F` | Buscar en esta página |
+| `Ctrl+L` | Mostrar u ocultar el registro |
+| `Ctrl+B` | Plegar o desplegar el panel de la izquierda |
+| `Ctrl+T` | Mostrar u ocultar la ventana pequeña de la sesión (aparece mientras hay una en marcha) |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Más grande, más pequeño, tamaño normal |
+| `F1` | Ayuda de esta página |
+| `Shift+F10` | En una tabla: el menú de la fila |
 
-**Cambiarlos.** En Ajustes > Atajos de teclado, haga clic en un cuadro y pulse las teclas;
-`Backspace` quita un atajo. Borrar el registro no tiene atajo hasta que le asigne uno. **Desde un
-juego u otro programa:** Ajustes > Atajos desde cualquier programa activa atajos que funcionan
-mientras otro programa está delante - INICIAR / DETENER, la ventana de sesión, marcar el
-momento de un fallo (`Alt+Shift+M` en Windows, `Ctrl+Alt+M` en Linux) y tres perfiles -,
-cada uno con dos de `Ctrl`, `Alt` y `Shift` (`Alt+Shift+S` inicia y detiene en Windows, `Ctrl+Alt+S`
-en Linux). Están desactivados hasta que los active, porque cada uno se le quita a todos los demás
-programas mientras Bean Network Tester está en marcha. En Linux con Wayland decide el escritorio: al
-activarlos puede abrir una ventana propia para añadirlos y asignar una combinación distinta de la
-suya; Ajustes muestra la que asignó. Solo los asigna a programas de su menú de aplicaciones, así que
-activarlos también añade Bean Network Tester a ese menú, y al desactivarlos se ofrece quitarlo.
-Ubuntu 24.04 no puede asignarlos con Wayland.
+**Cambiarlos.** Pulse el cuadro junto a una acción en Ajustes > Atajos de teclado y después las teclas.
+`Backspace` quita un atajo. Los que pertenecen a la propia ventana, como `F1` y `Ctrl+F`, se quedan como
+están.
 
-**Cómo encontrar un ajuste.** El cuadro de la parte superior de la página Control busca los ajustes
-por nombre: basta con escribir parte del nombre de un campo o de una sección, o el indicador de la
-línea de comandos, como `--loss`. Todas las coincidencias se resaltan y aquella en la que se está se
-rellena, de modo que el contador `1 / 4` siempre señala algo visible. `Enter` va a la coincidencia
-siguiente, `Shift+Enter` a la anterior, y `Escape` vacía el cuadro. Una sección plegada se abre mientras dura la búsqueda y se pliega de nuevo después. Los acentos son
-opcionales. Si lo que se busca es uno de los ajustes que están en la ventana Ajustes, la
-búsqueda lo indica.
+**Desde un juego u otro programa.** La misma página activa atajos que funcionan mientras otro
+programa está delante: empezar o detener una sesión, la ventana pequeña de la sesión, marcar un
+momento de fallo (`Alt+Shift+M` en Windows, `Ctrl+Alt+M` en Linux) y tres redes. Cada uno necesita
+dos de `Ctrl`, `Alt` y `Shift` (`Alt+Shift+S` empieza y detiene en Windows, `Ctrl+Alt+S` en Linux).
+Están desactivados hasta que se activan, porque mientras Bean Network Tester está en marcha los
+demás programas no reciben esas teclas.
 
-### Validación de campos
+En Linux con Wayland decide el escritorio: al activarlos puede abrir una ventana propia para
+añadirlos y asignar una combinación distinta de la suya. Los Ajustes muestran la que asignó. El
+escritorio los asigna solo a los programas de su menú de aplicaciones, así que activarlos también
+añade allí Bean Network Tester, y al desactivarlos se ofrece quitarlo. Ubuntu 24.04 no puede
+asignarlos en Wayland.
 
-Los campos numéricos se comprueban **en directo, junto con su rango** (p. ej. pérdida 0-100 %,
-latencia 0-600000 ms): un campo incorrecto se pone en rojo y el motivo aparece bajo la sección. Lo
-mismo vale para las expresiones de filtro. El mismo rango se aplica en la CLI: `--loss 250` ahora es
-un error, no un recorte silencioso a 100 %.
+### Herramientas
+
+<p align="center">
+  <img src="docs/window-tools.png" alt="La página Herramientas: trece herramientas en cuatro grupos" width="820">
+</p>
+
+Ayudas para las preguntas que surgen antes o durante una prueba. No hace falta una sesión. Una
+herramienta sigue trabajando mientras se mira otra página, y sus últimos resultados se quedan hasta
+cerrar el programa. La estrella de una herramienta la mantiene arriba en la lista.
+
+**Red**
+
+- **Ping** - Comprueba si una dirección responde y cuánto tarda.
+- **NAT y STUN** - Muestra cómo cambia su dirección el router y si otros pueden llegar hasta usted.
+- **Escaneo de puertos** - Comprueba qué puertos están abiertos en la dirección que escriba.
+- **Dispositivos** - Encuentra los dispositivos de su red local.
+
+**Casa y juegos**
+
+- **¿Dónde está el problema?** - Dice si falla el router, el proveedor, el DNS o el servidor.
+- **Lag con carga** - Mide cuánto sube el ping mientras alguien descarga archivos.
+- **Comparar servidores** - Hace ping a varios servidores a la vez y señala el más rápido.
+
+**Este equipo**
+
+- **Sockets abiertos** - Muestra los puertos abiertos y los programas que los usan.
+- **Salud TCP** - Muestra el retardo de las conexiones que elija y cuántos datos hubo que reenviar.
+- **¿Está libre un puerto?** - Dice si un puerto de este equipo está libre para que lo use un programa.
+- **Adaptadores** - Muestra las direcciones, puertas de enlace, servidores DNS y velocidad de cada
+  adaptador de red, y el proxy.
+
+**Este programa**
+
+- **Probador de filtros** - Muestra qué captura un filtro antes de usarlo.
+- **Diagnóstico** - Datos del programa y del sistema para un informe de error.
+
+<details>
+<summary><b>Más sobre cada herramienta</b></summary>
+
+- **Dispositivos** - ¿qué más hay en su red? Elija la red y pulse **Escanear**. En unos diez
+  segundos, cada dispositivo encendido y conectado es una fila, también el que no responde a los
+  pings: su nombre, dirección, fabricante, tiempo de respuesta y dirección MAC. El programa
+  recuerda los dispositivos encontrados solo en este equipo, en
+  `bean_network_tester_devices.json`, junto a sus ajustes. Un dispositivo visto por primera vez en
+  esta red en las últimas 24 horas aparece marcado como **nuevo**. Haga clic derecho en una fila
+  para dar un nombre propio al dispositivo, hacerle ping o escanear sus puertos. **Olvidar
+  dispositivos...** borra todo de una vez. Una red con más de 1022 direcciones se escanea solo
+  alrededor de este equipo (254 direcciones). **Guardar CSV** escribe las filas en un archivo:
+  contiene las direcciones MAC y los nombres que usted ha dado, así que revíselo antes de pasarlo
+  a alguien.
+- **¿Dónde está el problema?** - ¿es este equipo, el router, el proveedor o la propia página?
+  Pulse **Comprobar** y lea la frase en negrita: dice dónde se corta la conexión y qué hacer. Un
+  punto que calla mientras responden los que están detrás no se considera un fallo. La
+  comprobación sigue hasta **Detener**, también mientras se mira otra página, y anota cada corte de
+  dos rondas seguidas o más (normalmente unos cuatro segundos) con su inicio, su fin y su
+  duración. **Copiar resultados** da la lista para el proveedor.
+- **Lag con carga** - ¿el juego va a tirones en cuanto alguien de la casa ve una película? Pulse
+  **Medir**: primero se mide la línea tranquila, luego la herramienta le pide que inicie una
+  descarga grande y mide la línea ocupada. El resultado dice cuánto más tardan entonces las
+  respuestas. La herramienta no descarga nada.
+- **Comparar servidores** - ¿Fráncfort, Varsovia o Estocolmo? Escriba hasta 20 servidores y pulse
+  **Comparar**. Se pregunta a todos en el mismo instante, dos veces por segundo, y el mejor queda
+  arriba. La puntuación es el tiempo medio en ms, más el jitter, más 10 por cada uno por ciento de
+  respuestas perdidas. A un servidor que no responde a los pings se le pregunta con una conexión
+  TCP.
+- **Sockets abiertos** - todos los sockets TCP y UDP de este equipo, como `netstat -ano`, sin
+  necesidad de sesión: qué está escuchando, qué está conectado, su estado (LISTEN, ESTABLISHED,
+  TIME_WAIT...) y el programa que lo posee. Sirve para ver en qué puerto escucha la aplicación antes
+  de deteriorarla, o qué programa ocupa un puerto. La tabla se lee al abrir la herramienta y al
+  pulsar **Actualizar**, y con **Actualizar automáticamente** cada 1, 2 o 5 segundos mientras está a
+  la vista. Se puede buscar igual que en la tabla de conexiones (`lport:8080`, `state:listen`,
+  `proc:chrome`), y con el botón derecho sobre una fila se puede apuntar a su programa, dejarlo en
+  paz, o limitar o bloquear su dirección remota. Los nombres de programa se muestran sin derechos de
+  administrador.
+- **¿Está libre un puerto?** - ¿puede su programa usar un puerto? Escriba un puerto, una lista o
+  un rango, como se escriben los puertos en la página Simulación (`8080`, `80, 443`, `9000-9100`), y
+  pulse **Comprobar** (o Enter), o **Todos los puertos** para comprobar todos los puertos del 1 al
+  65535 (**Detener** lo termina antes). Cada puerto se comprueba para los protocolos y versiones
+  de IP marcados (TCP y UDP, IPv4 e IPv6), y se marca como **Libre**, **En uso** (con el programa
+  que lo ocupa y su PID) o **Reservado por Windows**: un rango que Windows apartó, la razón
+  habitual por la que un servidor no arranca en un puerto que parece no usar nadie. Los rangos son
+  por protocolo, así que un puerto puede estar libre para UDP y no para TCP. Para cada puerto, la
+  herramienta lo solicita al sistema en la dirección de loopback de este mismo equipo y lo
+  devuelve al instante. Quién ocupa un puerto sale de la misma tabla que en **Sockets abiertos**. Con el
+  botón derecho sobre una fila se puede apuntar al programa que ocupa el puerto o dejarlo en paz.
+- **Adaptadores** - todos los adaptadores de red de este equipo y los ajustes de los que depende
+  una prueba, del tipo que imprime `ipconfig /all` (solo Windows). El adaptador por el que sale el
+  tráfico de internet aparece arriba, y después los que están activos. Al elegir uno se ven sus
+  direcciones con sus prefijos, la puerta de enlace, los servidores DNS, DHCP, la dirección MAC, la
+  MTU y la velocidad del enlace. Una nota avisa cuando otro dispositivo usa la misma dirección. La
+  lista se lee al abrir la herramienta y al pulsar **Actualizar**. Con el botón derecho sobre una
+  puerta de enlace o un servidor DNS se pone su dirección en **Direcciones de servidores** de la
+  página Simulación (los puertos de allí se conservan). La primera fila, **Proxy**, muestra si los
+  programas pasan por un proxy: los ajustes de esta cuenta (detección automática, un script de
+  configuración, un servidor proxy y lo que se salta), el proxy que usan los servicios de Windows
+  (WinHTTP) y las variables `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY` y `NO_PROXY`. Un programa que
+  usa un proxy se conecta al proxy, no a su objetivo: con el botón derecho sobre el servidor proxy
+  se limitan los deterioros a su dirección. Un proxy indicado por nombre no se resuelve, y las
+  contraseñas que haya en una dirección se ocultan. **"Copiar informe"** copia todos los
+  adaptadores y los ajustes de proxy en inglés: el texto contiene las direcciones y las
+  direcciones MAC de este equipo.
+- **Probador de filtros** - elija un campo de la página Simulación (programas, direcciones o puertos de
+  servidores, direcciones o puertos bloqueados), escriba una expresión y un valor, y vea de inmediato si
+  coinciden. También muestra qué parte de la expresión seleccionó el valor, qué parte con `!` lo
+  excluyó y cómo interpreta el programa lo que se escribió. Un valor que no es una dirección, un
+  puerto ni un PID se indica como tal, no como "no coincide". **"Usar en la página Simulación"**
+  pone la expresión en ese campo, sustituyendo lo que haya. Lo que se escribe se conserva hasta
+  cerrar el programa, incluso si se cambia el idioma.
+- **Diagnóstico** - por qué no empieza una sesión, sin consola. Ejecuta las mismas comprobaciones
+  que `--doctor` (derechos de administrador, el controlador WinDivert, restos en la carpeta
+  temporal...) y marca cada una como OK, Aviso o Problema. **"Limpiar el controlador"** descarga
+  un controlador WinDivert que se quedó cargado (solo administrador, nunca durante una sesión).
+  **"Copiar informe del entorno"** copia la línea de `--version` y la salida de `--doctor`, lista
+  para pegar en un informe de error. El informe incluye rutas de carpetas, y una ruta puede
+  contener el nombre de usuario de Windows. Marque **"Añadir adaptadores de red"** o **"Añadir
+  ajustes de proxy"** para incluir también en el informe los adaptadores o el proxy: ambas
+  opciones están desactivadas hasta que se marquen, porque las direcciones dicen en qué red está
+  este equipo.
+
+</details>
+
+**Qué envían las herramientas.** Solo **Ping**, **NAT y STUN**, **Escaneo de puertos**,
+**Dispositivos**, **¿Dónde está el problema?**, **Lag con carga** y **Comparar servidores** envían algo
+por la red, cada una solo después de pulsar su botón y como mucho hasta "Detener". **Ping** envía
+solicitudes de eco a la dirección que se escribe. **NAT y STUN** envía unas pocas solicitudes a los dos
+servidores que se escriben y pequeños paquetes de prueba a la propia dirección pública de esta red.
+**Escaneo de puertos** se conecta a los puertos que se eligen en la dirección que se escribe.
+**Dispositivos** pregunta a cada dirección de la red elegida si hay allí un dispositivo, luego hace ping
+a los que encuentra y busca sus nombres. **¿Dónde está el problema?** pregunta al router, a la red del
+proveedor, a 1.1.1.1 (Cloudflare), a 8.8.8.8 (Google), al servidor DNS y al servidor que se escribe.
+**Lag con carga** hace ping a 1.1.1.1 o a 8.8.8.8. **Comparar servidores** pregunta a los servidores que
+se escriben. Solo se deben escanear equipos y redes que se tenga permiso para probar.
 
 ## Todas las opciones explicadas
 
-**Tráfico que se modifica** - qué tráfico capturar. Opciones: ambos sentidos (TCP+UDP+ICMP), solo
+Los nombres son los de la ventana. La opción de la línea de comandos de cada uno está en
+[Todos los parámetros de la CLI](#todos-los-parámetros-de-la-cli).
+
+**Tráfico** (pestaña Objetivo) - qué tráfico capturar. Opciones: ambos sentidos (TCP+UDP+ICMP), solo
 saliente, solo entrante, solo TCP, solo UDP, solo ICMP (ping), solo loopback (127.0.0.1/::1, para
 probar la comunicación entre procesos locales). Cada filtro abarca **IPv4 e IPv6**. (Si el ping "no
 reacciona", casi siempre es porque el filtro elegido no incluye ICMP.)
 
 **El tráfico de loopback cuenta como subida.** Windows entrega ambos sentidos de una conversación
 entre dos programas de este equipo como salientes, sea cual sea el filtro elegido. Para ese tráfico,
-**Descarga**, la columna de descarga del programador (schedule) y **Caducidad de NAT** no tienen
+**Descarga**, la columna de descarga del plan y **El router olvida tras** no tienen
 ningún efecto, y tampoco los valores principales cuando la subida tiene valores propios. El límite
-de **Subida** se aplica a ambos sentidos en conjunto, y un proceso objetivo se ve afectado solo en
+de **Subida** se aplica a ambos sentidos en conjunto, y un programa elegido se ve afectado solo en
 lo que envía. Con el filtro de loopback, el programa lo indica cuando se aplican esos ajustes.
 
-> **Nota:** no existen preajustes de puertos ("DNS/HTTP/HTTPS only"). Para acotar por puerto, use el
-> campo **Puerto** de "Selección por destino", que entiende listas, rangos y exclusiones
-> (`80,443,8000-8100`, `!53`). Dos lugares decidiendo sobre los puertos, con semánticas distintas,
-> solo causarían confusión.
+Para acotar por puerto, use **Puertos de servidores**, que entiende listas, rangos y exclusiones
+(`80,443,8000-8100`, `!53`).
 
-**Filtro de tráfico** se aplica al iniciar, así que mientras la sesión está en marcha queda
-**bloqueado**: para cambiarlo, deténgala (DETENER), elija otro e inicie de nuevo (INICIAR).
+La clase de tráfico se aplica al inicio de una sesión, así que mientras hay una en marcha queda
+**bloqueada**: detenga la sesión, elija otra y empiece de nuevo.
 
-**Modo LAN** - una casilla "Modo LAN (solo red local, sin internet)". Rechaza el tráfico desde y
-hacia direcciones públicas (de internet) y deja pasar la red local: 10.0.0.0/8, 172.16-31.x,
+**Cortar: Internet** (pestaña Bloqueo y NAT, modo LAN en la línea de comandos) - rechaza el tráfico
+desde y hacia direcciones públicas (de internet) y deja pasar la red local: 10.0.0.0/8, 172.16-31.x,
 192.168.x, loopback, enlace local y CGNAT. Simula "la LAN funciona, internet no": una prueba de cómo
 se comporta la aplicación sin acceso a internet (p. ej. sin puerta de enlace/WAN, con un portal
 cautivo).
 
-**Solo internet** - su reverso, una casilla "Solo internet (sin red local)" en la misma sección.
-Descarta el tráfico desde y hacia esas mismas direcciones locales y deja funcionar internet, de modo
-que se puede probar una aplicación que habla con un servidor de intranet, un NAS o una impresora
-mientras la WAN va bien. Hay dos cosas que no hace, y ambas importan:
+**Cortar: La red local** - su reverso, en la misma lista. Descarta el tráfico desde y hacia esas
+mismas direcciones locales y deja funcionar internet, de modo que se puede probar una aplicación que
+habla con un servidor de intranet, un NAS o una impresora mientras la WAN va bien. Hay dos cosas que
+no hace, y ambas importan:
 
 - **El loopback sigue funcionando.** 127.x y `::1` pasan en ambos casos, así que un servidor de
   desarrollo local, una base de datos en la propia máquina y cualquier cosa que use el loopback para
@@ -558,11 +645,11 @@ mientras la WAN va bien. Hay dos cosas que no hace, y ambas importan:
   nombres deja de funcionar con él, y entonces internet parece roto aunque el tráfico de internet
   esté pasando. Si eso molesta, use un resolvedor público mientras prueba esto.
 
-Ambas casillas pueden estar activadas a la vez. Está permitido y corta todo salvo el loopback: el
-programa lo indica en el registro al aplicarlo, y cada uno de los dos contadores informa de su
-propia mitad.
+Un archivo de ajustes o la línea de comandos pueden definir las dos cosas a la vez. Está permitido y
+corta todo salvo el loopback: el programa lo indica en el registro, y cada uno de los dos contadores
+informa de su propia mitad.
 
-**Proceso objetivo** - limita el efecto a las aplicaciones elegidas: nombre de proceso (p. ej.
+**Programas** - limita el efecto a las aplicaciones elegidas: nombre de proceso (p. ej.
 `chrome.exe`), PID, una lista separada por comas, rango de PID, comodín o expresión regular. Véase la
 [sintaxis de filtros](#sintaxis-de-filtros-proceso--ip--puerto). El resto del tráfico de la máquina
 queda intacto. Campo vacío = todo el tráfico.
@@ -573,8 +660,8 @@ apenas lo cambia: para probar el límite, use una descarga de archivo. Un valor 
 limita algo: un límite extremadamente pequeño (por debajo de 1 B/s) se sube a 1 B/s, no se convierte
 silenciosamente en "sin límite".
 
-**Unidad de velocidad (en la ventana Ajustes)** - si la página Estadísticas, el gráfico y el
-indicador junto a estos dos campos muestran el rendimiento en `KB/s`, `Mbit/s` o `MB/s`. Cambia lo
+**Unidad de velocidad** (Ajustes) - si la página En vivo, el gráfico y el
+indicador junto a estos dos campos muestran la velocidad en `KB/s`, `Mbit/s` o `MB/s`. Cambia lo
 que se LEE, nunca lo que se escribe: los propios límites siguen en KB/s, porque es el número que
 llevan un archivo de configuración guardado, el programador de rendimiento, los escenarios
 incluidos, `--down`/`--up` y la salida NDJSON. Al elegir una unidad aparece un `(= 8.39 Mbit/s)` en
@@ -587,20 +674,20 @@ lee el número con el que se vende el enlace.
 > todos los sitios donde se vende un enlace. Divida entre 8,39, no entre 8, cuando quiera que un
 > límite coincida con una velocidad anunciada.
 
-**Búfer** - la capacidad del búfer del enlace para un límite de velocidad, en milisegundos
-(0 = búfer ilimitado). Fija cuánto retardo de cola puede acumularse en un enlace con la velocidad
-limitada antes de que empiece a descartar el exceso (bufferbloat). Sin este búfer, el token bucket
-podía "desbocarse" decenas de segundos hacia el futuro: los paquetes llevaban un retardo extremo, y
-subir el límite en mitad de una sesión (p. ej. un paso de programación de "el enlace se recupera")
-no tenía efecto, porque la acumulación se tragaba todos los pasos más rápidos. Con un búfer de `N`
-ms, el retardo queda acotado a ~`N` ms, el exceso se contabiliza como "Descartados por el límite"
-(un contador aparte, que no es "Pérdida" ni "Desbordamiento de cola"), y tras subir el límite el
-rendimiento se recupera en ~`N` ms. Por defecto 1000 ms. Solo está activo si hay un límite de
-descarga/subida o una programación definidos. El tiempo en el búfer se suma a *Latencia*, como en un
-enlace real: con 200 ms de latencia y un búfer lleno de 150 ms, un paquete llega al cabo de unos 350
-ms.
+**Búfer del enlace** - la capacidad del búfer del enlace para un límite de velocidad, en
+milisegundos (0 = búfer ilimitado). Fija cuánto retardo de cola puede acumularse en un enlace con la
+velocidad limitada antes de que empiece a descartar el exceso (bufferbloat). Sin este búfer, el
+token bucket podía "desbocarse" decenas de segundos hacia el futuro: los paquetes llevaban un
+retardo extremo, y subir el límite en mitad de una sesión (p. ej. un paso de programación de "el
+enlace se recupera") no tenía efecto, porque la acumulación se tragaba todos los pasos más rápidos.
+Con un búfer de `N` ms, el retardo queda acotado a ~`N` ms, el exceso se contabiliza como "Por
+encima del límite de velocidad" (un contador aparte, que no es "Perdidos al azar" ni "Desbordamiento
+de cola"), y tras subir el límite el rendimiento se recupera en ~`N` ms. Por defecto 1000 ms. Solo
+está activo si hay un límite de descarga/subida o una programación definidos. El tiempo en el búfer
+se suma a *Latencia*, como en un enlace real: con 200 ms de latencia y un búfer lleno de 150 ms, un
+paquete llega al cabo de unos 350 ms.
 
-**Latencia (ping) y orden de los paquetes** - *Latencia*: cuántos ms añadir a cada paquete.
+**Latencia y orden de los paquetes** - *Latencia*: cuántos ms añadir a cada paquete.
 *Jitter*: variación aleatoria del retardo (+/- ms), que hace que el ping salte y que los paquetes se
 reordenen. Hay tres cosas que conviene saber:
 
@@ -621,22 +708,21 @@ latencia**, el retardo medio añadido sube por encima de la propia latencia (p. 
 jitter 50 ms, aproximadamente la mitad de los paquetes no tiene retardo y la media es de ~12 ms, no
 0). Cuando la latencia es mayor que el jitter, el efecto es despreciable.
 
-*Pico de latencia* está en la misma sección, porque un pico también es latencia: una ocasional
+*Probabilidad del pico* y *Tamaño del pico*: un pico también es latencia, una ocasional
 grande. Con la probabilidad dada, añade un retardo extra (ms) a **un solo paquete**, que es como
 llega en realidad el "lag" momentáneo. La probabilidad es por paquete y se aplica **en cada
 sentido**, de modo que un viaje de ida y vuelta la sufre aproximadamente el doble de veces de lo que
 sugiere el número.
 
-**Testing out-of-order delivery** - para esto sirve la pareja de picos, y es la razón por la que la
-sección se llama "Latencia (ping) y orden de los paquetes". Un paquete con pico llega después de
-paquetes que se enviaron más tarde que él, así que *Probabilidad del pico* y *Tamaño del pico*
-reordenan el tráfico **sin** emborronar el retardo de todos los demás paquetes como hace el jitter,
-lo cual importa cuando lo que se prueba es un protocolo UDP que debe sobrevivir por sí mismo al
-reordenamiento: un juego, QUIC, telemetría, voz. Fije un tamaño de pico mayor que el intervalo entre
-sus paquetes, o nada adelantará a nada.
+**Probar la entrega fuera de orden** - para esto sirve la pareja de picos. Un paquete con pico llega
+después de paquetes que se enviaron más tarde que él, así que *Probabilidad del pico* y *Tamaño del
+pico* reordenan el tráfico **sin** emborronar el retardo de todos los demás paquetes como hace el
+jitter, lo cual importa cuando lo que se prueba es un protocolo UDP que debe sobrevivir por sí mismo
+al reordenamiento: un juego, QUIC, telemetría, voz. Fije un tamaño de pico mayor que el intervalo
+entre sus paquetes, o nada adelantará a nada.
 
 Si eso ha ocurrido de verdad es una cuestión distinta de si se configuró, así que la herramienta lo
-cuenta: **Desordenados** en la página Estadísticas (y `packets_reordered` en el CSV de
+cuenta: **Desordenados** en la página En vivo (y `packets_reordered` en el CSV de
 estadísticas). Un 0 con un pico definido significa que el tráfico era demasiado escaso para que
 algún paquete adelantara a otro, no que el ajuste se ignorara. El recuento es por sentido, de modo
 que dos conexiones ocupadas pueden adelantarse mutuamente sin que ninguno de los extremos vea nada
@@ -648,7 +734,7 @@ que afecta **solo a los paquetes que llevan carga útil**. Los paquetes sin dato
 puro, un SYN) no tienen nada que invertir, así que pasan intactos y **no se cuentan como
 corrompidos**. *Duplicación*: porcentaje de paquetes enviados dos veces.
 
-**Pérdidas seguidas (ráfaga)** - los enlaces reales rara vez pierden paquetes de uno en uno. Un
+**Pérdidas seguidas** - los enlaces reales rara vez pierden paquetes de uno en uno. Un
 horno de microondas, un ascensor o un cambio entre transmisores se llevan la conexión por un
 instante, y todo lo que se envía en ese instante se pierde. Este campo indica cuántos paquetes se
 pierden seguidos **de media**, mientras que *Pérdida* sigue decidiendo cuánto se pierde en total.
@@ -660,86 +746,89 @@ que es lo que hacía la herramienta antes de que existiera este ajuste.
 Hay dos límites que conviene conocer, y el registro indica ambos al aplicar los ajustes. Una pérdida
 muy alta no puede llegar en tandas muy cortas, porque tandas tan cortas dejan muy poco espacio entre
 ellas, así que la ejecución indica lo que realmente entregará. Y una tanda larga separa mucho las
-tandas, de modo que una sesión corta puede no ver ninguna. Cada sentido tiene sus propias tandas, así
-que una tanda de veinte significa veinte seguidos en ese sentido, y con Asimetría activado el
-registro indica ambos límites también para la subida. Con 100 % de pérdida se pierden todos los
-paquetes, así que la longitud de la tanda no cambia nada.
+tandas, de modo que una sesión corta puede no ver ninguna. Cada sentido tiene sus propias tandas,
+así que una tanda de veinte significa veinte seguidos en ese sentido, y con valores propios para la
+subida el registro indica ambos límites también para la subida. Con 100 % de pérdida se pierden
+todos los paquetes, así que la longitud de la tanda no cambia nada.
 
-**Cortes del enlace (flapping)** - pérdida total cíclica del tráfico: cada *Periodo* segundos el
-enlace está caído durante el porcentaje de tiempo indicado. Simula una conexión intermitente. Esto
-**no** es lo mismo que las pérdidas seguidas: el flapping es un ciclo fijo que se puede predecir,
-mientras que las tandas anteriores son aleatorias y cortas, en medio de un tráfico por lo demás
-normal.
+**Cortes del enlace (flapping)** - pérdida total cíclica del tráfico: *Un corte cada* tantos
+segundos, el enlace está caído durante el porcentaje de tiempo indicado (*Porcentaje de caída*).
+Simula una conexión intermitente. Esto **no** es lo mismo que las pérdidas seguidas: el flapping es
+un ciclo fijo que se puede predecir, mientras que las tandas anteriores son aleatorias y cortas, en
+medio de un tráfico por lo demás normal.
 
-**Avanzado (NAT / conexiones):**
-- *Selección por destino* - deteriora solo el tráfico desde y hacia los servidores elegidos.
-  Ambos campos aceptan listas, rangos, CIDR, comodines, comparaciones, exclusiones y expresiones
-  regulares. Véase la [sintaxis de filtros](#sintaxis-de-filtros-proceso--ip--puerto). P. ej. IP
-  `10.0.0.1-10.0.0.50,!10.0.0.7`, puerto `80,443,8000-8100`. Vacío = cualquiera.
-- *SYN de TCP descartados* - porcentaje de paquetes de apertura de conexión descartados. Simula una
-  conexión que no llega a establecerse (pruebas de reintento), útil para pruebas desde detrás de un
-  NAT.
-- *Tamaño máximo (MTU)* - descarta los paquetes mayores de N bytes. Reproduce un "agujero negro de
+**¿Qué servidores?** - *Direcciones de servidores* y *Puertos de servidores*: afecta solo al tráfico
+desde y hacia los servidores elegidos. Ambos campos aceptan listas, rangos, CIDR, comodines,
+comparaciones, exclusiones y expresiones regulares. Véase la [sintaxis de
+filtros](#sintaxis-de-filtros-proceso--ip--puerto). P. ej. direcciones
+`10.0.0.1-10.0.0.50,!10.0.0.7`, puertos `80,443,8000-8100`. Vacío = cualquiera.
+
+**Router y conexiones** (pestaña Bloqueo y NAT):
+- *Intentos de conexión perdidos* - porcentaje de paquetes de apertura de conexión descartados.
+  Simula una conexión que no llega a establecerse (pruebas de reintento), útil para pruebas desde
+  detrás de un NAT.
+- *Paquete más grande* - descarta los paquetes mayores de N bytes. Reproduce un "agujero negro de
   MTU" de túneles/VPN/detrás de un NAT (los pequeños pasan, los grandes desaparecen). 0 =
   desactivado.
-- *Caducidad de NAT* - si una conexión permanece en silencio más de N segundos, se descarta el
+- *El router olvida tras* - si una conexión permanece en silencio más de N segundos, se descarta el
   siguiente paquete entrante (la asignación "desaparece"). Una prueba de keep-alive. 0 =
   desactivado.
-- *Dejar entrar solo respuestas a lo que envió este equipo (filtrado NAT)* - descarta lo que entra
-  sin invitación, como hace un router doméstico: el UDP solo entra desde una dirección y un puerto a
-  los que este equipo envió primero, desde el mismo puerto, y una conexión TCP solo si este equipo
-  intentó abrirla. Las respuestas y las conexiones ya abiertas pasan, igual que loopback y DHCP.
-  Sirve para comprobar si una llamada entre pares o un juego multijugador sigue conectando cuando el
-  otro lado no puede iniciar la conversación. *Dejar entrar cualquier puerto de una dirección a la
-  que envió este equipo* deja responder a cualquier puerto de esa dirección, como hacen algunos
-  routers. Apúntelo al equipo con el que prueba (*Selección por destino*): sin destino también
-  detiene a cualquier otro equipo que intente llegar primero a este. Se cuenta como "Filtrados por
-  NAT".
-- *Reinicio TCP (RST)* - porcentaje de conexiones cortadas bruscamente con un paquete RST. Fuerza
+- *Dejar entrar solo respuestas a lo que envió este equipo* - descarta lo que entra sin invitación,
+  como hace un router doméstico: el UDP solo entra desde una dirección y un puerto a los que este
+  equipo envió primero, desde el mismo puerto, y una conexión TCP solo si este equipo intentó
+  abrirla. Las respuestas y las conexiones ya abiertas pasan, igual que loopback y DHCP. Sirve para
+  comprobar si una llamada entre pares o un juego multijugador sigue conectando cuando el otro lado
+  no puede iniciar la conversación. *Dejar entrar respuestas de cualquier puerto de una dirección*
+  deja responder a cualquier puerto de esa dirección, como hacen algunos routers. Apúntelo al equipo
+  con el que prueba (*Direcciones de servidores*): sin destino también detiene a cualquier otro
+  equipo que intente llegar primero a este. Se cuenta como "Rechazados por el router".
+- *Conexiones cortadas* - la probabilidad de que un paquete corte su conexión TCP (RST). Fuerza
   reconexiones. **Solo TCP** (RST es un concepto de TCP, UDP no se puede "cortar": use pérdida o
-  link flapping). El botón **Reiniciar TCP ahora** restablece todas las conexiones TCP activas
-  durante ~3 s.
-- *Plan* - rendimiento que cambia con el tiempo: `time:download:upload` en KB/s, separado por
+  link flapping). *Un corte dura* tantos segundos: ese tiempo queda bloqueada la conexión cortada.
+  El botón **Cortar conexiones TCP** de la página En vivo corta de una vez todas las abiertas.
+
+**Plan de velocidad** (pestaña Red):
+- *Plan* - un límite de velocidad que cambia con el tiempo: `time:download:upload` en KB/s, separado por
   comas. P. ej. `2:100:0, 2:500:0` = 2 s a 100 KB/s, luego 2 s a 500, en bucle. Cuando el Plan no
-  está vacío, **anula** los campos fijos "Descarga/Subida": la GUI los atenúa y lo dice
-  explícitamente. El tiempo de un paso es mayor que 0 y de como máximo 86400 s, y cada velocidad va
+  está vacío, **anula** los valores fijos "Descarga" y "Subida", y la ventana los atenúa y lo
+  dice. El tiempo de un paso es mayor que 0 y de como máximo 86400 s, y cada velocidad va
   de 0 (sin límite) a 10000000 KB/s, igual que los campos fijos. Un paso fuera de eso se rechaza y se
   nombra.
 
 **Sesión:**
 - *Tiempo de ejecución* - pasado este tiempo (segundos o, por ejemplo, `30m`, `1h30m` o `1:30:00`),
-  el programa **se detiene solo** (exactamente como si se pulsara DETENER): el deterioro desaparece y el controlador se libera. `0` = funciona hasta
-  DETENER (el comportamiento anterior, el predeterminado). El equivalente en la CLI es `--duration`.
-  Como el filtro de tráfico, se tiene en cuenta **solo en INICIAR** ("Aplicar cambios" no lo toca).
-  El valor se guarda en el archivo de configuración y en el comando de reproducción.
+  **la sesión se detiene**: vuelve su red normal y el controlador se libera. `0` = sigue hasta que
+  se detenga. El equivalente en la CLI es `--duration`. Como la clase de tráfico, se tiene en cuenta
+  **solo al inicio** (**Aplicar cambios** no lo toca). El valor se guarda en el archivo de
+  configuración y en el comando de reproducción.
 
-**Reproducibilidad y escenario:**
+**Prueba repetible y escenario:**
 - *Semilla* - fije cualquier número para que cada ejecución se aleatorice del mismo modo (un error
-  se vuelve reproducible). Vacío = distinto cada vez. Se toma **solo en INICIAR**, así que queda
+  se vuelve reproducible). Vacío = distinto cada vez. Se toma **solo al inicio**, así que queda
   bloqueado mientras una sesión está en marcha.
 - *Escenario* - un archivo JSON que cambia ajustes en tiempo real (p. ej. a los 10 s añadir ping, a
-  los 20 s cortar). "Bucle" lo repite sin fin. Hay ejemplos en `scenarios/` (Wi-Fi de cafetería,
-  móvil LTE->3G, VPN congestionada, DNS que falla, servidor de juego sobrecargado, subida
-  interrumpida a medias, backend/API bloqueado). "Cargar escenario...", "Vaciar" y "Bucle" actúan en
-  INICIAR, así que quedan bloqueados mientras una sesión está en marcha. "Aplicar cambios" durante
-  un escenario funciona: véase [Formato del archivo de
+  los 20 s cortar). **Volver a empezar tras el último paso** lo repite sin fin. Hay ejemplos en
+  `scenarios/` (Wi-Fi de cafetería, móvil LTE->3G, VPN congestionada, DNS que falla, servidor de
+  juego sobrecargado, subida interrumpida a medias, backend/API bloqueado). El archivo se elige
+  antes de una sesión, así que queda bloqueado mientras hay una en marcha. **Aplicar cambios**
+  durante un escenario funciona: véase [Formato del archivo de
   escenario](#formato-del-archivo-de-escenario).
 - *Escalera de rutas...* - escribe un escenario para probar llamadas: bloquea uno a uno los caminos
   que toma una llamada por la red y luego los vuelve a abrir. Véase
   [Una escalera de rutas para llamadas](#una-escalera-de-rutas-para-llamadas).
 
-**Perfiles** - preajustes listos **ordenados de mejor (arriba) a peor (abajo)**: Red perfecta,
-Wi-Fi bueno, Red 5G, DSL doméstico (VDSL), LTE / 4G, Satélite (órbita baja),
-Servidor lejano (otro continente), Wi-Fi débil, Cafetería (Wi-Fi saturado), Línea doméstica saturada
+**Redes** - las hay listas, llamadas presets en la línea de comandos, **de la mejor a la peor**: Red
+perfecta, Wi-Fi bueno, Red 5G, DSL doméstico (VDSL), LTE / 4G, Satélite (órbita baja), Servidor
+lejano (otro continente), Wi-Fi débil, Cafetería (Wi-Fi saturado), Línea doméstica saturada
 (bufferbloat), Tren / metro (túneles), Red 3G, Itinerancia en el extranjero, Satélite
-(geoestacionario), Wi-Fi en el avión, Módem de 56k, Red pésima, más los propios (guardados con un
-nombre). El programa **siempre arranca en "Red perfecta"** (no se deteriora nada hasta que se defina
-algo). Los preajustes integrados no se pueden borrar: el botón "Eliminar" está desactivado para
-ellos.
+(geoestacionario), Wi-Fi en el avión, Módem de 56k, Red pésima, más las propias, guardadas con un
+nombre. El programa **arranca en "Red perfecta"**, que no cambia nada, salvo que se active **Abrir
+con la última red** en los Ajustes. El menú de una red propia permite cambiarle el nombre,
+reemplazarla o eliminarla.
 
-Los inalámbricos también pierden **en tandas** en lugar de un paquete cada vez, porque eso es lo que
+Las inalámbricas también pierden **en tandas** en lugar de un paquete cada vez, porque eso es lo que
 hace un enlace de radio: el desvanecimiento, las interferencias y los traspasos se llevan el canal
-durante un rato. Los cableados (DSL, módem de 56k) mantienen su pérdida repartida de manera
+durante un rato. Las de cable (DSL, módem de 56k) mantienen su pérdida repartida de manera
 uniforme, porque allí la pérdida es una cola llena y no una radio que se va.
 
 Sus cifras proceden de mediciones publicadas siempre que existen (medianas de Ookla® Speedtest® para
@@ -769,16 +858,17 @@ Algunos merecen una frase:
   mediana medida, no un peor caso. Las aeronaves con equipos de órbita baja más nuevos se comportan
   como "Satélite (órbita baja)".
 
-Un perfil guarda **cómo es el enlace**: la pérdida, cuánta llega seguida, la corrupción, la
+Una red guardada conserva **cómo es el enlace**: la pérdida, cuánta llega seguida, la corrupción, la
 duplicación, la latencia, el jitter, los picos de latencia, los cortes del enlace (flapping), los
-límites de velocidad y el búfer. Todo lo demás (el objetivo, el destino, el bloqueo, RST, MTU, la
-caducidad de NAT, el programador, la semilla) queda fuera. Al guardar un perfil se avisa de los que
-se tienen activados en ese momento. Use **"Guardar archivo..."** para la configuración completa.
-Elegir un perfil o un preajuste fija **todos** esos campos a la vez, incluidos los que un preajuste
-concreto no menciona: esos vuelven a su valor por defecto, de modo que "Red perfecta" significa de
-verdad perfecta. Los perfiles guardados por una versión anterior se cargan sin cambios.
+límites de velocidad y el búfer. Todo lo demás (los programas, los servidores, el bloqueo, el
+router, el plan, la semilla) queda fuera, y al guardar una red se dice qué se deja fuera. **Archivo
+de ajustes** > **Guardar todos los ajustes en un archivo...** lo conserva todo. Elegir una red fija
+**todos** los valores del enlace a la vez, incluidos los que esa red no menciona: esos vuelven a su
+valor por defecto, de modo que "Red perfecta" significa de verdad perfecta. Si reemplazó valores que
+se habían escrito, **Recuperar mis valores** los devuelve. Los perfiles guardados por una versión
+anterior también están aquí, entre sus propias redes.
 
-En la CLI (`--preset`) se puede indicar un preajuste por su **id canónico** o por un **nombre en
+En la CLI (`--preset`) se puede indicar una red por su **id canónico** o por un **nombre en
 cualquier idioma de la interfaz** (sin distinguir mayúsculas ni diacríticos del polaco:
 `"Perfect network"` también funciona). Ids:
 `presets.perfect`, `presets.good_wifi`, `presets.5g`, `presets.dsl`, `presets.lte`, `presets.leo`,
@@ -788,7 +878,7 @@ cualquier idioma de la interfaz** (sin distinguir mayúsculas ni diacríticos de
 
 ## Sintaxis de filtros (proceso / IP / puerto)
 
-Tres campos, **Proceso objetivo**, **IP** y **puerto** (en "Selección por destino"), hablan el mismo
+Tres campos, **Programas**, **Direcciones de servidores** y **Puertos de servidores**, hablan el mismo
 minilenguaje. La misma sintaxis se usará en cada campo de filtrado que la herramienta incorpore en el
 futuro. Funciona de manera idéntica en la GUI y en la CLI (`--target`, `--dst-ip`, `--dst-port`).
 
@@ -827,7 +917,7 @@ términos no importa: `80,!53` significa exactamente lo mismo que `!53,80`.
 | `>1024,!3389` | todo lo que sea mayor que 1024 pero no 3389 |
 | `80,443,8000-8100,>9000,!8080` | 80, 443, 8000-8100 y todo lo que sea mayor que 9000, excepto 8080 |
 
-### El campo "Proceso objetivo"
+### El campo "Programas"
 
 Un término puede ser un **nombre** o un **PID**, y se pueden mezclar en un mismo campo.
 
@@ -872,7 +962,7 @@ el número de puerto ya no dice de quién es el tráfico, así que es todo o nad
 que pasa por ese puerto o no se deteriora nada. El registro lo indica cuando ocurre y nombra cuál de
 las dos situaciones se aplica. El tráfico ordinario no se ve afectado.
 
-### El campo "IP"
+### El campo "Direcciones de servidores"
 
 Se admiten **IPv4 e IPv6**. Una regla nunca coincide con una dirección de la otra familia: una regla
 IPv4 no detectará una dirección IPv6 y viceversa (se pueden mezclar sin problema en un mismo campo).
@@ -895,7 +985,7 @@ re:^10\.                        anything starting with 10.
 La notación de la dirección no importa: `2001:0db8:0000:0000:0000:0000:0000:0001` y `2001:db8::1` son la
 misma dirección para la herramienta.
 
-### El campo "puerto"
+### El campo "Puertos de servidores"
 
 ```
 443                            one port
@@ -954,7 +1044,7 @@ silencio con otra cosa.
   es inútil.
 * **`!53` también abarca el tráfico sin puerto** (p. ej. ICMP/ping). "Todo excepto 53" significa
   literalmente "todo lo que no es el puerto 53", y un paquete ICMP no es el puerto 53. Si solo se
-  quiere TCP/UDP, acote el **Filtro de tráfico**.
+  quiere TCP/UDP, elija otra clase en **Tráfico**.
 * **`80,!` es un error**: un `!` necesita algo detrás. Un hueco vacío entre dos comas se omite,
   así que `80,,443` se lee como `80,443`. Un **campo entero** vacío significa "todo".
 * **IP y puerto se combinan con AND.** `IP=10.0.0.0/8` + `port=443` significa "tráfico hacia la red
@@ -976,110 +1066,117 @@ silencioso "nada funciona".
 
 ## Estadísticas (qué significan los contadores)
 
-El gráfico de rendimiento tiene un eje Y con valores (KB/s), una cuadrícula, una escala redondeada
-"bonita" y lecturas actuales de bajada/subida en la esquina. Descarga/Subida (KB/s en directo),
-Paquetes (cuántos pasaron), En cola (en espera: crece con el retardo/límite), Descartados, Series de
-pérdidas (en cuántas TANDAS llegó esa pérdida, véase "Pérdidas seguidas (ráfaga)"), Corrompidos,
-Duplicados, Desbordamiento de cola (descartados cuando la herramienta está sobrecargada),
-Descartados al detener (seguían en cola cuando se pulsó DETENER), Envío fallido (la herramienta los
-capturó pero no pudo devolverlos a la red: la conexión se cayó o el controlador los rechazó),
-Descartados por el límite (descartados por un búfer de límite de velocidad lleno, contados aparte de
-la pérdida y de "Desbordamiento de cola"), SYN descartados, Descartados por MTU, NAT caducado,
-Filtrados por NAT, Reiniciados (RST), LAN: internet cortado, Red local cortada, RST enviados.
+La página En vivo cuenta en tres grupos. Todos los números son sumas desde el inicio de la sesión.
 
-**Copiar las cifras.** Haga clic con el botón derecho en cualquier valor de "En vivo" o "Sesión"
-para copiar ese valor o la pestaña completa. Cada panel tiene además un botón ("Copiar contadores"
-bajo la cuadrícula, "Copiar datos de la sesión" junto a los botones de reproducción) que copia cada
-fila exactamente como se lee en pantalla, con sus títulos y unidades. Resulta práctico para un
-informe de error: el panel de sesión incluye el nombre del equipo, sus direcciones, la semilla y lo
-que abarcó la captura.
+| Daños aleatorios | qué cuenta |
+|---|---|
+| Perdidos al azar | descartados por **Pérdida** |
+| Series de paquetes perdidos | en cuántas series llegó esa pérdida (véase "Pérdidas seguidas") |
+| Corrompidos, Duplicados | paquetes con un bit cambiado, paquetes enviados dos veces |
+| Desordenados | paquetes que salieron en otro orden del que llegaron |
+| Corte del enlace, Retrasados por un corte | descartados por un corte, o retenidos por él y entregados más tarde |
 
-Los tres últimos de esa lista ("Desbordamiento de cola", "Descartados al detener" y "Envío fallido")
-son la herramienta perdiendo paquetes, no el enlace que se le pidió simular. Se cuentan, mantienen
-honesta la aritmética de visto/entregado/descartado y, a propósito, **no** forman parte de "Pérdida
-efectiva". Si cualquiera de ellos es distinto de cero, parte de la pérdida que se está midiendo es
-nuestra.
+| Límites y bloqueos | qué cuenta |
+|---|---|
+| Por encima del límite de velocidad | descartados por el búfer lleno de un límite de velocidad. Es normal cuando un programa envía más de lo que el límite deja pasar |
+| Bloqueados, Internet cortado, Red local cortada | descartados por lo que se bloqueó o se cortó |
+| Olvidados por el router, Rechazados por el router | llegaron tarde (**El router olvida tras**), o llegaron sin invitación (**Dejar entrar solo respuestas a lo que envió este equipo**) |
+| Demasiado grandes, Intentos de conexión perdidos | descartados por **Paquete más grande** y por **Intentos de conexión perdidos** |
+| De conexiones cortadas, Conexiones cortadas | paquetes de una conexión cortada, y cuántas se cortaron |
 
-### Reproducir un error (el panel "Sesión")
+| Perdidos por este programa | qué cuenta |
+|---|---|
+| Desbordamiento de cola | este programa no dio abasto |
+| Envío fallido | capturados, pero la conexión se cayó o el controlador los rechazó |
+| Descartados al detener | seguían esperando cuando la sesión se detuvo |
+
+El último grupo es este programa perdiendo sus paquetes, no la red que se imita. **No** forma parte de
+"No entregados". Cuando uno de estos contadores no es cero, parte de la pérdida que se mide es nuestra.
+
+**Copiar.** Al señalar un contador aparece a su lado un botón para copiarlo. La pestaña
+Detalles de la sesión tiene uno junto a cada valor, y **Copiar todo** copia los detalles y todos los
+contadores como texto. Contiene el nombre y las direcciones de este equipo, así que revíselo antes de
+pasarlo a alguien.
+
+### Reproducir un error (la pestaña "Detalles de la sesión")
 
 Diseñado para que, tras un error, se puedan recrear exactamente las mismas condiciones:
 
-- **Semilla (efectiva)** - aunque se deje vacío el campo Semilla, el programa sortea y recuerda una
+- **Semilla** - aunque se deje vacío el campo Semilla, el programa sortea y recuerda una
   semilla concreta. Escríbala más tarde en el campo Semilla y vuelva a ejecutar para obtener los
   mismos sorteos.
-- **Repeatable flapping** - el patrón de cortes del enlace se mide desde el inicio de la sesión, de
+- **Cortes repetibles** - el patrón de cortes del enlace se mide desde el inicio de la sesión, de
   modo que con los mismos ajustes se repite de forma idéntica entre ejecuciones (no depende del reloj
   del sistema).
-- **What the seed reproduces** - la semilla reproduce las **decisiones** del motor (qué paquetes se
+- **Qué reproduce la semilla** - la semilla reproduce las **decisiones** del motor (qué paquetes se
   descartan, se corrompen, se duplican, cuánto se retrasan), no el **número de paquetes**. El tráfico
   que cruza el enlace depende de lo que hagan las aplicaciones y el sistema en ese momento, así que
   dos ejecuciones con la misma semilla dan las mismas *proporciones* (p. ej. 15,8 % de pérdida en
   ambas), pero no contadores idénticos al paquete. Para comparaciones en CI, use tasas (%), no
   recuentos brutos de paquetes.
-- **Inicio / Duración / Pérdida efectiva / Máximo en cola / Máximo de bajada/subida** - una imagen
-  rápida de la ejecución.
-- **Qué cuenta "Pérdida efectiva"** - la proporción del tráfico al que se apuntó que **esta
-  herramienta** rompió, a través de **todos** los deterioros: la Pérdida configurada más los
-  descartes por límite de velocidad, el bloqueo, el corte de LAN, el corte de la red local, los
-  cortes del enlace, los restablecimientos de conexión, los descartes de SYN, los descartes de MTU,
-  la caducidad de NAT y el filtrado de NAT. Con un objetivo definido, solo cuenta el tráfico del
-  objetivo, de modo que otras aplicaciones no pueden diluirlo. Los paquetes que descartó la
-  **herramienta** quedan excluidos a propósito: "Desbordamiento de cola", "Descartados al detener" y
-  "Envío fallido" son fallos suyos, no del enlace, y tienen sus propios contadores. El
-  `effective_loss_pct` del informe es el mismo número, junto a `packets_in_scope`.
-- **Espera en la cola del controlador (máx.)** - lo más que un paquete llevaba **ya** esperando
-  dentro de WinDivert cuando esta herramienta lo recibió. Se mide, no se estima: el controlador
-  marca cada paquete con una hora de captura, y la herramienta lo muestrea 20 veces por segundo. En
-  una máquina ociosa es una fracción de milisegundo (medido aquí: 0,05-0,16 ms). Si crece, la
-  herramienta está añadiendo retardo que no aparece en ningún otro contador, porque ocurre en la
-  cola del controlador, antes de la suya, y cuando llega a 50 ms lo dice en el registro y en la
-  lista de eventos. En blanco con `--simulate`, que no tiene controlador.
-- **It measures this machine, not the internet.** La herramienta ve los paquetes que cruzan la pila de
+- **Inicio, Duración, No entregados, Máximo de paquetes en espera, Máximo de bajada/subida** - una
+  imagen rápida de la ejecución.
+- **Qué cuenta "No entregados"** - la proporción del tráfico al que se apuntó que **esta
+  herramienta** descartó, por **cualquier** motivo que se definió: la pérdida al azar, el límite de
+  velocidad, el bloqueo, lo que se cortó, los cortes del enlace, las conexiones cortadas y el
+  router. Con programas o servidores elegidos, solo cuenta su tráfico, de modo que otras
+  aplicaciones no pueden diluirlo. Los paquetes que descartó la **herramienta** quedan excluidos a
+  propósito: "Desbordamiento de cola", "Descartados al detener" y "Envío fallido" son fallos suyos,
+  no del enlace, y tienen sus propios contadores. El `effective_loss_pct` del informe es el mismo
+  número, junto a `packets_in_scope`.
+- **Espera más larga en el controlador** - lo más que un paquete llevaba **ya** esperando dentro de
+  WinDivert cuando esta herramienta lo recibió. Se mide, no se estima: el controlador marca cada
+  paquete con una hora de captura, y la herramienta lo muestrea 20 veces por segundo. En una máquina
+  ociosa es una fracción de milisegundo (medido aquí: 0,05-0,16 ms). Si crece, la herramienta está
+  añadiendo retardo que no aparece en ningún otro contador, porque ocurre en la cola del
+  controlador, antes de la suya, y cuando llega a 50 ms lo dice encima de la página, en el registro
+  y en la lista de eventos. En blanco con `--simulate`, que no tiene controlador.
+- **Mide este equipo, no internet.** La herramienta ve los paquetes que cruzan la pila de
   red de este equipo, así que un paquete perdido fuera, en la red (la respuesta que nunca volvió),
   nunca llega aquí y nada aquí puede contarlo. Un ping limpio de 30 paquetes que pierde una respuesta
   muestra **59** paquetes en la fila de la conexión y **cero** descartes, y ambos números son
   correctos: salieron 30 peticiones, volvieron 29 respuestas y la herramienta no rompió ninguna. La
   pérdida de extremo a extremo es para lo que sirven las cifras de la propia aplicación (o el "Lost"
   de `ping`).
-- **Datos usados** - Descargado (MB) / Subido (MB) / Total (MB) acumulados desde el inicio, más el
-  rendimiento medio de la sesión. Se sabe de inmediato cuántos datos usó la aplicación. (El informe
+- **Descargado, Subido, Datos transferidos** - cuántos datos recibió y envió el programa desde el
+  inicio, con la velocidad media. (El informe
   también tiene "attempted MB": cuánto quería enviar la aplicación antes de restar las pérdidas y
   los límites.)
-- **Registro de eventos** con marcas de tiempo: inicio, cambios de ajustes, pasos del escenario,
-  cortes y los marcadores de error del usuario, con **ordenación** al hacer clic en el encabezado de
-  una columna.
-- **Marcar el momento del fallo** - haga clic justo cuando vea el error. Inserta en el registro un
-  marcador con marca de tiempo.
-- **Guardar informe de reproducción** - un único archivo JSON con todo: semilla, todos los ajustes,
+- **Eventos** - con la hora de cada uno: inicio, ajustes cambiados, pasos del escenario, conexiones
+  cortadas y sus momentos de fallo con sus notas.
+- **Marcar el momento del fallo** - púlselo justo cuando vea el error. Anota la hora, y se pueden
+  añadir unas palabras.
+- **Guardar informe de reproducción...** - un único archivo JSON con todo: semilla, todos los ajustes,
   contadores, métricas, registro de eventos, conexiones y un **comando de CLI listo** que recrea las
   condiciones. También registra **la cola de WinDivert detrás de la que se ejecutó la sesión**
   (`session.driver_queue`: longitud, tiempo y tamaño). Es el búfer propio del controlador, anterior
   al de esta herramienta, y los tres valores son techos, no un retardo fijo: mientras la herramienta
-  va al ritmo, los paquetes apenas esperan en ella (véase **Espera en la cola del controlador
-  (máx.)** más arriba). Solo se llena cuando la herramienta se queda atrás. Entonces los paquetes
+  va al ritmo, los paquetes apenas esperan en ella (véase **Espera más larga en el controlador**
+  más arriba). Solo se llena cuando la herramienta se queda atrás. Entonces los paquetes
   esperan más, y cuando se llena del todo el controlador los descarta antes de que esta herramienta
   los vea. Una cola menor no eliminaría esa espera, la convertiría en paquetes perdidos que ningún
   contador puede mostrar, así que la herramienta deja en paz los ajustes propios del controlador. Un
   informe de una máquina que no se tiene delante dice qué cola produjo sus números. Los mismos tres
-  valores van al registro en INICIAR.
+  valores van al registro al inicio.
 - **Copiar comando de CLI** - directamente al portapapeles: `BeanNetworkTester.exe --seed ... --loss ...
   --duration ...` (el comando se adapta a la compilación: desde el repositorio se obtiene
   `python bean_network_tester.py ...`).
-- **What the report and the command describe** - la última sesión, no el formulario: los ajustes que
-  le dio INICIAR, actualizados por cada "Aplicar cambios", con su semilla y su escenario
+- **Qué describen el informe y el comando** - la última sesión, no el formulario: los ajustes con
+  los que empezó, actualizados por cada **Aplicar cambios**, con su semilla y su escenario
   (`--scenario`, más `--loop` si se repitió en bucle). Un cambio que se escribió pero no se aplicó
-  queda fuera, y lo mismo ocurre con un perfil cargado después de DETENER. Durante un escenario,
-  "Aplicar cambios" pasa a ser la base sobre la que se construyen sus pasos posteriores, así que el
-  comando también recoge esos ajustes. Un escenario que viene con el programa se nombra a partir de
-  la carpeta del programa (`scenarios\...` desde el código fuente, `_internal\scenarios\...` junto
-  al `.exe`), y el comando lo encuentra desde cualquier carpeta en la que se ejecute. Cualquier otro
-  archivo se nombra con la ruta elegida. Antes de la primera sesión, **Copiar comando de CLI** copia
-  los ajustes del formulario.
+  queda fuera, y lo mismo ocurre con una red elegida después de la sesión. Durante un escenario,
+  **Aplicar cambios** pasa a ser la base sobre la que se construyen sus pasos posteriores, así que
+  el comando también recoge esos ajustes. Un escenario que viene con el programa se nombra a partir
+  de la carpeta del programa (`scenarios\...` desde el código fuente, `_internal\scenarios\...`
+  junto al `.exe`), y el comando lo encuentra desde cualquier carpeta en la que se ejecute.
+  Cualquier otro archivo se nombra con la ruta elegida. Antes de la primera sesión, **Copiar comando
+  de CLI** copia los ajustes del formulario.
 
 ## Archivo de configuración
 
-Los botones "Guardar archivo... / Cargar archivo..." escriben todos los ajustes en JSON. El mismo
-archivo funciona en la CLI mediante `--config`. Orden de precedencia: valores por defecto < archivo
+**Archivo de ajustes**, en la página Simulación, guarda todos los ajustes en JSON y los vuelve a
+cargar. El mismo archivo funciona en la CLI mediante `--config`. Orden de precedencia: valores por
+defecto < archivo
 < preajuste < indicadores.
 
 Cada valor se comprueba según su tipo al leer el archivo, y un paso de escenario se comprueba del
@@ -1092,7 +1189,7 @@ y deja el formulario como estaba.
 ## Modo de línea de comandos (CLI)
 
 La CLI se ejecuta **desde el mismo `BeanNetworkTester.exe`** que la GUI: al iniciarlo con cualquier
-argumento arranca el modo de texto (sin ventana, sin tkinter), y sin argumentos arranca la GUI. Los
+argumento arranca el modo de texto (sin ventana), y sin argumentos se abre la ventana. Los
 mensajes y `--help` están siempre en inglés.
 
 ```bat
@@ -1152,12 +1249,12 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--latency` | ms | retardo fijo añadido a cada paquete |
 | `--jitter` | ms | variación aleatoria del retardo (+/-) |
 | `--down` `--up` | KB/s | límite de rendimiento (0 = sin límite) |
-| `--buffer` | ms | búfer del enlace para el límite de velocidad (0 = sin límite). Acota el retardo de cola, el exceso se contabiliza como "Descartados por el límite" |
+| `--buffer` | ms | búfer del enlace para el límite de velocidad (0 = sin límite). Acota el retardo de cola, el exceso se contabiliza como "Por encima del límite de velocidad" |
 | `--spike-prob` `--spike-ms` | % / ms | con la probabilidad dada, añade un retardo extra |
 | `--syn-drop` | % | porcentaje de paquetes TCP SYN descartados |
 | `--max-size` | B | "agujero negro de MTU": descarta los paquetes mayores de N bytes (0 = desactivado) |
 | `--nat-timeout` | s | tras N s de silencio, la asignación de NAT "desaparece" (0 = desactivado) |
-| `--nat-filter` `--nat-filter-any-port` | - | dejar entrar solo respuestas, como un router doméstico: se descarta el UDP de donde este equipo no envió primero y las conexiones TCP que no abrió él (se cuentan como "Filtrados por NAT"). Si se añade `--nat-filter-any-port` (por sí solo no cambia nada), puede responder cualquier puerto de una dirección a la que este equipo envió. Apúntelo con `--dst-ip` |
+| `--nat-filter` `--nat-filter-any-port` | - | dejar entrar solo respuestas, como un router doméstico: se descarta el UDP de donde este equipo no envió primero y las conexiones TCP que no abrió él (se cuentan como "Rechazados por el router"). Si se añade `--nat-filter-any-port` (por sí solo no cambia nada), puede responder cualquier puerto de una dirección a la que este equipo envió. Apúntelo con `--dst-ip` |
 | `--rst-prob` `--rst-cooldown` | % / s | porcentaje de conexiones cortadas con RST y durante cuánto tiempo se mantiene el corte |
 | `--flap-period` `--flap-down` | s / % | corte cíclico del enlace: con qué frecuencia y durante qué fracción del periodo |
 | `--rate-schedule` | - | rendimiento cambiante: `"time:download:upload,..."` en KB/s, en bucle. Tiempo mayor que 0 y de como máximo 86400 s, velocidades de 0 (sin límite) a 10000000 |
@@ -1168,10 +1265,11 @@ BeanNetworkTester.exe --simulate --duration 30 --format json > run.ndjson
 | `--ipv4-only` `--ipv6-only` | - | deteriora solo una familia de direcciones. La otra sigue circulando sin tocar: esto apunta la herramienta, no bloquea un protocolo. También funciona con `--dst-ip` vacío, que significa todas las direcciones. Si se usan ambos indicadores a la vez se excluyen mutuamente, no se deteriora nada, y el registro lo dice |
 | `--lan-mode` | - | modo LAN: corta internet (direcciones públicas) y conserva la red local |
 | `--internet-only` | - | el reverso: corta la red local (10.x, 172.16-31.x, 192.168.x, enlace local, CGNAT) y conserva internet. El loopback sigue funcionando. Cuidado: el DNS que se pregunta al router es tráfico local, así que internet puede dejar de funcionar con él |
-| `--narrow-filter` | - | introduce `--dst-ip`/`--dst-port` en el filtro de WinDivert para que el controlador nunca entregue tráfico que no podría deteriorarse (mucho más rápido con tasas altas de paquetes). Solo en INICIAR. Mientras está activado, las estadísticas y las conexiones cubren solo el tráfico acotado. Con `--nat-filter-any-port` acota por dirección, no por puerto |
+| `--narrow-filter` | - | introduce `--dst-ip`/`--dst-port` en el filtro de WinDivert para que el controlador nunca entregue tráfico que no podría deteriorarse (mucho más rápido con tasas altas de paquetes). Solo al inicio. Mientras está activado, En vivo y Conexiones cubren solo el tráfico acotado. Con `--nat-filter-any-port` acota por dirección, no por puerto |
 
-**Selección del objetivo** (los tres aceptan la [sintaxis de filtros](#sintaxis-de-filtros-proceso--ip--puerto)
-completa: listas, rangos, `!`, `>`, `<`, `>=`, `<=`, comodines, `re:`, y `--dst-ip` además CIDR)
+**Selección del objetivo** (los tres aceptan la [sintaxis de
+filtros](#sintaxis-de-filtros-proceso--ip--puerto) completa: listas, rangos, `!`, `>`, `<`, `>=`,
+`<=`, comodines, `re:`, y `--dst-ip` además CIDR)
 
 | Opción | Descripción | Ejemplos |
 |---|---|---|
@@ -1180,7 +1278,11 @@ completa: listas, rangos, `!`, `>`, `<`, `>=`, `<=`, comodines, `re:`, y `--dst-
 | `--dst-port` | puertos remotos (0-65535) | `--dst-port 443`<br>`--dst-port "80,443,8000-8100"`<br>`--dst-port "!53"`<br>`--dst-port ">1024"` |
 | `--filter` | qué tráfico capturar (IPv4 + IPv6): `both,no-loopback,out,in,tcp,udp,ping,loopback` | `--filter tcp` |
 
-**Bloqueo (cortafuegos)** - descarta todo el tráfico hacia los destinos elegidos. El bloqueo se activa por **IP O puerto** (un campo vacío se ignora, así que `--block-port 443` por sí solo bloquea el 443 hacia cualquier dirección). La misma [sintaxis de filtros](#sintaxis-de-filtros-proceso--ip--puerto) de arriba. Respeta la selección de procesos (bloquea solo el tráfico del objetivo).
+**Bloqueo (cortafuegos)** - descarta todo el tráfico hacia los destinos elegidos. El bloqueo se
+activa por **IP O puerto** (un campo vacío se ignora, así que `--block-port 443` por sí solo bloquea
+el 443 hacia cualquier dirección). La misma [sintaxis de
+filtros](#sintaxis-de-filtros-proceso--ip--puerto) de arriba. Respeta la selección de procesos
+(bloquea solo el tráfico del objetivo).
 
 | Opción | Descripción | Ejemplos |
 |---|---|---|
@@ -1210,7 +1312,7 @@ conexiones que llegan desde fuera se siguen bloqueando en silencio.
 | `--scenario FILE` `--loop` | un escenario de línea de tiempo (JSON) y su repetición en bucle |
 | `--seed N` | semilla de aleatoriedad: la misma ejecución se puede repetir |
 | `--duration TIME` | **tiempo de ejecución**: segundos o, por ejemplo, `30m`, `1h30m` o `1:30:00` (0 = hasta Ctrl+C, o hasta que se agota la línea de tiempo de un `--scenario`). El mismo campo está en la GUI ("Sesión") |
-| `--row-limit N` | un ajuste **solo de la GUI**: máximo de filas en las tablas (0 = sin límite, 50 000 por defecto). En la CLI sin ventana no hace nada: solo se guarda en el archivo de configuración y surte efecto cuando esa configuración se abre en la GUI. El equivalente del campo "Límite de filas" |
+| `--row-limit N` | un ajuste **solo de la GUI**: máximo de filas en las tablas (0 = sin límite, 50 000 por defecto). En la CLI sin ventana no hace nada: solo se guarda en el archivo de configuración y surte efecto cuando esa configuración se abre en la GUI. Equivale a "Filas de la tabla de conexiones" en Ajustes |
 | `--interval N` | cada cuánto informar, en segundos (mayor que 0, como máximo 86 400: el mismo tope que tiene `--duration`, así que un intervalo que nunca podría activarse se rechaza en lugar de aceptarse) |
 | `--log-conns` | imprime las conexiones observadas al final |
 | `--repro-out FILE` | guarda un informe de reproducción (JSON) |
@@ -1330,17 +1432,17 @@ líneas que se añaden a un archivo de configuración. Después active los inter
   está libre. Puede planificar una prueba con usted, pero no iniciarla.
 - **Permitir también que hagan pruebas y comprobaciones de red** - el asistente también puede
   iniciar y detener pruebas que ralentizan o bloquean el tráfico de un programa, una dirección o un
-  puerto que nombre, y ejecutar las comprobaciones de red de la pestaña Herramientas: Ping, Escaneo
+  puerto que nombre, y ejecutar las comprobaciones de red de la página Herramientas: Ping, Escaneo
   de puertos, NAT y STUN, Dispositivos, ¿Dónde está el problema?, Lag con carga y Comparar
   servidores. Una prueba siempre necesita un objetivo. Una prueba que también ralentizaría la propia
   aplicación del asistente no se inicia a menos que usted le diga al asistente que puede. Este
   interruptor solo funciona mientras el primero está activado.
 
 **Dónde se ejecutan sus pruebas.** Mientras la ventana está abierta, las pruebas del asistente se
-ejecutan en ella: se ve cada una, y DETENER la termina. Si cambia una de esas pruebas y pulsa
-Aplicar cambios, pasa a ser su prueba, y el asistente ya no puede cambiarla ni detenerla. Una prueba
+ejecutan en ella: se ve cada una, y **Detener sesión** la termina. Si cambia una de esas pruebas y pulsa
+**Aplicar cambios**, pasa a ser su prueba, y el asistente ya no puede cambiarla ni detenerla. Una prueba
 simulada, y una que el asistente pide ejecutar en segundo plano, se ejecuta en cambio como un
-programa aparte: la ventana no la muestra, y su DETENER no la termina. Con la ventana cerrada, una
+programa aparte: la ventana no la muestra ni la termina. Con la ventana cerrada, una
 prueba real en Windows necesita que la aplicación del asistente se ejecute como administrador, y
 en Linux el sistema puede pedir su contraseña antes de cada prueba. Una prueba simulada no
 necesita ninguna de las dos cosas.
@@ -1368,114 +1470,112 @@ desactívelos cuando no use un asistente.
 
 ## Columnas de Conexiones
 
-Veintitrés columnas, todas ordenables haciendo clic en el encabezado, y cada una con la misma
-explicación como tooltip en ese encabezado. Cuatro están ocultas hasta que las pida con el botón de la
-esquina superior derecha de la tabla: `network`, `avg speed`, `first packet` y `last packet`.
+Veintitrés columnas. Pulse el nombre de una columna para ordenar por ella, y señálelo para leer la misma
+explicación que aquí. Al principio se ven once. Las demás esperan detrás del botón **Columnas**.
 
 | columna | qué contiene |
 |---|---|
-| `process` | El proceso que posee el puerto local. `?` significa que no se pudo resolver el nombre: ejecute como administrador. |
-| `PID` | Id del proceso que posee el puerto local, resuelto en el momento en que se capturó el paquete. |
-| `proto` | Protocolo de transporte: TCP / UDP / ICMP / IP. |
-| `ICE` | Para una llamada u otra conexión ICE (WebRTC y similares): qué camino es esta conexión, leído de sus mensajes STUN. `LAN` - comprobaciones a una dirección de esta red. `NAT` - comprobaciones a la propia dirección pública de esta red, que el router devuelve hacia dentro. `WAN` - comprobaciones a la dirección pública de otra persona. `TURN` - la conexión con un relé TURN. `STUN` - una pregunta a un servidor STUN sobre la dirección pública de esta red. Vacío cuando la conexión no llevó STUN. Un relé TURN sobre TCP o TLS no se reconoce. |
-| `remote IP` | La dirección con la que habla este equipo. Con el botón derecho sobre una fila se limitan los deterioros a ella. |
-| `network` | Dónde está la dirección remota. `LAN`: una dirección privada, es decir, esta red o una VPN. `multicast`: un grupo de dispositivos de esta red, con el que se encuentran entre sí impresoras, televisores y similares. `this PC`: un programa de aquí que habla con otro de aquí. `internet`: todo lo demás, incluido un dispositivo de casa al que se llega por su dirección IPv6 pública, porque solo se mira la dirección. Busque `net:lan` (o `net:internet`...) para ver un solo tipo. Oculta al principio. |
-| `r.port` | Puerto del lado remoto (443 = HTTPS, 53 = DNS, 80 = HTTP). Vacío en el tráfico sin puertos, como el ping. |
-| `l.port` | Puerto de este equipo: lo que enlaza la conexión con un proceso. Vacío en ping/ICMP, que es también la razón por la que esas filas no suelen tener nombre de proceso. |
-| `packets` | Paquetes vistos en esta conexión desde que apareció. |
-| `impaired?` | Si la conexión estuvo **dentro del alcance del deterioro** en esta sesión: deteriorada, no meramente observada. Sigue en `yes` después de que la conexión se cierre, como registro. Sin ninguna selección de objetivo, todo está dentro del alcance. |
-| `dropped` | Paquetes descartados en esta conexión por los deterioros activos (pérdida, corte del enlace, modo LAN, "Solo internet", restablecimientos, ...). |
-| `loss[%]` | La parte de los paquetes de esta conexión que se descartó. Por debajo del 0,1 por ciento muestra `<0.1`, así que `0` siempre significa que no se descartó nada. |
-| `down` | Datos que realmente **llegaron** a la aplicación: lo que descargó. La misma magnitud que el panel de sesión llama "Descargado (MB)". |
-| `up` | Datos que realmente **salieron** de este equipo: lo que subió la aplicación. |
-| `total` | Descarga entregada + subida entregada. |
-| `down seen` | Datos que la herramienta **capturó** al entrar, antes de cualquier deterioro: lo que ofrecía la conexión. |
-| `up seen` | Datos que la herramienta **capturó** al salir: lo que la aplicación intentó enviar. |
-| `avg[B]` | Tamaño medio de paquete en esta conexión (bytes totales / paquetes). |
-| `avg speed` | Datos que pasaron por segundo, de media, desde el primer paquete de esta conexión hasta el último; no es la velocidad de este momento. Vacío en una conexión de menos de medio segundo. La unidad es la elegida en los ajustes. Oculta al principio. |
-| `time[s]` | Segundos entre el primer y el último paquete de esta conexión en esta sesión. |
-| `idle[s]` | Segundos desde el último paquete. Deja de contar cuando la sesión se detiene. |
-| `first packet` | Hora a la que esta sesión vio el primer paquete de la conexión, según el reloj de este equipo, para compararla con el registro de un servidor. Una conexión abierta antes de iniciar la sesión es más antigua. Si es de otro día, se muestra también la fecha. Oculta al principio. |
-| `last packet` | Hora del último paquete de la conexión hasta ahora, según el reloj de este equipo. Si es de otro día, se muestra también la fecha. Oculta al principio. |
+| Programa | El programa que abrió la conexión. `Desconocido` significa que el sistema no dio el nombre: ejecute como administrador. |
+| PID (oculta al principio) | Id del proceso que posee el puerto local, resuelto en el momento en que se capturó el paquete. |
+| Protocolo | Protocolo de transporte: TCP / UDP / ICMP / IP. |
+| ICE (oculta al principio) | Para una llamada u otra conexión ICE (WebRTC y similares): qué camino es esta conexión, leído de sus mensajes STUN. `LAN` - comprobaciones a una dirección de esta red. `NAT` - comprobaciones a la propia dirección pública de esta red, que el router devuelve hacia dentro. `WAN` - comprobaciones a la dirección pública de otra persona. `TURN` - la conexión con un relé TURN. `STUN` - una pregunta a un servidor STUN sobre la dirección pública de esta red. Vacío cuando la conexión no llevó STUN. Un relé TURN sobre TCP o TLS no se reconoce. |
+| Dirección remota | La dirección con la que habla este equipo. Con el botón derecho sobre una fila se puede afectar solo a esa dirección. |
+| Red (oculta al principio) | Dónde está la dirección remota. `LAN`: una dirección privada, es decir, esta red o una VPN. `multicast`: un grupo de dispositivos de esta red, con el que se encuentran entre sí impresoras, televisores y similares. `este PC`: un programa de aquí que habla con otro de aquí. `internet`: todo lo demás, incluido un dispositivo de casa al que se llega por su dirección IPv6 pública, porque solo se mira la dirección. Busque `net:lan` (o `net:internet`...) para ver un solo tipo. |
+| Puerto remoto | Puerto del lado remoto (443 = HTTPS, 53 = DNS, 80 = HTTP). Vacío en el tráfico sin puertos, como el ping. |
+| Puerto local | Puerto de este equipo: lo que enlaza la conexión con un proceso. Vacío en ping/ICMP, que es también la razón por la que esas filas no suelen tener nombre de proceso. |
+| Paquetes | Paquetes vistos en esta conexión desde que apareció. |
+| Afectada | Cuánto de la conexión **afectó** la sesión, en lugar de solo observarla: `sí` si fueron todos sus paquetes, `no` si ninguno, y una parte como `97%` (o `<1%`) cuando lo elegido dejó fuera algunos. El valor se queda después de que la conexión se cierre. Sin nada elegido, todo se ve afectado. |
+| No entregados | Paquetes descartados en esta conexión por lo que se definió (pérdida, límite de velocidad, un corte, bloqueo, conexiones cortadas...). |
+| No entregados, % | La parte de los paquetes de esta conexión que se descartó. Por debajo del 0,1 por ciento muestra `<0.1`, así que `0` siempre significa que no se descartó nada. |
+| Descargado | Datos que realmente **llegaron** al programa. |
+| Subido | Datos que realmente **salieron** de este equipo. |
+| En total (oculta al principio) | Lo descargado y lo subido, juntos. |
+| Bajada, capturada (oculta al principio) | Datos que la herramienta **capturó** al entrar, antes de cualquier deterioro: lo que ofrecía la conexión. |
+| Subida, capturada (oculta al principio) | Datos que la herramienta **capturó** al salir: lo que la aplicación intentó enviar. |
+| Paquete medio (oculta al principio) | Tamaño medio de paquete en esta conexión (bytes totales / paquetes). |
+| Velocidad media (oculta al principio) | Datos que pasaron por segundo, de media, desde el primer paquete de esta conexión hasta el último; no es la velocidad de este momento. Vacío en una conexión de menos de medio segundo. La unidad es la elegida en los ajustes. |
+| Duró (oculta al principio) | El tiempo entre el primer y el último paquete de esta conexión en esta sesión. |
+| En silencio (oculta al principio) | El tiempo desde el último paquete. Deja de contar cuando la sesión se detiene. |
+| Primer paquete (oculta al principio) | Hora a la que esta sesión vio el primer paquete de la conexión, según el reloj de este equipo, para compararla con el registro de un servidor. Una conexión abierta antes de iniciar la sesión es más antigua. Si es de otro día, se muestra también la fecha. |
+| Último paquete (oculta al principio) | Hora del último paquete de la conexión hasta ahora, según el reloj de este equipo. Si es de otro día, se muestra también la fecha. |
 
 **Las cinco columnas de tráfico llevan su propia unidad.** Cada celda se muestra en la unidad que le
 corresponda entre B, KB, MB o GB, de modo que un flujo de 5 GB se lee `5.00 GB` en lugar de
-`5242880.0` y una respuesta DNS de noventa bytes se lee `90 B` en lugar de `0.0`. El pie bajo la tabla
-hace lo mismo con sus totales. `avg` es un tamaño de paquete y se queda en bytes. La ordenación y la
+`5242880.0` y una respuesta DNS de noventa bytes se lee `90 B` en lugar de `0.0`. La línea bajo la tabla
+hace lo mismo con sus totales. **Paquete medio** se queda en bytes. La ordenación y la
 exportación a CSV no se ven afectadas: ambas trabajan con los recuentos de bytes en bruto, nunca con
 el texto de la celda.
 
-**El par entregado/visto es el sentido de la tabla.** Sin nada deteriorado, son iguales. Con pérdida o
+**"Descargado" y "Bajada, capturada" son una pareja.** Sin nada cambiado, son iguales. Con pérdida o
 un límite de velocidad se separan, y **la diferencia entre ambos es el daño causado a esa conexión**.
-(Antes de separarlos había un solo par, que mostraba los bytes capturados bajo encabezados que
-significaban entregados: una fila podía indicar 5 MB recibidos mientras su aplicación recibió 0,4 MB.)
 
 **Qué camino tomó una llamada.** Un agente ICE prueba a la vez varios caminos hacia el otro extremo
-y se queda con uno, así que una llamada puede mostrar cuatro o cinco filas con una etiqueta `ICE`.
-Una llamada que ya estaba en curso cuando empezó la sesión recibe sus etiquetas unos segundos
-después, en la siguiente comprobación que envía para mantener la conexión, y lo mismo su relé. Una
-vez por segundo el programa mira las conexiones etiquetadas que llevaron medios y cuánto entregó
-cada una en los últimos tres segundos (1500 bytes o más cuentan como datos, y las comprobaciones
-que mantienen viva una llamada son mucho menos). Una conexión se nombra cuando va delante dos
-segundos seguidos, y la nombrada conserva su lugar mientras siga llevando datos, salvo que otra
-lleve más del doble. Cada cambio pone una entrada `PATH` en el registro de eventos, por ejemplo
-`ICE path: LAN 192.168.0.20:50000 -> TURN 203.0.113.10:3478`, y en el informe de reproducción.
-Cuando ningún camino ha llevado datos durante cinco segundos, la entrada dice
+y se queda con uno, así que una llamada puede mostrar cuatro o cinco filas con una etiqueta en la
+columna **ICE**. Una llamada que ya estaba en curso cuando empezó la sesión recibe sus etiquetas
+unos segundos después, en la siguiente comprobación que envía para mantener la conexión, y lo mismo
+su relé. Una vez por segundo el programa mira las conexiones etiquetadas que llevaron medios y
+cuánto entregó cada una en los últimos tres segundos (1500 bytes o más cuentan como datos, y las
+comprobaciones que mantienen viva una llamada son mucho menos). Una conexión se nombra cuando va
+delante dos segundos seguidos, y la nombrada conserva su lugar mientras siga llevando datos, salvo
+que otra lleve más del doble. Cada cambio pone una entrada `RUTA` en la lista de eventos, por
+ejemplo `ICE path: LAN 192.168.0.20:50000 -> TURN 203.0.113.10:3478`, y en el informe de
+reproducción. Cuando ningún camino ha llevado datos durante cinco segundos, la entrada dice
 `ICE path: no data (was ...)`. Un camino que esta sesión bloquea no entrega nada, así que nunca es
 el nombrado. Busque con `ice:turn` (o `ice:lan`, `ice:nat`...) para ver un solo tipo de camino.
 
 ## Exportaciones a CSV
 
-Dos botones escriben dos archivos, y se comportan **de forma distinta a propósito**. "Exportar CSV"
-en Estadísticas añade una fila a un archivo de la carpeta propia del usuario,
-`%LOCALAPPDATA%\BeanNetworkTester`, junto con los perfiles y el estado de la ventana (o en la raíz del
-proyecto cuando se ejecuta desde el código fuente). "Exportar conexiones a CSV" pregunta dónde
-guardar y propone un nombre con la fecha y la hora, en la última carpeta usada (la carpeta propia la
-primera vez). El programa escribe la ruta completa en el registro cada vez que guarda un archivo. La
-carpeta propia se mantiene fuera de la carpeta del programa para que actualizarlo, a mano o mediante
-un gestor de paquetes que reemplaza esa carpeta, no pueda llevarse los archivos consigo. Defina
-`BEAN_DATA_DIR` con una carpeta a su elección para guardarlo todo en otro sitio, por ejemplo en el
-mismo pendrive que una copia portátil.
+**Exportar CSV** en la página En vivo pregunta qué se quiere: **Contadores y detalles de la
+sesión...**, **Velocidad en el tiempo (la última hora como máximo)...** o **Eventos...** van cada
+uno al archivo que se elija. **Añadir una línea con los contadores a bean_network_tester_stats.csv**
+es otra cosa: cada vez añade una fila a ese mismo archivo de la carpeta propia del usuario,
+`%LOCALAPPDATA%\BeanNetworkTester`, junto con las redes y el estado de la ventana (o en la raíz del
+proyecto cuando se ejecuta desde el código fuente), para poder comparar sesiones. **Exportar CSV**
+en la página Conexiones pregunta dónde guardar y propone un nombre con la fecha y la hora, en la
+última carpeta usada (la carpeta propia la primera vez). El programa escribe la ruta completa en el
+registro cada vez que guarda un archivo. La carpeta propia se mantiene fuera de la carpeta del
+programa para que actualizarlo, a mano o mediante un gestor de paquetes que reemplaza esa carpeta,
+no pueda llevarse los archivos consigo. Defina `BEAN_DATA_DIR` con una carpeta a su elección para
+guardarlo todo en otro sitio, por ejemplo en el mismo pendrive que una copia portátil.
 
 La carpeta pertenece a la cuenta de Windows con la que se ejecuta el programa. En una cuenta sin
 derechos de administrador, aceptar el aviso de elevación ejecuta el programa como la cuenta de
-administrador cuya contraseña se introdujo, y entonces usa la carpeta de ESA cuenta, así que los
-perfiles guardados sin elevación no son los que se ven con ella. "Acerca de" y `--doctor` imprimen
+administrador cuya contraseña se introdujo, y entonces usa la carpeta de ESA cuenta, así que las
+redes guardadas sin elevación no son las que se ven con ella. "Acerca de" y `--doctor` imprimen
 ambos la carpeta en uso, de modo que siempre se puede saber cuál se está mirando. Para dar a todas
 las cuentas del equipo una única carpeta compartida, un administrador puede definir `BEAN_DATA_DIR`
 como variable de entorno de todo el sistema.
 
-| | **Estadísticas** ("Exportar CSV", Estadísticas -> En vivo) | **Conexiones** ("Exportar conexiones a CSV") |
+| | **Una línea con los contadores** (En vivo) | **Exportar CSV** (Conexiones) |
 |---|---|---|
 | archivo | `bean_network_tester_stats.csv` | el que usted elija: se propone `bean_network_tester_connections_<fecha>_<hora>.csv` |
-| modo | **Añade** una fila por clic: un registro con el que se puede construir un gráfico a lo largo de varias ejecuciones | **Un archivo por exportación**: una instantánea de la tabla tal como está ahora (elegir un archivo existente lo reemplaza) |
+| modo | **Añade** una fila cada vez: un registro con el que se puede construir un gráfico a lo largo de varias ejecuciones | **Un archivo por exportación**: una instantánea de la tabla tal como está ahora (elegir un archivo existente lo reemplaza) |
 | escritura | atómica (archivo temporal + renombrado), así que un fallo a mitad de la escritura no puede truncarlo | igual |
 | su búsqueda / ordenación | no se aplica | **se respeta**: el archivo coincide con lo que se estaba viendo |
-| "Mostrar solo el tráfico del objetivo" | **se ignora a propósito**: véase más abajo | **se respeta** |
-| el campo "Límite de filas" | no se aplica | **se ignora**: se exportan todas las filas filtradas, no solo las dibujadas |
+| "Contar solo el tráfico elegido" | **se ignora a propósito**: véase más abajo | **se respeta** |
+| "Filas de la tabla de conexiones" (Ajustes) | no se aplica | **se ignora**: se exportan todas las filas filtradas, no solo las dibujadas |
 | las columnas cambian entre versiones | el archivo antiguo se renombra con una marca de tiempo y se empieza uno nuevo, para que las filas nunca queden desalineadas bajo un encabezado obsoleto | no se aplica |
 | codificación | UTF-8 sin marca de orden de bytes. Al abrirlo con doble clic, Excel lee un archivo así en la página de códigos de Windows y estropea las letras que quedan fuera de ella (nombres de procesos en polaco o chino). Ábralo mediante **Data > Get Data > From File > From Text/CSV** y establezca **File Origin** en **65001: Unicode (UTF-8)** | igual |
 
-El CSV de estadísticas no respeta el interruptor "show only the targeted traffic" porque es un
-registro en el que se añaden filas: un archivo cuyas columnas significan una cosa en unas filas y otra
-en el resto es peor que inútil para la hoja de cálculo para la que existe. En su lugar lleva **ambos**
-totales (`bytes_in`/`bytes_out` y `delivered_in_scope_bytes_*`), de modo que se puede acotar por
-cuenta propia y seguir viendo cuál es cuál. **"Capturar solo el tráfico del objetivo" no se puede
-deshacer así**, porque cambia lo que contó `packets_seen` en primer lugar, y por eso cada fila lo
-registra en `capture_narrowed`.
+El archivo que crece no respeta el interruptor "Contar solo el tráfico elegido": un archivo cuyas
+columnas significan una cosa en unas filas y otra en el resto es peor que inútil para la hoja de
+cálculo para la que existe. En su lugar lleva **ambos** totales (`bytes_in`/`bytes_out` y
+`delivered_in_scope_bytes_*`), de modo que se puede acotar por cuenta propia y seguir viendo cuál es
+cuál. **"Capturar solo los servidores elegidos" no se puede deshacer así**, porque cambia lo que
+contó `packets_seen` en primer lugar, y por eso cada fila lo registra en `capture_narrowed`.
 
-### Columnas del CSV de estadísticas
+### Columnas del CSV de contadores
 
 `time`, el alcance de captura de la sesión, y después todos los contadores, en este orden:
 
 | columna | significado |
 |---|---|
-| `time` | hora del reloj en el momento del clic |
-| `capture_narrowed` | `yes` cuando "Capturar solo el tráfico del objetivo" estaba activo en esa sesión, de modo que todos los recuentos de la fila cubren **solo** el tráfico de su destino. `no` significa que la fila cubre todo lo que dejó pasar el filtro de tráfico. Sin esta columna, dos filas con el mismo `packets_seen` podrían describir un tráfico completamente distinto |
+| `time` | hora del reloj en ese momento |
+| `capture_narrowed` | `yes` cuando "Capturar solo los servidores elegidos" estaba activo en esa sesión, de modo que todos los recuentos de la fila cubren **solo** el tráfico de su destino. `no` significa que la fila cubre todo el tráfico de la clase elegida. Sin esta columna, dos filas con el mismo `packets_seen` podrían describir un tráfico completamente distinto |
 | `packets_seen` | paquetes capturados |
 | `packets_in_scope` | de ellos, los que el objetivo seleccionó para deteriorar |
 | `dropped_loss` | descartados por el ajuste Pérdida |
-| `loss_runs` | en cuántas TANDAS llegó esa pérdida (véase "Pérdidas seguidas (ráfaga)"). 0 con una longitud de tanda definida significa que la sesión fue demasiado corta para ver una, o que la pérdida es del 100 % y no hay tandas separadas |
+| `loss_runs` | en cuántas TANDAS llegó esa pérdida (véase "Pérdidas seguidas"). 0 con una longitud de tanda definida significa que la sesión fue demasiado corta para ver una, o que la pérdida es del 100 % y no hay tandas separadas |
 | `dropped_overflow` | descartados porque la cola propia de la herramienta estaba llena (véase la nota sobre ello más abajo) |
 | `corrupted` | paquetes cuya carga útil se invirtió |
 | `duplicated` | copias extra puestas en cola |
@@ -1485,8 +1585,8 @@ registra en `capture_narrowed`.
 | `dropped_nat` | descartados porque la asignación de NAT había caducado |
 | `dropped_nat_filter` | llegaron desde donde este equipo no había enviado primero, así que el filtrado de NAT los descartó |
 | `dropped_rst` | tráfico absorbido mientras una conexión se mantenía caída tras un reset |
-| `dropped_lan` | descartados por el modo LAN (internet cortado, red local viva) |
-| `dropped_local_network` | descartados por "Solo internet" (red local cortada, internet y loopback vivos) |
+| `dropped_lan` | descartados porque internet estaba cortado |
+| `dropped_local_network` | descartados porque la red local estaba cortada |
 | `dropped_block` | descartados por los campos de bloqueo (cortafuegos) |
 | `dropped_link_outage` | descartados durante un corte de flapping |
 | `dropped_rate_limit` | descartados por un búfer de límite de velocidad lleno |
@@ -1499,7 +1599,7 @@ registra en `capture_narrowed`.
 | `bytes_in_total` / `bytes_out_total` | bytes capturados, antes del deterioro |
 | `delivered_in_scope_bytes_down` / `delivered_in_scope_bytes_up` | bytes entregados, solo el tráfico del objetivo |
 | `queue_len` / `queue_peak` | paquetes esperando en la cola de retardo, ahora y en el pico |
-| `driver_wait_peak_ms` | lo máximo que el controlador hizo esperar a un paquete antes de que la herramienta lo viera, contado una vez que la herramienta está leyendo (los paquetes capturados mientras INICIAR aún se estaba preparando quedan fuera) |
+| `driver_wait_peak_ms` | lo máximo que el controlador hizo esperar a un paquete antes de que la herramienta lo viera, contado una vez que la herramienta está leyendo (los paquetes capturados mientras la sesión aún estaba empezando quedan fuera) |
 
 Los tres últimos contadores de descartes (`dropped_overflow`, `dropped_at_stop`,
 `dropped_send_failed`) son pérdidas de la **propia herramienta** y no un deterioro que se pidió, y por
@@ -1509,19 +1609,19 @@ eso se cuentan aparte.
 
 Las mismas filas que la tabla, pero **los encabezados no son las etiquetas de la tabla**: escriben
 completo lo que la tabla abrevia. El archivo tiene siempre las mismas columnas en el mismo orden, sea
-cual sea la disposición de la tabla, y `network`, `loss[%]`, `avg speed`, `first packet` y
-`last packet` no están en él:
+cual sea la disposición de la tabla, y Red, "No entregados, %", Velocidad media, Primer paquete y
+Último paquete no están en él:
 
 | columna CSV | columna de la tabla |
 |---|---|
-| `process`, `pid`, `proto`, `remote_ip`, `remote_port`, `local_port`, `packets` | igual, sin abreviar |
-| `impaired` | `impaired?` (`yes` / `no`) |
-| `dropped` | `dropped` |
-| `delivered_down_bytes`, `delivered_up_bytes`, `delivered_total_bytes` | `down`, `up`, `total` - **aquí siempre son bytes en bruto**, nunca la unidad que eligió la pantalla |
-| `captured_down_bytes`, `captured_up_bytes`, `captured_total_bytes` | `down seen`, `up seen` (más su total) |
-| `avg_bytes` | `avg[B]` |
-| `duration_s`, `idle_s` | `time[s]`, `idle[s]` |
-| `ice` | `ICE` (`LAN`, `NAT`, `WAN`, `TURN`, `STUN` o vacío) - la **última** columna, para que un lector que toma las columnas por su posición no se desplace |
+| `process`, `pid`, `proto`, `remote_ip`, `remote_port`, `local_port`, `packets` | las mismas |
+| `impaired` | Afectada (`yes` / `no`) |
+| `dropped` | No entregados |
+| `delivered_down_bytes`, `delivered_up_bytes`, `delivered_total_bytes` | Descargado, Subido, En total - **aquí siempre son bytes en bruto**, nunca la unidad que eligió la pantalla |
+| `captured_down_bytes`, `captured_up_bytes`, `captured_total_bytes` | Bajada, capturada y Subida, capturada (más su total) |
+| `avg_bytes` | Paquete medio |
+| `duration_s`, `idle_s` | Duró, En silencio |
+| `ice` | ICE (`LAN`, `NAT`, `WAN`, `TURN`, `STUN` o vacío) - la **última** columna, para que un lector que toma las columnas por su posición no se desplace |
 
 ## Formato del archivo de escenario
 
@@ -1547,9 +1647,9 @@ hay que hacer en ese momento. El archivo es JSON, ya sea un objeto o una lista s
 | `steps` | obligatoria: la lista de pasos. Un simple `[ ... ]` en el nivel superior también funciona, y significa `loop: false`. |
 | `loop` | opcional, por defecto `false`. Repite la línea de tiempo sin fin, reiniciándose tras el `at` del ÚLTIMO paso. Los ajustes y la acción del último paso se aplican justo antes de cada reinicio, de modo que en un bucle dura solo un instante: para mantener una fase final, añada un paso posterior. |
 
-**"Aplicar cambios" mientras se ejecuta un escenario**: se aplica de inmediato, y cada paso
-posterior se construye sobre él en lugar de sobre los ajustes que INICIAR dio a la sesión. Un ajuste
-que ningún paso toca (el proceso objetivo, la selección del destino) conserva su nuevo valor hasta
+**Aplicar cambios mientras se ejecuta un escenario**: se aplica de inmediato, y cada paso
+posterior se construye sobre él en lugar de sobre los ajustes con los que empezó la sesión. Un ajuste
+que ningún paso toca (los programas, los servidores) conserva su nuevo valor hasta
 el final. Un ajuste que los pasos definen conserva el nuevo valor solo hasta el paso siguiente, que
 restablece el valor del escenario.
 
@@ -1569,7 +1669,7 @@ convertidos en guiones bajos): `loss`, `latency`, `jitter`, `down`, `up`, `buffe
 `flap_period`, `dst_ip`, `block_port`, `target`, `rate_schedule`, `max_size`, `nat_timeout`,
 `rst_prob`, `lan_mode`, `internet_only` y el resto. Ejecute `--print-config` para volcar el conjunto
 completo de nombres con sus valores actuales. Un paso no puede cambiar `filter`, `duration`,
-`narrow_filter`, `row_limit` ni `seed`: una sesión toma los tres primeros y `seed` solo en INICIAR,
+`narrow_filter`, `row_limit` ni `seed`: una sesión toma los tres primeros y `seed` solo al inicio,
 y solo las tablas de la ventana leen `row_limit`, nunca el motor. Un paso que defina uno de ellos no
 cambia nada: el archivo se carga igualmente y lo dice.
 
@@ -1595,7 +1695,7 @@ funcionando.
 | `cafe-wifi.json` | Una cafetería que se llena a lo largo de 85 s: un enlace decente se degrada hasta ~240 ms de ping, 6 % de pérdida y 2 Mbit/s, con la conexión cortándose por completo cada 12 s en el peor momento, y luego se recupera. |
 | `mobile-lte-to-3g.json` | Un teléfono que sale de la cobertura LTE: de 33 Mbit/s de bajada a los 0,8 de 3G, luego una **caída total con un TCP reset** a los 60 s, después una recuperación parcial y de vuelta a LTE. Sirve para probar qué hace la aplicación cuando la red muere en mitad de una petición. |
 | `congested-vpn.json` | Una VPN cuya **subida** se desploma mientras la bajada sigue bien (de 512 a 160 KB/s), con picos de latencia, una MTU de 1400 y restablecimientos ocasionales. |
-| `failing-dns.json` | Dirigido **solo al puerto 53** (DNS: para dejar en paz el DNS sobre TCP, ponga el Filtro en "Solo UDP" antes de INICIAR): la resolución de nombres se degrada hasta 60 % de pérdida y 1,5 s de ping, se queda **100 % muerta durante 13 s** y luego vuelve. Todo lo demás de la máquina sigue funcionando, y eso es lo que lo convierte en una prueba de DNS y no de una caída. |
+| `failing-dns.json` | Dirigido **solo al puerto 53** (DNS: para dejar en paz el DNS sobre TCP, ponga Tráfico en "Solo UDP" antes de empezar): la resolución de nombres se degrada hasta 60 % de pérdida y 1,5 s de ping, se queda **100 % muerta durante 13 s** y luego vuelve. Todo lo demás de la máquina sigue funcionando, y eso es lo que lo convierte en una prueba de DNS y no de una caída. |
 | `overloaded-game-server.json` | Un servidor que se hunde bajo la carga: ping, jitter, pérdida y duplicación suben a la vez, con picos de latencia de hasta 800 ms en el 45 % de los paquetes. |
 | `same-loss-in-runs.json` | La misma pérdida del 5 % durante toda la ejecución, llegando de cuatro maneras distintas: repartida uniformemente, y luego en tandas de 5, 15 y 40 paquetes. Nada más cambia, así que lo que se rompe es la FORMA de la pérdida y no cuánta hay. Sirve para averiguar si funciona el camino de reconexión. |
 | `upload-drop-midway.json` | **No se repite en bucle**, es de una sola vez: una subida que empieza sana, se degrada, se **corta a cero a mitad de la transferencia** con un TCP reset y luego se recupera parcialmente. Para probar subidas reanudables y barras de progreso que mienten. |
@@ -1603,18 +1703,18 @@ funcionando.
 
 ### Una escalera de rutas para llamadas
 
-*Escalera de rutas...* en la página de control, junto a "Cargar escenario...", escribe un escenario
-para probar una llamada entre este equipo y otro. Una llamada tiene varios caminos por la red:
-directamente por la red local, a través del router (STUN) y a través de un relé (TURN). El escenario
-los bloquea uno a uno - primero las direcciones del otro equipo, luego la dirección pública de esta
-red y luego el servidor TURN -, después vuelve a abrir esas direcciones y termina un paso
-más tarde, para que tenga tiempo de ver si la llamada regresa. Solo la dirección del otro
-equipo es obligatoria, y cada paso dura 60 segundos salvo que elija otro tiempo (de 5 a 3600). La
-ventana rellena lo que ya vieron la página Conexiones y la herramienta NAT y STUN, y avisa cuando
-una dirección es el router de este equipo, porque bloquear el router también bloquea lo que este
-equipo le pide, como los nombres (DNS). Inicie la llamada, inicie la sesión y observe si la llamada
-pasa al siguiente camino o falla. Los pasos solo cambian las direcciones IP de Bloqueo, así que los
-puertos bloqueados allí siguen bloqueados. El archivo guardado es un escenario normal:
+*Escalera de rutas...*, junto a **Abrir un escenario...** en la pestaña Sesión de la página
+Simulación, escribe un escenario para probar una llamada entre este equipo y otro. Una llamada tiene
+varios caminos por la red: directamente por la red local, a través del router (STUN) y a través de
+un relé (TURN). El escenario los bloquea uno a uno - primero las direcciones del otro equipo, luego
+la dirección pública de esta red y luego el servidor TURN -, después vuelve a abrir esas direcciones
+y termina un paso más tarde, para que tenga tiempo de ver si la llamada regresa. Solo la dirección
+del otro equipo es obligatoria, y cada paso dura 60 segundos salvo que elija otro tiempo (de 5 a
+3600). La ventana rellena lo que ya vieron la página Conexiones y la herramienta NAT y STUN, y avisa
+cuando una dirección es el router de este equipo, porque bloquear el router también bloquea lo que
+este equipo le pide, como los nombres (DNS). Inicie la llamada, inicie la sesión y observe si la
+llamada pasa al siguiente camino o falla. Los pasos solo cambian **Direcciones bloqueadas**, así que
+los puertos bloqueados siguen bloqueados. El archivo guardado es un escenario normal:
 `--scenario path-ladder.json` lo ejecuta desde la línea de comandos, y un asistente de IA crea el
 mismo con la herramienta MCP `path_ladder`.
 
@@ -1690,7 +1790,7 @@ BeanNetworkTester.exe --cleanup-driver
 En Windows:
 
 ```bat
-pip install pyinstaller pydivert psutil
+pip install pyinstaller -r requirements.txt -r requirements-gui.txt
 pyinstaller --noconfirm BeanNetworkTester.spec
 ```
 
@@ -1720,7 +1820,7 @@ para el funcionamiento normal.
 ## Trampas habituales (leer antes de abrir un informe de error)
 
 - **`--duration` es una red de seguridad, no solo una comodidad.** Sin él, una sesión dura hasta
-  `Ctrl+C` / DETENER. En CI pase **siempre** `--duration`. La única excepción es un escenario con
+  `Ctrl+C`. En CI pase **siempre** `--duration`. La única excepción es un escenario con
   línea de tiempo: `--scenario` con un archivo que no se repite en bucle y tiene más de un paso
   ahora termina la ejecución cuando termina el escenario, y lo dice al principio. Un escenario en
   bucle o de un solo paso no tiene un final en el que detenerse, así que avisa y sigue hasta que se
@@ -1735,16 +1835,16 @@ para el funcionamiento normal.
 - **Sin tráfico = una ejecución en verde.** Si el filtro no captura ni un solo paquete, el programa
   funciona correctamente y termina con el código `0`. ¿Se quiere que eso sea un error? Use
   `--fail-on-no-traffic`.
-- **El filtro de tráfico y la duración surten efecto solo desde INICIAR** (como en la GUI): "Aplicar
-  cambios" no los toca.
-- **Tras DETENER se descartan los paquetes que esperan en la cola de retardo.** Con `--latency 5000`
-  pueden ser bastantes paquetes de golpe: no es una fuga, es el final de la sesión.
-- **El límite de velocidad tiene un búfer (`--buffer`, por defecto 1000 ms).** Con una carga ofrecida
-  superior al límite, una vez que el búfer se llena el exceso se contabiliza como "Descartados por
-  el límite" (un contador aparte): es el comportamiento de un enlace atascado, no un error. Subir el
-  límite a mitad de una sesión surte efecto solo después de que el búfer se vacíe (hasta ~`--buffer`
-  ms). ¿Se quiere el antiguo búfer ilimitado (paquetes en lugar de descartes, a costa de un retardo
-  creciente)? Defina `--buffer 0`.
+- **El filtro de tráfico y la duración solo valen desde el inicio** (como en la ventana): **Aplicar
+  cambios** no los toca.
+- **Al terminar una sesión se descartan los paquetes que esperan en la cola de retardo.** Con
+  `--latency 5000` pueden ser bastantes paquetes de golpe: no es una fuga, es el final de la sesión.
+- **El límite de velocidad tiene un búfer (`--buffer`, por defecto 1000 ms).** Con una carga
+  ofrecida superior al límite, una vez que el búfer se llena el exceso se contabiliza como "Por
+  encima del límite de velocidad" (un contador aparte): es el comportamiento de un enlace atascado,
+  no un error. Subir el límite a mitad de una sesión surte efecto solo después de que el búfer se
+  vacíe (hasta ~`--buffer` ms). ¿Se quiere el antiguo búfer ilimitado (paquetes en lugar de
+  descartes, a costa de un retardo creciente)? Defina `--buffer 0`.
 - **`--dst-port "!53"` también captura el tráfico sin puerto** (p. ej. ICMP): un paquete sin puerto
   "no es el puerto 53".
 - **Un nombre de proceso simple es una subcadena**: `--target chrome` también captura
@@ -1760,10 +1860,10 @@ para el funcionamiento normal.
 ## Pruebas
 
 El motor está separado de WinDivert, así que las pruebas se ejecutan en cualquier sistema (no
-necesitan ni Windows, ni administrador, ni tkinter). El conjunto se basa en **pytest**:
+necesitan ni Windows, ni administrador, ni pantalla). El conjunto se basa en **pytest**:
 
 ```bat
-pip install --require-hashes -r requirements.txt
+pip install --require-hashes -r requirements.txt -r requirements-gui.txt
 pip install -r requirements-dev.txt
 python -m pytest tests
 ```
@@ -1773,10 +1873,10 @@ corrupción, duplicación, expresiones de filtro (listas, rangos, `!`, `>`, `<`,
 CIDR, IPv6), selección de procesos y destinos, descarte de SYN, MTU, flapping, caducidad de NAT,
 inyección de RST, picos de latencia, la programación, el registro de conexiones, la repetibilidad
 (semilla), los escenarios, el archivo de configuración, el resumen (PL/EN), las traducciones de la
-interfaz y la reproducción (semilla efectiva, registro de eventos, informe y comando de CLI). Una
-prueba aparte ejecuta también el smoke de la GUI (`smoke_gui.py`, sobre un tkinter simulado), y las
-convenciones del repositorio (nombres, ausencia de tkinter en el paquete central, capas permitidas)
-están protegidas por pruebas.
+interfaz y la reproducción (semilla efectiva, registro de eventos, informe y comando de CLI). La
+ventana se dibuja en memoria con su biblioteca real y se maneja: todas las páginas, en todos los
+tamaños e idiomas. Las convenciones del repositorio (nombres, ninguna biblioteca gráfica en el
+paquete central, capas permitidas) están protegidas por pruebas.
 
 El **contrato de la CLI para CI/CD** se protege por separado:
 - `tests/test_cli_runtime.py` - códigos de salida (0/1/3/4/5/6/130/143), precisión de `--duration` (no
@@ -1785,13 +1885,13 @@ El **contrato de la CLI para CI/CD** se protege por separado:
   bucle de informes se le inyecta un reloj, de modo que las pruebas de duración se ejecutan en
   microsegundos.
 - `tests/test_failsafe.py` - la sesión se detiene sola tras `duration`, un hilo de captura muerto
-  provoca un *fail-open* (liberar el controlador = la red vuelve), el `_tick` de la GUI sobrevive a
-  una excepción, el hilo de selección de objetivos nunca toca tkinter, cerrar la ventana siempre
+  provoca un *fail-open* (liberar el controlador = la red vuelve), la ventana sobrevive a
+  una excepción en su reloj, el hilo de selección de objetivos nunca toca la ventana, cerrarla siempre
   libera el motor.
 
 **GitHub Actions** ejecuta las mismas pruebas en cada push (`.github/workflows/ci.yml`), en una
-matriz de Linux + **Windows**: el conjunto de pruebas tras una **barrera de cobertura**, el smoke de
-la GUI sobre el tkinter simulado, aserciones de códigos de salida, una comprobación de NDJSON,
+matriz de Linux + **Windows**: el conjunto de pruebas tras una **barrera de cobertura** (incluida la
+ventana dibujada en memoria), aserciones de códigos de salida, una comprobación de NDJSON,
 `--doctor` y `--license`, y después **una compilación del `.exe` con una prueba de humo del archivo
 compilado** (`--version`, `--simulate`, una configuración incorrecta -> código 3) más una
 comprobación de que el controlador WinDivert realmente se incluyó junto al exe, con un artefacto
@@ -1807,9 +1907,9 @@ Todos los jobs de ese workflow, y qué significa que uno esté en rojo:
 | `mutations` | rompe cada comportamiento protegido y demuestra que su prueba se pone en rojo. Un pull request ejecuta las entradas que tocó, la ejecución semanal las hace todas |
 | `fuzz` | las pruebas que alimentan el programa con ajustes, paquetes, archivos y clics aleatorios, con 15 veces más entradas que en un pull request y nuevas cada vez. Semanal, y cuando se inicia a mano |
 | `audit` | **pip-audit** contra el conjunto fijado. Semanal, para preguntar si el mundo se movió bajo versiones que no lo hicieron, y en un pull request que edita un archivo de requisitos, para preguntar si el conjunto se movió. La ejecución semanal abre un issue, y un pull request que fija algo vulnerable simplemente falla |
-| `tests` | el conjunto de pruebas, el smoke de la GUI, la comprobación de renderizado con Tk real y las aserciones de la CLI, en Linux y Windows |
+| `tests` | el conjunto de pruebas con la ventana dibujada en memoria, las comprobaciones de la ventana anterior y las aserciones de la CLI, en Linux y Windows |
 | `linux-capture` | la captura en Linux sobre un kernel real: la línea de comandos como root, dentro de un espacio de nombres de red propio. La latencia y la pérdida deben llegar al objetivo y a nada más. No es obligatorio para fusionar |
-| `build` | el ejecutable de Windows, con prueba de humo, con la comprobación del controlador y el análisis del registro de licencias |
+| `build` | el ejecutable de Windows: su ventana abierta, su línea de comandos con prueba de humo, la comprobación del controlador y el análisis del registro de licencias |
 | `cron-issue` | abre un issue cuando la ejecución semanal se pone en rojo, sin duplicados según qué jobs fallaron. Un cron es fácil de pasar por alto y nada más lo anuncia. También responde a una ejecución lanzada a mano, que es la única forma de ejercitarlo sin esperar a un lunes en rojo. Nunca se ejecuta en un pull request, y nunca cierra un issue por sí mismo |
 <!-- ci-jobs:end -->
 
@@ -1835,14 +1935,12 @@ un aviso conocido o con una licencia que el proyecto no puede distribuir. **OSV-
 datos OSV: en `master` y cada semana informa a la pestaña Security, y en un pull request solo falla
 cuando ese pull request incorpora un aviso nuevo.
 
-Hay un paso que merece conocerse porque ninguna prueba unitaria puede hacer su trabajo: una
-**comprobación de renderizado de la GUI sobre Tk real** bajo una pantalla virtual, con el mínimo
-admitido de 1366x768, **en todos los idiomas**. Construye la ventana real, recorre todas las páginas,
-abre la ventana Acerca de y hace fallar la compilación cuando algún botón es más estrecho de lo que
-pide, es decir, cuando su texto queda recortado. Un idioma para el que el runner no tiene fuente se
-abre, pero no se mide, y el paso lo indica. Las etiquetas en polaco son más largas que las inglesas,
-así que ahí es donde se rompen las maquetaciones, y ha detectado roturas que eran invisibles en
-inglés.
+**La ventana se mide, no solo se abre.** Las pruebas dibujan la ventana real en memoria, en todos
+los idiomas y en los tamaños menor y mayor, y fallan cuando una palabra queda cortada, cuando dos
+cosas se superponen o cuando una página es más ancha que la ventana. Las palabras alemanas y
+ucranianas son más largas que las inglesas, ahí es donde se rompen las disposiciones, y así se han
+detectado fallos invisibles en inglés. A cada una de esas reglas se le muestra primero un error
+puesto a propósito, así que una que no ve nada también falla.
 
 Las versiones se publican mediante un segundo workflow (`.github/workflows/release.yml`) con una
 etiqueta `v*`. Comprueba la etiqueta contra `VERSION.txt`, se niega a publicar mientras los registros
@@ -1888,10 +1986,10 @@ beantester/              el paquete de la implementación
                          rango, sección del formulario, ámbito del perfil, indicador de CLI
   validators.py          validación de números y rangos (compartida por GUI, CLI y archivo de configuración)
   portmap.py             tabla de sockets: puerto local -> PID (iphlpapi/ctypes, alternativa psutil),
-                         y cada socket con su estado para la pestaña Tools
-  adapters.py            adaptadores de red y la ruta de salida (iphlpapi/ctypes), para la pestaña Tools
+                         y cada socket con su estado para las herramientas
+  adapters.py            adaptadores de red y la ruta de salida (iphlpapi/ctypes), para las herramientas
   proxy.py               el proxy que usan esta cuenta y esta máquina (winhttp/ctypes y el
-                         registro), solo lectura, para la pestaña Tools
+                         registro), solo lectura, para las herramientas
   tcpreset.py            restablecer una conexión TCP (iphlpapi/ctypes), para el menú de fila de la
                          página Connections
   targeting.py           conjunto vivo de puertos objetivo: árbol de procesos, pide reconstruirse ante un fallo
@@ -1902,9 +2000,21 @@ beantester/              el paquete de la implementación
   crashlog.py            registrador de fallos: quiet/note/once, cuarentena, informe en segundo plano
   appinfo.py             identidad de la aplicación y lector de versión (una sola fuente: VERSION.txt)
   i18n.py  paths.py  utils.py  processes.py  synthetic.py  legal.py  scenario_runner.py
-  nettools/              la lógica detrás de la pestaña Tools, un módulo por herramienta - sin tkinter,
-                         así que se prueba sin ventana
-  gui/                   la interfaz tkinter
+  nettools/              la lógica detrás de las herramientas, un módulo por herramienta - sin ventana,
+                         así que se prueba sin ella
+  window/                la ventana, en PySide6
+    start.py             la abre: el programa, el aspecto, la ventana y después lo que puede esperar
+    core/                todo lo que hay detrás de la ventana, sin biblioteca gráfica: el formulario, la
+                         sesión, las muestras, las tablas, los archivos, los atajos, la ayuda. Sigue vivo
+                         cuando la ventana se construye de nuevo con otro idioma o tamaño
+      toolbox/           qué pregunta, hace y dice cada herramienta, un archivo por herramienta
+    look/                los temas, los tamaños y los iconos: el único lugar con valores en bruto
+    widgets/             las piezas de las que se hace cada página. No saben nada del programa
+    pages/               las páginas, y una oculta que muestra cada pieza en cada estado
+      toolbox/           la página de una herramienta: una para todas, y las pocas que son distintas
+    shell/               el marco alrededor de una página: el panel, la barra de la sesión, el registro
+  gui/                   la ventana anterior a esta, en tkinter. Ya no se abre, pero la ventana aún usa
+                         algunos de sus módulos
     app.py               composición de la ventana, estado, inicio/parada, estado modificado
     logview.py           el cuadro del registro: su cola, su búfer de líneas y su widget
     form.py              formulario generado a partir de fields.FIELD_DEFS
@@ -1916,7 +2026,7 @@ beantester/              el paquete de la implementación
     ui_state.py          persistencia del estado de la ventana (bean_network_tester_ui.json)
     prefs.py             preferencias de la GUI (idioma, gráfico, registro) guardadas en ui.json
     pages/               registro de páginas: control, stats (3 subpestañas), conns, toolbox (Tools)
-    toolbox/             la pestaña Tools: su registro de herramientas y un panel por herramienta
+    toolbox/             su pestaña Tools: el registro de herramientas y un panel por herramienta
     field_actions.py     rellenar un campo de la página Control desde otro lugar (menús de fila de tablas, pestaña Tools)
     clipboard.py         copiar un texto entero, confirmado releyendo el portapapeles
     links.py             los botones Donate y GitHub: el único código que abre una página web
@@ -1942,23 +2052,23 @@ lang/                    traducciones, un archivo por idioma
 python/                  el ayudante para pytest publicado en PyPI (beannetworktester)
 npm/                     el ayudante para Playwright Test publicado en npm (beannetworktester)
 tests/                   pruebas de pytest
-smoke_gui.py             smoke de la GUI sobre un tkinter simulado
+smoke_gui.py             smoke de la ventana anterior a esta, sobre un tkinter simulado
 BeanNetworkTester.spec   la receta de compilación (onedir, console, asInvoker)
 ```
 
 ## Cómo funciona (en resumen)
 
 El núcleo `BeanCore.decide()` es una función pura que decide el destino de un paquete por orden:
-selección de objetivos -> modo LAN -> bloqueo (cortafuegos) -> NAT -> RST -> flapping -> MTU -> SYN -> pérdida -> corrupción ->
-retardo/jitter/pico -> límite de rendimiento (un token bucket con un búfer acotado, opcionalmente a
-partir de la programación) -> duplicación. El hilo de captura lee los paquetes y ejecuta la decisión.
-El hilo de reinyección los envía en el momento elegido. Toda la aleatoriedad pasa por un único
-generador (opcionalmente con semilla).
+selección de objetivos -> modo LAN -> bloqueo (cortafuegos) -> NAT -> RST -> flapping -> MTU -> SYN
+-> pérdida -> corrupción -> retardo/jitter/pico -> límite de rendimiento (un token bucket con un
+búfer acotado, opcionalmente a partir de la programación) -> duplicación. El hilo de captura lee los
+paquetes y ejecuta la decisión. El hilo de reinyección los envía en el momento elegido. Toda la
+aleatoriedad pasa por un único generador (opcionalmente con semilla).
 
 ## Notas y limitaciones
 
-- Modifica el tráfico que coincide con el filtro. Para pruebas más acotadas, use "Proceso objetivo"
-  o "Selección por destino".
+- Modifica todo el tráfico de la clase elegida. Para pruebas más acotadas, elija **Programas** o
+  **Direcciones de servidores**.
 - Ping = ICMP: para afectarlo, elija un filtro que incluya ICMP.
 - Un límite de velocidad es difícil de ver en el ping (paquetes pequeños): pruébelo con una descarga
   de archivo.
@@ -1976,7 +2086,7 @@ generador (opcionalmente con semilla).
   los valores de "Descarga/Subida" (KB/s) se ignoran, porque el rendimiento procede de los pasos de
   la programación.
 - **La programación es opcional, pero debe ser válida**: un campo vacío = sin programación, mientras
-  que una entrada incorrecta (p. ej. `1:100`, `2:abc:0`) se notifica como error: la GUI no inicia la
+  que una entrada incorrecta (p. ej. `1:100`, `2:abc:0`) se notifica como error: la ventana no inicia la
   sesión y la CLI termina con un mensaje. Nada se omite en silencio.
 - **Las expresiones de filtro se validan**: una entrada no válida en el campo de proceso/IP/puerto
   (p. ej. `999.1.1.1`, `2000-1000`, `>chrome`, `re:[`) se notifica como error en lugar de no hacer
@@ -1988,18 +2098,18 @@ generador (opcionalmente con semilla).
   límite: [Sintaxis de filtros](#sintaxis-de-filtros-proceso--ip--puerto).
 - **Los rangos son inclusivos en ambos extremos**: `8000-8100` abarca 8000 y 8100 (como en
   nmap/iptables), y `80-80` es exactamente un puerto.
-- **IP y puerto en "Selección por destino" se combinan con AND**: definir ambos campos acota al
-  tráfico que cumple **las dos** condiciones a la vez.
+- **Direcciones de servidores y Puertos de servidores se combinan con AND**: definir ambos campos
+  acota al tráfico que cumple **las dos** condiciones a la vez.
 - **Un límite de velocidad muy bajo = pérdida real**: con el búfer por defecto (1000 ms), el exceso
-  por encima del límite se descarta una vez que el búfer se llena y se contabiliza en la estadística
-  **"Descartados por el límite"** (un contador aparte, no "Pérdida"). Así se comporta un enlace
-  congestionado, de modo que la pérdida efectiva puede ser entonces mayor que el porcentaje de
-  "Pérdida" definido. Solo con `--buffer 0` (un búfer sin límite) la cola de la herramienta crece
-  hasta su tope máximo de **20 000** paquetes o **512 MB**, y entonces el exceso se contabiliza como
+  por encima del límite se descarta una vez que el búfer se llena y se contabiliza como **"Por
+  encima del límite de velocidad"** (un contador aparte, no "Perdidos al azar"). Así se comporta un
+  enlace congestionado, de modo que "No entregados" puede ser entonces mayor que la pérdida
+  definida. Solo con `--buffer 0` (un búfer sin límite) la cola de la herramienta crece hasta su
+  tope máximo de **20 000** paquetes o **512 MB**, y entonces el exceso se contabiliza como
   **"Desbordamiento de cola"**. El tráfico ajeno al objetivo tiene otro tanto de espacio, así que
   sigue pasando.
 - **Un campo Semilla vacío = una semilla aleatoria**: el programa sortea igualmente un valor
-  concreto y lo muestra en el panel de sesión. En los archivos de configuración el valor `-1`
+  concreto y lo muestra en los detalles de la sesión. En los archivos de configuración el valor `-1`
   significa "aleatorizar", por lo que `-1` no se puede usar como semilla normal (cualquier otro
   número, incluso uno negativo, funciona con normalidad).
 - **La selección de procesos incluye los procesos hijo**: un socket pertenece al objetivo si el
@@ -2026,8 +2136,7 @@ generador (opcionalmente con semilla).
   reinicio queda intacto. Un programa al que Windows asigne más tarde el mismo número también queda
   intacto: un id de proceso solo significa siempre el proceso que lo tenía cuando se fijó el objetivo.
   Desde la línea de comandos, la ejecución lo dice cuando ocurre y termina indicando qué parte del
-  tráfico capturado estuvo realmente dentro del alcance. En la ventana, es la nota roja bajo el campo
-  de proceso.
+  tráfico capturado estuvo realmente dentro del alcance. En la ventana, es un aviso encima de la página.
 - **Una exclusión por sí sola también abarca todo lo que la herramienta no puede identificar.**
   `!chrome` en el campo de proceso significa "deteriorar todo excepto chrome", y "todo" incluye
   cualquier conexión cuyo proceso propietario no se pudo determinar: procesos protegidos del sistema
@@ -2041,7 +2150,7 @@ generador (opcionalmente con semilla).
   conexión abierta, el tráfico pasa sin tocar. Eso cubre un programa que no se está ejecutando y otro
   que se ejecuta pero está inactivo. Cuando un programa así abre una conexión, la herramienta lo añade
   en milisegundos, de modo que los primeros paquetes de esa conexión pueden pasar sin tocar y el resto
-  se deteriora. El programa lo dice explícitamente (una nota roja bajo el campo y una entrada de
+  se deteriora. El programa lo dice explícitamente (un aviso encima de la página y una entrada de
   registro), porque "una ejecución en la que nada se rompió" se ve idéntica a "la aplicación aguantó".
 - **Un nombre de proceso simple es una subcadena**: `chrome` también captura `chromedriver.exe`. Se
   mantiene a propósito (compatibilidad con configuraciones antiguas). Para mayor precisión, recurra a
@@ -2049,69 +2158,66 @@ generador (opcionalmente con semilla).
 - **Un objetivo que nombra todos los programas no acota nada**: `*.exe`, `exe` o `*` coinciden con casi
   todos los procesos que tienen una conexión, así que una ejecución así recibe la misma advertencia al
   iniciar que una ejecución sin ningún objetivo.
-- **Estadísticas y Conexiones muestran TODO el tráfico capturado por defecto**: el que deje pasar el
-  filtro "Tráfico que se modifica". La selección (proceso / IP / puerto) decide solo **qué se
-  rompe**, no lo que se ve en las tablas y los contadores. Dos interruptores de Ajustes, en la
-  tarjeta **"Alcance"**, lo cambian, y no son lo mismo:
-  - **"Mostrar solo el tráfico del objetivo"** acota los contadores, el gráfico de rendimiento, la
-    tabla de Conexiones y el CSV de conexiones a lo que seleccionó su objetivo. Cambia lo que VE,
-    nunca lo que se captura, nunca lo que se deteriora, y se puede alternar en cualquier momento.
-  - **"Capturar solo el tráfico del objetivo"** acota la *propia captura*: el controlador deja de
-    entregar cualquier cosa que no sea el tráfico de su destino, así que las pestañas cubren ese
+- **En vivo y Conexiones muestran TODO el tráfico capturado por defecto**: todo el de la clase
+  elegida. La selección (programas, servidores, puertos) decide solo **qué se rompe**, no lo que se
+  ve en las tablas y los contadores. Dos interruptores de Ajustes, en la tarjeta **"Qué se
+  cuenta"**, lo cambian, y no son lo mismo:
+  - **"Contar solo el tráfico elegido"** acota los contadores, el gráfico, la tabla de Conexiones y
+    su CSV a los programas y servidores elegidos. Cambia lo que VE, nunca lo que se captura, nunca
+    lo que se deteriora, y se puede alternar en cualquier momento.
+  - **"Capturar solo los servidores elegidos"** acota la *propia captura*: el controlador deja de
+    entregar cualquier cosa que no sea el tráfico de su destino, así que las páginas cubren ese
     tráfico porque no hay nada más que cubrir. Se fija al iniciar la sesión, y solo funciona para un
     destino que el lenguaje de filtros del controlador pueda expresar: una dirección simple, una
     lista, un rango o un CIDR. Un comodín, un patrón `re:` o apuntar solo a un proceso no se pueden
-    trasladar al controlador, y entonces la opción no hace nada. La tarjeta Alcance indica cuál de
-    las dos se obtiene **antes** de pulsar INICIAR, el registro lo repite al iniciar, y la fila
-    **"Captura"** del panel Sesión lo registra para la ejecución.
+    trasladar al controlador, y entonces la opción no hace nada. Los Ajustes indican cuál de las dos
+    se obtiene **antes** de la sesión, el registro lo repite al inicio, y **"Tráfico capturado"** en
+    los detalles de la sesión lo registra para la ejecución.
 
-  Cualquiera que esté activada, **la nota sobre los contadores y sobre la tabla de Conexiones dice
-  qué cubren realmente esas cifras**, incluido el caso en que la captura está acotada *y* hay un
-  objetivo de proceso definido: la herramienta captura entonces el tráfico de su destino de todos los
-  procesos y deteriora la parte de uno solo, así que los contadores cubren más que el deterioro.
-  **Tres contadores se mantienen sobre todo el tráfico incluso con "Mostrar solo el tráfico del
-  objetivo" activado**: "Desbordamiento de cola", "Descartados al detener" y "Envío fallido" cuentan
-  paquetes que perdió *esta herramienta*, incluido el tráfico que nunca se seleccionó, y ocultarlos
-  ocultaría el daño propio de la herramienta. El CSV de estadísticas tampoco respeta el interruptor
-  "Mostrar solo el tráfico del objetivo": es un registro en el que se añaden filas, así que lleva
-  ambos totales en columnas separadas, pero sí registra "Capturar solo el tráfico del objetivo" en
-  cada fila en `capture_narrowed`, porque ese cambia lo que se contó en absoluto. El informe de
+  Cualquiera que esté activada, **una línea en las páginas En vivo y Conexiones dice qué cubren los
+  números**, incluido el caso en que la captura está acotada *y* hay un objetivo de proceso
+  definido: la herramienta captura entonces el tráfico de su destino de todos los procesos y
+  deteriora la parte de uno solo, así que los contadores cubren más que el deterioro. **Tres
+  contadores se mantienen sobre todo el tráfico incluso con "Contar solo el tráfico elegido"
+  activado**: "Desbordamiento de cola", "Descartados al detener" y "Envío fallido" cuentan paquetes
+  que perdió *esta herramienta*, incluido el tráfico que nunca se seleccionó, y ocultarlos ocultaría
+  el daño propio de la herramienta. El archivo al que se añaden líneas tampoco respeta ese
+  interruptor: lleva ambos totales en columnas separadas. Una captura acotada sí se registra en cada
+  fila en `capture_narrowed`, porque eso cambia lo que se contó en absoluto. El informe de
   reproducción y `--format json` llevan siempre ambos números.
 - **El límite de velocidad da forma al PROMEDIO**: el token bucket deja pasar ráfagas cortas, de modo
-  que el "Máximo de bajada/subida" (promediado en una ventana de 1 s) puede ser algo superior al
+  que "Máximo de bajada/subida" (promediado en una ventana de 1 s) puede ser algo superior al
   límite definido. Los duplicados cuentan para el límite (la segunda copia también viaja por el
   enlace).
-- **La ventana tiene un tamaño máximo y no se puede maximizar**: la maquetación (dos columnas + la
-  barra del registro) deja de tener sentido estirada a 4K, así que el tamaño tiene un tope y se ha
-  quitado el botón de maximizar.
-- **La duración cuenta desde INICIAR**: cambiar el campo a mitad de sesión no hace nada (igual que
-  el filtro de tráfico). Una vez alcanzado el límite, el programa simplemente hace DETENER y deja
-  los resultados en pantalla.
-- **DETENER descarta los paquetes que esperan en la cola de retardo**: el final de una sesión es
+- **El tiempo de ejecución cuenta desde el inicio**: queda bloqueado durante una sesión. Cuando se
+  acaba, la sesión se detiene y deja los resultados en pantalla.
+- **Detener una sesión descarta los paquetes que esperan en la cola de retardo**: el final es
   inmediato. Con una `latency` grande esto se nota como un "hueco" puntual. No es un error.
 - **Un fallo a mitad de sesión siempre termina con la red restaurada**: si el hilo de captura o el de
-  inyección muere, o deja de avanzar durante 10 segundos, el motor hace DETENER por sí mismo y
+  inyección muere, o deja de avanzar durante 10 segundos, el motor detiene la sesión por sí mismo y
   libera el controlador (*fail-open*), en lugar de mantener abierto un identificador al que nadie
   llega (esto era un camino real hacia "el usuario se queda de repente sin internet"). El motivo va
-  al registro y al registro de eventos. Un hilo que sigue atascado tras DETENER se deja atrás en
-  lugar de esperarlo, y el siguiente INICIAR lo dice en el registro.
+  al registro y a la lista de eventos. Un hilo que después sigue atascado se deja atrás en
+  lugar de esperarlo, y la siguiente sesión lo dice en el registro.
 - **Cerrar el programa libera el controlador WinDivert**: no tras cada sesión (reiniciar una sesión
   debe ser instantáneo), sino **una vez, al salir**. Mientras el controlador está cargado, el kernel
-  mantiene abierto el `WinDivert64.sys` que está junto al exe, y entonces **el directorio del programa
-  no se puede eliminar, aunque parezca vacío** (Windows deja borrar un archivo con un identificador
-  abierto: desaparece de la lista, pero queda en *pending delete* y bloquea el directorio). Si algo
-  queda atrás, el rescate sin reiniciar es `BeanNetworkTester.exe --cleanup-driver` (o `sc stop
-  WinDivert` + `sc delete WinDivert`). Al salir, el programa toca solo el servicio `WinDivert` que
-  carga, y lo deja cargado mientras otra copia de este programa lo esté usando. `--cleanup-driver` también detiene
-  `WinDivert1.4` y `WinDivert1.1`, que instalan otros programas.
-- **"Tiempo de ejecución" y "Tráfico que se modifica" se tienen en cuenta solo en INICIAR**: por eso
-  durante una sesión ambos están **bloqueados** (un campo editable que no hace nada es peor que uno
-  atenuado).
+  mantiene abierto el `WinDivert64.sys` que está junto al exe, y entonces **el directorio del
+  programa no se puede eliminar, aunque parezca vacío** (Windows deja borrar un archivo con un
+  identificador abierto: desaparece de la lista, pero queda en *pending delete* y bloquea el
+  directorio). Si algo queda atrás, el rescate sin reiniciar es
+  `BeanNetworkTester.exe --cleanup-driver` (o `sc stop WinDivert` + `sc delete WinDivert`). Al
+  salir, el programa toca solo el servicio `WinDivert` que carga, y lo deja cargado mientras otra
+  copia de este programa lo esté usando. `--cleanup-driver` también detiene `WinDivert1.4` y
+  `WinDivert1.1`, que instalan otros programas.
 
 ## Artículos sobre Bean Network Tester
 
-- [How to Test Applications Under Poor Network Conditions with Bean Network Tester](https://www.softwaretestingmagazine.com/knowledge/how-to-test-applications-under-poor-network-conditions-with-bean-network-tester/) - Software Testing Magazine (en inglés)
-- [Symulacja niekorzystnych warunków sieciowych podczas testowania aplikacji z Bean Network Tester](https://testerzy.pl/baza-wiedzy/narzedzia/symulacja-niekorzystnych-warunkow-sieciowych-podczas-testowania-aplikacji-z-bean-network-tester) - testerzy.pl (en polaco)
+- [How to Test Applications Under Poor Network Conditions with Bean Network
+  Tester](https://www.softwaretestingmagazine.com/knowledge/how-to-test-applications-under-poor-network-conditions-with-bean-network-tester/) -
+  Software Testing Magazine (en inglés)
+- [Symulacja niekorzystnych warunków sieciowych podczas testowania aplikacji z Bean Network
+  Tester](https://testerzy.pl/baza-wiedzy/narzedzia/symulacja-niekorzystnych-warunkow-sieciowych-podczas-testowania-aplikacji-z-bean-network-tester) -
+  testerzy.pl (en polaco)
 
 ## Cómo contribuir
 
@@ -2129,7 +2235,7 @@ que aparezcan más funciones, se puede apoyar su desarrollo **de forma voluntari
 **https://donislawdev.com/support/**
 
 El apoyo es totalmente opcional: toda la funcionalidad funciona sin él. En el programa, el botón
-**Donar** lleva allí (el encabezado de la ventana y la ventana Acerca de). El botón **GitHub** que
+**Donar** del panel de la izquierda lleva allí. El botón **GitHub** que
 hay junto a él abre la página de este proyecto.
 
 ## Autor
@@ -2149,18 +2255,18 @@ programa bajo los mismos términos de la GPLv3 y se ponga a disposición el cód
 correspondiente. El programa se proporciona "TAL CUAL", sin garantía y sin responsabilidad por parte
 del autor. El autor es **DonislawDev**.
 
-### Marcas comerciales y las cifras de los preajustes
+### Marcas comerciales y las cifras de las redes
 
 Ookla, Speedtest, Starlink, HughesNet y Viasat son marcas comerciales de sus respectivos titulares.
 Se nombran en este proyecto por una única razón: indicar de **quién son las mediciones publicadas**
-de las que proceden las cifras de un preajuste. Bean Network Tester no está afiliado a ninguno de
+de las que proceden las cifras de una red. Bean Network Tester no está afiliado a ninguno de
 ellos, ni cuenta con su respaldo o patrocinio, y aquí no se redistribuye ninguno de sus datos: solo
 cifras individuales, citadas con su fuente, como lo hace cualquier documento técnico.
 
 ### Lo que se crea con él es suyo
 
-**La GPL cubre el programa, no lo que este produce.** Los archivos de escenario que se escriban, los
-perfiles y archivos de configuración guardados, los informes de reproducción, los CSV exportados, los
+**La GPL cubre el programa, no lo que este produce.** Los archivos de escenario que se escriban, las
+redes y los archivos de ajustes guardados, los informes de reproducción, los CSV exportados, los
 archivos de registro y las capturas de pantalla son obra propia. Usar Bean Network Tester no los
 somete a la GPL ni obliga a publicar nada. Manténgalos en privado, distribúyalos con un producto de
 código cerrado, véndalos: es decisión suya.
@@ -2183,10 +2289,11 @@ programa GPLv3 que en el resto del proyecto y se ejecuta como un programa aparte
 El programa usa bibliotecas de otros autores, con sus propias licencias, entre ellas
 **[WinDivert](https://www.reqrypt.org/windivert.html)** y
 **[PyDivert](https://github.com/ffalcinelli/pydivert)** con **LGPLv3**,
-**[psutil](https://github.com/giampaolo/psutil)** (BSD), **[CPython](https://www.python.org/)** (PSF),
-**[Tcl/Tk](https://www.tcl-lang.org/)**, **[OpenSSL](https://www.openssl.org/)** (Apache 2.0, en el
-zip de Windows, para el TLS de la herramienta NAT y STUN - el paquete de Linux usa el del sistema)
-y el cargador de arranque de **[PyInstaller](https://pyinstaller.org/)**. La lista completa, las versiones y las direcciones del
+**[psutil](https://github.com/giampaolo/psutil)** (BSD), **[CPython](https://www.python.org/)**
+(PSF), **[Qt](https://www.qt.io/)** y **[Qt for Python](https://doc.qt.io/qtforpython-6/)**
+(LGPLv3), **[OpenSSL](https://www.openssl.org/)** (Apache 2.0, en el zip de Windows, para el TLS de
+la herramienta NAT y STUN - el paquete de Linux usa el del sistema) y el cargador de arranque de
+**[PyInstaller](https://pyinstaller.org/)**. La lista completa, las versiones y las direcciones del
 código fuente están en [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), y los textos completos de
 las licencias están en el directorio `licenses/`. Desde el propio programa: `--license` (CLI) o el
 botón **Acerca de** de la interfaz.
@@ -2210,7 +2317,7 @@ datos **nunca salen de él**. Algo sale solo cuando se pide, de tres maneras.
 **Una página en el navegador** - la página de apoyo o la página del proyecto en GitHub, cuando se
 hace clic en el botón correspondiente.
 
-**Las herramientas de la pestaña Herramientas que envían algo**, cada una solo después de pulsar su
+**Las herramientas de la página Herramientas que envían algo**, cada una solo después de pulsar su
 botón:
 
 - **Ping** envía solicitudes de eco a la dirección que se escribe, de Ping a "Detener".

@@ -18,6 +18,7 @@ import ast
 import glob
 import os
 import re
+import unicodedata
 
 from fakes import ROOT, check, repeated_sentences
 
@@ -142,7 +143,7 @@ def test_both_readmes_document_every_csv_column():
     A CSV column nobody documented is worse than an undocumented GUI column: the
     GUI has a tooltip on every header, a CSV has nothing but the word itself, and
     the connections export deliberately does NOT reuse the table's labels
-    (``impaired`` for "impaired?", ``delivered_down_bytes`` for "down[KB]").
+    (``impaired`` for "Affected", ``delivered_down_bytes`` for "Downloaded").
     """
     from beantester.gui import csv_export
     names = (set(csv_export.CONN_CSV_HEADER) | set(csv_export.SOCKETS_CSV_HEADER)
@@ -171,17 +172,21 @@ def test_both_readmes_document_every_connections_column():
     The check is on the i18n LABEL rather than the internal key, because the
     label is what the reader sees in the app and has to find in the docs - and on
     its ROW in the table there: "network" alone is on every second line of a README
-    about networks.
+    about networks. The row also says which columns wait behind the Columns button.
     """
     import json
     import os as _os
-    from beantester.gui.pages.conns import COLUMNS
+    from unittest import mock
+
+    from beantester.window.core.tables import connection_table
+    columns = connection_table(mock.MagicMock()).columns
+    check("the table has its columns", len(columns) > 20 and not all(column.shown for column in columns))
     for readme, lang in zip(READMES, ("en",), strict=True):
         with open(_os.path.join(ROOT, "lang", f"{lang}.json"), encoding="utf-8") as f:
             names = json.load(f)
         text = _read(readme)
-        missing = sorted(names[key] for key in COLUMNS.values()
-                         if f"\n| `{names[key]}` |" not in text)
+        rows = [f"{names[column.title]}{'' if column.shown else ' (hidden at first)'}" for column in columns]
+        missing = sorted(row for row in rows if f"\n| {row} |" not in text)
         check(f"{readme} documents every Connections column", not missing,
               f"(missing: {missing})")
 
@@ -300,6 +305,66 @@ def test_no_readme_paragraph_says_the_same_sentence_twice():
                      if hit]
         check(f"{os.path.basename(path)}: no paragraph says a sentence twice", not offenders,
               f"({offenders[:4]})")
+
+
+def _bold_left_as_text(block):
+    """The ``**`` in ``block`` that markdown does not take for bold, with the words around them.
+
+    CommonMark: a ``**`` opens only when what follows is not a space, and not a sign unless a space or a sign
+    stands before it. It closes the same way from the other side. So ``**"Save"**`` is bold before a space and
+    stays as asterisks before a letter, which is where Korean and Chinese put their next word."""
+    block = re.sub(r"`[^`]*`", lambda code: "`" + "x" * (len(code[0]) - 2) + "`", block)
+    left, opened = [], False
+    for mark in re.finditer(r"\*\*", block):
+        outside, inside = block[:mark.start()][-1:] or " ", block[mark.end():][:1] or " "
+        if opened:
+            outside, inside = inside, outside
+        if inside.isspace() or not (inside.isalnum() or outside.isspace() or not outside.isalnum()):
+            left.append(block[max(0, mark.start() - 20):mark.end() + 20])
+        opened = not opened
+    return left
+
+
+def test_no_readme_shows_the_asterisks_of_its_bold():
+    """The Korean README did in 19 places: a name in quotes or a link was bold, and the ending of the word
+    followed at once. GitHub shows that as ``**`` around plain text. The canary: both ways it happens are
+    caught, and the ways to write it that work are not."""
+    planted = ['**"\uc800\uc7a5"**\ub294 x', '\u7684**\u201c\u5b8c\u7f8e\u201d\u5f00\u59cb**', "**`.msi`**\ub294 x", "a ** b"]
+    works = ['"**\uc800\uc7a5**"\ub294 x', '**"\uc800\uc7a5"** \ub294', "\u6309**\u5f00\u59cb**\u3002", "(**a**), **`x`**.", "`**` b"]
+    check("canary: bold that is not drawn is found", all(map(_bold_left_as_text, planted)),
+          f"({[text for text in planted if not _bold_left_as_text(text)]})")
+    check("canary: bold that is drawn is left alone", not any(map(_bold_left_as_text, works)),
+          f"({[text for text in works if _bold_left_as_text(text)]})")
+    for path in sorted(glob.glob(os.path.join(ROOT, "README*.md"))):
+        left = [hit for block in _prose_blocks(_read(path)) for hit in _bold_left_as_text(block)]
+        check(f"{os.path.basename(path)}: every bold is drawn as bold", not left, f"({left[:4]})")
+
+
+def _heading_anchor(heading):
+    """What GitHub calls ``heading`` in a link: lower case, a hyphen for a space, signs left out."""
+    heading = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).replace("`", "").replace("*", "").strip().lower()
+    return "".join("-" if sign == " " else sign for sign in heading
+                   if sign in " -_" or unicodedata.category(sign)[0] in "LNM")
+
+
+def _dead_links(markdown):
+    """Links to a heading that is not there, and to a file of the repository that is not there."""
+    prose = re.sub(r"^```.*?^```", "", markdown, flags=re.S | re.M)
+    anchors = {_heading_anchor(heading) for heading in re.findall(r"^#+ (.+)$", prose, re.M)}
+    files = re.findall(r'(?:src="|\]\()((?!https?:|#|mailto:)[^")\s#]+)', prose)
+    return ([link for link in re.findall(r"\]\(#([^)]+)\)", prose) if link not in anchors]
+            + [name for name in files if not os.path.exists(os.path.join(ROOT, name))])
+
+
+def test_every_link_inside_a_readme_leads_somewhere():
+    """A heading is translated in one place and linked from another, and a link to nothing only does nothing
+    when it is clicked. The canary has one of each kind."""
+    planted = "## Two words (here)\n[a](#two-words-here) [b](#two-words) [c](LICENSE) [d](no/such.png)\n"
+    check("canary: the dead link and the missing file are found, the two that work are not",
+          _dead_links(planted) == ["two-words", "no/such.png"], f"({_dead_links(planted)})")
+    for path in sorted(glob.glob(os.path.join(ROOT, "README*.md"))):
+        dead = _dead_links(_read(path))
+        check(f"{os.path.basename(path)}: every link inside it leads somewhere", not dead, f"({dead[:4]})")
 
 
 def test_both_readmes_list_every_job_the_ci_workflow_runs():
