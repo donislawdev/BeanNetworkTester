@@ -60,7 +60,11 @@ env:
   # 6.12.1 wheel on 2026-12-28; GLib and the C libraries are on every image). And one
   # font: without any, every letter is a box of the same width and no text can be measured.
   WINDOW_LIBRARIES: >-
-    libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core
+    libegl1 libgl1 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core libxkbcommon0
+  # The same without what the Linux package brings itself: one of those installed here
+  # would hide that the package has lost it. release.yml writes the same list.
+  DESKTOP_LIBRARIES: >-
+    libegl1 libgl1 libdbus-1-3 libfontconfig1 libfreetype6 fonts-dejavu-core
 
 jobs:
   # Three quick gates on one runner. A job each cost three places in the queue of an
@@ -790,7 +794,7 @@ jobs:
       - name: Xvfb, the X tools and the libraries of a desktop
         run: |
           # shellcheck disable=SC2086 # a list of names: it has to come apart
-          bash tools/ci_apt_install.sh xvfb x11-utils desktop-file-utils $WINDOW_LIBRARIES
+          bash tools/ci_apt_install.sh xvfb x11-utils desktop-file-utils $DESKTOP_LIBRARIES
       - name: The package as a person runs it (CLI, repro line, user files, window)
         run: |
           timeout 300 xvfb-run -a --server-args="-screen 0 1280x800x24" \

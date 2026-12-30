@@ -12334,8 +12334,8 @@ MUTATIONS = [
     {
         "label": "linux bundle: a bundle without _ssl passes",
         "file": "tools/linux_bundle.py",
-        "old": "\"libebpfdivert.so\", \"_ssl.\")\n",
-        "new": "\"libebpfdivert.so\")\n",
+        "old": "\"libebpfdivert.so\", \"_ssl.\", ",
+        "new": "\"libebpfdivert.so\", ",
         "test": "test_a_bundle_missing_what_it_must_carry_fails",
     },
     {

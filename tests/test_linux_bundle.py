@@ -2,6 +2,7 @@
 and the check CI runs on the package it built. The check is proven able to fail on
 each thing it looks for (a tool that cannot fail proves nothing)."""
 import os
+import re
 import sys
 
 import pytest
@@ -14,6 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import linux_bundle                                          # noqa: E402
 
 GOOD = ("_internal/libX11.so.6", "_internal/libxcb-cursor.so.0", "_internal/libpython3.15.so.1.0",
+        "_internal/libxkbcommon.so.0", "_internal/libxkbcommon-x11.so.0",
         "_internal/pydivert/bpf/libebpfdivert.so",
         "_internal/PySide6/Qt/lib/libQt6Core.so.6",
         "_internal/python3.15/lib-dynload/_ssl.cpython-315-x86_64-linux-gnu.so")
@@ -116,7 +118,7 @@ def test_a_link_to_nothing_is_found(tmp_path):
 def test_a_bundle_missing_what_it_must_carry_fails(tmp_path):
     # Written out, not read from MUST_CARRY: a part dropped from the list would
     # otherwise drop out of this test too (a mutation measured exactly that).
-    for part in ("libebpfdivert.so", "_ssl."):
+    for part in ("libebpfdivert.so", "_ssl.", "libxcb-cursor.so", "libxkbcommon.so", "libxkbcommon-x11.so"):
         folder = _bundle(tmp_path / part, [n for n in GOOD if part not in n])
         found = linux_bundle.problems(folder)
         check(f"no {part}: caught", found == [f"does not carry {part}"], f"({found})")
@@ -129,6 +131,27 @@ def test_libraries_the_bundle_keeps_are_not_mistaken_for_the_systems():
         check(f"{name} stays", not linux_bundle.taken_from_system(name) and not linux_bundle.not_needed(name))
     check("a path is judged by its file name",
           linux_bundle.taken_from_system("/x/_internal/libfreetype.so.6"))
+
+
+def _installed_for_the_package(workflow):
+    """What a workflow installs before it starts the package, without the tools of the test itself."""
+    text = re.sub(r"\\\n *", "", workflow)
+    lists = dict(re.findall(r"^  (\w+): >-\n +(.+)$", text, re.MULTILINE))
+    line, = re.findall(r"ci_apt_install\.sh xvfb x11-utils desktop-file-utils (.+)", text)
+    return re.sub(r"\$(\w+)", lambda name: lists[name[1]], line).split()
+
+
+def test_the_package_is_started_beside_what_a_desktop_has_and_nothing_it_brings_itself():
+    """Two workflows start it, each with a list of its own. A library the package brings, installed there as
+    well, hides that the package has lost it: seen in a review, the two lists were not the same."""
+    lists = []
+    for name in ("ci.yml", "release.yml"):
+        with open(os.path.join(ROOT, ".github", "workflows", name), encoding="utf-8") as file:
+            lists.append(_installed_for_the_package(file.read()))
+    assert lists[0] == lists[1] and len(lists[0]) > 4
+    assert not [package for package in lists[0] if package.startswith(("libxcb", "libxkbcommon", "libx11"))]
+    planted = "env:\n  SOME: >-\n    libegl1 libxkbcommon0\n  bash tools/ci_apt_install.sh xvfb x11-utils desktop-file-utils $SOME\n"
+    assert _installed_for_the_package(planted) == ["libegl1", "libxkbcommon0"]
 
 
 def test_a_wrong_command_line_is_refused(capsys):

@@ -83,7 +83,7 @@ kernel-mode driver (WinDivert)** to do so. Running it interrupts connectivity on
 machine by design - that is the tool working, not a vulnerability. Issues in the driver
 itself belong upstream: https://github.com/basil00/WinDivert.
 
-The program has **no telemetry** and sends nothing on its own. These tools on the Tools tab send,
+The program has **no telemetry** and sends nothing on its own. These tools on the Tools page send,
 and only while the user runs them:
 
 - **Ping** sends echo requests to the address the user types.

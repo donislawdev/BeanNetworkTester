@@ -37,7 +37,9 @@ Qt programs ask for, and libxkbcommon, whose two halves only work in the same ve
 library only imports when it can (``shutil``, ``zipfile``, ``uuid``).
 
 ``MUST_CARRY`` are the parts a package without them would ship broken: pydivert's
-``libebpfdivert.so`` for any capture, and ``_ssl`` for the TLS rows.
+``libebpfdivert.so`` for any capture, ``_ssl`` for the TLS rows, and the libraries the window
+asks for that a desktop may not have. The runner that builds the package can have them, so
+starting it there does not show that they are missing.
 
     python tools/linux_bundle.py check dist/BeanNetworkTester
 """
@@ -67,7 +69,7 @@ NOT_NEEDED_LIBRARIES = ("liblzma.so", "libuuid.so", "libgbm.so", "libdrm.so", "l
 CARRIED = {"libpython3": "Python", "libffi.so": "libffi", "libz.so": "zlib", "libzstd.so": "Zstandard",
            "libX11": "X.Org libraries", "libxcb-": "X.Org libraries", "libxkbcommon": "X.Org libraries"}
 
-MUST_CARRY = ("libebpfdivert.so", "_ssl.")
+MUST_CARRY = ("libebpfdivert.so", "_ssl.", "libxcb-cursor.so", "libxkbcommon.so", "libxkbcommon-x11.so")
 
 
 def taken_from_system(name):
@@ -148,7 +150,7 @@ def main(argv=None):
         print(f"linux bundle: {line}", file=sys.stderr)
     if not found:
         print(f"linux bundle: {len(libraries(argv[1]))} libraries, none of them the system's own, "
-              f"libebpfdivert and _ssl present, starts with glibc {'.'.join(map(str, GLIBC))} or newer")
+              f"nothing it needs is missing, starts with glibc {'.'.join(map(str, GLIBC))} or newer")
     return 1 if found else 0
 
 
