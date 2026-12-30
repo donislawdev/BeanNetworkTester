@@ -19,20 +19,20 @@
   <table>
     <tr><th>NEWT में</th><th>विंडो में सेटिंग</th><th>फ़्लैग</th></tr>
     <tr><td>लेटेंसी (Latency)</td><td>{{app.fields.latency}}, और बदलती देरी के लिए {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>बैंडविड्थ (Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>कतार (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>पैकेट लॉस (Packet loss)</td><td>{{app.fields.loss}}, और लगातार होने वाले लॉस के लिए {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>बैंडविड्थ (Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>कतार (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>पैकेट लॉस (Packet loss)</td><td>{{app.fields.loss}}, और लगातार होने वाले लॉस के लिए {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>क्रम बदलना (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>त्रुटियाँ (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>कनेक्शन टूटना और जुड़ना</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>IP पते से फ़िल्टर</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>प्रोटोकॉल से फ़िल्टर</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} या {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>कनेक्शन टूटना और जुड़ना</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>IP पते से फ़िल्टर</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>प्रोटोकॉल से फ़िल्टर</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} या {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>स्पीड।</strong> स्पीड लिमिट फ़ील्ड KB/s में हैं, जहाँ K = 1024: 122 लगभग 1 Mbit/s है और 1221 लगभग 10 Mbit/s। <a href="../windows-ke-liye-netem/">netem वाले पेज</a> पर एक लंबी तालिका है।</li>
-    <li><strong>कतार।</strong> {{app.fields.buffer}} मिलीसेकंड में एक समय है, पैकेटों की संख्या नहीं।</li>
-    <li><strong>क्रम बदलना।</strong> क्रम बदलने का कोई प्रतिशत नहीं है। एक स्पाइक किसी एक पैकेट को रोक लेता है, ताकि उसके बाद भेजे गए पैकेट उससे आगे निकल जाएँ, और {{app.app.tabs.statistics}} पेज पर क्रम से बाहर पैकेटों का काउंटर दिखाता है कि ऐसा सच में हुआ या नहीं।</li>
-    <li><strong>दोनों दिशाएँ।</strong> हर मान जाते और आते, दोनों समय लागू होता है, इसलिए <code>--latency 100</code> किसी ping में लगभग 200 ms जोड़ता है। हर दिशा के लिए अलग मान चाहिए तो {{app.fields.asym}} पर टिक करें, या <code>--asym</code> और <code>-up</code> पर ख़त्म होने वाले फ़्लैग जोड़ें।</li>
+    <li><strong>कतार।</strong> {{app.win.link.buffer}} मिलीसेकंड में एक समय है, पैकेटों की संख्या नहीं।</li>
+    <li><strong>क्रम बदलना।</strong> क्रम बदलने का कोई प्रतिशत नहीं है। एक स्पाइक किसी एक पैकेट को रोक लेता है, ताकि उसके बाद भेजे गए पैकेट उससे आगे निकल जाएँ, और {{app.win.page.live}} पेज पर क्रम से बाहर पैकेटों का काउंटर दिखाता है कि ऐसा सच में हुआ या नहीं।</li>
+    <li><strong>दोनों दिशाएँ।</strong> हर मान जाते और आते, दोनों समय लागू होता है, इसलिए <code>--latency 100</code> किसी ping में लगभग 200 ms जोड़ता है। हर दिशा के लिए अलग मान चाहिए तो {{app.win.name.asym}} पर टिक करें, या <code>--asym</code> और <code>-up</code> पर ख़त्म होने वाले फ़्लैग जोड़ें।</li>
   </ul>
   <p>NEWT का एक आम लिंक एक ही कमांड में, दो मिनट के लिए एक प्रोग्राम पर निशाना साधते हुए:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

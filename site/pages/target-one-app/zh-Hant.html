@@ -5,7 +5,7 @@
 
 <section>
   <h2>按處理程序</h2>
-  <p>在<strong>{{app.fields.target_process}}</strong>中輸入一個名稱，或者傳入 <code>--target</code>。僅寫名稱時按片段匹配，所以 <code>chrome</code> 會匹配 <code>chrome.exe</code>：</p>
+  <p>在<strong>{{app.win.name.target}}</strong>中輸入一個名稱，或者傳入 <code>--target</code>。僅寫名稱時按片段匹配，所以 <code>chrome</code> 會匹配 <code>chrome.exe</code>：</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>它會跟隨處理程序樹，這對會派生子處理程序的程式很重要：瀏覽器為每個分頁開啟一個處理程序，這些處理程序也會受到影響。</p>
   <p>這個欄位可以接受不止一個名稱，也可以同時接受不止一種內容：</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>不應忽視的警告</h2>
-  <p>在開啟影響、沒有可瞄準的目標且沒有時間限制的情況下啟動，視窗和命令列都會提示：這會影響這台機器上的每個連線。這是警告，而不是拒絕，有時這正是你想要的。如果不是，請設定目標或 <code>--duration</code>，而{{app.buttons.stop}}始終會把一切恢復原狀。</p>
+  <p>在開啟影響、沒有可瞄準的目標且沒有時間限制的情況下啟動，視窗和命令列都會提示：這會影響這台機器上的每個連線。這是警告，而不是拒絕，有時這正是你想要的。如果不是，請設定目標或 <code>--duration</code>，而<strong>{{app.win.bar.stop}}</strong>始終會把一切恢復原狀。</p>
 </section>
 
 <section class="closing">

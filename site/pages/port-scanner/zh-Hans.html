@@ -1,13 +1,16 @@
 <section class="hero">
   <h1>另一台电脑的哪些端口有响应？</h1>
-  <p class="lead">端口扫描器会逐个端口地询问一台电脑，看那里是否有东西响应。{{app.app.tabs.tools}} 选项卡上的 {{app.tools.portscan.tab}} 工具通过 TCP 和 UDP 完成这件事，在窗口中操作，适用于 Windows 和 Linux，并用平实的话说明结果的含义。只扫描你有权测试的电脑：安全软件和网络管理员能看到扫描。</p>
+  <p class="lead">端口扫描器会逐个端口地询问一台电脑，看那里是否有东西响应。{{app.app.tabs.tools}} 页面上的 {{app.tools.portscan.tab}} 工具通过 TCP 和 UDP 完成这件事，在窗口中操作，适用于 Windows 和 Linux，并用平实的话说明结果的含义。只扫描你有权测试的电脑：安全软件和网络管理员能看到扫描。</p>
 </section>
 
 <section>
   <h2>如何进行扫描</h2>
   <ol>
-    <li>打开 {{app.app.tabs.tools}} 选项卡，再打开 {{app.tools.group.network}} 和 {{app.tools.portscan.tab}}。</li>
-    <li>输入那台电脑的地址或名称，以及端口，写法和控制页上一样：<code>22</code>、<code>80, 443</code> 或 <code>8000-8100</code>。也可以用 <strong>{{app.tools.portscan.common}}</strong>（常见服务和开发服务器）、<strong>{{app.tools.portscan.well_known}}</strong> 或 <strong>{{app.tools.portscan.all}}</strong> 来填写。</li>
+    <li>打开 {{app.app.tabs.tools}} 页面，再打开 {{app.tools.group.network}} 和 {{app.tools.portscan.tab}}。</li>
+    <li>输入那台电脑的地址或名称，以及端口，写法和 {{app.win.page.simulation}} 页面上一样：<code>22</code>、<code>80, 443</code> 或
+    <code>8000-8100</code>。也可以用
+    <strong>{{app.tools.portscan.common}}</strong>（常见服务和开发服务器）、<strong>{{app.tools.portscan.well_known}}</strong>
+    或 <strong>{{app.tools.portscan.all}}</strong> 来填写。</li>
     <li>勾选 <strong>{{app.tools.portscan.tcp}}</strong>、<strong>{{app.tools.portscan.udp}}</strong> 或两者，然后按 <strong>{{app.tools.portscan.scan}}</strong>。<strong>{{app.tools.common.stop}}</strong> 会提前结束扫描，只保留已经问过的端口。</li>
   </ol>
   <p>相邻且结果相同的端口合为一行，旁边是该端口通常承载的服务，表格上方的一行会说明结果的含义。</p>

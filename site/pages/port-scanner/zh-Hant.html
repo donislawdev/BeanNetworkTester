@@ -1,13 +1,16 @@
 <section class="hero">
   <h1>另一台電腦的哪些連接埠有回應？</h1>
-  <p class="lead">連接埠掃描器會逐一詢問一台電腦的連接埠，看那裡是否有東西回應。{{app.app.tabs.tools}} 分頁上的 {{app.tools.portscan.tab}} 工具透過 TCP 與 UDP 完成這件事，在視窗中操作，適用於 Windows 與 Linux，並用淺白的話說明結果的意思。只掃描你有權測試的電腦：安全軟體與網路管理員看得到掃描。</p>
+  <p class="lead">連接埠掃描器會逐一詢問一台電腦的連接埠，看那裡是否有東西回應。{{app.app.tabs.tools}} 頁面上的 {{app.tools.portscan.tab}} 工具透過 TCP 與 UDP 完成這件事，在視窗中操作，適用於 Windows 與 Linux，並用淺白的話說明結果的意思。只掃描你有權測試的電腦：安全軟體與網路管理員看得到掃描。</p>
 </section>
 
 <section>
   <h2>如何進行掃描</h2>
   <ol>
-    <li>打開 {{app.app.tabs.tools}} 分頁，再打開 {{app.tools.group.network}} 與 {{app.tools.portscan.tab}}。</li>
-    <li>輸入那台電腦的位址或名稱，以及連接埠，寫法和控制頁上一樣：<code>22</code>、<code>80, 443</code> 或 <code>8000-8100</code>。也可以用 <strong>{{app.tools.portscan.common}}</strong>（常見服務與開發伺服器）、<strong>{{app.tools.portscan.well_known}}</strong> 或 <strong>{{app.tools.portscan.all}}</strong> 來填入。</li>
+    <li>打開 {{app.app.tabs.tools}} 頁面，再打開 {{app.tools.group.network}} 與 {{app.tools.portscan.tab}}。</li>
+    <li>輸入那台電腦的位址或名稱，以及連接埠，寫法和 {{app.win.page.simulation}} 頁面上一樣：<code>22</code>、<code>80, 443</code> 或
+    <code>8000-8100</code>。也可以用
+    <strong>{{app.tools.portscan.common}}</strong>（常見服務與開發伺服器）、<strong>{{app.tools.portscan.well_known}}</strong>
+    或 <strong>{{app.tools.portscan.all}}</strong> 來填入。</li>
     <li>勾選 <strong>{{app.tools.portscan.tcp}}</strong>、<strong>{{app.tools.portscan.udp}}</strong> 或兩者，然後按下 <strong>{{app.tools.portscan.scan}}</strong>。<strong>{{app.tools.common.stop}}</strong> 會提早結束掃描，只保留已經詢問過的連接埠。</li>
   </ol>
   <p>相鄰且結果相同的連接埠合為一列，旁邊是該連接埠通常承載的服務，表格上方的一行會說明結果的意思。</p>

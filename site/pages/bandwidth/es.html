@@ -6,9 +6,9 @@
 <section>
   <h2>En la ventana</h2>
   <ol class="steps">
-    <li>Pon <strong>{{app.fields.target_process}}</strong> en tu aplicación.</li>
-    <li>Rellena <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> o ambos, en KB/s. Deja un campo en 0 para no tocar ese sentido.</li>
-    <li>Pulsa <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Pon <strong>{{app.win.name.target}}</strong> en tu aplicación.</li>
+    <li>Rellena <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> o ambos, en KB/s. Deja un campo en 0 para no tocar ese sentido.</li>
+    <li>Pulsa <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>La cola importa tanto como el límite</h2>
-  <p>Un límite de velocidad necesita un lugar donde poner los paquetes que todavía no caben. Eso es el ajuste <strong>{{app.fields.buffer}}</strong>, en milisegundos, y se comporta como la cola de una caja de supermercado:</p>
+  <p>Un límite de velocidad necesita un lugar donde poner los paquetes que todavía no caben. Eso es el ajuste <strong>{{app.win.link.buffer}}</strong>, en milisegundos, y se comporta como la cola de una caja de supermercado:</p>
   <ul>
     <li><strong>Una cola corta</strong> significa que los paquetes se tiran en cuanto la línea se llena. Tu aplicación ve pérdida y reacciona rápido.</li>
     <li><strong>Una cola larga</strong> significa que no se tira nada, pero todo espera. Tu aplicación ve que la conexión se vuelve cada vez más lenta en lugar de fallar, el efecto de una línea doméstica congestionada y la razón por la que una videollamada se degrada mientras sigue una descarga.</li>

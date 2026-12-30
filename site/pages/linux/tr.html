@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>Her sayı bire bir taşınmaz. netem yalnızca arayüzden çıkanı geciktirir, bu araç ise iki yönü de yakalar; bu yüzden <code>--latency 100</code> gidiş-dönüş süresine yaklaşık 200 ms ekler: yalnızca çıkanı geciktirmek için <code>--filter out</code> ekleyin. netem hızı saniyede bit cinsindendir, buradaki hız sınırı ise KB/s cinsinden. Her farkı <a href="../windows-icin-netem/">netem sayfası</a> açıklar.</p>
 </section>
@@ -38,7 +38,9 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>Neye ihtiyaç duyar</h2>
   <ul>
-    <li><strong>Sürümler sayfasındaki paket</strong>: kendi Python'u ve Tk'si olan bir <code>.tar.gz</code>. Ubuntu 24.04 üzerinde derlenir, x86_64 için Ubuntu 24.04 ve 26.04 üzerinde denetlenir ve glibc 2.38 ya da daha yenisini ister.</li>
+    <li><strong>Sürümler sayfasındaki paket</strong>: kendi Python'u ve Qt'si olan bir
+    <code>.tar.gz</code>. Debian 12 üzerinde derlenir, x86_64 için Ubuntu 24.04 ve 26.04 üzerinde
+    denetlenir ve glibc 2.35 ya da daha yenisini ister.</li>
     <li><strong>Çekirdek</strong>: BTF ile derlenmiş Linux 5.10 ya da daha yenisi. Yakalama eBPF üzerinde çalışır.</li>
     <li><strong>Root</strong> ya da CAP_BPF, CAP_PERFMON, CAP_NET_ADMIN ve CAP_NET_RAW yetkinlikleri. Pencere, masaüstünün kendi iletişim kutusunda bir yöneticinin parolasını sorar; komut satırı <code>sudo</code> ister; <code>--simulate</code> ise ikisini de istemez.</li>
   </ul>
@@ -51,7 +53,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>Ağ araçları Linux'ta da çalışır</h2>
-  <p>{{app.app.tabs.tools}} sekmesi bir testten önceki ve test sırasındaki soruları yanıtlar: {{app.tools.ping.tab}} (grafikli sürekli ping), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (çekirdeğin her bağlantı için tuttukları, <code>ss -ti</code> komutunun gösterdiği gibi) ve {{app.tools.adapters.tab}} (<code>ip addr</code> ve <code>ip route</code> komutlarının gösterdiği gibi). {{app.tools.tcphealth.tab}} ve {{app.tools.adapters.tab}} <code>sudo</code> istemez; {{app.tools.ping.tab}} ise onu yalnızca sistemin grubunuza ping göndermeye izin vermediği yerde ister, Ubuntu 24.04'te olduğu gibi.</p>
+  <p>{{app.app.tabs.tools}} sayfası bir testten önceki ve test sırasındaki soruları yanıtlar: {{app.tools.ping.tab}} (grafikli sürekli ping), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (çekirdeğin her bağlantı için tuttukları, <code>ss -ti</code> komutunun gösterdiği gibi) ve {{app.tools.adapters.tab}} (<code>ip addr</code> ve <code>ip route</code> komutlarının gösterdiği gibi). {{app.tools.tcphealth.tab}} ve {{app.tools.adapters.tab}} <code>sudo</code> istemez; {{app.tools.ping.tab}} ise onu yalnızca sistemin grubunuza ping göndermeye izin vermediği yerde ister, Ubuntu 24.04'te olduğu gibi.</p>
 </section>
 
 <section>

@@ -11,8 +11,17 @@ from .times import lasted
 THROUGHPUT = Chart("throughput", (Series("down", "stats.download", "chart_down"),
                                   Series("up", "stats.upload", "chart_up")))
 
+NOW, TOTAL = "win.live.now", "win.live.total"
+# The large numbers: (id, name, icon, since when, its tip or "")
+LARGE = (("down", "stats.download", "arrow_down", NOW, "tips.stat_down"),
+         ("up", "stats.upload", "arrow_up", NOW, "tips.stat_up"),
+         ("queue", "win.live.waiting", "queue", NOW, "tips.stat_queue"),
+         ("seen", "stats.packets", "nodes", TOTAL, "tips.stat_seen"),
+         ("lost", "win.live.lost", "alert", TOTAL, "tips.eff_loss"),
+         ("data", "win.live.data", "file", TOTAL, ""))
+
 # (heading, one sentence, ((counter, name, the end of its tip's key), ...))
-_GROUPS = (
+GROUPS = (
     ("win.count.random", "win.count.random_about", (
         ("drop_loss", "win.count.loss", "loss"), ("loss_bursts", "win.count.runs", "loss_runs"),
         ("corrupted", "stats.corrupted", "corrupted"), ("duplicated", "stats.duplicated", "duplicated"),
@@ -28,15 +37,15 @@ _GROUPS = (
         ("drop_overflow", "stats.overflow", "overflow"), ("drop_send", "stats.send_failed", "send_failed"),
         ("drop_shutdown", "stats.shutdown_dropped", "shutdown"))),
 )
-_OVERLOAD = (("kernel_bypassed", "stats.kernel_bypassed", "kernel_bypassed"),
-             ("driver_dropped", "stats.driver_dropped", "driver_dropped"))
+OVERLOAD = (("kernel_bypassed", "stats.kernel_bypassed", "kernel_bypassed"),
+            ("driver_dropped", "stats.driver_dropped", "driver_dropped"))
 
 
 def groups():
     """The counters of this system: only Linux counts what its driver let past or dropped."""
-    *others, (title, about, own) = _GROUPS
+    *others, (title, about, own) = GROUPS
     if capture_backend.current().counts_overload:
-        own += _OVERLOAD
+        own += OVERLOAD
     return (*others, (title, about, own))
 
 

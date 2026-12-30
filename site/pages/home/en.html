@@ -14,10 +14,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="A live ping losing packets and gaining delay while the tool is running">
-  <figcaption>Adding delay and packet loss to a running connection.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="The {{app.win.page.simulation}} page: cards of ready networks such as 4G, weak WiFi and a train, with speed, latency and loss below them"></a>
+  <figcaption>Choose a network to imitate, change its values if you like, and start the session.</figcaption>
 </figure>
 
 <section>
@@ -61,7 +61,8 @@
     <li>Download the zip from the releases page and unpack it anywhere.</li>
     <li>Start <code>BeanNetworkTester.exe</code>. It asks for administrator rights by itself, because
     capturing traffic needs them.</li>
-    <li>Pick a ready profile such as "{{app.presets.3g}}", press START, and use your app.</li>
+    <li>Pick a ready network such as "{{app.presets.3g}}", press <strong>{{app.win.bar.start}}</strong>,
+    and use your app.</li>
   </ol>
   <p>On Linux it runs too, from a .tar.gz package. <a href="simulate-network-on-linux/">Bad network on Linux</a> says what it needs and what works differently there.</p>
   <p>There is a text mode in the same file, so the whole thing also runs in a pipeline.
@@ -73,13 +74,19 @@
 
 <section>
   <h2>Network tools in the same window</h2>
-  <p>The {{app.app.tabs.tools}} tab answers the questions that come before and after a test, with no second program to install:</p>
+  <p>The {{app.app.tabs.tools}} page answers the questions that come before and after a test, with no second program to install:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="continuous-ping/">a continuous ping</a> with a chart, jitter and packet loss.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="port-scanner/">a TCP and UDP port scanner</a> for another computer.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="nat-type-test/">a NAT type test</a>, and a check of the TURN server your calls use.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> and <strong>{{app.tools.portcheck.tab}}</strong>: <a href="which-program-uses-a-port/">which program holds a port</a> on this computer, and whether a port is free.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="The {{app.app.tabs.tools}} page: the tools in groups, each with one sentence about what it does"></a>
+    <figcaption>The tools need no session. None of them sends anything until you press its button.</figcaption>
+  </figure>
   <p>Coming from another tool? See the pages on <a href="clumsy-alternative/">Clumsy</a>, <a href="netem-for-windows/">netem</a> and <a href="newt-alternative/">NEWT</a>.</p>
 </section>
 

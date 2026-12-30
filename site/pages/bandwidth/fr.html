@@ -6,9 +6,9 @@
 <section>
   <h2>Dans la fenêtre</h2>
   <ol class="steps">
-    <li>Réglez <strong>{{app.fields.target_process}}</strong> sur votre application.</li>
-    <li>Renseignez <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> ou les deux, en KB/s. Laissez un champ à 0 pour ne pas toucher à ce sens.</li>
-    <li>Appuyez sur <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Réglez <strong>{{app.win.name.target}}</strong> sur votre application.</li>
+    <li>Renseignez <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> ou les deux, en KB/s. Laissez un champ à 0 pour ne pas toucher à ce sens.</li>
+    <li>Appuyez sur <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>La file d’attente compte autant que la limite</h2>
-  <p>Une limite de débit a besoin d’un endroit où mettre les paquets qui ne passent pas encore. C’est le réglage <strong>{{app.fields.buffer}}</strong>, en millisecondes, et il se comporte comme la file d’attente d’une caisse de supermarché :</p>
+  <p>Une limite de débit a besoin d’un endroit où mettre les paquets qui ne passent pas encore. C’est le réglage <strong>{{app.win.link.buffer}}</strong>, en millisecondes, et il se comporte comme la file d’attente d’une caisse de supermarché :</p>
   <ul>
     <li><strong>Une file courte</strong> signifie que les paquets sont jetés dès que la ligne est pleine. Votre application voit de la perte et réagit vite.</li>
     <li><strong>Une file longue</strong> signifie que rien n’est jeté, mais que tout attend. Votre application voit la connexion devenir de plus en plus lente au lieu d’échouer : c’est l’effet d’une ligne domestique congestionnée et la raison pour laquelle un appel vidéo se dégrade pendant qu’un téléchargement continue.</li>

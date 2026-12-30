@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>Cu fila {{app.app.tabs.tools}}</h2>
-  <p>Fila <strong>{{app.app.tabs.tools}}</strong> răspunde la aceleași întrebări fără consolă:</p>
+  <h2>Cu pagina {{app.app.tabs.tools}}</h2>
+  <p>Pagina <strong>{{app.app.tabs.tools}}</strong> răspunde la aceleași întrebări fără consolă:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> listează fiecare socket TCP și UDP din calculator, ca <code>netstat -ano</code>: ce ascultă, ce e conectat, în ce stare se află și ce program îl deține. Nu are nevoie de sesiune. Caută cu <code>lport:8080</code> sau <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> pune întrebarea pe care a pus-o serverul tău: poate un program să folosească acest port? Scrie 8080, o listă ca <code>80, 443</code> sau un interval ca <code>9000-9100</code> și apasă <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> verifică fiecare port de la 1 la 65535. Fiecare port este încercat pentru TCP și UDP, în IPv4 și IPv6, și marcat <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (cu programul și PID-ul lui) sau <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>După ce afli cine îl ține</h2>
-  <p>Fă clic dreapta pe un rând din oricare tabel ca să țintești programul care ține portul. Asta doar completează câmpul țintă, iar nimic nu se schimbă până nu apeși <strong>{{app.buttons.start}}</strong>. Pasul următor este în <a href="../tinteste-o-aplicatie/">țintirea unei singure aplicații</a>.</p>
+  <p>Fă clic dreapta pe un rând din oricare tabel ca să țintești programul care ține portul. Asta doar completează câmpul țintă, iar nimic nu se schimbă până nu apeși <strong>{{app.win.bar.start}}</strong>. Pasul următor este în <a href="../tinteste-o-aplicatie/">țintirea unei singure aplicații</a>.</p>
 </section>
 
 <section>

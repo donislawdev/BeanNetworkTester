@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Jaký mám typ NAT a spojí se hovor?</h1>
-  <p class="lead">Videohovory, hry a aplikace WebRTC spojí dvě zařízení přímo, když to routery mezi nimi dovolí, a když ne, přejdou na přenosový server, server TURN. Nástroj {{app.tools.nat.tab}} na kartě {{app.app.tabs.tools}} vám za pár sekund řekne, který případ platí pro vaši síť, přímo z vašeho počítače.</p>
+  <p class="lead">Videohovory, hry a aplikace WebRTC spojí dvě zařízení přímo, když to routery mezi nimi dovolí, a když ne, přejdou na přenosový server, server TURN. Nástroj {{app.tools.nat.tab}} na stránce {{app.app.tabs.tools}} vám za pár sekund řekne, který případ platí pro vaši síť, přímo z vašeho počítače.</p>
 </section>
 
 <section>
   <h2>Jak ho spustit</h2>
   <ol>
-    <li>Otevřete kartu {{app.app.tabs.tools}}, potom {{app.tools.group.network}} a {{app.tools.nat.tab}}.</li>
+    <li>Otevřete stránku {{app.app.tabs.tools}}, potom {{app.tools.group.network}} a {{app.tools.nat.tab}}.</li>
     <li>Server STUN a server TURN už jsou vyplněné (servery Cloudflare). Pokud vaše hovory používají jiné, napište své.</li>
     <li>Stiskněte <strong>{{app.tools.nat.start}}</strong>. Za pár sekund se tabulka zaplní a řádek nad ní shrne výsledek obyčejnými slovy.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Zda router pustí dovnitř datagramy z adresy, na kterou tento počítač nic neposlal (filtrování).</li>
     <li>Nic o jediném routeru, když je za ním další NAT. Za NATem poskytovatele nebo za VPN popisuje výsledek celý ten řetězec.</li>
-    <li>Na routeru nic nečte ani nemění. Oba servery vidí veřejnou adresu vaší sítě a <strong>{{app.tools.nat.copy}}</strong> zkopíruje tabulku anglicky i s touto adresou.</li>
+    <li>Na routeru nic nečte ani nemění. Oba servery vidí veřejnou adresu vaší sítě a <strong>{{app.tools.common.copy}}</strong> zkopíruje tabulku anglicky i s touto adresou.</li>
   </ul>
 </section>
 
 <section>
   <h2>Potom vyzkoušejte hovor na špatné síti</h2>
-  <p>Jakmile víte, kudy hovor jde, stránka ovládání může namířit zpoždění a ztráty jen na jeho část: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} nebo {{app.fields.call_media}}. Tak uvidíte, zda hovor přežije pomalé ověřování spojení, aniž by utrpěl zvuk a obraz, nebo naopak. Zbytek cílení popisuje stránka <a href="../cileni-na-jednu-aplikaci/">cílení na jednu aplikaci</a>.</p>
-  <p>Zda se hovor nebo hra spojí za routerem, který pouští dovnitř jen odpovědi, zjistíte zapnutím <strong>{{app.fields.nat_filter}}</strong> v části {{app.frames.advanced}}. Zda hovor najde jinou cestu, když je jedna zablokovaná, ukáže <a href="../scenare-v-case/">žebřík pro hovory</a>.</p>
+  <p>Jakmile víte, kudy hovor jde, stránka {{app.win.page.simulation}} může namířit zpoždění a ztráty
+  jen na jeho část: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} nebo
+  {{app.fields.call_media}}. Tak uvidíte, zda hovor přežije pomalé ověřování spojení, aniž by utrpěl
+  zvuk a obraz, nebo naopak. Zbytek cílení popisuje stránka <a
+  href="../cileni-na-jednu-aplikaci/">cílení na jednu aplikaci</a>.</p>
+  <p>Zda se hovor nebo hra spojí za routerem, který pouští dovnitř jen odpovědi, zjistíte zapnutím <strong>{{app.win.name.nat_filter}}</strong> v části {{app.win.tab.block}}. Zda hovor najde jinou cestu, když je jedna zablokovaná, ukáže <a href="../scenare-v-case/">žebřík pro hovory</a>.</p>
 </section>
 
 <section class="closing">

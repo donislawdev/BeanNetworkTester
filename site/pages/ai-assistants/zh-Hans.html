@@ -30,7 +30,9 @@
 
 <section>
   <h2>或者用 uvx 从 PyPI 启动</h2>
-  <p>PyPI 上的 <code>beannetworktester</code> 包带有同一个程序，适用于 Windows x64 和 Linux x64（glibc 2.39 或更新，例如 Ubuntu 24.04）。如果你装了 uv，就不需要再安装别的东西。例如在 Claude Desktop 中，把下面的内容放进 <code>claude_desktop_config.json</code>：</p>
+  <p>PyPI 上的 <code>beannetworktester</code> 包带有同一个程序，适用于 Windows x64 和 Linux x64（glibc 2.35 或更新，例如
+  Ubuntu 22.04）。如果你装了 uv，就不需要再安装别的东西。例如在 Claude Desktop 中，把下面的内容放进
+  <code>claude_desktop_config.json</code>：</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +47,12 @@
 <section>
   <h2>两个开关</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>：助手能看到程序的状态和设置、哪些程序在使用网络及其地址和端口、它们的连接状况、你的网络适配器和代理设置（不含密码），以及某个端口是否空闲。它可以和你一起规划测试，但不能启动测试。</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>：助手还可以启动和停止测试，让它指定的程序、地址或端口的流量变慢或被阻断，并运行 {{app.app.tabs.tools}} 标签页中的 {{app.tools.ping.tab}}、{{app.tools.portscan.tab}} 和 {{app.tools.nat.tab}}。测试总是需要一个目标。会让助手应用本身也变慢的测试不会启动，除非你告诉助手可以。只有第一个开关打开时，这个开关才起作用。</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>：助手还可以启动和停止测试，让它指定的程序、地址或端口的流量变慢或被阻断，并运行 {{app.app.tabs.tools}} 页面中的 {{app.tools.ping.tab}}、{{app.tools.portscan.tab}} 和 {{app.tools.nat.tab}}。测试总是需要一个目标。会让助手应用本身也变慢的测试不会启动，除非你告诉助手可以。只有第一个开关打开时，这个开关才起作用。</p>
 </section>
 
 <section>
   <h2>它的测试在哪里运行，以及如何停止</h2>
-  <p>窗口打开时，助手的测试在窗口中运行：每个测试你都能看到，按 <strong>{{app.buttons.stop}}</strong> 就会结束它。模拟测试，以及助手要求在后台运行的测试，会作为单独的程序运行，窗口中的 <strong>{{app.buttons.stop}}</strong> 不会结束它们。窗口关闭时，Windows 上的真实测试需要助手应用以管理员身份运行，而在 Linux 上，系统可能在每次测试前询问你的密码。模拟测试两者都不需要。</p>
+  <p>窗口打开时，助手的测试在窗口中运行：每个测试你都能看到，按 <strong>{{app.win.bar.stop}}</strong> 就会结束它。模拟测试，以及助手要求在后台运行的测试，会作为单独的程序运行，窗口中的 <strong>{{app.win.bar.stop}}</strong> 不会结束它们。窗口关闭时，Windows 上的真实测试需要助手应用以管理员身份运行，而在 Linux 上，系统可能在每次测试前询问你的密码。模拟测试两者都不需要。</p>
   <p>关闭某个开关，或退出助手应用，会在一秒内停止它启动的测试。它的检查不再发送任何东西，不过已经发出的请求仍会等待回应。没有管理员权限（或 Linux 上的 root）时，有些检查看到的会少一些，助手会被告知是哪些，以便在计划中考虑，或告诉你需要改什么。</p>
 </section>
 

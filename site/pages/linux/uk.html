@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>Не всі числа переносяться один до одного. netem затримує лише те, що виходить з інтерфейсу, а цей інструмент перехоплює обидва напрямки, тож <code>--latency 100</code> додає до часу відповіді близько 200 мс: додайте <code>--filter out</code>, щоб затримувати лише вихідний трафік. Швидкість у netem задається в бітах за секунду, а обмеження швидкості тут - у КБ/с. Кожну різницю пояснює <a href="../netem-dlya-windows/">сторінка про netem</a>.</p>
 </section>
@@ -38,7 +38,9 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>Що потрібно</h2>
   <ul>
-    <li><strong>Пакет</strong> зі сторінки випусків, <code>.tar.gz</code> із власним Python і Tk. Його збирають на Ubuntu 24.04 і перевіряють на Ubuntu 24.04 та 26.04, для x86_64, і він потребує glibc 2.38 або новішої.</li>
+    <li><strong>Пакет</strong> зі сторінки випусків, <code>.tar.gz</code> із власним Python і Qt. Його
+    збирають на Debian 12 і перевіряють на Ubuntu 24.04 та 26.04, для x86_64, і він потребує glibc
+    2.35 або новішої.</li>
     <li><strong>Ядро</strong>: Linux 5.10 або новіше, зібране з BTF. Перехоплення працює на eBPF.</li>
     <li><strong>Root</strong> або можливості CAP_BPF, CAP_PERFMON, CAP_NET_ADMIN і CAP_NET_RAW. Вікно запитує пароль адміністратора у власному діалозі робочого столу, командному рядку потрібен <code>sudo</code>, а <code>--simulate</code> не потребує ні того, ні іншого.</li>
   </ul>
@@ -51,7 +53,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>Мережеві інструменти теж працюють у Linux</h2>
-  <p>Вкладка {{app.app.tabs.tools}} відповідає на питання до тесту і під час нього: {{app.tools.ping.tab}} (безперервний ping із графіком), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (те, що ядро зберігає для кожного з'єднання, як показує <code>ss -ti</code>) і {{app.tools.adapters.tab}} (як їх показують <code>ip addr</code> та <code>ip route</code>). {{app.tools.tcphealth.tab}} і {{app.tools.adapters.tab}} не потребують <code>sudo</code>, а {{app.tools.ping.tab}} потребує його лише там, де система не дозволяє вашій групі надсилати ping, як в Ubuntu 24.04.</p>
+  <p>Сторінка {{app.app.tabs.tools}} відповідає на питання до тесту і під час нього: {{app.tools.ping.tab}} (безперервний ping із графіком), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (те, що ядро зберігає для кожного з'єднання, як показує <code>ss -ti</code>) і {{app.tools.adapters.tab}} (як їх показують <code>ip addr</code> та <code>ip route</code>). {{app.tools.tcphealth.tab}} і {{app.tools.adapters.tab}} не потребують <code>sudo</code>, а {{app.tools.ping.tab}} потребує його лише там, де система не дозволяє вашій групі надсилати ping, як в Ubuntu 24.04.</p>
 </section>
 
 <section>

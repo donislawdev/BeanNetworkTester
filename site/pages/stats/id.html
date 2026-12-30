@@ -1,26 +1,34 @@
 <section class="hero">
   <h1>Penjelasan statistik, koneksi, dan file CSV</h1>
-  <p class="lead">Apa yang dihitung setiap penghitung di tab {{app.app.tabs.statistics}}, apa isi
-  setiap kolom di tab {{app.app.tabs.connections}}, dan apa yang ada di setiap file CSV yang disimpan
+  <p class="lead">Apa yang dihitung setiap penghitung di halaman {{app.win.page.live}}, apa isi
+  setiap kolom di halaman {{app.app.tabs.connections}}, dan apa yang ada di setiap file CSV yang disimpan
   program. Nama-nama dan kolom CSV dibaca dari program saat halaman ini dibuat.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Halaman {{app.win.page.live}} saat sesi berjalan: kecepatan saat ini, paket, porsi yang tidak terkirim, grafik, dan penghitung"></a>
+  <figcaption>Sesi yang meniru jaringan kafe yang ramai.</figcaption>
+</figure>
+
 <section>
-  <h2>Penghitung di tab {{app.app.tabs.statistics}}</h2>
-  <p>Unduhan, unggahan, dan antrean menunjukkan apa yang sedang terjadi saat ini; semua penghitung
-  lain menjumlahkan sejak sesi dimulai. Masing-masing juga punya kolom di CSV statistik, yang
-  disebutkan di bawah.</p>
+  <h2>Penghitung di halaman {{app.win.page.live}}</h2>
+  <p>Unduhan, unggahan, dan antrean menunjukkan apa yang sedang terjadi saat ini; semua penghitung lain
+  menjumlahkan sejak sesi dimulai. Jika sebuah penghitung juga punya kolom di CSV statistik, nama
+  kolomnya tertulis di bawahnya.</p>
   {{page.counter_reference}}
-  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}}, dan {{app.stats.send_failed}} adalah
-  paket yang hilang oleh alat itu sendiri, bukan gangguan yang Anda minta. Ketiganya menjaga hitungan
-  paket yang terlihat, terkirim, dan dibuang tetap jujur, tetapi bukan bagian dari kehilangan
-  efektif: jika salah satunya di atas nol, sebagian kehilangan yang Anda ukur berasal dari alat. Klik
-  kanan pada sebuah nilai untuk menyalinnya, atau gunakan {{app.buttons.copy_counters}} untuk
-  menyalin setiap baris seperti yang tampil di layar, berguna untuk laporan bug.</p>
+  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}}, dan {{app.stats.send_failed}} adalah paket
+  yang hilang oleh alat itu sendiri, bukan gangguan yang Anda minta. Ketiganya menjaga hitungan
+  paket yang terlihat, terkirim, dan dibuang tetap jujur, tetapi tidak dihitung dalam
+  <strong>{{app.win.live.lost}}</strong>: jika salah satunya di atas nol, sebagian kehilangan yang
+  Anda ukur berasal dari alat. Klik kanan pada sebuah nilai untuk menyalinnya, atau gunakan
+  {{app.win.live.copy_all}} untuk menyalin setiap baris seperti yang tampil di layar, berguna untuk
+  laporan bug.</p>
 </section>
 
 <section>
-  <h2>Kolom di tab {{app.app.tabs.connections}}</h2>
+  <h2>Kolom di halaman {{app.app.tabs.connections}}</h2>
   <p>Satu baris per koneksi, setiap kolom bisa diurutkan lewat judulnya, dan setiap judul membawa
   penjelasan yang sama sebagai tooltip.</p>
   {{page.column_reference}}
@@ -28,15 +36,17 @@
 
 <section>
   <h2>Ke mana file CSV disimpan</h2>
-  <p>{{app.buttons.export_csv}} di tab {{app.app.tabs.statistics}} menambahkan satu baris ke sebuah
-  file di folder Anda sendiri: <code>%LOCALAPPDATA%\BeanNetworkTester</code> di Windows,
-  <code>~/.config/BeanNetworkTester</code> untuk paket Linux, dan folder proyek saat dijalankan dari
-  kode sumber. Atur <code>BEAN_DATA_DIR</code> untuk menyimpannya di tempat lain. Setiap baris berisi
-  waktu, apakah penangkapan dipersempit, lalu penghitung-penghitung, dengan nama yang disebutkan di
-  atas.</p>
-  <p>Ekspor tabel, {{app.buttons.export_conns}} atau {{app.tools.sockets.export}} di alat-alat,
-  menanyakan tempat menyimpan dan menawarkan nama yang berisi tanggal dan jam, sehingga ekspor kedua
-  tidak menimpa yang pertama. Log menyebutkan jalur lengkap setiap file yang disimpan program.</p>
+  <p>{{app.buttons.export_csv}} di halaman {{app.win.page.live}} memungkinkan Anda memilih apa yang
+  disimpan: penghitung beserta detail sesi, kecepatan dari waktu ke waktu, atau peristiwa,
+  masing-masing ke file pilihan Anda. Untuk mengumpulkan beberapa saat dalam satu tabel, tombol ini
+  juga bisa menambahkan satu baris penghitung ke sebuah file di folder Anda sendiri:
+  <code>%LOCALAPPDATA%\BeanNetworkTester</code> di Windows, <code>~/.config/BeanNetworkTester</code>
+  untuk paket Linux, dan folder proyek saat dijalankan dari kode sumber. Atur
+  <code>BEAN_DATA_DIR</code> untuk menyimpannya di tempat lain. Setiap baris berisi waktu, apakah
+  penangkapan dipersempit, lalu penghitung-penghitung, dengan nama yang disebutkan di atas.</p>
+  <p>Ekspor tabel, {{app.win.conn.export}} atau {{app.tools.common.export}} di alat-alat, menanyakan
+  tempat menyimpan dan menawarkan nama yang berisi tanggal dan jam, sehingga ekspor kedua tidak
+  menimpa yang pertama. Log menyebutkan jalur lengkap setiap file yang disimpan program.</p>
 </section>
 
 <section>

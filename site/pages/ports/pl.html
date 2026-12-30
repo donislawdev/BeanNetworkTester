@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>Za pomocą zakładki {{app.app.tabs.tools}}</h2>
-  <p>Zakładka <strong>{{app.app.tabs.tools}}</strong> odpowiada na te same pytania bez konsoli:</p>
+  <h2>Za pomocą strony {{app.app.tabs.tools}}</h2>
+  <p>Strona <strong>{{app.app.tabs.tools}}</strong> odpowiada na te same pytania bez konsoli:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> wylicza każde gniazdo TCP i UDP na komputerze, jak <code>netstat -ano</code>: co nasłuchuje, co jest połączone, w jakim jest stanie i który program je ma. Nie potrzebuje sesji. Szukaj w niej przez <code>lport:8080</code> albo <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> pyta o to, o co zapytał Twój serwer: czy program może użyć tego portu? Wpisz 8080, listę, np. <code>80, 443</code>, albo zakres, np. <code>9000-9100</code>, i naciśnij <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> sprawdza każdy port od 1 do 65535. Każdy port jest sprawdzany dla TCP i UDP, w IPv4 i IPv6, i oznaczany jako <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (z programem i jego PID) albo <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Gdy wiesz, kto go ma</h2>
-  <p>Kliknij wiersz w którejkolwiek tabeli prawym przyciskiem, aby wskazać program, który trzyma port. To tylko wypełnia pole celu, a nic się nie zmienia, dopóki nie naciśniesz <strong>{{app.buttons.start}}</strong>. Co dalej, opisuje <a href="../celowanie-w-jedna-aplikacje/">celowanie w jedną aplikację</a>.</p>
+  <p>Kliknij wiersz w którejkolwiek tabeli prawym przyciskiem, aby wskazać program, który trzyma port. To tylko wypełnia pole celu, a nic się nie zmienia, dopóki nie naciśniesz <strong>{{app.win.bar.start}}</strong>. Co dalej, opisuje <a href="../celowanie-w-jedna-aplikacje/">celowanie w jedną aplikację</a>.</p>
 </section>
 
 <section>

@@ -5,7 +5,7 @@
 
 <section>
   <h2>După proces</h2>
-  <p>Scrie un nume în <strong>{{app.fields.target_process}}</strong> sau transmite <code>--target</code>. Un nume simplu se potrivește ca fragment, deci <code>chrome</code> acoperă <code>chrome.exe</code>:</p>
+  <p>Scrie un nume în <strong>{{app.win.name.target}}</strong> sau transmite <code>--target</code>. Un nume simplu se potrivește ca fragment, deci <code>chrome</code> acoperă <code>chrome.exe</code>:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>Urmărește arborele de procese, ceea ce contează pentru orice generează procese copil: un browser deschide un proces pe filă, iar și acelea sunt lovite.</p>
   <p>Câmpul acceptă mai mult de un nume și mai mult de un fel de lucruri deodată:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>Avertismentul pe care nu trebuie să-l ignori</h2>
-  <p>Pornește cu degradarea activă, fără nimic de țintit și fără limită de timp, iar fereastra și linia de comandă o spun: asta afectează fiecare conexiune de pe această mașină. Este un avertisment, nu un refuz: uneori asta vrei. Dacă nu, setează o țintă sau un <code>--duration</code>, iar {{app.buttons.stop}} pune mereu totul la loc.</p>
+  <p>Pornește cu degradarea activă, fără nimic de țintit și fără limită de timp, iar fereastra și linia de comandă o spun: asta afectează fiecare conexiune de pe această mașină. Este un avertisment, nu un refuz: uneori asta vrei. Dacă nu, setează o țintă sau un <code>--duration</code>, iar <strong>{{app.win.bar.stop}}</strong> pune mereu totul la loc.</p>
 </section>
 
 <section class="closing">

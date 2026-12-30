@@ -5,7 +5,7 @@
 
 <section>
   <h2>Op proces</h2>
-  <p>Typ een naam in <strong>{{app.fields.target_process}}</strong>, of geef <code>--target</code> mee. Een kale naam komt overeen als fragment, dus <code>chrome</code> dekt <code>chrome.exe</code>:</p>
+  <p>Typ een naam in <strong>{{app.win.name.target}}</strong>, of geef <code>--target</code> mee. Een kale naam komt overeen als fragment, dus <code>chrome</code> dekt <code>chrome.exe</code>:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>Het volgt de procesboom, wat telt voor alles wat kindprocessen start: een browser opent een proces per tabblad, en die worden ook geraakt.</p>
   <p>Het veld accepteert meer dan één naam, en meer dan één soort ding tegelijk:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>De waarschuwing die je niet moet negeren</h2>
-  <p>Start met de verslechtering aan, zonder iets om op te richten en zonder tijdslimiet, en zowel het venster als de opdrachtregel zeggen het: dit raakt elke verbinding op deze machine. Het is een waarschuwing, geen weigering: soms is dat wat je wilt. Zo niet, stel dan een doel of een <code>--duration</code> in, en {{app.buttons.stop}} zet altijd alles terug.</p>
+  <p>Start met de verslechtering aan, zonder iets om op te richten en zonder tijdslimiet, en zowel het venster als de opdrachtregel zeggen het: dit raakt elke verbinding op deze machine. Het is een waarschuwing, geen weigering: soms is dat wat je wilt. Zo niet, stel dan een doel of een <code>--duration</code> in, en <strong>{{app.win.bar.stop}}</strong> zet altijd alles terug.</p>
 </section>
 
 <section class="closing">

@@ -19,20 +19,20 @@
   <table>
     <tr><th>في NEWT</th><th>الإعداد في النافذة</th><th>الراية</th></tr>
     <tr><td>زمن الاستجابة (Latency)</td><td>{{app.fields.latency}}، و{{app.fields.jitter}} لتأخير يتغير</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>عرض النطاق (Bandwidth)</td><td>{{app.fields.download}}، {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>قائمة الانتظار (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>فقدان الحزم (Packet loss)</td><td>{{app.fields.loss}}، و{{app.fields.loss_burst}} لفقدان يأتي متتاليًا</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>عرض النطاق (Bandwidth)</td><td>{{app.win.link.download}}، {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>قائمة الانتظار (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>فقدان الحزم (Packet loss)</td><td>{{app.fields.loss}}، و{{app.win.link.loss_burst}} لفقدان يأتي متتاليًا</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>تبديل الترتيب (Reordering)</td><td>{{app.fields.spike_prob}}، {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>الأخطاء (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>الانقطاع وإعادة الاتصال</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>التصفية حسب عنوان IP</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>التصفية حسب البروتوكول</td><td>{{app.frames.traffic}}: {{app.filters.tcp}} أو {{app.filters.udp}} أو {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>الانقطاع وإعادة الاتصال</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>التصفية حسب عنوان IP</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>التصفية حسب البروتوكول</td><td>{{app.win.name.filter}}: {{app.filters.tcp}} أو {{app.filters.udp}} أو {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>السرعة.</strong> حقول حد السرعة بوحدة KB/s، حيث K = 1024: القيمة 122 تساوي نحو 1 Mbit/s، و1221 نحو 10 Mbit/s. في <a href="../netem-lil-windows/">صفحة netem</a> جدول أطول.</li>
-    <li><strong>قائمة الانتظار.</strong> {{app.fields.buffer}} زمن بالميلي ثانية، وليس عددًا من الحزم.</li>
-    <li><strong>تبديل الترتيب.</strong> لا توجد نسبة مئوية لتبديل الترتيب. تحتجز القفزة حزمة واحدة فتسبقها الحزم المرسلة بعدها، ويُظهر عدّاد الحزم المبدّلة في صفحة {{app.app.tabs.statistics}} هل حدث ذلك فعلًا.</li>
-    <li><strong>الاتجاهان.</strong> تنطبق كل قيمة في الذهاب والإياب، لذا يضيف <code>--latency 100</code> نحو 200 ms إلى ping. لقيم مختلفة في كل اتجاه، حدّد {{app.fields.asym}}، أو أضف <code>--asym</code> والرايات التي تنتهي بـ <code>-up</code>.</li>
+    <li><strong>قائمة الانتظار.</strong> {{app.win.link.buffer}} زمن بالميلي ثانية، وليس عددًا من الحزم.</li>
+    <li><strong>تبديل الترتيب.</strong> لا توجد نسبة مئوية لتبديل الترتيب. تحتجز القفزة حزمة واحدة فتسبقها الحزم المرسلة بعدها، ويُظهر عدّاد الحزم المبدّلة في صفحة {{app.win.page.live}} هل حدث ذلك فعلًا.</li>
+    <li><strong>الاتجاهان.</strong> تنطبق كل قيمة في الذهاب والإياب، لذا يضيف <code>--latency 100</code> نحو 200 ms إلى ping. لقيم مختلفة في كل اتجاه، حدّد {{app.win.name.asym}}، أو أضف <code>--asym</code> والرايات التي تنتهي بـ <code>-up</code>.</li>
   </ul>
   <p>رابط NEWT نموذجي في أمر واحد، موجَّه إلى برنامج واحد لمدة دقيقتين:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

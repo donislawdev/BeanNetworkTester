@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>用 {{app.app.tabs.tools}} 索引標籤</h2>
-  <p><strong>{{app.app.tabs.tools}}</strong> 索引標籤不需要主控台就能回答同樣的問題：</p>
+  <h2>用 {{app.app.tabs.tools}} 頁面</h2>
+  <p><strong>{{app.app.tabs.tools}}</strong> 頁面不需要主控台就能回答同樣的問題：</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong>會列出這台電腦上每個 TCP 與 UDP 通訊端，類似 <code>netstat -ano</code>：誰在監聽、誰已連線、狀態如何、屬於哪個程式。它不需要工作階段。可以用 <code>lport:8080</code> 或 <code>state:listen</code> 搜尋。</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong>問的正是你的伺服器問過的問題：程式能不能使用這個連接埠？輸入 8080、一個清單（如 <code>80, 443</code>）或一個範圍（如 <code>9000-9100</code>），然後按下 <strong>{{app.tools.portcheck.check}}</strong>。<strong>{{app.tools.portcheck.all}}</strong> 會檢查從 1 到 65535 的每個連接埠。每個連接埠都會針對 TCP 與 UDP、IPv4 與 IPv6 逐一嘗試，並標示為 <strong>{{app.tools.portcheck.verdict.free}}</strong>、<strong>{{app.tools.portcheck.verdict.in_use}}</strong>（附上程式及其 PID）或 <strong>{{app.tools.portcheck.verdict.reserved}}</strong>。</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>知道是誰佔用之後</h2>
-  <p>在任一表格中按右鍵點選某一列，即可把佔用該連接埠的程式設為目標。這只會填寫目標欄位，在你按下 <strong>{{app.buttons.start}}</strong> 之前不會有任何改變。接下來怎麼做，見<a href="../zhendui-yige-yingyong/">只針對一個應用程式</a>。</p>
+  <p>在任一表格中按右鍵點選某一列，即可把佔用該連接埠的程式設為目標。這只會填寫目標欄位，在你按下 <strong>{{app.win.bar.start}}</strong> 之前不會有任何改變。接下來怎麼做，見<a href="../zhendui-yige-yingyong/">只針對一個應用程式</a>。</p>
 </section>
 
 <section>

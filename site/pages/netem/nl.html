@@ -11,17 +11,17 @@
     <tr><td><code>delay 100ms</code></td><td>{{app.fields.latency}}</td><td><code>--latency 100</code></td></tr>
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <ul>
-    <li><strong>Verlies in reeksen.</strong> De correlatiewaarde in netem is geen reekslengte. {{app.fields.loss_burst}} is het gemiddelde aantal pakketten dat achter elkaar verloren gaat, het dichtstbijzijnde equivalent.</li>
-    <li><strong>Herordenen.</strong> Er is geen herordeningspercentage. Een piek vertraagt een enkel pakket zodat de pakketten die erna zijn verzonden het inhalen, en de teller voor herordende pakketten op de pagina {{app.app.tabs.statistics}} laat zien of dat echt gebeurde.</li>
-    <li><strong>Wachtrijgrootte.</strong> De limit van netem telt pakketten. {{app.fields.buffer}} is een tijd in milliseconden.</li>
+    <li><strong>Verlies in reeksen.</strong> De correlatiewaarde in netem is geen reekslengte. {{app.win.link.loss_burst}} is het gemiddelde aantal pakketten dat achter elkaar verloren gaat, het dichtstbijzijnde equivalent.</li>
+    <li><strong>Herordenen.</strong> Er is geen herordeningspercentage. Een piek vertraagt een enkel pakket zodat de pakketten die erna zijn verzonden het inhalen, en de teller voor herordende pakketten op de pagina {{app.win.page.live}} laat zien of dat echt gebeurde.</li>
+    <li><strong>Wachtrijgrootte.</strong> De limit van netem telt pakketten. {{app.win.link.buffer}} is een tijd in milliseconden.</li>
   </ul>
 </section>
 
@@ -52,7 +52,7 @@
     <tr><td>LTE</td><td>{{app.presets.lte}}</td></tr>
     <tr><td>WiFi</td><td>{{app.presets.good_wifi}}</td></tr>
     <tr><td>Very Bad Network</td><td>{{app.presets.terrible}}</td></tr>
-    <tr><td>Edge</td><td>Daar is geen profiel voor. Typ de snelheidslimiet en de vertraging zelf in en bewaar ze als eigen profiel met de knop {{app.buttons.save_as}}.</td></tr>
+    <tr><td>Edge</td><td>Daar is geen profiel voor. Typ de snelheidslimiet en de vertraging zelf in en bewaar ze als eigen profiel met de knop {{app.win.sum.save}}.</td></tr>
   </table>
   <p>De getallen zijn niet van Apple, zie een profiel dus als beginpunt. Elke waarde die een profiel instelt, staat op de <a href="../referentietabellen/">referentiepagina</a>.</p>
 </section>

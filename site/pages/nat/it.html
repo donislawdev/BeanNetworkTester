@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Che tipo di NAT ho, e una chiamata si collegherà?</h1>
-  <p class="lead">Videochiamate, giochi e app WebRTC collegano due dispositivi direttamente quando i router in mezzo lo permettono, e ripiegano su un relay, un server TURN, quando non lo permettono. Lo strumento {{app.tools.nat.tab}} della scheda {{app.app.tabs.tools}} ti dice in pochi secondi qual è il caso della tua rete, dal tuo stesso computer.</p>
+  <p class="lead">Videochiamate, giochi e app WebRTC collegano due dispositivi direttamente quando i router in mezzo lo permettono, e ripiegano su un relay, un server TURN, quando non lo permettono. Lo strumento {{app.tools.nat.tab}} della pagina {{app.app.tabs.tools}} ti dice in pochi secondi qual è il caso della tua rete, dal tuo stesso computer.</p>
 </section>
 
 <section>
   <h2>Come avviarlo</h2>
   <ol>
-    <li>Apri la scheda {{app.app.tabs.tools}}, poi {{app.tools.group.network}} e {{app.tools.nat.tab}}.</li>
+    <li>Apri la pagina {{app.app.tabs.tools}}, poi {{app.tools.group.network}} e {{app.tools.nat.tab}}.</li>
     <li>Un server STUN e un server TURN sono già inseriti (quelli di Cloudflare). Inserisci i tuoi se le tue chiamate ne usano altri.</li>
     <li>Premi <strong>{{app.tools.nat.start}}</strong>. Dopo pochi secondi la tabella si riempie, e una riga sopra riassume il risultato in parole semplici.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Se il router lascia entrare datagrammi da un indirizzo a cui questo computer non ha inviato nulla (il filtraggio).</li>
     <li>Nulla su un singolo router quando dietro c'è un altro NAT. Dietro il NAT di un fornitore o una VPN, il risultato descrive tutta la catena.</li>
-    <li>Non legge e non cambia nulla sul router. I due server vedono l'indirizzo pubblico della tua rete, e <strong>{{app.tools.nat.copy}}</strong> copia la tabella in inglese, con quell'indirizzo dentro.</li>
+    <li>Non legge e non cambia nulla sul router. I due server vedono l'indirizzo pubblico della tua rete, e <strong>{{app.tools.common.copy}}</strong> copia la tabella in inglese, con quell'indirizzo dentro.</li>
   </ul>
 </section>
 
 <section>
   <h2>Poi prova la chiamata su una rete scadente</h2>
-  <p>Quando sai quale strada prende una chiamata, la pagina di controllo può puntare latenza e perdite su una sola sua parte: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} o {{app.fields.call_media}}. Così vedi se una chiamata regge un controllo di connessione lento senza rovinare audio e video, o il contrario. Il resto della scelta dei bersagli è in <a href="../puntare-a-una-app/">puntare a una app</a>.</p>
-  <p>Per vedere se una chiamata o un gioco si collega dietro un router che lascia entrare solo le risposte, attiva <strong>{{app.fields.nat_filter}}</strong> sotto {{app.frames.advanced}}. Per vedere se una chiamata trova un’altra strada quando una è bloccata, usa la <a href="../scenari-nel-tempo/">scala per le chiamate</a>.</p>
+  <p>Quando sai quale strada prende una chiamata, la pagina {{app.win.page.simulation}} può puntare
+  latenza e perdite su una sola sua parte: {{app.fields.call_checks}},
+  {{app.fields.call_turn_control}} o {{app.fields.call_media}}. Così vedi se una chiamata regge un
+  controllo di connessione lento senza rovinare audio e video, o il contrario. Il resto della scelta
+  dei bersagli è in <a href="../puntare-a-una-app/">puntare a una app</a>.</p>
+  <p>Per vedere se una chiamata o un gioco si collega dietro un router che lascia entrare solo le risposte, attiva <strong>{{app.win.name.nat_filter}}</strong> sotto {{app.win.tab.block}}. Per vedere se una chiamata trova un’altra strada quando una è bloccata, usa la <a href="../scenari-nel-tempo/">scala per le chiamate</a>.</p>
 </section>
 
 <section class="closing">

@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Quel est mon type de NAT, et un appel passera-t-il ?</h1>
-  <p class="lead">Les appels vidéo, les jeux et les applications WebRTC relient deux appareils directement quand les routeurs entre eux le permettent, et passent par un relais, un serveur TURN, quand ils ne le permettent pas. L'outil {{app.tools.nat.tab}} de l'onglet {{app.app.tabs.tools}} vous dit en quelques secondes quel cas est celui de votre réseau, depuis votre propre ordinateur.</p>
+  <p class="lead">Les appels vidéo, les jeux et les applications WebRTC relient deux appareils directement quand les routeurs entre eux le permettent, et passent par un relais, un serveur TURN, quand ils ne le permettent pas. L'outil {{app.tools.nat.tab}} de la page {{app.app.tabs.tools}} vous dit en quelques secondes quel cas est celui de votre réseau, depuis votre propre ordinateur.</p>
 </section>
 
 <section>
   <h2>Comment le lancer</h2>
   <ol>
-    <li>Ouvrez l'onglet {{app.app.tabs.tools}}, puis {{app.tools.group.network}} et {{app.tools.nat.tab}}.</li>
+    <li>Ouvrez la page {{app.app.tabs.tools}}, puis {{app.tools.group.network}} et {{app.tools.nat.tab}}.</li>
     <li>Un serveur STUN et un serveur TURN sont déjà saisis (ceux de Cloudflare). Saisissez les vôtres si vos appels en utilisent d'autres.</li>
     <li>Appuyez sur <strong>{{app.tools.nat.start}}</strong>. Quelques secondes plus tard, le tableau se remplit, et une ligne au-dessus résume le résultat avec des mots simples.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Si le routeur laisse entrer des datagrammes venant d'une adresse à laquelle cet ordinateur n'a rien envoyé (le filtrage).</li>
     <li>Quoi que ce soit sur un seul routeur quand un autre NAT se trouve derrière. Derrière le NAT d'un fournisseur ou un VPN, le résultat décrit toute la chaîne.</li>
-    <li>Il ne lit et ne modifie rien sur le routeur. Les deux serveurs voient l'adresse publique de votre réseau, et <strong>{{app.tools.nat.copy}}</strong> copie le tableau en anglais, avec cette adresse.</li>
+    <li>Il ne lit et ne modifie rien sur le routeur. Les deux serveurs voient l'adresse publique de votre réseau, et <strong>{{app.tools.common.copy}}</strong> copie le tableau en anglais, avec cette adresse.</li>
   </ul>
 </section>
 
 <section>
   <h2>Ensuite, testez l'appel sur un mauvais réseau</h2>
-  <p>Une fois que vous savez par où passe un appel, la page de contrôle peut viser une seule de ses parties avec la latence et les pertes : {{app.fields.call_checks}}, {{app.fields.call_turn_control}} ou {{app.fields.call_media}}. Vous voyez ainsi si un appel survit à une vérification de connexion lente sans abîmer les médias, ou l'inverse. Le reste du ciblage est décrit dans <a href="../cibler-une-application/">cibler une application</a>.</p>
-  <p>Pour voir si un appel ou un jeu se connecte derrière un routeur qui ne laisse entrer que les réponses, activez <strong>{{app.fields.nat_filter}}</strong> sous {{app.frames.advanced}}. Pour voir si un appel trouve un autre chemin quand l'un est bloqué, utilisez <a href="../scenarios-dans-le-temps/">l'échelle pour les appels</a>.</p>
+  <p>Une fois que vous savez par où passe un appel, la page {{app.win.page.simulation}} peut viser une
+  seule de ses parties avec la latence et les pertes : {{app.fields.call_checks}},
+  {{app.fields.call_turn_control}} ou {{app.fields.call_media}}. Vous voyez ainsi si un appel survit
+  à une vérification de connexion lente sans abîmer les médias, ou l'inverse. Le reste du ciblage
+  est décrit dans <a href="../cibler-une-application/">cibler une application</a>.</p>
+  <p>Pour voir si un appel ou un jeu se connecte derrière un routeur qui ne laisse entrer que les réponses, activez <strong>{{app.win.name.nat_filter}}</strong> sous {{app.win.tab.block}}. Pour voir si un appel trouve un autre chemin quand l'un est bloqué, utilisez <a href="../scenarios-dans-le-temps/">l'échelle pour les appels</a>.</p>
 </section>
 
 <section class="closing">

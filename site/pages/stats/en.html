@@ -1,24 +1,33 @@
 <section class="hero">
   <h1>Statistics, connections and CSV files explained</h1>
-  <p class="lead">What every counter on the {{app.app.tabs.statistics}} tab counts, what every
-  column of the {{app.app.tabs.connections}} tab holds, and what is in each CSV file the program
+  <p class="lead">What every counter on the {{app.win.page.live}} page counts, what every
+  column of the {{app.app.tabs.connections}} page holds, and what is in each CSV file the program
   saves. The names and the CSV columns are read from the program when this page is built.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="The {{app.win.page.live}} page while a session runs: the speed now, the packets, the share not delivered, a chart and the counters"></a>
+  <figcaption>A session that imitates the network of a crowded cafe.</figcaption>
+</figure>
+
 <section>
-  <h2>The counters on the {{app.app.tabs.statistics}} tab</h2>
-  <p>Download, upload and the queue show what is happening right now; every other counter adds up
-  from the start of the session. Each one also has a column in the statistics CSV, named below.</p>
+  <h2>The counters on the {{app.win.page.live}} page</h2>
+  <p>Download, upload and the queue show what is happening right now; every other counter adds up from
+  the start of the session. Where one also has a column in the statistics CSV, the name of the
+  column is written under it.</p>
   {{page.counter_reference}}
-  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} and {{app.stats.send_failed}} are
-  packets the tool itself lost, not the damage you asked for. They keep the arithmetic of seen, delivered and dropped honest, but they
-  are not part of the effective loss: any of them above zero means part of the loss you measure is
-  the tool's. Right-click a value to copy it, or use {{app.buttons.copy_counters}} to copy every row
-  as it reads on screen, which is handy for a bug report.</p>
+  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} and {{app.stats.send_failed}} are packets
+  the tool itself lost, not the damage you asked for. They keep the arithmetic of seen, delivered
+  and dropped honest, but they are not counted in <strong>{{app.win.live.lost}}</strong>: any of
+  them above zero means part of the loss you measure is the tool's. Right-click a value to copy it,
+  or use {{app.win.live.copy_all}} to copy every row as it reads on screen, which is handy for a bug
+  report.</p>
 </section>
 
 <section>
-  <h2>The columns of the {{app.app.tabs.connections}} tab</h2>
+  <h2>The columns of the {{app.app.tabs.connections}} page</h2>
   <p>One row per connection, every column sortable by its header, and each header carries the same
   explanation as a tooltip.</p>
   {{page.column_reference}}
@@ -26,14 +35,16 @@
 
 <section>
   <h2>Where the CSV files go</h2>
-  <p>{{app.buttons.export_csv}} on the {{app.app.tabs.statistics}} tab adds a row to one file in your
-  own folder: <code>%LOCALAPPDATA%\BeanNetworkTester</code> on Windows,
+  <p>{{app.buttons.export_csv}} on the {{app.win.page.live}} page lets you choose what to save: the
+  counters with the details of the session, the speed over time or the events, each in a file where
+  you want it. To gather several moments in one table, it can also add one row with the counters to
+  a file in your own folder: <code>%LOCALAPPDATA%\BeanNetworkTester</code> on Windows,
   <code>~/.config/BeanNetworkTester</code> for the Linux package, and the project folder when run
   from source. Set <code>BEAN_DATA_DIR</code> to keep it somewhere else. Each row holds the time,
   whether the capture was narrowed, and then the counters, under the names given above.</p>
-  <p>A table's export, {{app.buttons.export_conns}} or {{app.tools.sockets.export}} in the tools,
-  asks where to save, and offers a name with the date and time in it, so a second export does not
-  replace the first. The log names the full path of every file the program saves.</p>
+  <p>A table's export, {{app.win.conn.export}} or {{app.tools.common.export}} in the tools, asks where
+  to save, and offers a name with the date and time in it, so a second export does not replace the
+  first. The log names the full path of every file the program saves.</p>
 </section>
 
 <section>

@@ -11,17 +11,17 @@
     <tr><td><code>delay 100ms</code></td><td>{{app.fields.latency}}</td><td><code>--latency 100</code></td></tr>
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <ul>
-    <li><strong>Verlust in Serien.</strong> Der Korrelationswert in netem ist keine Seriellänge. {{app.fields.loss_burst}} ist die durchschnittliche Zahl hintereinander verlorener Pakete und kommt dem am nächsten.</li>
-    <li><strong>Umsortieren.</strong> Es gibt keinen Prozentwert fürs Umsortieren. Ein Spike verzögert ein einzelnes Paket, sodass die danach gesendeten es überholen, und der Zähler für umsortierte Pakete auf der Seite {{app.app.tabs.statistics}} zeigt, ob das wirklich passiert ist.</li>
-    <li><strong>Warteschlangengröße.</strong> Das limit von netem zählt Pakete. {{app.fields.buffer}} ist eine Zeit in Millisekunden.</li>
+    <li><strong>Verlust in Serien.</strong> Der Korrelationswert in netem ist keine Seriellänge. {{app.win.link.loss_burst}} ist die durchschnittliche Zahl hintereinander verlorener Pakete und kommt dem am nächsten.</li>
+    <li><strong>Umsortieren.</strong> Es gibt keinen Prozentwert fürs Umsortieren. Ein Spike verzögert ein einzelnes Paket, sodass die danach gesendeten es überholen, und der Zähler für umsortierte Pakete auf der Seite {{app.win.page.live}} zeigt, ob das wirklich passiert ist.</li>
+    <li><strong>Warteschlangengröße.</strong> Das limit von netem zählt Pakete. {{app.win.link.buffer}} ist eine Zeit in Millisekunden.</li>
   </ul>
 </section>
 
@@ -52,7 +52,7 @@
     <tr><td>LTE</td><td>{{app.presets.lte}}</td></tr>
     <tr><td>WiFi</td><td>{{app.presets.good_wifi}}</td></tr>
     <tr><td>Very Bad Network</td><td>{{app.presets.terrible}}</td></tr>
-    <tr><td>Edge</td><td>Dafür gibt es kein Profil. Gib Tempolimit und Latenz selbst ein und speichere sie mit der Schaltfläche {{app.buttons.save_as}} als eigenes Profil.</td></tr>
+    <tr><td>Edge</td><td>Dafür gibt es kein Profil. Gib Tempolimit und Latenz selbst ein und speichere sie mit der Schaltfläche {{app.win.sum.save}} als eigenes Profil.</td></tr>
   </table>
   <p>Die Zahlen stammen nicht von Apple, nimm ein Profil also als Ausgangspunkt. Jeder Wert, den ein Profil setzt, steht auf der <a href="../referenztabellen/">Referenzseite</a>.</p>
 </section>

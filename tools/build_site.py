@@ -48,6 +48,7 @@ import re
 import shutil
 import struct
 import sys
+import types
 import unicodedata
 from urllib.parse import urlsplit
 
@@ -56,6 +57,7 @@ sys.path.insert(0, ROOT)
 
 from beantester import (appinfo, cli, exitcodes, fields, filters,  # noqa: E402
                         presets, scenario, settings)
+from beantester.window.core import counters, form, questions, tables  # noqa: E402
 
 SITE_DIR = "site"
 # What the site's explanations were last checked against (``doc_sources``).
@@ -922,9 +924,9 @@ def preset_table(app, texts):
     program. Column heads come from the program's own field labels, so they match the
     window a reader is looking at.
     """
-    heads = [texts["table.preset"], app["app.fields.loss"], app["app.fields.loss_burst"],
-             app["app.fields.latency"],
-             app["app.fields.jitter"], app["app.fields.download"], app["app.fields.upload"]]
+    heads = [texts["table.preset"], *(_program_label(app["app." + name]) for name in (
+        "fields.loss", "win.link.loss_burst", "fields.latency", "fields.jitter",
+        "win.link.download", "win.link.upload"))]
     rows = ["<tr>%s</tr>" % "".join("<th>%s</th>" % html.escape(h, quote=True) for h in heads)]
     for key, values in presets.PRESETS.items():
         # The run length sits next to the loss it shapes, and it is here rather
@@ -1060,27 +1062,71 @@ def _setting_choices(field, app):
     return '<ul class="choices">%s</ul>' % "".join(items)
 
 
-def settings_reference(app, texts, syntax_url=""):
-    """Every setting, under the part of the window it sits in, from ``fields``.
+def _link_settings():
+    """The settings of the card with the link's own table, as a reader meets them: the
+    values for both directions, the switch that splits them, then those of uploads."""
+    rows = questions.all_link_rows()
+    speed = questions.LINK_FIRST[0]
+    return [*speed[:2], *(down for down, *_ in rows if down not in speed), "asym",
+            *(up for _down, up, *_ in rows if up and up not in speed)]
 
-    The label, the flag, the name in a file, the values, the default and when a change
-    takes effect all come from the registry the program validates against, so this
-    says the same thing as the form and as ``--help`` without being a third copy of
+
+def setting_name(key, app):
+    """What the window calls a setting. Where one row or one question stands for two
+    settings, both parts: "Latency: Upload", "Cut off: The internet"."""
+    def said(name):
+        return _program_label(app["app." + name])
+    for one in questions.ONE_OF.values():
+        if key in dict(one.choices):
+            return "%s: %s" % (said(one.title), said(dict(one.choices)[key]))
+    down, up = questions.LINK_FIRST[0][:2]
+    for one, other, name, _about in questions.all_link_rows():
+        if key == other or key == down:
+            return "%s: %s" % (said(name), said("win.link.upload" if key == other else "win.link.download"))
+        if key == one:
+            return said(name)
+    return said(form.FIELDS[key].label)
+
+
+def window_cards(root):
+    """``[(id, title, where, [settings])]``: the cards of the window that hold settings, in
+    its own order, with the words that lead to each: the page and its tab."""
+    cards = []
+    for tab in questions.TABS:
+        for section in tab.sections:
+            if section == "link":
+                keys, title = _link_settings(), "win.card.link"
+            elif section in questions.SHAPED:
+                continue
+            else:
+                keys = [key for item in questions.section_items(section) for key in questions.item_keys(item)]
+                title = questions.CARDS[section][0]
+            cards.append((section, title, ("win.page.simulation", tab.title), keys))
+    for title, names in _literal(root, SETTINGS_PAGE, "CARDS"):
+        keys = [name for name in names if name in fields.FIELDS]
+        if keys:
+            cards.append((keys[0], title, ("buttons.settings", "win.set.general"), keys))
+    return cards
+
+
+def settings_reference(root, app, texts, syntax_url=""):
+    """Every setting, under the card of the window it sits in.
+
+    The name comes from the window; the flag, the name in a file, the values, the default
+    and when a change takes effect come from the registry the program validates against, so
+    this says the same thing as the form and as ``--help`` without being a third copy of
     either. Only the sentence saying what each setting does is the site's own
     (``setting.<key>``), and ``doc_sources`` ties it to the program's text about the
     same setting.
     """
     placed = set()
     blocks = []
-    for section in fields.SECTIONS:
-        if not section.fields:
-            continue
-        head = '<h3 class="group" id="settings-%s">%s</h3>' % (
-            section.id, html.escape(app["app." + section.label], quote=True))
-        if section.surface == "settings":
-            head += '<p class="where">%s</p>' % explained(texts, "ref.settings_window", app)
+    for card, title, where, keys in window_cards(root):
+        head = '<h3 class="group" id="settings-%s">%s</h3><p class="where">%s</p>' % (
+            card, html.escape(app["app." + title], quote=True),
+            html.escape(" > ".join(app["app." + name] for name in where), quote=True))
         entries = []
-        for key in section.fields:
+        for key in keys:
             field = fields.FIELDS[key]
             placed.add(key)
             meta = ["<code>--%s</code>" % html.escape(field.cli, quote=True),
@@ -1095,7 +1141,7 @@ def settings_reference(app, texts, syntax_url=""):
             if field.kind == fields.CHOICE:
                 body += _setting_choices(field, app)
             entries.append('<dt id="setting-%s">%s</dt><dd>%s</dd>' % (
-                key, html.escape(_program_label(app["app." + field.label]), quote=True), body))
+                key, html.escape(setting_name(key, app), quote=True), body))
         blocks.append('%s<dl class="settings">%s</dl>' % (head, "".join(entries)))
     missing = [f.key for f in fields.FIELD_DEFS if f.key not in placed]
     if missing:
@@ -1182,7 +1228,7 @@ def cli_reference(app, texts):
 @functools.lru_cache(maxsize=None)
 def _literal(root, relpath, name):
     """A module-level literal of the program, read from its source rather than imported:
-    the window's modules import Tk, which the site build must not need. Cached for one
+    a module that draws imports its toolkit, which the site build must not need. Cached for one
     build, since every page of every language asks; ``build`` and ``doc_sources`` empty
     the cache on entry, so a second call in the same process reads an edited source."""
     tree = ast.parse(_read_text(os.path.join(root, relpath)))
@@ -1193,8 +1239,7 @@ def _literal(root, relpath, name):
     raise SiteError("%s has no literal %s" % (relpath, name))
 
 
-STATS_PAGE = "beantester/gui/pages/stats.py"
-CONNS_PAGE = "beantester/gui/pages/conns.py"
+SETTINGS_PAGE = "beantester/window/pages/settings.py"
 CSV_EXPORT = "beantester/gui/csv_export.py"
 
 # Each column of the connections CSV, by the table column it is the unabbreviated
@@ -1210,40 +1255,69 @@ CONN_CSV_TABLE_COLUMN = {
     "avg_bytes": "avg", "duration_s": "dur", "idle_s": "idle", "ice": "ice"}
 
 
+# The large numbers of the Live page that the counters below them add up to, so no column
+# of the CSV holds them.
+WITHOUT_A_COLUMN = ("lost", "data")
+# The window writes a speed in the unit a person chose, the CSV always in this one.
+CSV_UNITS = {"down": " (KB/s)", "up": " (KB/s)"}
+
+
+def live_counters():
+    """``[(heading or None, [(key, name, tip)])]``: the Live page from top to bottom, with
+    the two counters only Linux has."""
+    groups = [(None, [(key, name, tip) for key, name, _icon, _since, tip in counters.LARGE])]
+    groups += [(title, [(key, name, counters.tip(tip)) for key, name, tip in found])
+               for title, _about, found in counters.GROUPS]
+    groups[-1][1].extend((key, name, counters.tip(tip)) for key, name, tip in counters.OVERLOAD)
+    return groups
+
+
 def counter_reference(root, app, texts):
-    """Every counter on the Statistics tab, from the window's own grid (``CELLS`` and the
-    driver's ``OVERLOAD_CELLS``): its label, its column in the statistics CSV and a
-    sentence ``counter.<key>``."""
-    cells = _literal(root, STATS_PAGE, "CELLS") + _literal(root, STATS_PAGE, "OVERLOAD_CELLS")
+    """Every number on the Live page, in the window's own groups: its name, its column in
+    the statistics CSV and a sentence ``counter.<key>``."""
     csv_names = _literal(root, CSV_EXPORT, "CSV_COLUMNS")
+    blocks = []
+    for title, found in live_counters():
+        entries = []
+        for key, name, _tip in found:
+            meta = "" if key in WITHOUT_A_COLUMN else '<p class="meta"><span>%s</span></p>' % (
+                explained(texts, "csv.in_file", app).replace(
+                    "{name}", "<code>%s</code>%s" % (html.escape(csv_names.get(key, key), quote=True),
+                                                     CSV_UNITS.get(key, ""))))
+            entries.append('<dt id="counter-%s">%s</dt><dd>%s<p>%s</p></dd>' % (
+                key, html.escape(app["app." + name], quote=True), meta,
+                explained(texts, "counter." + key, app)))
+        head = '<h3 class="group">%s</h3>' % html.escape(app["app." + title], quote=True) if title else ""
+        blocks.append('%s<dl class="settings">%s</dl>' % (head, "".join(entries)))
+    return Raw("".join(blocks))
+
+
+def connection_columns():
+    """The columns of the Connections page. The table asks the program only while it draws
+    a cell, and nothing here draws one."""
+    listed = types.SimpleNamespace(sort="", descending=False)
+    program = types.SimpleNamespace(connections=listed, prefs=None, session=types.SimpleNamespace(engine=None))
+    return tables.connection_table(program).columns
+
+
+def column_reference(app, texts):
+    """Every column of the Connections page, from its registry: the header the window
+    shows, a sentence ``column.<key>``, and whether a reader has to turn it on first."""
     entries = []
-    for key, label, unit, _tip in cells:
-        meta = [explained(texts, "csv.in_file", app).replace(
-            "{name}", "<code>%s</code>" % html.escape(csv_names.get(key, key), quote=True))]
-        if unit:
-            meta.insert(0, html.escape(unit, quote=True))
-        entries.append('<dt id="counter-%s">%s</dt><dd><p class="meta">%s</p><p>%s</p></dd>' % (
-            key, html.escape(_program_label(app["app." + label]), quote=True),
-            "".join("<span>%s</span>" % part for part in meta),
-            explained(texts, "counter." + key, app)))
+    for column in connection_columns():
+        meta = "" if column.shown else '<p class="meta"><span>%s</span></p>' % (
+            explained(texts, "column.hidden", app))
+        entries.append('<dt id="column-%s">%s</dt><dd>%s<p>%s</p></dd>' % (
+            column.key, html.escape(app["app." + column.title], quote=True), meta,
+            explained(texts, "column." + column.key, app)))
     return Raw('<dl class="settings">%s</dl>' % "".join(entries))
-
-
-def column_reference(root, app, texts):
-    """Every column of the Connections tab, from its registry: the header the window
-    shows and a sentence ``column.<key>``."""
-    columns = _literal(root, CONNS_PAGE, "COLUMNS")
-    entries = "".join('<dt id="column-%s">%s</dt><dd><p>%s</p></dd>' % (
-        key, html.escape(app["app." + label], quote=True),
-        explained(texts, "column." + key, app)) for key, label in columns.items())
-    return Raw('<dl class="settings">%s</dl>' % entries)
 
 
 def conn_csv_table(root, app, texts):
     """The connections CSV, column by column, from ``CONN_CSV_HEADER``: the table column
     each one spells out, or its own sentence."""
     header = _literal(root, CSV_EXPORT, "CONN_CSV_HEADER")
-    columns = _literal(root, CONNS_PAGE, "COLUMNS")
+    columns = {column.key: column.title for column in connection_columns()}
     heads = [texts["table.csv_column"], texts["table.meaning"]]
     rows = ["<tr>%s</tr>" % "".join("<th>%s</th>" % html.escape(h, quote=True) for h in heads)]
     for name in header:
@@ -1298,12 +1372,11 @@ def doc_sources(root):
         out["setting." + field.key] = _fingerprint(parts)
     for action in cli_options().values():
         out["flag." + action.dest] = _fingerprint([action.help or ""])
-    for key, label, _unit, tip in (_literal(root, STATS_PAGE, "CELLS")
-                                   + _literal(root, STATS_PAGE, "OVERLOAD_CELLS")):
-        out["counter." + key] = _fingerprint([app.get("app." + label, ""),
-                                              app.get("app." + tip, "")])
-    for key, tip in _literal(root, CONNS_PAGE, "COLUMN_TIPS").items():
-        out["column." + key] = _fingerprint([app.get("app." + tip, "")])
+    for _title, found in live_counters():
+        for key, name, tip in found:
+            out["counter." + key] = _fingerprint([app.get("app." + name, ""), app.get("app." + tip, "")])
+    for column in connection_columns():
+        out["column." + column.key] = _fingerprint([app.get("app." + column.tip, "")])
     # A shipped scenario's sentence says what the file reproduces: an edit to the file
     # may change that.
     for name in scenario_files(root):
@@ -1427,8 +1500,7 @@ def scenario_reference(app, texts):
 
 def scenario_not_live(app):
     """The settings a scenario step cannot change, by the names the window shows."""
-    names = [_program_label(app["app." + fields.FIELDS[key].label])
-             for key in sorted(settings.NOT_APPLIED_LIVE)]
+    names = [setting_name(key, app) for key in sorted(settings.NOT_APPLIED_LIVE)]
     return Raw("<ul>%s</ul>" % "".join("<li>%s</li>" % html.escape(n, quote=True)
                                          for n in names))
 
@@ -1519,7 +1591,7 @@ def language_context(code, registry, texts, home, colours, root):
         "page.scenario_reference": scenario_reference(app, texts[code]),
         "page.scenario_not_live": scenario_not_live(app),
         "page.counter_reference": counter_reference(root, app, texts[code]),
-        "page.column_reference": column_reference(root, app, texts[code]),
+        "page.column_reference": column_reference(app, texts[code]),
         "page.conn_csv_table": conn_csv_table(root, app, texts[code]),
         "page.tool_csv_columns": tool_csv_columns(root, app, texts[code]),
         "page.scenario_count": len(scenario_files(root)),
@@ -1544,7 +1616,7 @@ def page_context(page, code, registry, texts, home, root, pages, shared, setting
                   if syntax and code in syntax["languages"] else "")
     if (code, syntax_url) not in settings_tables:
         app = {key: text for key, text in shared.items() if key.startswith("app.")}
-        settings_tables[code, syntax_url] = settings_reference(app, texts[code], syntax_url)
+        settings_tables[code, syntax_url] = settings_reference(root, app, texts[code], syntax_url)
     return _merge(dict(shared), {
         "page.title": entry["title"],
         "page.description": entry["description"],

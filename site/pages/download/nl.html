@@ -13,7 +13,9 @@
     <li><strong>Draait op:</strong> Windows 10 en Windows 11, 64-bits. Linux: 64-bits (x86_64), getest op Ubuntu 24.04 en 26.04.</li>
     <li><strong>Vereist:</strong> beheerdersrechten, omdat verkeer door een stuurprogramma wordt onderschept. Op Linux rootrechten en kernel 5.10 of nieuwer.</li>
     <li><strong>Installatie:</strong> niet nodig. Pak de zip ergens uit en start hem. Of gebruik het <code>.msi</code>-installatieprogramma, dat een item in het Startmenu toevoegt en het programma op <code>PATH</code> zet (vereist beheerdersrechten). Op Linux pak je de <code>.tar.gz</code> uit.</li>
-    <li><strong>Verstuurt gegevens:</strong> uit zichzelf niets. Geen telemetrie, geen updatecontrole. De tool {{app.tools.ping.tab}} stuurt alleen naar het adres dat je intypt.</li>
+    <li><strong>Verstuurt gegevens:</strong> uit zichzelf niets. Geen telemetrie, geen updatecontrole.
+    De tools op de pagina {{app.app.tabs.tools}} versturen pas iets nadat je op hun knop hebt
+    gedrukt.</li>
     <li><strong>Modi:</strong> een venster, en hetzelfde bestand als opdrachtregeltool.</li>
     <li><strong>Broncode:</strong> <a href="{{site.repo_url}}">op GitHub</a>, onder dezelfde licentie.</li>
   </ul>
@@ -52,10 +54,13 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Op Linux</h2>
-  <p>Het pakket is hetzelfde programma met een eigen Python en Tk, dus vooraf hoeft er niets geïnstalleerd te worden. Pak het uit, zet het in het programmamenu en start het:</p>
+  <p>Het pakket is hetzelfde programma met een eigen Python en Qt, dus vooraf hoeft er niets geïnstalleerd te worden. Pak het uit, zet het in het programmamenu en start het:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Gestart zonder <code>sudo</code> vraagt het venster in het dialoogvenster van de desktop om het wachtwoord van een beheerder. Het pakket vereist glibc 2.38 of nieuwer, dus Ubuntu 22.04 en Debian 12 zijn er te oud voor. De <a href="{{site.repo_url}}#linux-package">README</a> zegt waar de Linux-versie van die voor Windows verschilt.</p>
+  <p>Gestart zonder <code>sudo</code> vraagt het venster in het dialoogvenster van de desktop om het
+  wachtwoord van een beheerder. Het pakket vereist glibc 2.35 of nieuwer, en die hebben Ubuntu
+  22.04, Debian 12 en nieuwere systemen. De <a href="{{site.repo_url}}#linux-package">README</a>
+  zegt waar de Linux-versie van die voor Windows verschilt.</p>
 </section>

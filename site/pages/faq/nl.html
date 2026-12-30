@@ -15,12 +15,19 @@
 
 <section>
   <h2>Hoe maak ik het ongedaan?</h2>
-  <p>{{app.buttons.stop}}. Het programma sluiten doet hetzelfde, en een tijdslimiet ook, als je er een hebt ingesteld. Als de tool zelf midden in een sessie sterft, zet een watchdog erin het onderscheppen stop in plaats van je netwerk verslechterd achter te laten: een sessie mag nooit langer leven dan het programma dat haar startte.</p>
+  <p><strong>{{app.win.bar.stop}}</strong>. Het programma sluiten doet hetzelfde, en een tijdslimiet ook, als je er een hebt ingesteld. Als de tool zelf midden in een sessie sterft, zet een watchdog erin het onderscheppen stop in plaats van je netwerk verslechterd achter te laten: een sessie mag nooit langer leven dan het programma dat haar startte.</p>
 </section>
 
 <section>
   <h2>Verstuurt het ergens iets naartoe?</h2>
-  <p>Niet uit zichzelf. Er is geen analytics, geen crashrapportage naar een dienst en geen updatecontrole. De enige tool die iets verstuurt is {{app.tools.ping.tab}} op het tabblad {{app.app.tabs.tools}}: die stuurt echoverzoeken naar het adres dat je intypt, van {{app.tools.ping.start}} tot {{app.tools.ping.stop}}. De enige andere uitgaande verbinding is het openen van een pagina in je browser - de ondersteuningspagina of de projectpagina op GitHub - nadat je op de knop ervan hebt geklikt. Het onderschept je verkeer, dus dat verkeer mag je machine nooit verlaten, en ook deze pagina die je leest laadt niets van anderen.</p>
+  <p>Niet uit zichzelf. Er is geen analytics, geen crashrapportage naar een dienst en geen
+  updatecontrole. Sommige tools op de pagina {{app.app.tabs.tools}} versturen wel pakketten, zoals
+  {{app.tools.ping.tab}} of {{app.tools.portscan.tab}}: elke tool pas nadat je op de knop ervan hebt
+  gedrukt. De <a href="{{site.repo_url}}#privacy-no-telemetry">README</a> vermeldt wat elke tool
+  verstuurt en waarheen. De enige andere uitgaande verbinding is het openen van een pagina in je
+  browser - de ondersteuningspagina of de projectpagina op GitHub - nadat je op de knop ervan hebt
+  geklikt. Het onderschept je verkeer, dus dat verkeer mag je machine nooit verlaten, en ook deze
+  pagina die je leest laadt niets van anderen.</p>
 </section>
 
 <section>

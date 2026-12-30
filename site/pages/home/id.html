@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Ping langsung kehilangan paket dan bertambah jeda saat alat ini berjalan">
-  <figcaption>Menambahkan jeda dan kehilangan paket pada koneksi yang sedang berjalan.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Halaman {{app.win.page.simulation}}: kartu jaringan siap pakai seperti 4G, {{app.presets.weak_wifi}}, dan kereta, dengan kecepatan, latensi, dan kehilangan paket di bawahnya"></a>
+  <figcaption>Pilih jaringan yang ingin ditiru, ubah nilainya bila perlu, lalu mulai sesi.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Unduh zip dari halaman rilis dan ekstrak di mana saja.</li>
     <li>Jalankan <code>BeanNetworkTester.exe</code>. Program ini meminta hak administrator sendiri, karena menangkap lalu lintas membutuhkannya.</li>
-    <li>Pilih profil siap pakai seperti “{{app.presets.3g}}”, tekan {{app.buttons.start}}, lalu gunakan aplikasi Anda.</li>
+    <li>Pilih jaringan siap pakai seperti “{{app.presets.3g}}”, tekan
+    <strong>{{app.win.bar.start}}</strong>, lalu gunakan aplikasi Anda.</li>
   </ol>
   <p>Alat ini juga berjalan di Linux, dari paket .tar.gz. <a href="simulasi-jaringan-di-linux/">Jaringan buruk di Linux</a> menjelaskan apa yang dibutuhkannya dan apa yang berbeda di sana.</p>
   <p>Ada mode teks di file yang sama, sehingga semuanya juga berjalan di pipeline. Satu perintah cukup untuk memeriksa apakah layanan Anda bertahan dari kehilangan paket 10%:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Alat jaringan di jendela yang sama</h2>
-  <p>Tab {{app.app.tabs.tools}} menjawab pertanyaan sebelum dan sesudah pengujian, tanpa memasang program kedua:</p>
+  <p>Halaman {{app.app.tabs.tools}} menjawab pertanyaan sebelum dan sesudah pengujian, tanpa memasang program kedua:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="ping-terus-menerus/">ping terus-menerus</a> dengan grafik, jitter, dan kehilangan paket.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="pemindai-port/">pemindai port TCP dan UDP</a> untuk komputer lain.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="tes-tipe-nat/">tes tipe NAT</a> dan pemeriksaan server TURN yang dipakai panggilan Anda.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> dan <strong>{{app.tools.portcheck.tab}}</strong>: <a href="program-mana-memakai-port/">program mana yang memegang port</a> di komputer ini, dan apakah port masih kosong.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="Halaman {{app.app.tabs.tools}}: alat-alat dalam kelompok, masing-masing dengan satu kalimat tentang kegunaannya"></a>
+    <figcaption>Alat-alat ini tidak memerlukan sesi. Tidak ada yang mengirim apa pun sampai Anda menekan tombolnya.</figcaption>
+  </figure>
   <p>Pindah dari alat lain? Lihat halaman tentang <a href="alternatif-clumsy/">Clumsy</a>, <a href="netem-untuk-windows/">netem</a>, dan <a href="alternatif-newt/">NEWT</a>.</p>
 </section>
 

@@ -19,20 +19,20 @@
   <table>
     <tr><th>NEWT'te</th><th>Penceredeki ayar</th><th>Bayrak</th></tr>
     <tr><td>Gecikme (Latency)</td><td>{{app.fields.latency}}, değişen bir gecikme için de {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Bant genişliği (Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>Kuyruk (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Paket kaybı (Packet loss)</td><td>{{app.fields.loss}}, art arda gelen kayıplar için de {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Bant genişliği (Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>Kuyruk (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Paket kaybı (Packet loss)</td><td>{{app.fields.loss}}, art arda gelen kayıplar için de {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Yeniden sıralama (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Hatalar (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Bağlantının kopup gelmesi</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>IP adresine göre filtre</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Protokole göre filtre</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} veya {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Bağlantının kopup gelmesi</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>IP adresine göre filtre</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Protokole göre filtre</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} veya {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Hız.</strong> Hız sınırı alanları KB/s cinsindendir ve K = 1024'tür: 122 yaklaşık 1 Mbit/s, 1221 yaklaşık 10 Mbit/s eder. <a href="../windows-icin-netem/">netem sayfasında</a> daha uzun bir tablo var.</li>
-    <li><strong>Kuyruk.</strong> {{app.fields.buffer}} paket sayısı değil, milisaniye cinsinden bir süredir.</li>
-    <li><strong>Yeniden sıralama.</strong> Yeniden sıralama yüzdesi yoktur. Bir sıçrama tek bir paketi bekletir, ondan sonra gönderilenler onu geçer ve {{app.app.tabs.statistics}} sayfasındaki yeniden sıralanan paket sayacı bunun gerçekten olup olmadığını gösterir.</li>
-    <li><strong>İki yön.</strong> Her değer hem gidişte hem dönüşte uygulanır, bu yüzden <code>--latency 100</code> bir ping'e yaklaşık 200 ms ekler. Her yön için farklı değerler istiyorsanız {{app.fields.asym}} seçeneğini işaretleyin ya da <code>--asym</code> ile <code>-up</code> ile biten bayrakları ekleyin.</li>
+    <li><strong>Kuyruk.</strong> {{app.win.link.buffer}} paket sayısı değil, milisaniye cinsinden bir süredir.</li>
+    <li><strong>Yeniden sıralama.</strong> Yeniden sıralama yüzdesi yoktur. Bir sıçrama tek bir paketi bekletir, ondan sonra gönderilenler onu geçer ve {{app.win.page.live}} sayfasındaki yeniden sıralanan paket sayacı bunun gerçekten olup olmadığını gösterir.</li>
+    <li><strong>İki yön.</strong> Her değer hem gidişte hem dönüşte uygulanır, bu yüzden <code>--latency 100</code> bir ping'e yaklaşık 200 ms ekler. Her yön için farklı değerler istiyorsanız {{app.win.name.asym}} seçeneğini işaretleyin ya da <code>--asym</code> ile <code>-up</code> ile biten bayrakları ekleyin.</li>
   </ul>
   <p>Tipik bir NEWT bağlantısı tek bir komut olarak, iki dakika boyunca tek bir programa yöneltilmiş hâliyle:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

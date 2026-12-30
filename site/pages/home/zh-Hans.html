@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="工具运行时，一次实时 ping 出现丢包并增加了延迟">
-  <figcaption>为一个正在运行的连接增加延迟和丢包。</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="{{app.win.page.simulation}} 页面：4G、弱 WiFi、火车等现成网络的卡片，下面是速度、延迟和丢包"></a>
+  <figcaption>选择要模拟的网络，需要时修改数值，然后开始会话。</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,7 @@
   <ol class="steps">
     <li>从发布页面下载 zip 压缩包，解压到任意位置。</li>
     <li>启动 <code>BeanNetworkTester.exe</code>。它会自行请求管理员权限，因为捕获流量需要这些权限。</li>
-    <li>选择一个现成的配置方案，例如“{{app.presets.3g}}”，点击 {{app.buttons.start}}，然后使用你的应用。</li>
+    <li>选择一个现成的网络，例如“{{app.presets.3g}}”，点击 <strong>{{app.win.bar.start}}</strong>，然后使用你的应用。</li>
   </ol>
   <p>它也能在 Linux 上运行，使用 .tar.gz 包。<a href="linux-ruowang-moni/">Linux 上的弱网</a>一页说明了它需要什么，以及那里有哪些不同。</p>
   <p>同一个文件里还有文本模式，所以整个流程也能在流水线中运行。只需一条命令，就能检查你的服务能否扛住 10% 的丢包：</p>
@@ -66,13 +66,19 @@
 
 <section>
   <h2>同一窗口里的网络工具</h2>
-  <p>{{app.app.tabs.tools}} 标签页回答测试前后会遇到的问题，无需再安装第二个程序：</p>
+  <p>{{app.app.tabs.tools}} 页面回答测试前后会遇到的问题，无需再安装第二个程序：</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>：带图表、抖动和丢包统计的<a href="chixu-ping/">持续 ping</a>。</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>：针对另一台电脑的 <a href="duankou-saomiao/">TCP 和 UDP 端口扫描</a>。</li>
     <li><strong>{{app.tools.nat.tab}}</strong>：<a href="nat-leixing-ceshi/">NAT 类型测试</a>，以及通话所用 TURN 服务器的检查。</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> 和 <strong>{{app.tools.portcheck.tab}}</strong>：这台电脑上<a href="nage-chengxu-zhanyong-duankou/">哪个程序占用端口</a>，以及端口是否空闲。</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="{{app.app.tabs.tools}} 页面：工具分组排列，每个工具都有一句话说明用途"></a>
+    <figcaption>这些工具不需要会话。在你按下按钮之前，它们不会发送任何东西。</figcaption>
+  </figure>
   <p>从别的工具转过来？请看 <a href="clumsy-tidai-fangan/">Clumsy</a>、<a href="netem-zai-windows-shang/">netem</a> 和 <a href="newt-tidai-fangan/">NEWT</a> 的页面。</p>
 </section>
 

@@ -1,26 +1,33 @@
 <section class="hero">
   <h1>Estadísticas, conexiones y archivos CSV explicados</h1>
-  <p class="lead">Qué cuenta cada contador de la pestaña {{app.app.tabs.statistics}}, qué contiene
-  cada columna de la pestaña {{app.app.tabs.connections}} y qué hay en cada archivo CSV que guarda el
+  <p class="lead">Qué cuenta cada contador de la página {{app.win.page.live}}, qué contiene
+  cada columna de la página {{app.app.tabs.connections}} y qué hay en cada archivo CSV que guarda el
   programa. Los nombres y las columnas CSV se leen del programa cuando se genera esta página.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="La página {{app.win.page.live}} durante una sesión: la velocidad actual, los paquetes, la parte no entregada, un gráfico y los contadores"></a>
+  <figcaption>Una sesión que imita la red de una cafetería llena.</figcaption>
+</figure>
+
 <section>
-  <h2>Los contadores de la pestaña {{app.app.tabs.statistics}}</h2>
-  <p>La descarga, la subida y la cola muestran lo que pasa en este momento; todos los demás
-  contadores suman desde el inicio de la sesión. Cada uno tiene además una columna en el CSV de
-  estadísticas, indicada abajo.</p>
+  <h2>Los contadores de la página {{app.win.page.live}}</h2>
+  <p>La descarga, la subida y la cola muestran lo que pasa en este momento; todos los demás contadores
+  suman desde el inicio de la sesión. Si un contador tiene además una columna en el CSV de
+  estadísticas, su nombre está escrito debajo.</p>
   {{page.counter_reference}}
-  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} y {{app.stats.send_failed}} son
-  paquetes que perdió la propia herramienta, no la degradación que pediste. Mantienen cuadradas las
-  cuentas de paquetes vistos, entregados y descartados, pero no forman parte de la pérdida efectiva:
-  si alguno pasa de cero, parte de la pérdida que mides es de la herramienta. Con clic derecho sobre
-  un valor lo copias, y {{app.buttons.copy_counters}} copia cada fila tal como se lee en pantalla,
-  algo útil para un informe de error.</p>
+  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} y {{app.stats.send_failed}} son paquetes
+  que perdió la propia herramienta, no la degradación que pediste. Mantienen cuadradas las cuentas
+  de paquetes vistos, entregados y descartados, pero no cuentan en
+  <strong>{{app.win.live.lost}}</strong>: si alguno pasa de cero, parte de la pérdida que mides es
+  de la herramienta. Con clic derecho sobre un valor lo copias, y {{app.win.live.copy_all}} copia
+  cada fila tal como se lee en pantalla, algo útil para un informe de error.</p>
 </section>
 
 <section>
-  <h2>Las columnas de la pestaña {{app.app.tabs.connections}}</h2>
+  <h2>Las columnas de la página {{app.app.tabs.connections}}</h2>
   <p>Una fila por conexión, cada columna se ordena con su encabezado y cada encabezado lleva la misma
   explicación como información emergente.</p>
   {{page.column_reference}}
@@ -28,13 +35,15 @@
 
 <section>
   <h2>Dónde van los archivos CSV</h2>
-  <p>{{app.buttons.export_csv}} en la pestaña {{app.app.tabs.statistics}} añade una fila a un archivo
-  en tu propia carpeta: <code>%LOCALAPPDATA%\BeanNetworkTester</code> en Windows,
-  <code>~/.config/BeanNetworkTester</code> en el paquete de Linux y la carpeta del proyecto cuando se
-  ejecuta desde el código fuente. Define <code>BEAN_DATA_DIR</code> para guardarlo en otro sitio.
-  Cada fila contiene la hora, si la captura estaba acotada y luego los contadores, con los nombres
-  indicados arriba.</p>
-  <p>La exportación de una tabla, {{app.buttons.export_conns}} o {{app.tools.sockets.export}} en las
+  <p>{{app.buttons.export_csv}} en la página {{app.win.page.live}} te deja elegir qué guardar: los
+  contadores con los detalles de la sesión, la velocidad a lo largo del tiempo o los eventos, cada
+  cosa en el archivo que quieras. Para reunir varios momentos en una sola tabla, también puede
+  añadir una fila con los contadores a un archivo de tu propia carpeta:
+  <code>%LOCALAPPDATA%\BeanNetworkTester</code> en Windows, <code>~/.config/BeanNetworkTester</code>
+  en el paquete de Linux y la carpeta del proyecto cuando se ejecuta desde el código fuente. Define
+  <code>BEAN_DATA_DIR</code> para guardarlo en otro sitio. Cada fila contiene la hora, si la captura
+  estaba acotada y luego los contadores, con los nombres indicados arriba.</p>
+  <p>La exportación de una tabla, {{app.win.conn.export}} o {{app.tools.common.export}} en las
   herramientas, pregunta dónde guardar y propone un nombre con la fecha y la hora, para que una
   segunda exportación no sustituya a la primera. El registro indica la ruta completa de cada archivo
   que guarda el programa.</p>

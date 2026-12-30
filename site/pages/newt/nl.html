@@ -19,20 +19,20 @@
   <table>
     <tr><th>In NEWT</th><th>Instelling in het venster</th><th>Vlag</th></tr>
     <tr><td>Latentie (Latency)</td><td>{{app.fields.latency}}, en {{app.fields.jitter}} voor een vertraging die wisselt</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Bandbreedte (Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>Wachtrij (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Pakketverlies (Packet loss)</td><td>{{app.fields.loss}}, en {{app.fields.loss_burst}} voor verlies dat in reeksen komt</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Bandbreedte (Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>Wachtrij (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Pakketverlies (Packet loss)</td><td>{{app.fields.loss}}, en {{app.win.link.loss_burst}} voor verlies dat in reeksen komt</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Herordening (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Fouten (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Verbreken en verbinden</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>Filter op IP-adres</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Filter op protocol</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} of {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Verbreken en verbinden</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>Filter op IP-adres</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Filter op protocol</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} of {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Snelheid.</strong> De velden voor de snelheidslimiet zijn in KB/s, met K = 1024: 122 is ongeveer 1 Mbit/s en 1221 ongeveer 10 Mbit/s. De <a href="../netem-voor-windows/">netem-pagina</a> heeft een langere tabel.</li>
-    <li><strong>Wachtrij.</strong> {{app.fields.buffer}} is een tijd in milliseconden, geen aantal pakketten.</li>
-    <li><strong>Herordening.</strong> Er is geen percentage voor herordening. Een piek houdt één pakket vast, zodat de pakketten die erna zijn verstuurd het inhalen, en de teller voor herordende pakketten op de pagina {{app.app.tabs.statistics}} laat zien of dat echt gebeurde.</li>
-    <li><strong>Beide richtingen.</strong> Elke waarde geldt op de heenweg en op de terugweg, dus <code>--latency 100</code> voegt ongeveer 200 ms toe aan een ping. Voor verschillende waarden per richting vink je {{app.fields.asym}} aan, of voeg je <code>--asym</code> toe met de vlaggen die op <code>-up</code> eindigen.</li>
+    <li><strong>Wachtrij.</strong> {{app.win.link.buffer}} is een tijd in milliseconden, geen aantal pakketten.</li>
+    <li><strong>Herordening.</strong> Er is geen percentage voor herordening. Een piek houdt één pakket vast, zodat de pakketten die erna zijn verstuurd het inhalen, en de teller voor herordende pakketten op de pagina {{app.win.page.live}} laat zien of dat echt gebeurde.</li>
+    <li><strong>Beide richtingen.</strong> Elke waarde geldt op de heenweg en op de terugweg, dus <code>--latency 100</code> voegt ongeveer 200 ms toe aan een ping. Voor verschillende waarden per richting vink je {{app.win.name.asym}} aan, of voeg je <code>--asym</code> toe met de vlaggen die op <code>-up</code> eindigen.</li>
   </ul>
   <p>Een typische NEWT-verbinding als één opdracht, gericht op één programma, twee minuten lang:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

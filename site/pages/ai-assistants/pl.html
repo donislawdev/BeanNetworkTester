@@ -30,7 +30,10 @@
 
 <section>
   <h2>Albo uruchom go z PyPI przez uvx</h2>
-  <p>Pakiet <code>beannetworktester</code> na PyPI zawiera ten sam program, dla Windows x64 i Linuksa x64 (glibc 2.39 lub nowsza, na przykład Ubuntu 24.04). Jeśli masz uv, nie trzeba instalować niczego więcej. W Claude Desktop, na przykład, trafia to do pliku <code>claude_desktop_config.json</code>:</p>
+  <p>Pakiet <code>beannetworktester</code> na PyPI zawiera ten sam program, dla Windows x64 i Linuksa
+  x64 (glibc 2.35 lub nowsza, na przykład Ubuntu 22.04). Jeśli masz uv, nie trzeba instalować
+  niczego więcej. W Claude Desktop, na przykład, trafia to do pliku
+  <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +48,12 @@
 <section>
   <h2>Dwa przełączniki</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: asystent widzi stan i ustawienia programu, które programy korzystają z sieci wraz z ich adresami i portami, jak radzą sobie ich połączenia, Twoje karty sieciowe i ustawienia proxy (bez haseł) oraz to, czy port jest wolny. Może zaplanować z Tobą test, ale nie może go uruchomić.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: asystent może też uruchamiać i zatrzymywać testy, które spowalniają albo blokują ruch programu, adresu lub portu, który wskaże, i uruchamiać {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} oraz {{app.tools.nat.tab}} z karty {{app.app.tabs.tools}}. Test zawsze potrzebuje celu. Test, który spowolniłby też samą aplikację asystenta, nie zostanie uruchomiony, dopóki nie powiesz asystentowi, że wolno. Ten przełącznik działa tylko wtedy, gdy włączony jest pierwszy.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asystent może też uruchamiać i zatrzymywać testy, które spowalniają albo blokują ruch programu, adresu lub portu, który wskaże, i uruchamiać {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} oraz {{app.tools.nat.tab}} ze strony {{app.app.tabs.tools}}. Test zawsze potrzebuje celu. Test, który spowolniłby też samą aplikację asystenta, nie zostanie uruchomiony, dopóki nie powiesz asystentowi, że wolno. Ten przełącznik działa tylko wtedy, gdy włączony jest pierwszy.</p>
 </section>
 
 <section>
   <h2>Gdzie działają jego testy i jak się kończą</h2>
-  <p>Gdy okno jest otwarte, testy asystenta działają w nim: widzisz każdy z nich, a <strong>{{app.buttons.stop}}</strong> go kończy. Test symulowany oraz test, który asystent poprosi uruchomić w tle, działa jako osobny program, i <strong>{{app.buttons.stop}}</strong> w oknie go nie kończy. Przy zamkniętym oknie prawdziwy test na Windows wymaga, by aplikacja asystenta działała jako administrator, a na Linuksie system może poprosić o hasło przed każdym testem. Test symulowany nie potrzebuje ani jednego, ani drugiego.</p>
+  <p>Gdy okno jest otwarte, testy asystenta działają w nim: widzisz każdy z nich, a <strong>{{app.win.bar.stop}}</strong> go kończy. Test symulowany oraz test, który asystent poprosi uruchomić w tle, działa jako osobny program, i <strong>{{app.win.bar.stop}}</strong> w oknie go nie kończy. Przy zamkniętym oknie prawdziwy test na Windows wymaga, by aplikacja asystenta działała jako administrator, a na Linuksie system może poprosić o hasło przed każdym testem. Test symulowany nie potrzebuje ani jednego, ani drugiego.</p>
   <p>Wyłączenie przełącznika albo zamknięcie aplikacji asystenta zatrzymuje uruchomione przez nią testy w ciągu sekundy. Jej sprawdzenia nic więcej nie wysyłają, choć zapytanie już wysłane dalej czeka na odpowiedź. Bez uprawnień administratora (albo roota na Linuksie) niektóre sprawdzenia widzą mniej, a asystent dowiaduje się, które, więc może to uwzględnić w planie albo powiedzieć Ci, co zmienić.</p>
 </section>
 

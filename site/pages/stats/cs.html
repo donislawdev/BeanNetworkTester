@@ -1,25 +1,33 @@
 <section class="hero">
   <h1>Statistiky, spojení a soubory CSV vysvětlené</h1>
-  <p class="lead">Co počítá každé počítadlo na kartě {{app.app.tabs.statistics}}, co obsahuje každý
-  sloupec karty {{app.app.tabs.connections}} a co je v každém souboru CSV, který program ukládá.
+  <p class="lead">Co počítá každé počítadlo na stránce {{app.win.page.live}}, co obsahuje každý
+  sloupec stránky {{app.app.tabs.connections}} a co je v každém souboru CSV, který program ukládá.
   Názvy a sloupce CSV se při sestavení této stránky čtou přímo z programu.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Stránka {{app.win.page.live}} během relace: aktuální rychlost, pakety, podíl nedoručených, graf a počítadla"></a>
+  <figcaption>Relace, která napodobuje síť přeplněné kavárny.</figcaption>
+</figure>
+
 <section>
-  <h2>Počítadla na kartě {{app.app.tabs.statistics}}</h2>
-  <p>Stahování, odesílání a fronta ukazují, co se děje právě teď; všechna ostatní počítadla sčítají
-  od začátku relace. Každé má také sloupec v CSV statistik, uvedený níže.</p>
+  <h2>Počítadla na stránce {{app.win.page.live}}</h2>
+  <p>Stahování, odesílání a fronta ukazují, co se děje právě teď; všechna ostatní počítadla sčítají od
+  začátku relace. Pokud má počítadlo i sloupec v CSV statistik, jeho název je napsaný pod ním.</p>
   {{page.counter_reference}}
-  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} a {{app.stats.send_failed}} jsou
-  pakety, které ztratil samotný nástroj, ne poškozování, o které jste žádali. Udržují poctivý účet
-  viděných, doručených a zahozených paketů, ale nepatří do skutečné ztráty: je-li kterékoli z nich
-  nad nulou, část ztráty, kterou měříte, jde na vrub nástroje. Kliknutím pravým tlačítkem na hodnotu
-  ji zkopírujete a {{app.buttons.copy_counters}} zkopíruje každý řádek tak, jak vypadá na obrazovce,
-  což se hodí do hlášení chyby.</p>
+  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} a {{app.stats.send_failed}} jsou pakety,
+  které ztratil samotný nástroj, ne poškozování, o které jste žádali. Udržují poctivý účet viděných,
+  doručených a zahozených paketů, ale nepočítají se do hodnoty
+  <strong>{{app.win.live.lost}}</strong>: je-li kterékoli z nich nad nulou, část ztráty, kterou
+  měříte, jde na vrub nástroje. Kliknutím pravým tlačítkem na hodnotu ji zkopírujete a
+  {{app.win.live.copy_all}} zkopíruje každý řádek tak, jak vypadá na obrazovce, což se hodí do
+  hlášení chyby.</p>
 </section>
 
 <section>
-  <h2>Sloupce karty {{app.app.tabs.connections}}</h2>
+  <h2>Sloupce stránky {{app.app.tabs.connections}}</h2>
   <p>Jeden řádek na spojení, každý sloupec se řadí podle svého záhlaví a každé záhlaví nese stejné
   vysvětlení jako popisek.</p>
   {{page.column_reference}}
@@ -27,14 +35,16 @@
 
 <section>
   <h2>Kam se ukládají soubory CSV</h2>
-  <p>{{app.buttons.export_csv}} na kartě {{app.app.tabs.statistics}} přidá řádek do jednoho souboru
-  ve vaší vlastní složce: <code>%LOCALAPPDATA%\BeanNetworkTester</code> ve Windows,
+  <p>{{app.buttons.export_csv}} na stránce {{app.win.page.live}} nechá vás vybrat, co uložit: počítadla
+  s podrobnostmi relace, rychlost v čase nebo události, každé do souboru podle vaší volby. Chcete-li
+  mít více okamžiků v jedné tabulce, umí také přidat jeden řádek s počítadly do souboru ve vaší
+  vlastní složce: <code>%LOCALAPPDATA%\BeanNetworkTester</code> ve Windows,
   <code>~/.config/BeanNetworkTester</code> u balíčku pro Linux a složka projektu při spuštění ze
   zdrojového kódu. Nastavte <code>BEAN_DATA_DIR</code>, chcete-li ho mít jinde. Každý řádek obsahuje
   čas, zda bylo zachytávání zúžené, a pak počítadla pod názvy uvedenými výše.</p>
-  <p>Export tabulky, {{app.buttons.export_conns}} nebo {{app.tools.sockets.export}} v nástrojích, se
-  zeptá, kam uložit, a nabídne název s datem a časem, aby druhý export nenahradil první. Protokol
-  uvádí úplnou cestu ke každému souboru, který program uloží.</p>
+  <p>Export tabulky, {{app.win.conn.export}} nebo {{app.tools.common.export}} v nástrojích, se zeptá,
+  kam uložit, a nabídne název s datem a časem, aby druhý export nenahradil první. Protokol uvádí
+  úplnou cestu ke každému souboru, který program uloží.</p>
 </section>
 
 <section>

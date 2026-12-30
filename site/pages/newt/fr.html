@@ -19,20 +19,20 @@
   <table>
     <tr><th>Dans NEWT</th><th>Réglage dans la fenêtre</th><th>Option</th></tr>
     <tr><td>Latence (Latency)</td><td>{{app.fields.latency}}, et {{app.fields.jitter}} pour un délai qui varie</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Bande passante (Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>File d’attente (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Perte de paquets (Packet loss)</td><td>{{app.fields.loss}}, et {{app.fields.loss_burst}} pour des pertes qui arrivent en série</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Bande passante (Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>File d’attente (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Perte de paquets (Packet loss)</td><td>{{app.fields.loss}}, et {{app.win.link.loss_burst}} pour des pertes qui arrivent en série</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Réordonnancement (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Erreurs (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Déconnexion et reconnexion</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>Filtre par adresse IP</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Filtre par protocole</td><td>{{app.frames.traffic}} : {{app.filters.tcp}}, {{app.filters.udp}} ou {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Déconnexion et reconnexion</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>Filtre par adresse IP</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Filtre par protocole</td><td>{{app.win.name.filter}} : {{app.filters.tcp}}, {{app.filters.udp}} ou {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Vitesse.</strong> Les champs de limite de vitesse sont en KB/s, avec K = 1024 : 122 vaut environ 1 Mbit/s et 1221 environ 10 Mbit/s. La <a href="../netem-pour-windows/">page netem</a> a un tableau plus long.</li>
-    <li><strong>File d’attente.</strong> {{app.fields.buffer}} est une durée en millisecondes, pas un nombre de paquets.</li>
-    <li><strong>Réordonnancement.</strong> Il n’y a pas de pourcentage de réordonnancement. Un pic retient un seul paquet, que ceux envoyés après lui dépassent, et le compteur de paquets réordonnés de la page {{app.app.tabs.statistics}} indique si cela s’est vraiment produit.</li>
-    <li><strong>Les deux sens.</strong> Chaque valeur s’applique à l’aller et au retour, donc <code>--latency 100</code> ajoute environ 200 ms à un ping. Pour des valeurs différentes selon le sens, cochez {{app.fields.asym}}, ou ajoutez <code>--asym</code> et les options qui finissent par <code>-up</code>.</li>
+    <li><strong>File d’attente.</strong> {{app.win.link.buffer}} est une durée en millisecondes, pas un nombre de paquets.</li>
+    <li><strong>Réordonnancement.</strong> Il n’y a pas de pourcentage de réordonnancement. Un pic retient un seul paquet, que ceux envoyés après lui dépassent, et le compteur de paquets réordonnés de la page {{app.win.page.live}} indique si cela s’est vraiment produit.</li>
+    <li><strong>Les deux sens.</strong> Chaque valeur s’applique à l’aller et au retour, donc <code>--latency 100</code> ajoute environ 200 ms à un ping. Pour des valeurs différentes selon le sens, cochez {{app.win.name.asym}}, ou ajoutez <code>--asym</code> et les options qui finissent par <code>-up</code>.</li>
   </ul>
   <p>Un lien NEWT typique en une seule commande, visant un programme pendant deux minutes :</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

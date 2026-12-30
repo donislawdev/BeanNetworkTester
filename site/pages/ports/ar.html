@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>عبر تبويب {{app.app.tabs.tools}}</h2>
-  <p>يجيب تبويب <strong>{{app.app.tabs.tools}}</strong> عن الأسئلة نفسها بلا وحدة تحكم:</p>
+  <h2>عبر صفحة {{app.app.tabs.tools}}</h2>
+  <p>تجيب صفحة <strong>{{app.app.tabs.tools}}</strong> عن الأسئلة نفسها بلا وحدة تحكم:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> يسرد كل مقبس TCP وUDP في الحاسوب، مثل <code>netstat -ano</code>: ما يستمع وما هو متصل وحالته والبرنامج الذي يملكه. ولا يحتاج إلى جلسة. ابحث فيه بـ <code>lport:8080</code> أو <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> يسأل ما سأله خادمك: هل يستطيع برنامج استخدام هذا المنفذ؟ اكتب 8080 أو قائمة مثل <code>80, 443</code> أو نطاقًا مثل <code>9000-9100</code> ثم اضغط <strong>{{app.tools.portcheck.check}}</strong>. يفحص <strong>{{app.tools.portcheck.all}}</strong> كل منفذ من 1 إلى 65535. يُجرَّب كل منفذ لـ TCP وUDP، على IPv4 وIPv6، ويوسَم بأنه <strong>{{app.tools.portcheck.verdict.free}}</strong> أو <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (مع البرنامج ومعرّفه PID) أو <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>بعد أن تعرف من يحجزه</h2>
-  <p>انقر بزر الفأرة الأيمن على صف في أي من الجدولين لاستهداف البرنامج الذي يحجز المنفذ. هذا يملأ حقل الهدف فقط، ولا يتغير شيء حتى تضغط <strong>{{app.buttons.start}}</strong>. والخطوة التالية في <a href="../istihdaf-tatbiq-wahid/">استهداف تطبيق واحد</a>.</p>
+  <p>انقر بزر الفأرة الأيمن على صف في أي من الجدولين لاستهداف البرنامج الذي يحجز المنفذ. هذا يملأ حقل الهدف فقط، ولا يتغير شيء حتى تضغط <strong>{{app.win.bar.start}}</strong>. والخطوة التالية في <a href="../istihdaf-tatbiq-wahid/">استهداف تطبيق واحد</a>.</p>
 </section>
 
 <section>

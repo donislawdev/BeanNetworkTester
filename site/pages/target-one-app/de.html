@@ -5,7 +5,7 @@
 
 <section>
   <h2>Nach Prozess</h2>
-  <p>Tippe einen Namen in <strong>{{app.fields.target_process}}</strong> oder übergib <code>--target</code>. Ein bloßer Name passt als Fragment, sodass <code>chrome</code> auch <code>chrome.exe</code> abdeckt:</p>
+  <p>Tippe einen Namen in <strong>{{app.win.name.target}}</strong> oder übergib <code>--target</code>. Ein bloßer Name passt als Fragment, sodass <code>chrome</code> auch <code>chrome.exe</code> abdeckt:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>Es folgt dem Prozessbaum, was bei allem wichtig ist, das Kindprozesse startet: Ein Browser öffnet einen Prozess pro Tab, und auch diese werden getroffen.</p>
   <p>Das Feld nimmt mehr als einen Namen und mehr als eine Art von Angabe zugleich:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>Die Warnung, die du nicht ignorieren solltest</h2>
-  <p>Starte mit eingeschalteter Störung, ohne Ziel und ohne Zeitlimit, und sowohl das Fenster als auch die Befehlszeile sagen es dir: Das betrifft jede Verbindung auf diesem Rechner. Es ist eine Warnung, keine Weigerung, denn manchmal ist genau das gewollt. Wenn nicht, setze ein Ziel oder ein <code>--duration</code>, und {{app.buttons.stop}} stellt immer alles wieder her.</p>
+  <p>Starte mit eingeschalteter Störung, ohne Ziel und ohne Zeitlimit, und sowohl das Fenster als auch die Befehlszeile sagen es dir: Das betrifft jede Verbindung auf diesem Rechner. Es ist eine Warnung, keine Weigerung, denn manchmal ist genau das gewollt. Wenn nicht, setze ein Ziel oder ein <code>--duration</code>, und <strong>{{app.win.bar.stop}}</strong> stellt immer alles wieder her.</p>
 </section>
 
 <section class="closing">

@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>Ce porturi ale altui computer răspund?</h1>
-  <p class="lead">Un scanner de porturi întreabă un computer, port cu port, dacă ceva răspunde acolo. Instrumentul {{app.tools.portscan.tab}} din fila {{app.app.tabs.tools}} face asta prin TCP și UDP, dintr-o fereastră, pe Windows și pe Linux, și spune în cuvinte simple ce înseamnă rezultatul. Scanează doar computere pe care ai voie să le testezi: programele de securitate și administratorii de rețea pot vedea o scanare.</p>
+  <p class="lead">Un scanner de porturi întreabă un computer, port cu port, dacă ceva răspunde acolo. Instrumentul {{app.tools.portscan.tab}} din pagina {{app.app.tabs.tools}} face asta prin TCP și UDP, dintr-o fereastră, pe Windows și pe Linux, și spune în cuvinte simple ce înseamnă rezultatul. Scanează doar computere pe care ai voie să le testezi: programele de securitate și administratorii de rețea pot vedea o scanare.</p>
 </section>
 
 <section>
   <h2>Cum pornești o scanare</h2>
   <ol>
-    <li>Deschide fila {{app.app.tabs.tools}}, apoi {{app.tools.group.network}} și {{app.tools.portscan.tab}}.</li>
-    <li>Scrie adresa sau numele computerului și porturile cum le scrii pe pagina de control: <code>22</code>, <code>80, 443</code> sau <code>8000-8100</code>. Sau completează-le cu <strong>{{app.tools.portscan.common}}</strong> (servicii obișnuite și servere de dezvoltare), <strong>{{app.tools.portscan.well_known}}</strong> sau <strong>{{app.tools.portscan.all}}</strong>.</li>
+    <li>Deschide pagina {{app.app.tabs.tools}}, apoi {{app.tools.group.network}} și {{app.tools.portscan.tab}}.</li>
+    <li>Scrie adresa sau numele computerului și porturile cum le scrii pe pagina
+    {{app.win.page.simulation}}: <code>22</code>, <code>80, 443</code> sau <code>8000-8100</code>.
+    Sau completează-le cu <strong>{{app.tools.portscan.common}}</strong> (servicii obișnuite și
+    servere de dezvoltare), <strong>{{app.tools.portscan.well_known}}</strong> sau
+    <strong>{{app.tools.portscan.all}}</strong>.</li>
     <li>Bifează <strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong> sau pe amândouă și apasă <strong>{{app.tools.portscan.scan}}</strong>. <strong>{{app.tools.common.stop}}</strong> o încheie mai devreme, cu porturile deja întrebate.</li>
   </ol>
   <p>Porturile vecine cu același răspuns împart un rând, lângă serviciul pe care portul îl poartă de obicei, iar un rând deasupra tabelului spune ce înseamnă rezultatul.</p>

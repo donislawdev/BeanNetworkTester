@@ -38,8 +38,10 @@ on:
       # the default one.
       - "lang/**"
       - "bean.png"
-      - "docs/demo.gif"
       - "docs/og-image.png"
+      - "docs/window-live.png"
+      - "docs/window-simulation.png"
+      - "docs/window-tools.png"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

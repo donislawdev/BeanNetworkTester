@@ -6,9 +6,9 @@
 <section>
   <h2>창에서</h2>
   <ol class="steps">
-    <li><strong>{{app.fields.target_process}}</strong> 필드에 앱을 지정하세요.</li>
-    <li><strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> 또는 둘 다 KB/s 단위로 입력하세요. 건드리지 않을 방향은 0으로 두면 됩니다.</li>
-    <li><strong>{{app.buttons.start}}</strong> 버튼을 누르세요.</li>
+    <li><strong>{{app.win.name.target}}</strong> 필드에 앱을 지정하세요.</li>
+    <li><strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> 또는 둘 다 KB/s 단위로 입력하세요. 건드리지 않을 방향은 0으로 두면 됩니다.</li>
+    <li><strong>{{app.win.bar.start}}</strong> 버튼을 누르세요.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>제한만큼 중요한 대기열</h2>
-  <p>속도 제한에는 아직 들어가지 못한 패킷을 둘 곳이 필요합니다. 그것이 밀리초 단위의 <strong>{{app.fields.buffer}}</strong> 설정이며, 계산대 앞 대기 줄처럼 동작합니다:</p>
+  <p>속도 제한에는 아직 들어가지 못한 패킷을 둘 곳이 필요합니다. 그것이 밀리초 단위의 <strong>{{app.win.link.buffer}}</strong> 설정이며, 계산대 앞 대기 줄처럼 동작합니다:</p>
   <ul>
     <li><strong>짧은 대기열</strong>은 회선이 차는 즉시 패킷을 버린다는 뜻입니다. 앱은 손실을 보고 빠르게 반응합니다.</li>
     <li><strong>긴 대기열</strong>은 아무것도 버리지 않지만 모든 것이 기다린다는 뜻입니다. 앱은 연결이 실패하는 대신 점점 느려지는 것을 봅니다. 혼잡한 가정용 회선에서 나타나는 효과이며, 다운로드가 계속되는 동안 화상 통화가 나빠지는 이유이기도 합니다.</li>

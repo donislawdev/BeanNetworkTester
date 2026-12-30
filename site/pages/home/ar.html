@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="ping مباشر يفقد الحزم ويكتسب تأخيرًا أثناء عمل الأداة">
-  <figcaption>إضافة التأخير وفقدان الحزم إلى اتصال قيد التشغيل.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="صفحة {{app.win.page.simulation}}: بطاقات شبكات جاهزة مثل 4G وWiFi ضعيف وقطار، وتحتها السرعة والتأخير والفقدان"></a>
+  <figcaption>اختر شبكة لمحاكاتها، وغيّر قيمها إن أردت، ثم ابدأ الجلسة.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>نزّل ملف zip من صفحة الإصدارات وفُكّ ضغطه في أي مكان.</li>
     <li>شغّل <code>BeanNetworkTester.exe</code>. يطلب صلاحيات المسؤول بنفسه، لأن التقاط الحركة يحتاج إليها.</li>
-    <li>اختر إعدادًا مسبقًا جاهزًا مثل «{{app.presets.3g}}»، واضغط الزر {{app.buttons.start}}، واستخدم تطبيقك.</li>
+    <li>اختر شبكة جاهزة مثل «{{app.presets.3g}}»، واضغط الزر <strong>{{app.win.bar.start}}</strong>،
+    واستخدم تطبيقك.</li>
   </ol>
   <p>تعمل أيضًا على Linux، من حزمة .tar.gz. تشرح صفحة <a href="muhakat-alshabaka-ala-linux/">شبكة سيئة على Linux</a> ما تحتاجه وما يختلف هناك.</p>
   <p>هناك وضع نصي في الملف نفسه، فيعمل كل شيء أيضًا في pipeline. يكفي أمر واحد للتحقق من أن خدمتك تصمد أمام فقدان 10% من الحزم:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>أدوات شبكة في النافذة نفسها</h2>
-  <p>يجيب تبويب {{app.app.tabs.tools}} عن الأسئلة التي تأتي قبل الاختبار وبعده، دون تثبيت برنامج ثانٍ:</p>
+  <p>تجيب صفحة {{app.app.tabs.tools}} عن الأسئلة التي تأتي قبل الاختبار وبعده، دون تثبيت برنامج ثانٍ:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="ping-mutawasil/">ping متواصل</a> برسم بياني وتذبذب وفقدان حزم.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="masih-almanafidh/">ماسح منافذ TCP وUDP</a> لحاسوب آخر.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="ikhtibar-naw-nat/">اختبار نوع NAT</a> وفحص خادم TURN الذي تستخدمه مكالماتك.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> و<strong>{{app.tools.portcheck.tab}}</strong>: <a href="ay-barnamaj-yastakhdim-almanfadh/">أي برنامج يحجز منفذًا</a> على هذا الحاسوب، وهل المنفذ متاح.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="صفحة {{app.app.tabs.tools}}: الأدوات في مجموعات، ومع كل أداة جملة تقول ما تفعله"></a>
+    <figcaption>لا تحتاج الأدوات إلى جلسة. ولا ترسل أي منها شيئًا حتى تضغط زرها.</figcaption>
+  </figure>
   <p>قادم من أداة أخرى؟ اطّلع على صفحات <a href="badil-clumsy/">Clumsy</a> و<a href="netem-lil-windows/">netem</a> و<a href="badil-newt/">NEWT</a>.</p>
 </section>
 

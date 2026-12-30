@@ -21,14 +21,6 @@ from .covers import Covers
 from .notes import write_note
 
 EMPTY = "-"
-NOW, TOTAL = "win.live.now", "win.live.total"
-# (id, name, icon, since when, its tip or "")
-STATS = (("down", "stats.download", "arrow_down", NOW, "tips.stat_down"),
-         ("up", "stats.upload", "arrow_up", NOW, "tips.stat_up"),
-         ("queue", "win.live.waiting", "queue", NOW, "tips.stat_queue"),
-         ("seen", "stats.packets", "nodes", TOTAL, "tips.stat_seen"),
-         ("lost", "win.live.lost", "alert", TOTAL, "tips.eff_loss"),
-         ("data", "win.live.data", "file", TOTAL, ""))
 
 
 class Overview(QWidget):
@@ -41,7 +33,7 @@ class Overview(QWidget):
         box.setContentsMargins(0, 0, 0, 0)
         box.setSpacing(px("space_m"))
         self.stats = {name: Stat(T(title), icon, T(since), T(tip) if tip else "", program.copy)
-                      for name, title, icon, since, tip in STATS}
+                      for name, title, icon, since, tip in counters.LARGE}
         box.addWidget(Grid(self.stats.values(), "stat_width"))
         self.why, self.covers = Sentence(ink="text_soft"), Covers(program)
         said = row(Icon("info", "accent_text", "icon_small"), self.why)

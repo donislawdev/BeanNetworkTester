@@ -7,8 +7,10 @@
 
 <section>
   <h2>Di mana dipakai</h2>
-  <p>Di jendela: kolom proses sasaran, kolom alamat dan port di {{app.frames.destination}} dan di
-  {{app.frames.block}}, serta dua kolom ukuran data. Di baris perintah: <code>--target</code>,
+  <p>Di jendela: kolom <strong>{{app.win.name.target}}</strong>,
+  <strong>{{app.win.name.dst_ip}}</strong>, <strong>{{app.win.name.dst_port}}</strong>,
+  <strong>{{app.win.name.block_ip}}</strong>, <strong>{{app.win.name.block_port}}</strong>, serta
+  dua kolom di bawah “{{app.win.card.payload}}”. Di baris perintah: <code>--target</code>,
   <code>--dst-ip</code>, <code>--dst-port</code>, <code>--block-ip</code>,
   <code>--block-port</code>, <code>--payload-udp</code>, dan <code>--payload-tcp</code>. Kolom
   kosong berarti semuanya.</p>

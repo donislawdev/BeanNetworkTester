@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>모든 숫자가 그대로 옮겨지지는 않습니다. netem은 인터페이스를 떠나는 것만 늦추지만 이 도구는 양방향을 모두 잡기 때문에, <code>--latency 100</code>은 왕복 시간에 약 200 ms를 더합니다. 나가는 것만 늦추려면 <code>--filter out</code>을 더하세요. netem의 속도는 초당 비트 단위이고, 여기의 속도 제한은 KB/s 단위입니다. 각 차이는 <a href="../windows-yong-netem/">netem 페이지</a>에서 설명합니다.</p>
 </section>
@@ -38,7 +38,8 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>필요한 것</h2>
   <ul>
-    <li><strong>릴리스 페이지의 패키지</strong>: 자체 Python과 Tk가 들어 있는 <code>.tar.gz</code>입니다. Ubuntu 24.04에서 빌드하고 x86_64용으로 Ubuntu 24.04와 26.04에서 확인하며, glibc 2.38 이상이 필요합니다.</li>
+    <li><strong>릴리스 페이지의 패키지</strong>: 자체 Python과 Qt가 들어 있는 <code>.tar.gz</code>입니다. Debian 12에서 빌드하고
+    x86_64용으로 Ubuntu 24.04와 26.04에서 확인하며, glibc 2.35 이상이 필요합니다.</li>
     <li><strong>커널</strong>: BTF를 넣어 빌드한 Linux 5.10 이상. 캡처는 eBPF로 동작합니다.</li>
     <li><strong>Root</strong>, 또는 CAP_BPF, CAP_PERFMON, CAP_NET_ADMIN, CAP_NET_RAW 권한. 창은 데스크톱 자체의 대화 상자에서 관리자 비밀번호를 묻고, 명령줄에는 <code>sudo</code>가 필요하며, <code>--simulate</code>는 둘 다 필요 없습니다.</li>
   </ul>
@@ -51,7 +52,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>네트워크 도구도 Linux에서 동작합니다</h2>
-  <p>{{app.app.tabs.tools}} 탭은 테스트 전과 테스트 중의 질문에 답합니다: {{app.tools.ping.tab}}(그래프가 있는 연속 ping), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}}(커널이 연결마다 보관하는 값, <code>ss -ti</code>가 보여 주는 것과 같음), {{app.tools.adapters.tab}}(<code>ip addr</code>와 <code>ip route</code>가 보여 주는 것과 같음). {{app.tools.tcphealth.tab}}와 {{app.tools.adapters.tab}}에는 <code>sudo</code>가 필요 없고, {{app.tools.ping.tab}}는 Ubuntu 24.04처럼 시스템이 사용자 그룹의 ping 전송을 허용하지 않는 곳에서만 필요합니다.</p>
+  <p>{{app.app.tabs.tools}} 페이지는 테스트 전과 테스트 중의 질문에 답합니다: {{app.tools.ping.tab}}(그래프가 있는 연속 ping), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}}(커널이 연결마다 보관하는 값, <code>ss -ti</code>가 보여 주는 것과 같음), {{app.tools.adapters.tab}}(<code>ip addr</code>와 <code>ip route</code>가 보여 주는 것과 같음). {{app.tools.tcphealth.tab}}와 {{app.tools.adapters.tab}}에는 <code>sudo</code>가 필요 없고, {{app.tools.ping.tab}}는 Ubuntu 24.04처럼 시스템이 사용자 그룹의 ping 전송을 허용하지 않는 곳에서만 필요합니다.</p>
 </section>
 
 <section>

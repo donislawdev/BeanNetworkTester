@@ -30,7 +30,10 @@
 
 <section>
   <h2>Atau jalankan dari PyPI dengan uvx</h2>
-  <p>Paket <code>beannetworktester</code> di PyPI membawa program yang sama, untuk Windows x64 dan Linux x64 (glibc 2.39 atau lebih baru, seperti Ubuntu 24.04). Bila Anda punya uv, tidak ada lagi yang perlu dipasang. Di Claude Desktop, misalnya, ini masuk ke <code>claude_desktop_config.json</code>:</p>
+  <p>Paket <code>beannetworktester</code> di PyPI membawa program yang sama, untuk Windows x64 dan
+  Linux x64 (glibc 2.35 atau lebih baru, seperti Ubuntu 22.04). Bila Anda punya uv, tidak ada lagi
+  yang perlu dipasang. Di Claude Desktop, misalnya, ini masuk ke
+  <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +48,12 @@
 <section>
   <h2>Dua sakelar</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: asisten melihat status dan pengaturan program, program mana yang memakai jaringan beserta alamat dan port-nya, bagaimana keadaan koneksinya, adaptor jaringan dan pengaturan proxy Anda (tanpa kata sandi), dan apakah sebuah port kosong. Ia dapat merencanakan uji bersama Anda, tetapi tidak dapat menjalankannya.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: asisten juga dapat memulai dan menghentikan uji yang memperlambat atau memblokir lalu lintas program, alamat, atau port yang ia sebutkan, dan menjalankan {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} serta {{app.tools.nat.tab}} dari tab {{app.app.tabs.tools}}. Uji selalu memerlukan sasaran. Uji yang juga akan memperlambat aplikasi asisten itu sendiri tidak dijalankan kecuali Anda bilang kepada asisten bahwa boleh. Sakelar ini hanya bekerja selama sakelar pertama menyala.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asisten juga dapat memulai dan menghentikan uji yang memperlambat atau memblokir lalu lintas program, alamat, atau port yang ia sebutkan, dan menjalankan {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} serta {{app.tools.nat.tab}} dari halaman {{app.app.tabs.tools}}. Uji selalu memerlukan sasaran. Uji yang juga akan memperlambat aplikasi asisten itu sendiri tidak dijalankan kecuali Anda bilang kepada asisten bahwa boleh. Sakelar ini hanya bekerja selama sakelar pertama menyala.</p>
 </section>
 
 <section>
   <h2>Di mana ujinya berjalan, dan bagaimana berhentinya</h2>
-  <p>Selama jendela terbuka, uji asisten berjalan di dalamnya: Anda melihat setiap uji, dan <strong>{{app.buttons.stop}}</strong> mengakhirinya. Uji simulasi, dan uji yang diminta asisten untuk berjalan di latar belakang, berjalan sebagai program terpisah, dan <strong>{{app.buttons.stop}}</strong> di jendela tidak mengakhirinya. Saat jendela tertutup, uji sungguhan di Windows memerlukan aplikasi asisten yang berjalan sebagai administrator, dan di Linux sistem mungkin meminta kata sandi Anda sebelum setiap uji. Uji simulasi tidak memerlukan keduanya.</p>
+  <p>Selama jendela terbuka, uji asisten berjalan di dalamnya: Anda melihat setiap uji, dan <strong>{{app.win.bar.stop}}</strong> mengakhirinya. Uji simulasi, dan uji yang diminta asisten untuk berjalan di latar belakang, berjalan sebagai program terpisah, dan <strong>{{app.win.bar.stop}}</strong> di jendela tidak mengakhirinya. Saat jendela tertutup, uji sungguhan di Windows memerlukan aplikasi asisten yang berjalan sebagai administrator, dan di Linux sistem mungkin meminta kata sandi Anda sebelum setiap uji. Uji simulasi tidak memerlukan keduanya.</p>
   <p>Mematikan sakelar, atau menutup aplikasi asisten, menghentikan uji yang ia mulai dalam satu detik. Pemeriksaannya tidak mengirim apa pun lagi, meskipun permintaan yang sudah terkirim masih menunggu jawabannya. Tanpa hak administrator (atau root di Linux) beberapa pemeriksaan melihat lebih sedikit, dan asisten diberi tahu yang mana, agar ia bisa menyesuaikan rencana atau memberi tahu Anda apa yang perlu diubah.</p>
 </section>
 

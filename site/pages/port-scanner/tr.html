@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>Başka bir bilgisayarın hangi portları yanıt veriyor?</h1>
-  <p class="lead">Bir port tarayıcı, bir bilgisayara port port orada bir şeyin yanıt verip vermediğini sorar. {{app.app.tabs.tools}} sekmesindeki {{app.tools.portscan.tab}} aracı bunu TCP ve UDP üzerinden, bir pencereden, Windows'ta ve Linux'ta yapar ve sonucun ne anlama geldiğini sade sözcüklerle söyler. Yalnızca test etmenize izin verilen bilgisayarları tarayın: güvenlik yazılımları ve ağ yöneticileri bir taramayı görebilir.</p>
+  <p class="lead">Bir port tarayıcı, bir bilgisayara port port orada bir şeyin yanıt verip vermediğini sorar. {{app.app.tabs.tools}} sayfasındaki {{app.tools.portscan.tab}} aracı bunu TCP ve UDP üzerinden, bir pencereden, Windows'ta ve Linux'ta yapar ve sonucun ne anlama geldiğini sade sözcüklerle söyler. Yalnızca test etmenize izin verilen bilgisayarları tarayın: güvenlik yazılımları ve ağ yöneticileri bir taramayı görebilir.</p>
 </section>
 
 <section>
   <h2>Tarama nasıl yapılır</h2>
   <ol>
-    <li>{{app.app.tabs.tools}} sekmesini, ardından {{app.tools.group.network}} ve {{app.tools.portscan.tab}} bölümünü açın.</li>
-    <li>Bilgisayarın adresini ya da adını ve portları denetim sayfasında yazdığınız gibi yazın: <code>22</code>, <code>80, 443</code> ya da <code>8000-8100</code>. Ya da onları <strong>{{app.tools.portscan.common}}</strong> (yaygın hizmetler ve geliştirme sunucuları), <strong>{{app.tools.portscan.well_known}}</strong> ya da <strong>{{app.tools.portscan.all}}</strong> ile doldurun.</li>
+    <li>{{app.app.tabs.tools}} sayfasını, ardından {{app.tools.group.network}} ve {{app.tools.portscan.tab}} bölümünü açın.</li>
+    <li>Bilgisayarın adresini ya da adını ve portları {{app.win.page.simulation}} sayfasında yazdığınız
+    gibi yazın: <code>22</code>, <code>80, 443</code> ya da <code>8000-8100</code>. Ya da onları
+    <strong>{{app.tools.portscan.common}}</strong> (yaygın hizmetler ve geliştirme sunucuları),
+    <strong>{{app.tools.portscan.well_known}}</strong> ya da
+    <strong>{{app.tools.portscan.all}}</strong> ile doldurun.</li>
     <li><strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong> ya da ikisini işaretleyip <strong>{{app.tools.portscan.scan}}</strong> düğmesine basın. <strong>{{app.tools.common.stop}}</strong> taramayı, sorduğu portlarla erken bitirir.</li>
   </ol>
   <p>Aynı yanıtı veren yan yana portlar, portun genellikle taşıdığı hizmetin yanında tek bir satırı paylaşır ve tablonun üstündeki bir satır sonucun ne anlama geldiğini söyler.</p>

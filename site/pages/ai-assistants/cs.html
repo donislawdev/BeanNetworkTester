@@ -30,7 +30,9 @@
 
 <section>
   <h2>Nebo ho spusťte z PyPI přes uvx</h2>
-  <p>Balíček <code>beannetworktester</code> na PyPI obsahuje stejný program, pro Windows x64 a Linux x64 (glibc 2.39 nebo novější, například Ubuntu 24.04). Pokud máte uv, není třeba instalovat nic dalšího. V Claude Desktop to například patří do <code>claude_desktop_config.json</code>:</p>
+  <p>Balíček <code>beannetworktester</code> na PyPI obsahuje stejný program, pro Windows x64 a Linux
+  x64 (glibc 2.35 nebo novější, například Ubuntu 22.04). Pokud máte uv, není třeba instalovat nic
+  dalšího. V Claude Desktop to například patří do <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +47,12 @@
 <section>
   <h2>Dva přepínače</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: asistent vidí stav a nastavení programu, které programy používají síť i s jejich adresami a porty, jak se daří jejich spojením, vaše síťové adaptéry a nastavení proxy (bez hesel) a zda je port volný. Může s vámi naplánovat test, ale nemůže ho spustit.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: asistent může také spouštět a zastavovat testy, které zpomalují nebo blokují provoz programu, adresy nebo portu, které jmenuje, a spouštět {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} a {{app.tools.nat.tab}} z karty {{app.app.tabs.tools}}. Test vždy potřebuje cíl. Test, který by zpomalil i samotnou aplikaci asistenta, se nespustí, dokud asistentovi neřeknete, že smí. Tento přepínač funguje jen tehdy, když je zapnutý první.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asistent může také spouštět a zastavovat testy, které zpomalují nebo blokují provoz programu, adresy nebo portu, které jmenuje, a spouštět {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} a {{app.tools.nat.tab}} ze stránky {{app.app.tabs.tools}}. Test vždy potřebuje cíl. Test, který by zpomalil i samotnou aplikaci asistenta, se nespustí, dokud asistentovi neřeknete, že smí. Tento přepínač funguje jen tehdy, když je zapnutý první.</p>
 </section>
 
 <section>
   <h2>Kde jeho testy běží a jak končí</h2>
-  <p>Když je okno otevřené, testy asistenta běží v něm: vidíte každý z nich a <strong>{{app.buttons.stop}}</strong> ho ukončí. Simulovaný test a test, o jehož spuštění na pozadí asistent požádá, běží místo toho jako samostatný program a <strong>{{app.buttons.stop}}</strong> v okně ho neukončí. Se zavřeným oknem potřebuje skutečný test ve Windows aplikaci asistenta spuštěnou jako správce a v Linuxu se systém může před každým testem ptát na vaše heslo. Simulovaný test nepotřebuje ani jedno.</p>
+  <p>Když je okno otevřené, testy asistenta běží v něm: vidíte každý z nich a <strong>{{app.win.bar.stop}}</strong> ho ukončí. Simulovaný test a test, o jehož spuštění na pozadí asistent požádá, běží místo toho jako samostatný program a <strong>{{app.win.bar.stop}}</strong> v okně ho neukončí. Se zavřeným oknem potřebuje skutečný test ve Windows aplikaci asistenta spuštěnou jako správce a v Linuxu se systém může před každým testem ptát na vaše heslo. Simulovaný test nepotřebuje ani jedno.</p>
   <p>Vypnutí přepínače nebo ukončení aplikace asistenta zastaví do jedné sekundy testy, které spustila. Její kontroly už nic neodesílají, i když už odeslaný požadavek stále čeká na odpověď. Bez práv správce (nebo roota v Linuxu) některé kontroly vidí méně a asistent se dozví které, aby s tím mohl počítat nebo vám říct, co změnit.</p>
 </section>
 

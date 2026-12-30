@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>Welk NAT-type heb ik, en komt een gesprek tot stand?</h1>
-  <p class="lead">Videogesprekken, games en WebRTC-apps verbinden twee apparaten rechtstreeks als de routers ertussen dat toelaten, en wijken anders uit naar een relay, een TURN-server. Het hulpmiddel {{app.tools.nat.tab}} op het tabblad {{app.app.tabs.tools}} vertelt je in een paar seconden welk geval op jouw netwerk geldt, vanaf je eigen computer.</p>
+  <p class="lead">Videogesprekken, games en WebRTC-apps verbinden twee apparaten rechtstreeks als de routers ertussen dat toelaten, en wijken anders uit naar een relay, een TURN-server. Het hulpmiddel {{app.tools.nat.tab}} op de pagina {{app.app.tabs.tools}} vertelt je in een paar seconden welk geval op jouw netwerk geldt, vanaf je eigen computer.</p>
 </section>
 
 <section>
   <h2>Zo start je het</h2>
   <ol>
-    <li>Open het tabblad {{app.app.tabs.tools}}, dan {{app.tools.group.network}} en {{app.tools.nat.tab}}.</li>
+    <li>Open de pagina {{app.app.tabs.tools}}, dan {{app.tools.group.network}} en {{app.tools.nat.tab}}.</li>
     <li>Een STUN-server en een TURN-server zijn al ingevuld (die van Cloudflare). Vul je eigen in als je gesprekken andere gebruiken.</li>
     <li>Druk op <strong>{{app.tools.nat.start}}</strong>. Na een paar seconden vult de tabel zich, en een regel erboven vat het resultaat in gewone woorden samen.</li>
   </ol>
@@ -35,14 +35,18 @@
   <ul>
     <li>Of de router datagrammen binnenlaat van een adres waar deze computer niets naartoe heeft gestuurd (filtering).</li>
     <li>Iets over één router als er nog een NAT achter zit. Achter de NAT van een provider of een VPN beschrijft het resultaat die hele keten.</li>
-    <li>Het leest en verandert niets op de router. De twee servers zien het openbare adres van je netwerk, en <strong>{{app.tools.nat.copy}}</strong> kopieert de tabel in het Engels, met dat adres erin.</li>
+    <li>Het leest en verandert niets op de router. De twee servers zien het openbare adres van je netwerk, en <strong>{{app.tools.common.copy}}</strong> kopieert de tabel in het Engels, met dat adres erin.</li>
   </ul>
 </section>
 
 <section>
   <h2>Test daarna het gesprek op een slecht netwerk</h2>
-  <p>Zodra je weet welke weg een gesprek neemt, kan de bedieningspagina vertraging en verlies op één deel ervan richten: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} of {{app.fields.call_media}}. Zo zie je of een gesprek een trage verbindingscontrole overleeft zonder dat beeld en geluid eronder lijden, of andersom. De rest van het richten staat op <a href="../een-app-als-doel/">een app als doel</a>.</p>
-  <p>Wil je zien of een gesprek of een game verbinding krijgt achter een router die alleen antwoorden binnenlaat, zet dan <strong>{{app.fields.nat_filter}}</strong> aan onder {{app.frames.advanced}}. Wil je zien of een gesprek een andere weg vindt als er een geblokkeerd is, gebruik dan de <a href="../scenarios-in-de-tijd/">ladder voor gesprekken</a>.</p>
+  <p>Zodra je weet welke weg een gesprek neemt, kan de pagina {{app.win.page.simulation}} vertraging en
+  verlies op één deel ervan richten: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} of
+  {{app.fields.call_media}}. Zo zie je of een gesprek een trage verbindingscontrole overleeft zonder
+  dat beeld en geluid eronder lijden, of andersom. De rest van het richten staat op <a
+  href="../een-app-als-doel/">een app als doel</a>.</p>
+  <p>Wil je zien of een gesprek of een game verbinding krijgt achter een router die alleen antwoorden binnenlaat, zet dan <strong>{{app.win.name.nat_filter}}</strong> aan onder {{app.win.tab.block}}. Wil je zien of een gesprek een andere weg vindt als er een geblokkeerd is, gebruik dan de <a href="../scenarios-in-de-tijd/">ladder voor gesprekken</a>.</p>
 </section>
 
 <section class="closing">

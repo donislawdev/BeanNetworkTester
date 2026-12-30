@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Живой ping теряет пакеты и получает задержку, пока работает программа">
-  <figcaption>Добавление задержки и потери пакетов в работающее соединение.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Страница {{app.win.page.simulation}}: карточки готовых сетей, таких как 4G, слабый WiFi и поезд, а под ними скорость, задержка и потери"></a>
+  <figcaption>Выберите сеть для имитации, при желании измените её значения и запустите сеанс.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Скачайте zip со страницы релизов и распакуйте где угодно.</li>
     <li>Запустите <code>BeanNetworkTester.exe</code>. Он сам запрашивает права администратора, потому что для перехвата трафика они нужны.</li>
-    <li>Выберите готовый профиль, например «{{app.presets.3g}}», нажмите {{app.buttons.start}} и пользуйтесь приложением.</li>
+    <li>Выберите готовую сеть, например «{{app.presets.3g}}», нажмите
+    <strong>{{app.win.bar.start}}</strong> и пользуйтесь приложением.</li>
   </ol>
   <p>В Linux она тоже работает, из пакета .tar.gz. На странице <a href="simulyaciya-seti-v-linux/">Плохая сеть в Linux</a> сказано, что ей нужно и что там работает иначе.</p>
   <p>В том же файле есть текстовый режим, так что всё это работает и в пайплайне. Одной команды достаточно, чтобы проверить, переживёт ли ваш сервис 10 % потери пакетов:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Сетевые инструменты в том же окне</h2>
-  <p>Вкладка {{app.app.tabs.tools}} отвечает на вопросы, которые возникают до и после теста, без установки второй программы:</p>
+  <p>Страница {{app.app.tabs.tools}} отвечает на вопросы, которые возникают до и после теста, без установки второй программы:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="nepreryvnyj-ping/">непрерывный пинг</a> с графиком, джиттером и потерей пакетов.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="skaner-portov/">сканер портов TCP и UDP</a> для другого компьютера.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="test-tipa-nat/">тест типа NAT</a> и проверка TURN-сервера, через который идут ваши звонки.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> и <strong>{{app.tools.portcheck.tab}}</strong>: <a href="kakaya-programma-zanimaet-port/">какая программа занимает порт</a> на этом компьютере и свободен ли порт.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="Страница {{app.app.tabs.tools}}: инструменты по группам, у каждого одно предложение о том, что он делает"></a>
+    <figcaption>Инструментам не нужен сеанс. Ни один ничего не отправляет, пока вы не нажмёте его кнопку.</figcaption>
+  </figure>
   <p>Переходите с другого инструмента? Загляните на страницы про <a href="alternativa-clumsy/">Clumsy</a>, <a href="netem-dlya-windows/">netem</a> и <a href="alternativa-newt/">NEWT</a>.</p>
 </section>
 

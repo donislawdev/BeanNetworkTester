@@ -13,7 +13,9 @@
     <li><strong>Läuft unter:</strong> Windows 10 und Windows 11, 64 Bit. Linux: 64 Bit (x86_64), geprüft unter Ubuntu 24.04 und 26.04.</li>
     <li><strong>Braucht:</strong> Administratorrechte, weil der Datenverkehr von einem Treiber erfasst wird. Unter Linux Root-Rechte und Kernel 5.10 oder neuer.</li>
     <li><strong>Installation:</strong> nicht nötig. Entpacke das Zip irgendwo und starte es. Oder nutze den <code>.msi</code>-Installer, der einen Startmenü-Eintrag anlegt und das Programm in den <code>PATH</code> aufnimmt (dafür sind Administratorrechte nötig). Unter Linux entpackst du das <code>.tar.gz</code>.</li>
-    <li><strong>Sendet Daten:</strong> nichts von sich aus. Keine Telemetrie, keine Update-Prüfung. Sein Werkzeug {{app.tools.ping.tab}} sendet nur an die Adresse, die du eingibst.</li>
+    <li><strong>Sendet Daten:</strong> nichts von sich aus. Keine Telemetrie, keine Update-Prüfung. Die
+    Werkzeuge auf der Seite {{app.app.tabs.tools}} senden erst etwas, nachdem du ihre Schaltfläche
+    gedrückt hast.</li>
     <li><strong>Modi:</strong> ein Fenster und dieselbe Datei als Befehlszeilenprogramm.</li>
     <li><strong>Quellcode:</strong> <a href="{{site.repo_url}}">auf GitHub</a>, unter derselben Lizenz.</li>
   </ul>
@@ -52,10 +54,13 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Unter Linux</h2>
-  <p>Das Paket ist dasselbe Programm mit eigenem Python und Tk, also muss vorher nichts installiert werden. Entpacke es, trage es ins Anwendungsmenü ein und starte es:</p>
+  <p>Das Paket ist dasselbe Programm mit eigenem Python und Qt, also muss vorher nichts installiert werden. Entpacke es, trage es ins Anwendungsmenü ein und starte es:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Ohne <code>sudo</code> gestartet, fragt das Fenster im Dialog des Desktops nach dem Passwort eines Administrators. Das Paket braucht glibc 2.38 oder neuer, daher sind Ubuntu 22.04 und Debian 12 dafür zu alt. Die <a href="{{site.repo_url}}#linux-package">README</a> sagt, wo sich die Linux-Version von der für Windows unterscheidet.</p>
+  <p>Ohne <code>sudo</code> gestartet, fragt das Fenster im Dialog des Desktops nach dem Passwort eines
+  Administrators. Das Paket braucht glibc 2.35 oder neuer. Ubuntu 22.04, Debian 12 und neuere
+  Systeme haben sie. Die <a href="{{site.repo_url}}#linux-package">README</a> sagt, wo sich die
+  Linux-Version von der für Windows unterscheidet.</p>
 </section>

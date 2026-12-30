@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="도구가 실행되는 동안 라이브 핑이 패킷을 잃고 지연이 늘어나는 모습">
-  <figcaption>동작 중인 연결에 지연과 패킷 손실을 더하는 모습.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="{{app.win.page.simulation}} 페이지: 4G, 약한 WiFi, 기차 같은 준비된 네트워크 카드와 그 아래의 속도, 지연, 손실"></a>
+  <figcaption>흉내 낼 네트워크를 고르고, 필요하면 값을 바꾼 뒤 세션을 시작하세요.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,7 @@
   <ol class="steps">
     <li>릴리스 페이지에서 zip을 내려받아 아무 곳에나 푸세요.</li>
     <li><code>BeanNetworkTester.exe</code>를 실행하세요. 트래픽 캡처에 필요하므로 관리자 권한을 스스로 요청합니다.</li>
-    <li>“{{app.presets.3g}}” 같은 준비된 프로필을 고르고, {{app.buttons.start}} 버튼을 누른 뒤 앱을 사용하세요.</li>
+    <li>“{{app.presets.3g}}” 같은 준비된 네트워크를 고르고, <strong>{{app.win.bar.start}}</strong> 버튼을 누른 뒤 앱을 사용하세요.</li>
   </ol>
   <p>Linux에서도 .tar.gz 패키지에서 실행됩니다. 필요한 것과 다른 점은 <a href="linux-neteuwokeu-simyulleisyeon/">Linux의 나쁜 네트워크</a> 페이지에 있습니다.</p>
   <p>같은 파일에 텍스트 모드도 있어 전체를 파이프라인에서도 실행할 수 있습니다. 명령 하나면 서비스가 10% 패킷 손실을 견디는지 확인할 수 있습니다:</p>
@@ -66,13 +66,19 @@
 
 <section>
   <h2>같은 창의 네트워크 도구</h2>
-  <p>{{app.app.tabs.tools}} 탭은 테스트 전후에 생기는 질문에 두 번째 프로그램을 설치하지 않고 답합니다.</p>
+  <p>{{app.app.tabs.tools}} 페이지는 테스트 전후에 생기는 질문에 두 번째 프로그램을 설치하지 않고 답합니다.</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: 차트, 지터, 패킷 손실을 보여 주는 <a href="yeonsok-ping/">연속 ping</a>.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: 다른 컴퓨터를 위한 <a href="poteu-seukaeneo/">TCP 및 UDP 포트 스캐너</a>.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="nat-yuhyeong-teseuteu/">NAT 유형 테스트</a>와 통화에 쓰는 TURN 서버 확인.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong>와 <strong>{{app.tools.portcheck.tab}}</strong>: 이 컴퓨터에서 <a href="eoneu-peurogeuraemi-poteureul-sseuneunga/">포트를 쓰는 프로그램</a>과 포트가 비어 있는지 여부.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="{{app.app.tabs.tools}} 페이지: 그룹으로 나뉜 도구들과 각 도구가 하는 일을 설명하는 한 문장"></a>
+    <figcaption>도구에는 세션이 필요 없습니다. 버튼을 누르기 전에는 어떤 도구도 아무것도 보내지 않습니다.</figcaption>
+  </figure>
   <p>다른 도구에서 오셨나요? <a href="clumsy-daeche/">Clumsy</a>, <a href="windows-yong-netem/">netem</a>, <a href="newt-daeche/">NEWT</a> 페이지를 보세요.</p>
 </section>
 

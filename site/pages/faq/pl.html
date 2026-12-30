@@ -19,7 +19,7 @@
 
 <section>
   <h2>Jak to cofnąć?</h2>
-  <p>STOP. Zamknięcie programu działa tak samo, tak samo limit czasu, jeśli go ustawisz. Jeśli samo
+  <p><strong>{{app.win.bar.stop}}</strong>. Zamknięcie programu działa tak samo, tak samo limit czasu, jeśli go ustawisz. Jeśli samo
   narzędzie padnie w środku sesji, jego wewnętrzny nadzorca zamyka przechwyt, zamiast zostawiać
   zepsutą sieć - sesja nie może przeżyć programu, który ją zaczął.</p>
 </section>
@@ -27,12 +27,13 @@
 <section>
   <h2>Czy program cokolwiek gdzieś wysyła?</h2>
   <p>Nie sam z siebie. Nie ma analityki, nie ma raportowania awarii do usługi, nie ma sprawdzania
-  aktualizacji. Jedyne narzędzie, które cokolwiek wysyła, to {{app.tools.ping.tab}} na karcie
-  {{app.app.tabs.tools}}: wysyła żądania echa na adres, który wpiszesz, od {{app.tools.ping.start}}
-  do {{app.tools.ping.stop}}. Jedyne inne połączenie wychodzące to otwarcie strony w Twojej
-  przeglądarce - strony wsparcia albo strony projektu na GitHubie - po Twoim kliknięciu w jej
-  przycisk. Przechwytuje Twój ruch, więc ten ruch nie może opuścić Twojej maszyny - a strona,
-  którą właśnie czytasz, też nie ładuje niczego z obcych serwerów.</p>
+  aktualizacji. Niektóre narzędzia na stronie {{app.app.tabs.tools}} wysyłają pakiety, na przykład
+  {{app.tools.ping.tab}} albo {{app.tools.portscan.tab}}: każde dopiero wtedy, gdy wciśniesz jego
+  przycisk. <a href="{{site.repo_url}}#privacy-no-telemetry">README</a> mówi, co i dokąd wysyła
+  każde z nich. Jedyne inne połączenie wychodzące to otwarcie strony w Twojej przeglądarce - strony
+  wsparcia albo strony projektu na GitHubie - po Twoim kliknięciu w jej przycisk. Przechwytuje Twój
+  ruch, więc ten ruch nie może opuścić Twojej maszyny - a strona, którą właśnie czytasz, też nie
+  ładuje niczego z obcych serwerów.</p>
 </section>
 
 <section>

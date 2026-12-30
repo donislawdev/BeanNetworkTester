@@ -5,7 +5,7 @@
 
 <section>
   <h2>Theo tiến trình</h2>
-  <p>Gõ một tên vào <strong>{{app.fields.target_process}}</strong>, hoặc truyền <code>--target</code>. Tên trần khớp như một đoạn, nên <code>chrome</code> bao gồm <code>chrome.exe</code>:</p>
+  <p>Gõ một tên vào <strong>{{app.win.name.target}}</strong>, hoặc truyền <code>--target</code>. Tên trần khớp như một đoạn, nên <code>chrome</code> bao gồm <code>chrome.exe</code>:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>Nó đi theo cây tiến trình, điều quan trọng với thứ sinh ra tiến trình con: một trình duyệt mở một tiến trình cho mỗi thẻ, và những tiến trình đó cũng bị tác động.</p>
   <p>Trường này nhận nhiều hơn một tên, và nhiều hơn một loại thứ cùng lúc:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>Cảnh báo bạn không nên bỏ qua</h2>
-  <p>Bắt đầu với sự suy giảm bật, không có gì để nhắm và không có giới hạn thời gian, thì cả cửa sổ lẫn dòng lệnh đều nói rõ: việc này ảnh hưởng đến mọi kết nối trên máy này. Đó là một cảnh báo, không phải từ chối: đôi khi đó đúng là điều bạn muốn. Nếu không, hãy đặt một mục tiêu hoặc <code>--duration</code>, và {{app.buttons.stop}} luôn đưa mọi thứ trở lại.</p>
+  <p>Bắt đầu với sự suy giảm bật, không có gì để nhắm và không có giới hạn thời gian, thì cả cửa sổ lẫn dòng lệnh đều nói rõ: việc này ảnh hưởng đến mọi kết nối trên máy này. Đó là một cảnh báo, không phải từ chối: đôi khi đó đúng là điều bạn muốn. Nếu không, hãy đặt một mục tiêu hoặc <code>--duration</code>, và <strong>{{app.win.bar.stop}}</strong> luôn đưa mọi thứ trở lại.</p>
 </section>
 
 <section class="closing">

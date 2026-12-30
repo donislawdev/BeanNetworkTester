@@ -19,7 +19,8 @@
     użyć instalatora <code>.msi</code>, który dodaje program do menu Start i do <code>PATH</code>
     (wymaga praw administratora). Na Linuksie rozpakuj <code>.tar.gz</code>.</li>
     <li><strong>Wysyła dane:</strong> nic sam z siebie. Bez telemetrii, bez sprawdzania aktualizacji.
-    Narzędzie {{app.tools.ping.tab}} wysyła tylko na adres, który wpiszesz.</li>
+    Narzędzia na stronie {{app.app.tabs.tools}} wysyłają coś dopiero wtedy, gdy wciśniesz ich
+    przycisk.</li>
     <li><strong>Tryby:</strong> okno i ten sam plik jako narzędzie linii komend.</li>
     <li><strong>Kod źródłowy:</strong> <a href="{{site.repo_url}}">na GitHubie</a>, na tej samej
     licencji.</li>
@@ -77,13 +78,14 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Na Linuksie</h2>
-  <p>Paczka to ten sam program z własnym Pythonem i Tk, więc niczego nie trzeba wcześniej
+  <p>Paczka to ten sam program z własnym Pythonem i Qt, więc niczego nie trzeba wcześniej
   instalować. Rozpakuj ją, dodaj do menu aplikacji i uruchom:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Okno uruchomione bez <code>sudo</code> poprosi o hasło administratora w oknie dialogowym
-  pulpitu. Paczka wymaga glibc 2.38 lub nowszego, więc Ubuntu 22.04 i Debian 12 są dla niej za
-  stare. <a href="{{site.repo_url}}#linux-package">README</a> mówi, czym wersja na Linuksa różni się od wersji na Windows.</p>
+  <p>Okno uruchomione bez <code>sudo</code> poprosi o hasło administratora w oknie dialogowym pulpitu.
+  Paczka wymaga glibc 2.35 lub nowszego. Mają je Ubuntu 22.04, Debian 12 i nowsze systemy. <a
+  href="{{site.repo_url}}#linux-package">README</a> mówi, czym wersja na Linuksa różni się od wersji
+  na Windows.</p>
 </section>

@@ -30,7 +30,9 @@
 
 <section>
   <h2>Or start it from PyPI with uvx</h2>
-  <p>The <code>beannetworktester</code> package on PyPI carries the same program, for Windows x64 and Linux x64 (glibc 2.39 or newer, such as Ubuntu 24.04). If you have uv, there is nothing else to install. In Claude Desktop, for example, this goes into <code>claude_desktop_config.json</code>:</p>
+  <p>The <code>beannetworktester</code> package on PyPI carries the same program, for Windows x64 and
+  Linux x64 (glibc 2.35 or newer, such as Ubuntu 22.04). If you have uv, there is nothing else to
+  install. In Claude Desktop, for example, this goes into <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +47,12 @@
 <section>
   <h2>The two switches</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: the assistant sees the program's status and settings, which programs use the network with their addresses and ports, how their connections are doing, your network adapters and proxy settings (without passwords), and whether a port is free. It can plan a test with you, but not start one.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: the assistant can also start and stop tests that slow down or block the traffic of a program, an address or a port it names, and run {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} and {{app.tools.nat.tab}} from the {{app.app.tabs.tools}} tab. A test always needs a target. A test that would also slow down the assistant app itself is not started unless you tell the assistant it may. This switch works only while the first one is on.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: the assistant can also start and stop tests that slow down or block the traffic of a program, an address or a port it names, and run {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} and {{app.tools.nat.tab}} from the {{app.app.tabs.tools}} page. A test always needs a target. A test that would also slow down the assistant app itself is not started unless you tell the assistant it may. This switch works only while the first one is on.</p>
 </section>
 
 <section>
   <h2>Where its tests run, and how they stop</h2>
-  <p>While the window is open, the assistant's tests run in it: you see each one, and <strong>{{app.buttons.stop}}</strong> ends it. A simulated test, and one the assistant asks to run in the background, runs as a separate program instead, and the window's <strong>{{app.buttons.stop}}</strong> does not end it. With the window closed, a real test on Windows needs the assistant app to run as administrator, and on Linux the system may ask for your password before each test. A simulated test needs neither.</p>
+  <p>While the window is open, the assistant's tests run in it: you see each one, and <strong>{{app.win.bar.stop}}</strong> ends it. A simulated test, and one the assistant asks to run in the background, runs as a separate program instead, and the window's <strong>{{app.win.bar.stop}}</strong> does not end it. With the window closed, a real test on Windows needs the assistant app to run as administrator, and on Linux the system may ask for your password before each test. A simulated test needs neither.</p>
   <p>Turning a switch off, or quitting the assistant app, stops the tests it started within a second. Its checks send nothing more, although a request already sent still waits for its answer. Without administrator rights (or root on Linux) some checks see less, and the assistant is told which, so it can plan around them or tell you what to change.</p>
 </section>
 

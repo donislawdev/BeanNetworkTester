@@ -6,9 +6,9 @@
 <section>
   <h2>Di jendela</h2>
   <ol class="steps">
-    <li>Atur <strong>{{app.fields.target_process}}</strong> ke aplikasi Anda.</li>
-    <li>Isi <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong>, atau keduanya, dalam KB/s. Biarkan satu kolom di 0 agar arah itu tidak disentuh.</li>
-    <li>Tekan <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Atur <strong>{{app.win.name.target}}</strong> ke aplikasi Anda.</li>
+    <li>Isi <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong>, atau keduanya, dalam KB/s. Biarkan satu kolom di 0 agar arah itu tidak disentuh.</li>
+    <li>Tekan <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>Antrean sama pentingnya dengan batasnya</h2>
-  <p>Batas kecepatan memerlukan tempat untuk menaruh paket yang belum muat. Itulah pengaturan <strong>{{app.fields.buffer}}</strong>, dalam milidetik, dan perilakunya seperti antrean di kasir supermarket:</p>
+  <p>Batas kecepatan memerlukan tempat untuk menaruh paket yang belum muat. Itulah pengaturan <strong>{{app.win.link.buffer}}</strong>, dalam milidetik, dan perilakunya seperti antrean di kasir supermarket:</p>
   <ul>
     <li><strong>Antrean pendek</strong> berarti paket dibuang begitu saluran penuh. Aplikasi Anda melihat kehilangan dan bereaksi cepat.</li>
     <li><strong>Antrean panjang</strong> berarti tidak ada yang dibuang, tetapi semuanya menunggu. Aplikasi Anda melihat koneksi makin lama makin lambat alih-alih gagal, efek dari saluran rumah yang padat dan alasan panggilan video memburuk saat unduhan masih berjalan.</li>

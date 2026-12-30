@@ -5,7 +5,7 @@
 
 <section>
   <h2>프로세스로</h2>
-  <p><strong>{{app.fields.target_process}}</strong> 필드에 이름을 입력하거나 <code>--target</code>을 전달하세요. 이름만 쓰면 일부와 일치하므로 <code>chrome</code>은 <code>chrome.exe</code>를 포함합니다:</p>
+  <p><strong>{{app.win.name.target}}</strong> 필드에 이름을 입력하거나 <code>--target</code>을 전달하세요. 이름만 쓰면 일부와 일치하므로 <code>chrome</code>은 <code>chrome.exe</code>를 포함합니다:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>프로세스 트리를 따라가므로 자식 프로세스를 만드는 프로그램에서 중요합니다. 브라우저는 탭마다 프로세스를 하나씩 열고 그것들도 영향을 받습니다.</p>
   <p>이 필드에는 이름을 여러 개, 그리고 여러 종류를 한 번에 넣을 수 있습니다:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>무시하면 안 되는 경고</h2>
-  <p>열화를 켠 채로 대상도 시간 제한도 없이 시작하면 창과 명령줄 모두 알립니다. 이 컴퓨터의 모든 연결에 영향을 줍니다. 거부가 아니라 경고입니다. 때로는 그것이 원하는 바이기도 합니다. 아니라면 대상이나 <code>--duration</code>을 지정하세요. {{app.buttons.stop}} 버튼은 언제나 모든 것을 원래대로 돌려 놓습니다.</p>
+  <p>열화를 켠 채로 대상도 시간 제한도 없이 시작하면 창과 명령줄 모두 알립니다. 이 컴퓨터의 모든 연결에 영향을 줍니다. 거부가 아니라 경고입니다. 때로는 그것이 원하는 바이기도 합니다. 아니라면 대상이나 <code>--duration</code>을 지정하세요. <strong>{{app.win.bar.stop}}</strong> 버튼은 언제나 모든 것을 원래대로 돌려 놓습니다.</p>
 </section>
 
 <section class="closing">

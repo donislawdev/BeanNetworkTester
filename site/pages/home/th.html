@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="ping สดที่สูญเสียแพ็กเก็ตและมีความหน่วงเพิ่มขึ้นขณะเครื่องมือทำงาน">
-  <figcaption>การเพิ่มความหน่วงและแพ็กเก็ตสูญหายให้การเชื่อมต่อที่กำลังทำงาน</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="หน้า {{app.win.page.simulation}}: การ์ดเครือข่ายสำเร็จรูป เช่น 4G, WiFi อ่อน และรถไฟ พร้อมความเร็ว ความหน่วง และการสูญหายด้านล่าง"></a>
+  <figcaption>เลือกเครือข่ายที่ต้องการเลียนแบบ เปลี่ยนค่าได้ถ้าต้องการ แล้วเริ่มเซสชัน</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>ดาวน์โหลดไฟล์ zip จากหน้ารุ่นที่ปล่อยแล้วแตกไว้ที่ไหนก็ได้</li>
     <li>เริ่ม <code>BeanNetworkTester.exe</code> มันขอสิทธิ์ผู้ดูแลระบบเอง เพราะการดักจับทราฟฟิกต้องใช้</li>
-    <li>เลือกโปรไฟล์สำเร็จรูปอย่าง “{{app.presets.3g}}” กด {{app.buttons.start}} แล้วใช้แอปของคุณ</li>
+    <li>เลือกเครือข่ายสำเร็จรูปอย่าง “{{app.presets.3g}}” กด <strong>{{app.win.bar.start}}</strong>
+    แล้วใช้แอปของคุณ</li>
   </ol>
   <p>เครื่องมือนี้ทำงานบน Linux ได้ด้วย จากแพ็กเกจ .tar.gz หน้า <a href="jamlong-khrueakhai-bon-linux/">เครือข่ายแย่บน Linux</a> บอกว่าต้องใช้อะไรและมีอะไรต่างไปบ้าง</p>
   <p>มีโหมดข้อความในไฟล์เดียวกัน ทั้งหมดนี้จึงรันในไปป์ไลน์ได้ด้วย คำสั่งเดียวก็พอที่จะตรวจว่าบริการของคุณทนการสูญหายของแพ็กเก็ต 10% ได้หรือไม่:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>เครื่องมือเครือข่ายในหน้าต่างเดียวกัน</h2>
-  <p>แท็บ {{app.app.tabs.tools}} ตอบคำถามที่เกิดก่อนและหลังการทดสอบ โดยไม่ต้องติดตั้งโปรแกรมที่สอง</p>
+  <p>หน้า {{app.app.tabs.tools}} ตอบคำถามที่เกิดก่อนและหลังการทดสอบ โดยไม่ต้องติดตั้งโปรแกรมที่สอง</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: <a href="ping-tor-nueang/">ping ต่อเนื่อง</a>พร้อมกราฟ จิตเตอร์ และแพ็กเก็ตสูญหาย</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: <a href="khrueang-skaen-port/">เครื่องสแกนพอร์ต TCP และ UDP</a> สำหรับคอมพิวเตอร์เครื่องอื่น</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="truat-praphet-nat/">การทดสอบประเภท NAT</a> และการตรวจเซิร์ฟเวอร์ TURN ที่ใช้ในการโทรของคุณ</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> และ <strong>{{app.tools.portcheck.tab}}</strong>: <a href="program-nai-chai-port/">โปรแกรมไหนใช้พอร์ต</a>บนคอมพิวเตอร์เครื่องนี้ และพอร์ตว่างหรือไม่</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="หน้า {{app.app.tabs.tools}}: เครื่องมือแบ่งเป็นกลุ่ม แต่ละตัวมีหนึ่งประโยคบอกว่าทำอะไร"></a>
+    <figcaption>เครื่องมือไม่ต้องใช้เซสชัน และไม่มีตัวใดส่งอะไรออกไปจนกว่าคุณจะกดปุ่มของมัน</figcaption>
+  </figure>
   <p>ย้ายมาจากเครื่องมืออื่นใช่ไหม ดูหน้าเกี่ยวกับ <a href="thang-lueak-thaen-clumsy/">Clumsy</a>, <a href="netem-samrap-windows/">netem</a> และ <a href="thang-lueak-thaen-newt/">NEWT</a></p>
 </section>
 

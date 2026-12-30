@@ -6,9 +6,9 @@
 <section>
   <h2>In het venster</h2>
   <ol class="steps">
-    <li>Zet <strong>{{app.fields.target_process}}</strong> op jouw app.</li>
-    <li>Vul <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> of allebei in, in KB/s. Laat een veld op 0 staan om die richting met rust te laten.</li>
-    <li>Druk op <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Zet <strong>{{app.win.name.target}}</strong> op jouw app.</li>
+    <li>Vul <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> of allebei in, in KB/s. Laat een veld op 0 staan om die richting met rust te laten.</li>
+    <li>Druk op <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>De wachtrij telt net zo zwaar als de limiet</h2>
-  <p>Een snelheidslimiet heeft een plek nodig voor pakketten die er nog niet door passen. Dat is de instelling <strong>{{app.fields.buffer}}</strong>, in milliseconden, en ze gedraagt zich als de rij bij de kassa:</p>
+  <p>Een snelheidslimiet heeft een plek nodig voor pakketten die er nog niet door passen. Dat is de instelling <strong>{{app.win.link.buffer}}</strong>, in milliseconden, en ze gedraagt zich als de rij bij de kassa:</p>
   <ul>
     <li><strong>Een korte wachtrij</strong> betekent dat pakketten worden weggegooid zodra de lijn vol is. Je app ziet verlies en reageert snel.</li>
     <li><strong>Een lange wachtrij</strong> betekent dat niets wordt weggegooid, maar alles wacht. Je app ziet de verbinding steeds trager worden in plaats van falen, het effect van een overbelaste thuislijn en de reden dat een videogesprek slechter wordt terwijl een download doorloopt.</li>

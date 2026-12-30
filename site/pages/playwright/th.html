@@ -7,7 +7,8 @@
   <h2>ติดตั้ง</h2>
 <pre><code>npm install -D @playwright/test beannetworktester
 npx playwright install chromium</code></pre>
-  <p>ต้องใช้ Windows x64 หรือ Linux x64 (glibc 2.39 ขึ้นไป เช่น Ubuntu 24.04) และ Node 20 ขึ้นไป npm ติดตั้งโปรแกรมสำหรับระบบของคุณเป็น dependency แบบเลือกได้ จึงอย่าตัด dependency แบบเลือกได้ออก</p>
+  <p>ต้องใช้ Windows x64 หรือ Linux x64 (glibc 2.35 ขึ้นไป เช่น Ubuntu 22.04) และ Node 20 ขึ้นไป npm
+  ติดตั้งโปรแกรมสำหรับระบบของคุณเป็น dependency แบบเลือกได้ จึงอย่าตัด dependency แบบเลือกได้ออก</p>
   <p>การเปลี่ยนเครือข่ายบน Windows ต้องใช้สิทธิ์ผู้ดูแลระบบ: เปิดเทอร์มินัลด้วย "เรียกใช้ในฐานะผู้ดูแลระบบ" บน Linux ต้องใช้ root หรือผู้ใช้ที่รัน <code>sudo</code> ได้โดยไม่ต้องใส่รหัสผ่าน และเมื่อนั้นจะมีเพียงโปรแกรมที่รันภายใต้ <code>sudo</code> รันเนอร์ Windows ที่ GitHub โฮสต์ทำงานด้วยสิทธิ์ยกระดับ และรันเนอร์ Ubuntu อนุญาตให้ใช้ <code>sudo</code> ดังนั้น workflow จึงไม่ต้องมีขั้นตอนเพิ่ม</p>
 </section>
 

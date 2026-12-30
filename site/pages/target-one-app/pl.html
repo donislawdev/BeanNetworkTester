@@ -7,7 +7,7 @@
 
 <section>
   <h2>Po procesie</h2>
-  <p>Wpisz nazwę w <strong>{{app.fields.target_process}}</strong> albo podaj <code>--target</code>. Sama nazwa
+  <p>Wpisz nazwę w <strong>{{app.win.name.target}}</strong> albo podaj <code>--target</code>. Sama nazwa
   dopasowuje się jako fragment, więc <code>chrome</code> obejmuje <code>chrome.exe</code>:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>Celowanie idzie po drzewie procesów, co ma znaczenie dla wszystkiego, co tworzy potomków:
@@ -47,7 +47,7 @@
   <h2>Ostrzeżenie, którego nie warto ignorować</h2>
   <p>Wystartuj z włączonym psuciem, bez celu i bez limitu czasu, a i okno, i linia komend powiedzą
   to wprost: dotyczy to każdego połączenia na tym komputerze. To ostrzeżenie, nie odmowa - czasem
-  właśnie tego chcesz. Jeśli nie, ustaw cel albo <code>--duration</code>, a STOP zawsze przywraca
+  właśnie tego chcesz. Jeśli nie, ustaw cel albo <code>--duration</code>, a <strong>{{app.win.bar.stop}}</strong> zawsze przywraca
   wszystko do normy.</p>
 </section>
 

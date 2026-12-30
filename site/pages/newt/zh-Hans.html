@@ -19,20 +19,20 @@
   <table>
     <tr><th>NEWT 中</th><th>窗口中的设置</th><th>参数</th></tr>
     <tr><td>延迟（Latency）</td><td>{{app.fields.latency}}；延迟需要波动时再加 {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>带宽（Bandwidth）</td><td>{{app.fields.download}}、{{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>队列（Queue）</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>丢包（Packet loss）</td><td>{{app.fields.loss}}；丢包成串出现时再加 {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>带宽（Bandwidth）</td><td>{{app.win.link.download}}、{{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>队列（Queue）</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>丢包（Packet loss）</td><td>{{app.fields.loss}}；丢包成串出现时再加 {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>乱序（Reordering）</td><td>{{app.fields.spike_prob}}、{{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>错误（Errors）</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>断开与重连</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>按 IP 地址过滤</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>按协议过滤</td><td>{{app.frames.traffic}}：{{app.filters.tcp}}、{{app.filters.udp}} 或 {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>断开与重连</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>按 IP 地址过滤</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>按协议过滤</td><td>{{app.win.name.filter}}：{{app.filters.tcp}}、{{app.filters.udp}} 或 {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>速度。</strong>限速字段的单位是 KB/s，K = 1024：122 约等于 1 Mbit/s，1221 约等于 10 Mbit/s。<a href="../netem-zai-windows-shang/">netem 页面</a>有一张更长的换算表。</li>
-    <li><strong>队列。</strong>{{app.fields.buffer}} 是以毫秒计的时间，而不是数据包个数。</li>
-    <li><strong>乱序。</strong>没有乱序百分比。一次延迟尖峰会拖住单个数据包，让之后发送的包超过它，{{app.app.tabs.statistics}}页面上的乱序计数会显示是否真的发生了。</li>
-    <li><strong>两个方向。</strong>每个值在去程和回程都会生效，所以 <code>--latency 100</code> 会让 ping 增加约 200 毫秒。要为两个方向分别设置，请勾选 {{app.fields.asym}}，或加上 <code>--asym</code> 和以 <code>-up</code> 结尾的参数。</li>
+    <li><strong>队列。</strong>{{app.win.link.buffer}} 是以毫秒计的时间，而不是数据包个数。</li>
+    <li><strong>乱序。</strong>没有乱序百分比。一次延迟尖峰会拖住单个数据包，让之后发送的包超过它，{{app.win.page.live}}页面上的乱序计数会显示是否真的发生了。</li>
+    <li><strong>两个方向。</strong>每个值在去程和回程都会生效，所以 <code>--latency 100</code> 会让 ping 增加约 200 毫秒。要为两个方向分别设置，请勾选 {{app.win.name.asym}}，或加上 <code>--asym</code> 和以 <code>-up</code> 结尾的参数。</li>
   </ul>
   <p>一条典型的 NEWT 链路写成一条命令，只针对一个程序，持续两分钟：</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

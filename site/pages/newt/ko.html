@@ -19,20 +19,20 @@
   <table>
     <tr><th>NEWT에서</th><th>창의 설정</th><th>플래그</th></tr>
     <tr><td>지연(Latency)</td><td>{{app.fields.latency}}, 지연이 흔들리게 하려면 {{app.fields.jitter}}도</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>대역폭(Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>큐(Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>패킷 손실(Packet loss)</td><td>{{app.fields.loss}}, 손실이 연달아 일어나게 하려면 {{app.fields.loss_burst}}도</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>대역폭(Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>큐(Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>패킷 손실(Packet loss)</td><td>{{app.fields.loss}}, 손실이 연달아 일어나게 하려면 {{app.win.link.loss_burst}}도</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>순서 바뀜(Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>오류(Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>연결 끊김과 재연결</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>IP 주소로 필터</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>프로토콜로 필터</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} 또는 {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>연결 끊김과 재연결</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>IP 주소로 필터</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>프로토콜로 필터</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} 또는 {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>속도.</strong> 속도 제한 필드의 단위는 KB/s이고 K = 1024입니다. 122는 약 1 Mbit/s, 1221은 약 10 Mbit/s입니다. 더 긴 표는 <a href="../windows-yong-netem/">netem 페이지</a>에 있습니다.</li>
-    <li><strong>큐.</strong> {{app.fields.buffer}}는 패킷 수가 아니라 밀리초 단위의 시간입니다.</li>
-    <li><strong>순서 바뀜.</strong> 순서를 바꾸는 비율 설정은 없습니다. 스파이크가 패킷 하나를 붙잡아 두면 그 뒤에 보낸 패킷들이 앞지르고, {{app.app.tabs.statistics}} 페이지의 순서 바뀜 카운터로 실제로 일어났는지 확인할 수 있습니다.</li>
-    <li><strong>양방향.</strong> 각 값은 가는 길과 오는 길 모두에 적용되므로 <code>--latency 100</code>은 ping에 약 200 ms를 더합니다. 방향마다 다른 값을 쓰려면 {{app.fields.asym}}을 체크하거나, <code>--asym</code>과 <code>-up</code>으로 끝나는 플래그를 붙이세요.</li>
+    <li><strong>큐.</strong> {{app.win.link.buffer}}는 패킷 수가 아니라 밀리초 단위의 시간입니다.</li>
+    <li><strong>순서 바뀜.</strong> 순서를 바꾸는 비율 설정은 없습니다. 스파이크가 패킷 하나를 붙잡아 두면 그 뒤에 보낸 패킷들이 앞지르고, {{app.win.page.live}} 페이지의 순서 바뀜 카운터로 실제로 일어났는지 확인할 수 있습니다.</li>
+    <li><strong>양방향.</strong> 각 값은 가는 길과 오는 길 모두에 적용되므로 <code>--latency 100</code>은 ping에 약 200 ms를 더합니다. 방향마다 다른 값을 쓰려면 {{app.win.name.asym}}을 체크하거나, <code>--asym</code>과 <code>-up</code>으로 끝나는 플래그를 붙이세요.</li>
   </ul>
   <p>전형적인 NEWT 링크를 명령 하나로 만들어 한 프로그램에 2분 동안 적용한 예입니다.</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

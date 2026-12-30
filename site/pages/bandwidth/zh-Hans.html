@@ -6,9 +6,9 @@
 <section>
   <h2>在窗口中</h2>
   <ol class="steps">
-    <li>把<strong>{{app.fields.target_process}}</strong>设为你的应用。</li>
-    <li>填写<strong>{{app.fields.download}}</strong>、<strong>{{app.fields.upload}}</strong>或两者，单位为 KB/s。某个字段保持为 0，就表示不限制该方向。</li>
-    <li>点击<strong>{{app.buttons.start}}</strong>。</li>
+    <li>把<strong>{{app.win.name.target}}</strong>设为你的应用。</li>
+    <li>填写<strong>{{app.win.link.download}}</strong>、<strong>{{app.win.link.upload}}</strong>或两者，单位为 KB/s。某个字段保持为 0，就表示不限制该方向。</li>
+    <li>点击<strong>{{app.win.bar.start}}</strong>。</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>队列和限速同样重要</h2>
-  <p>限速需要一个地方来存放暂时放不下的数据包。这就是<strong>{{app.fields.buffer}}</strong>设置，单位为毫秒，它的行为就像超市收银台前的队伍：</p>
+  <p>限速需要一个地方来存放暂时放不下的数据包。这就是<strong>{{app.win.link.buffer}}</strong>设置，单位为毫秒，它的行为就像超市收银台前的队伍：</p>
   <ul>
     <li><strong>短队列</strong>意味着线路一满，数据包就被丢掉。你的应用会看到丢包，并迅速作出反应。</li>
     <li><strong>长队列</strong>意味着什么都不会丢，但一切都要等待。你的应用看到的是连接越来越慢，而不是失败，这正是拥塞的家庭网络的效果，也是下载进行时视频通话会变差的原因。</li>

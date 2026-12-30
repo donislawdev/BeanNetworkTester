@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>У вкладці {{app.app.tabs.tools}}</h2>
-  <p>Вкладка <strong>{{app.app.tabs.tools}}</strong> відповідає на ті самі запитання без консолі:</p>
+  <h2>На сторінці {{app.app.tabs.tools}}</h2>
+  <p>Сторінка <strong>{{app.app.tabs.tools}}</strong> відповідає на ті самі запитання без консолі:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> перелічує всі сокети TCP і UDP на комп'ютері, як <code>netstat -ano</code>: що слухає, що з'єднано, у якому стані і якій програмі належить. Сеанс для цього не потрібен. Шукати можна через <code>lport:8080</code> або <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> ставить те саме запитання, що й ваш сервер: чи може програма використати цей порт? Введіть 8080, список на кшталт <code>80, 443</code> або діапазон на кшталт <code>9000-9100</code> і натисніть <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> перевіряє кожен порт від 1 до 65535. Кожен порт перевіряється для TCP і UDP, в IPv4 та IPv6, і позначається як <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (з програмою та її PID) або <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Коли ви знаєте, хто його тримає</h2>
-  <p>Клацніть рядок у будь-якій із таблиць правою кнопкою, щоб вибрати ціллю програму, яка тримає порт. Це лише заповнить поле цілі, і нічого не зміниться, доки ви не натиснете <strong>{{app.buttons.start}}</strong>. Що робити далі, описано в розділі <a href="../tsil-odyn-zastosunok/">одна програма</a>.</p>
+  <p>Клацніть рядок у будь-якій із таблиць правою кнопкою, щоб вибрати ціллю програму, яка тримає порт. Це лише заповнить поле цілі, і нічого не зміниться, доки ви не натиснете <strong>{{app.win.bar.start}}</strong>. Що робити далі, описано в розділі <a href="../tsil-odyn-zastosunok/">одна програма</a>.</p>
 </section>
 
 <section>

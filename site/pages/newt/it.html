@@ -19,20 +19,20 @@
   <table>
     <tr><th>In NEWT</th><th>Impostazione nella finestra</th><th>Flag</th></tr>
     <tr><td>Latenza (Latency)</td><td>{{app.fields.latency}}, e {{app.fields.jitter}} per un ritardo che varia</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Larghezza di banda (Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>Coda (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Perdita di pacchetti (Packet loss)</td><td>{{app.fields.loss}}, e {{app.fields.loss_burst}} per perdite che arrivano a raffica</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Larghezza di banda (Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>Coda (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Perdita di pacchetti (Packet loss)</td><td>{{app.fields.loss}}, e {{app.win.link.loss_burst}} per perdite che arrivano a raffica</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Riordinamento (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Errori (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Disconnessione e riconnessione</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>Filtro per indirizzo IP</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Filtro per protocollo</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} o {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Disconnessione e riconnessione</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>Filtro per indirizzo IP</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Filtro per protocollo</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} o {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Velocità.</strong> I campi del limite di velocità sono in KB/s, con K = 1024: 122 è circa 1 Mbit/s e 1221 circa 10 Mbit/s. La <a href="../netem-per-windows/">pagina su netem</a> ha una tabella più lunga.</li>
-    <li><strong>Coda.</strong> {{app.fields.buffer}} è un tempo in millisecondi, non un numero di pacchetti.</li>
-    <li><strong>Riordinamento.</strong> Non esiste una percentuale di riordino. Un picco trattiene un solo pacchetto, così quelli inviati dopo lo superano, e il contatore dei riordinati nella pagina {{app.app.tabs.statistics}} mostra se è successo davvero.</li>
-    <li><strong>Entrambe le direzioni.</strong> Ogni valore vale all’andata e al ritorno, quindi <code>--latency 100</code> aggiunge circa 200 ms a un ping. Per valori diversi in ogni direzione, spunta {{app.fields.asym}}, oppure aggiungi <code>--asym</code> e i flag che finiscono in <code>-up</code>.</li>
+    <li><strong>Coda.</strong> {{app.win.link.buffer}} è un tempo in millisecondi, non un numero di pacchetti.</li>
+    <li><strong>Riordinamento.</strong> Non esiste una percentuale di riordino. Un picco trattiene un solo pacchetto, così quelli inviati dopo lo superano, e il contatore dei riordinati nella pagina {{app.win.page.live}} mostra se è successo davvero.</li>
+    <li><strong>Entrambe le direzioni.</strong> Ogni valore vale all’andata e al ritorno, quindi <code>--latency 100</code> aggiunge circa 200 ms a un ping. Per valori diversi in ogni direzione, spunta {{app.win.name.asym}}, oppure aggiungi <code>--asym</code> e i flag che finiscono in <code>-up</code>.</li>
   </ul>
   <p>Un collegamento NEWT tipico in un solo comando, puntato su un programma per due minuti:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

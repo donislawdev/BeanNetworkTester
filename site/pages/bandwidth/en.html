@@ -9,10 +9,10 @@
 <section>
   <h2>In the window</h2>
   <ol class="steps">
-    <li>Set <strong>{{app.fields.target_process}}</strong> to your application.</li>
-    <li>Fill <strong>{{app.fields.download}}</strong>, <strong>{{app.fields.upload}}</strong> or both, in KB/s. Leave a field at 0
+    <li>Set <strong>{{app.win.name.target}}</strong> to your application.</li>
+    <li>Fill <strong>{{app.win.link.download}}</strong>, <strong>{{app.win.link.upload}}</strong> or both, in KB/s. Leave a field at 0
     to leave that direction alone.</li>
-    <li>Press <strong>{{app.buttons.start}}</strong>.</li>
+    <li>Press <strong>{{app.win.bar.start}}</strong>.</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -34,7 +34,7 @@
 <section>
   <h2>The queue matters as much as the limit</h2>
   <p>A speed limit needs somewhere to put the packets that do not fit yet. That is the
-  <strong>{{app.fields.buffer}}</strong> setting, in milliseconds, and it behaves like the queue at a checkout:</p>
+  <strong>{{app.win.link.buffer}}</strong> setting, in milliseconds, and it behaves like the queue at a checkout:</p>
   <ul>
     <li><strong>A short queue</strong> means packets get thrown away as soon as the line is full.
     Your app sees loss and reacts quickly.</li>

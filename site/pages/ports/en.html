@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>With the {{app.app.tabs.tools}} tab</h2>
-  <p>The <strong>{{app.app.tabs.tools}}</strong> tab answers the same questions without a console:</p>
+  <h2>With the {{app.app.tabs.tools}} page</h2>
+  <p>The <strong>{{app.app.tabs.tools}}</strong> page answers the same questions without a console:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> lists every TCP and UDP socket on the computer, like <code>netstat -ano</code>: what is listening, what is connected, its state and the program that owns it. It needs no session. Search it with <code>lport:8080</code> or <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> asks what your server asked: can a program use this port? Type 8080, a list such as <code>80, 443</code> or a range such as <code>9000-9100</code> and press <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> checks every port from 1 to 65535. Each port is tried for TCP and UDP, on IPv4 and IPv6, and marked <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (with the program and its PID) or <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Once you know who has it</h2>
-  <p>Right-click a row in either table to target the program that holds the port. That only fills in the target field, and nothing changes until you press <strong>{{app.buttons.start}}</strong>. See <a href="../target-one-app/">aiming at one app</a> for what comes next.</p>
+  <p>Right-click a row in either table to target the program that holds the port. That only fills in the target field, and nothing changes until you press <strong>{{app.win.bar.start}}</strong>. See <a href="../target-one-app/">aiming at one app</a> for what comes next.</p>
 </section>
 
 <section>

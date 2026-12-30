@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Ein Live-Ping verliert Pakete und bekommt Verzögerung, während das Tool läuft">
-  <figcaption>Verzögerung und Paketverlust für eine laufende Verbindung.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="Die Seite {{app.win.page.simulation}}: Karten fertiger Netzwerke wie 4G, schwaches WLAN und Zug, darunter Geschwindigkeit, Latenz und Verlust"></a>
+  <figcaption>Wähle ein Netzwerk zum Nachahmen, ändere bei Bedarf seine Werte und starte die Sitzung.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Lade das Zip von der Release-Seite herunter und entpacke es, wohin du willst.</li>
     <li>Starte <code>BeanNetworkTester.exe</code>. Es fragt selbst nach Administratorrechten, weil das Abfangen von Datenverkehr sie braucht.</li>
-    <li>Wähle ein fertiges Profil wie „{{app.presets.3g}}“, drücke {{app.buttons.start}} und benutze deine App.</li>
+    <li>Wähle ein fertiges Netzwerk wie „{{app.presets.3g}}“, drücke
+    <strong>{{app.win.bar.start}}</strong> und benutze deine App.</li>
   </ol>
   <p>Unter Linux läuft es auch, aus einem .tar.gz-Paket. <a href="netzwerk-simulieren-unter-linux/">Schlechtes Netz unter Linux</a> sagt, was es dort braucht und was anders ist.</p>
   <p>Dieselbe Datei hat auch einen Textmodus, sodass das Ganze in einer Pipeline läuft. Ein einziger Befehl genügt, um zu prüfen, ob dein Dienst 10 % Paketverlust übersteht:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Netzwerkwerkzeuge im selben Fenster</h2>
-  <p>Der Tab {{app.app.tabs.tools}} beantwortet die Fragen vor und nach einem Test, ohne dass du ein zweites Programm installierst:</p>
+  <p>Die Seite {{app.app.tabs.tools}} beantwortet die Fragen vor und nach einem Test, ohne dass du ein zweites Programm installierst:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: ein <a href="dauer-ping/">Dauer-Ping</a> mit Diagramm, Jitter und Paketverlust.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: ein <a href="portscanner/">TCP- und UDP-Portscanner</a> für einen anderen Computer.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: ein <a href="nat-typ-testen/">NAT-Typ-Test</a> und eine Prüfung des TURN-Servers deiner Anrufe.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> und <strong>{{app.tools.portcheck.tab}}</strong>: <a href="welches-programm-nutzt-den-port/">welches Programm einen Port belegt</a> auf diesem Computer, und ob ein Port frei ist.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="Die Seite {{app.app.tabs.tools}}: die Werkzeuge in Gruppen, jedes mit einem Satz darüber, was es tut"></a>
+    <figcaption>Die Werkzeuge brauchen keine Sitzung. Keines sendet etwas, bevor du seine Schaltfläche drückst.</figcaption>
+  </figure>
   <p>Du kommst von einem anderen Tool? Sieh dir die Seiten zu <a href="alternative-zu-clumsy/">Clumsy</a>, <a href="netem-fuer-windows/">netem</a> und <a href="alternative-zu-newt/">NEWT</a> an.</p>
 </section>
 

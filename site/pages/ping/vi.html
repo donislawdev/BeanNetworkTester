@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Ping liên tục ghi lại các con số thay bạn</h1>
-  <p class="lead">Ping liên tục là cách nhanh nhất để xem kết nối có ổn định không: hết yêu cầu echo này đến yêu cầu khác, cho đến khi bạn dừng. Cả Windows và Linux đều có sẵn trong bảng điều khiển dòng lệnh. Công cụ {{app.tools.ping.tab}} trên thẻ {{app.app.tabs.tools}} làm điều tương tự và giữ lại những con số mà dòng lệnh để bạn tự đếm: jitter, chuỗi mất gói dài nhất và thời gian khứ hồi mà 95% phản hồi không vượt quá.</p>
+  <p class="lead">Ping liên tục là cách nhanh nhất để xem kết nối có ổn định không: hết yêu cầu echo này đến yêu cầu khác, cho đến khi bạn dừng. Cả Windows và Linux đều có sẵn trong bảng điều khiển dòng lệnh. Công cụ {{app.tools.ping.tab}} trên trang {{app.app.tabs.tools}} làm điều tương tự và giữ lại những con số mà dòng lệnh để bạn tự đếm: jitter, chuỗi mất gói dài nhất và thời gian khứ hồi mà 95% phản hồi không vượt quá.</p>
 </section>
 
 <section>
@@ -19,18 +19,24 @@ ping -D 1.1.1.1</code></pre>
 <section>
   <h2>Với công cụ {{app.tools.ping.tab}}</h2>
   <ul>
-    <li>Nhập địa chỉ hoặc tên, chọn bao lâu ping một lần, chờ phản hồi bao lâu, mỗi ping mang bao nhiêu byte (32, giống <code>ping.exe</code>, tối đa 65 500) và gửi bao nhiêu ping, hoặc để nó chạy đến khi nhấn {{app.tools.ping.stop}}. Sau đó nhấn <strong>{{app.tools.ping.start}}</strong>.</li>
+    <li>Nhập địa chỉ hoặc tên, chọn bao lâu ping một lần, chờ phản hồi bao lâu, mỗi ping mang bao nhiêu byte (32, giống <code>ping.exe</code>, tối đa 65 500) và gửi bao nhiêu ping, hoặc để nó chạy đến khi nhấn {{app.tools.common.stop}}. Sau đó nhấn <strong>{{app.tools.ping.start}}</strong>.</li>
     <li>Mỗi ping là một dòng: lúc gửi đi, thời gian khứ hồi, TTL và những gì quay về. Biểu đồ hiển thị thời gian khứ hồi của 60 ping gần nhất.</li>
     <li>Một dòng phía trên bảng giữ tổng số: đã gửi, phản hồi, bị mất, chuỗi mất gói dài nhất, thời gian khứ hồi thấp nhất, trung bình và cao nhất, jitter (thời gian khứ hồi thay đổi bao nhiêu giữa hai phản hồi liên tiếp) và thời gian mà 95% phản hồi không vượt quá.</li>
-    <li>Nó vẫn tiếp tục ping khi một thẻ khác đang ở phía trước. Nhấp chuột phải vào một dòng trong {{app.tools.sockets.tab}} hoặc {{app.app.tabs.connections}} rồi chọn <strong>{{app.menu.ping_address}}</strong> để ping đầu bên kia.</li>
-    <li><strong>{{app.tools.ping.copy}}</strong> sao chép các dòng và tổng số bằng tiếng Anh, để dùng cho báo cáo lỗi.</li>
+    <li>Nó vẫn tiếp tục ping khi một trang khác đang mở. Nhấp chuột phải vào một dòng trong
+    {{app.tools.sockets.tab}} hoặc {{app.app.tabs.connections}} rồi chọn
+    <strong>{{app.menu.ping_address}}</strong> để ping đầu bên kia.</li>
+    <li><strong>{{app.tools.common.copy}}</strong> sao chép các dòng và tổng số bằng tiếng Anh, để dùng cho báo cáo lỗi.</li>
   </ul>
   <p>Phản hồi đến sau thời gian chờ được tính là bị mất. Khi độ trễ lớn, hãy chọn thời gian chờ dài hơn.</p>
 </section>
 
 <section>
   <h2>Xem mạng kém ập đến</h2>
-  <p>Bắt đầu ping, rồi bắt đầu một phiên trên trang điều khiển với một ít độ trễ và mất gói. Khi phiên bắt đầu, dừng, nhận thiết lập mới hoặc chuyển sang bước tiếp theo của kịch bản, dòng đó hiển thị thời gian kể từ lúc ấy và mức chênh của thời gian khứ hồi trung bình cùng tỷ lệ mất so với trước, còn biểu đồ đánh dấu thời điểm đó bằng một đường nét đứt. Một dòng khác cho biết phiên đang làm gì với các ping này: làm hỏng chúng, thấy nhưng để yên, hoặc không bắt chúng.</p>
+  <p>Bắt đầu ping, rồi bắt đầu một phiên trên trang {{app.win.page.simulation}} với một ít độ trễ và
+  mất gói. Khi phiên bắt đầu, dừng, nhận thiết lập mới hoặc chuyển sang bước tiếp theo của kịch bản,
+  dòng đó hiển thị thời gian kể từ lúc ấy và mức chênh của thời gian khứ hồi trung bình cùng tỷ lệ
+  mất so với trước, còn biểu đồ đánh dấu thời điểm đó bằng một đường nét đứt. Một dòng khác cho biết
+  phiên đang làm gì với các ping này: làm hỏng chúng, thấy nhưng để yên, hoặc không bắt chúng.</p>
   <p>Với bộ lọc lưu lượng mặc định, một ping chịu độ trễ hai lần, nên độ trễ 100 ms cộng thêm khoảng 200 ms vào thời gian khứ hồi, và mất gói tác động riêng lên yêu cầu và phản hồi, nên mất 20% làm mất khoảng một phần ba số ping. Một phiên nhắm vào một chương trình không bao giờ động đến ping, vì ping không thuộc kết nối của chương trình nào: khi đó hãy nhắm vào địa chỉ.</p>
 </section>
 

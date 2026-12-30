@@ -1,26 +1,33 @@
 <section class="hero">
   <h1>Estatísticas, conexões e arquivos CSV explicados</h1>
-  <p class="lead">O que cada contador da aba {{app.app.tabs.statistics}} conta, o que cada coluna da
-  aba {{app.app.tabs.connections}} mostra e o que há em cada arquivo CSV que o programa salva. Os
+  <p class="lead">O que cada contador da página {{app.win.page.live}} conta, o que cada coluna da
+  página {{app.app.tabs.connections}} mostra e o que há em cada arquivo CSV que o programa salva. Os
   nomes e as colunas CSV são lidos do programa quando esta página é gerada.</p>
 </section>
 
+<figure class="shot">
+  <a href="{{page.asset_prefix}}assets/window-live.png"><img src="{{page.asset_prefix}}assets/window-live.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="A página {{app.win.page.live}} durante uma sessão: a velocidade atual, os pacotes, a parte não entregue, um gráfico e os contadores"></a>
+  <figcaption>Uma sessão que imita a rede de um café lotado.</figcaption>
+</figure>
+
 <section>
-  <h2>Os contadores da aba {{app.app.tabs.statistics}}</h2>
-  <p>Download, upload e a fila mostram o que está acontecendo agora; todos os outros contadores
-  somam desde o início da sessão. Cada um também tem uma coluna no CSV de estatísticas, indicada
-  abaixo.</p>
+  <h2>Os contadores da página {{app.win.page.live}}</h2>
+  <p>Download, upload e a fila mostram o que está acontecendo agora; todos os outros contadores somam
+  desde o início da sessão. Quando um contador também tem uma coluna no CSV de estatísticas, o nome
+  dela está escrito embaixo dele.</p>
   {{page.counter_reference}}
-  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} e {{app.stats.send_failed}} são pacotes
-  que a própria ferramenta perdeu, não a degradação que você pediu. Eles mantêm certa a conta de
-  pacotes vistos, entregues e descartados, mas não fazem parte da perda efetiva: se algum deles
-  passar de zero, parte da perda que você mede é da ferramenta. Um clique direito num valor o copia,
-  e {{app.buttons.copy_counters}} copia cada linha como aparece na tela, útil para um relato de
-  bug.</p>
+  <p>{{app.stats.overflow}}, {{app.stats.shutdown_dropped}} e {{app.stats.send_failed}} são pacotes que
+  a própria ferramenta perdeu, não a degradação que você pediu. Eles mantêm certa a conta de pacotes
+  vistos, entregues e descartados, mas não contam em <strong>{{app.win.live.lost}}</strong>: se
+  algum deles passar de zero, parte da perda que você mede é da ferramenta. Um clique direito num
+  valor o copia, e {{app.win.live.copy_all}} copia cada linha como aparece na tela, útil para um
+  relato de bug.</p>
 </section>
 
 <section>
-  <h2>As colunas da aba {{app.app.tabs.connections}}</h2>
+  <h2>As colunas da página {{app.app.tabs.connections}}</h2>
   <p>Uma linha por conexão, cada coluna pode ser ordenada pelo cabeçalho, e cada cabeçalho traz a
   mesma explicação numa dica.</p>
   {{page.column_reference}}
@@ -28,12 +35,15 @@
 
 <section>
   <h2>Para onde vão os arquivos CSV</h2>
-  <p>{{app.buttons.export_csv}} na aba {{app.app.tabs.statistics}} acrescenta uma linha a um arquivo
-  na sua própria pasta: <code>%LOCALAPPDATA%\BeanNetworkTester</code> no Windows,
-  <code>~/.config/BeanNetworkTester</code> no pacote para Linux e a pasta do projeto quando ele roda a
-  partir do código-fonte. Defina <code>BEAN_DATA_DIR</code> para guardá-lo em outro lugar. Cada linha
-  traz a hora, se a captura estava restrita e depois os contadores, com os nomes indicados acima.</p>
-  <p>A exportação de uma tabela, {{app.buttons.export_conns}} ou {{app.tools.sockets.export}} nas
+  <p>{{app.buttons.export_csv}} na página {{app.win.page.live}} deixa você escolher o que salvar: os
+  contadores com os detalhes da sessão, a velocidade ao longo do tempo ou os eventos, cada um no
+  arquivo que você quiser. Para reunir vários momentos em uma só tabela, também pode acrescentar uma
+  linha com os contadores a um arquivo na sua própria pasta:
+  <code>%LOCALAPPDATA%\BeanNetworkTester</code> no Windows, <code>~/.config/BeanNetworkTester</code>
+  no pacote para Linux e a pasta do projeto quando ele roda a partir do código-fonte. Defina
+  <code>BEAN_DATA_DIR</code> para guardá-lo em outro lugar. Cada linha traz a hora, se a captura
+  estava restrita e depois os contadores, com os nomes indicados acima.</p>
+  <p>A exportação de uma tabela, {{app.win.conn.export}} ou {{app.tools.common.export}} nas
   ferramentas, pergunta onde salvar e sugere um nome com a data e a hora, para que uma segunda
   exportação não substitua a primeira. O log mostra o caminho completo de cada arquivo que o
   programa salva.</p>

@@ -15,12 +15,19 @@
 
 <section>
   <h2>Come lo annullo?</h2>
-  <p>{{app.buttons.stop}}. Chiudere il programma fa lo stesso, e lo fa anche un limite di tempo se ne hai impostato uno. Se lo strumento stesso muore a metà sessione, un watchdog al suo interno chiude la cattura invece di lasciare la tua rete degradata: una sessione non deve mai sopravvivere al programma che l’ha avviata.</p>
+  <p><strong>{{app.win.bar.stop}}</strong>. Chiudere il programma fa lo stesso, e lo fa anche un limite di tempo se ne hai impostato uno. Se lo strumento stesso muore a metà sessione, un watchdog al suo interno chiude la cattura invece di lasciare la tua rete degradata: una sessione non deve mai sopravvivere al programma che l’ha avviata.</p>
 </section>
 
 <section>
   <h2>Invia qualcosa da qualche parte?</h2>
-  <p>Non di sua iniziativa. Non ci sono analytics, né segnalazioni di crash a un servizio, né controllo degli aggiornamenti. L’unico strumento che invia qualcosa è {{app.tools.ping.tab}}, nella scheda {{app.app.tabs.tools}}: invia richieste di echo all’indirizzo che digiti, da {{app.tools.ping.start}} a {{app.tools.ping.stop}}. L’unica altra connessione in uscita è l’apertura di una pagina nel tuo browser - la pagina di supporto o la pagina del progetto su GitHub - dopo che hai cliccato il suo pulsante. Intercetta il tuo traffico, quindi quel traffico non deve mai lasciare la tua macchina, e anche questa pagina che stai leggendo non carica nulla da altri.</p>
+  <p>Non di sua iniziativa. Non ci sono analytics, né segnalazioni di crash a un servizio, né controllo
+  degli aggiornamenti. Alcuni strumenti della pagina {{app.app.tabs.tools}} inviano pacchetti, per
+  esempio {{app.tools.ping.tab}} o {{app.tools.portscan.tab}}: ciascuno solo dopo che hai premuto il
+  suo pulsante. Il <a href="{{site.repo_url}}#privacy-no-telemetry">README</a> elenca che cosa invia
+  ciascuno e dove. L’unica altra connessione in uscita è l’apertura di una pagina nel tuo browser -
+  la pagina di supporto o la pagina del progetto su GitHub - dopo che hai cliccato il suo pulsante.
+  Intercetta il tuo traffico, quindi quel traffico non deve mai lasciare la tua macchina, e anche
+  questa pagina che stai leggendo non carica nulla da altri.</p>
 </section>
 
 <section>

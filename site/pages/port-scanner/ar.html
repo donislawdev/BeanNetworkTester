@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>أيّ منافذ حاسوب آخر تجيب؟</h1>
-  <p class="lead">يسأل ماسح المنافذ حاسوبًا، منفذًا تلو منفذ، هل يجيب شيء هناك. تفعل أداة {{app.tools.portscan.tab}} في تبويب {{app.app.tabs.tools}} ذلك عبر TCP وUDP، من نافذة، على Windows وعلى Linux، وتقول بكلمات بسيطة ما تعنيه النتيجة. لا تفحص إلا الحواسيب المسموح لك باختبارها: برامج الحماية ومسؤولو الشبكات يستطيعون رؤية الفحص.</p>
+  <p class="lead">يسأل ماسح المنافذ حاسوبًا، منفذًا تلو منفذ، هل يجيب شيء هناك. تفعل أداة {{app.tools.portscan.tab}} في صفحة {{app.app.tabs.tools}} ذلك عبر TCP وUDP، من نافذة، على Windows وعلى Linux، وتقول بكلمات بسيطة ما تعنيه النتيجة. لا تفحص إلا الحواسيب المسموح لك باختبارها: برامج الحماية ومسؤولو الشبكات يستطيعون رؤية الفحص.</p>
 </section>
 
 <section>
   <h2>كيف تشغّل فحصًا</h2>
   <ol>
-    <li>افتح تبويب {{app.app.tabs.tools}}، ثم {{app.tools.group.network}} و{{app.tools.portscan.tab}}.</li>
-    <li>اكتب عنوان الحاسوب أو اسمه، والمنافذ كما تكتبها في صفحة التحكم: <code>22</code> أو <code>80, 443</code> أو <code>8000-8100</code>. أو املأها بـ <strong>{{app.tools.portscan.common}}</strong> (خدمات شائعة وخوادم تطوير) أو <strong>{{app.tools.portscan.well_known}}</strong> أو <strong>{{app.tools.portscan.all}}</strong>.</li>
+    <li>افتح صفحة {{app.app.tabs.tools}}، ثم {{app.tools.group.network}} و{{app.tools.portscan.tab}}.</li>
+    <li>اكتب عنوان الحاسوب أو اسمه، والمنافذ كما تكتبها في صفحة {{app.win.page.simulation}}:
+    <code>22</code> أو <code>80, 443</code> أو <code>8000-8100</code>. أو املأها بـ
+    <strong>{{app.tools.portscan.common}}</strong> (خدمات شائعة وخوادم تطوير) أو
+    <strong>{{app.tools.portscan.well_known}}</strong> أو
+    <strong>{{app.tools.portscan.all}}</strong>.</li>
     <li>حدّد <strong>{{app.tools.portscan.tcp}}</strong> أو <strong>{{app.tools.portscan.udp}}</strong> أو كليهما، واضغط <strong>{{app.tools.portscan.scan}}</strong>. ينهي <strong>{{app.tools.common.stop}}</strong> الفحص مبكرًا، مع المنافذ التي سُئلت.</li>
   </ol>
   <p>تتشارك المنافذ المتجاورة ذات الجواب نفسه صفًا واحدًا، بجانب الخدمة التي يحملها المنفذ عادةً، ويقول سطر فوق الجدول ما تعنيه النتيجة.</p>

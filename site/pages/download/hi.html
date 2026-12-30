@@ -13,7 +13,8 @@
     <li><strong>चलता है:</strong> Windows 10 और Windows 11, 64-बिट पर। Linux: 64-बिट (x86_64), Ubuntu 24.04 और 26.04 पर जाँचा गया।</li>
     <li><strong>ज़रूरत:</strong> एडमिनिस्ट्रेटर अधिकार, क्योंकि ट्रैफ़िक एक ड्राइवर कैप्चर करता है। Linux पर root अधिकार और कर्नेल 5.10 या नया।</li>
     <li><strong>इंस्टॉल:</strong> ज़रूरी नहीं। zip कहीं भी खोलें और चलाएँ। या <code>.msi</code> इंस्टॉलर इस्तेमाल करें, जो Start Menu में प्रविष्टि जोड़ता है और प्रोग्राम को <code>PATH</code> में रखता है (इसके लिए एडमिनिस्ट्रेटर अधिकार चाहिए)। Linux पर <code>.tar.gz</code> खोलें।</li>
-    <li><strong>डेटा भेजता है:</strong> अपने आप कुछ नहीं। न टेलीमेट्री, न अपडेट की जाँच। इसका {{app.tools.ping.tab}} टूल केवल उसी पते पर भेजता है जो आप लिखते हैं।</li>
+    <li><strong>डेटा भेजता है:</strong> अपने आप कुछ नहीं। न टेलीमेट्री, न अपडेट की जाँच।
+    {{app.app.tabs.tools}} पेज के टूल कुछ तभी भेजते हैं जब आप उनका बटन दबाते हैं।</li>
     <li><strong>मोड:</strong> एक विंडो, और वही फ़ाइल कमांड-लाइन टूल की तरह।</li>
     <li><strong>सोर्स:</strong> <a href="{{site.repo_url}}">GitHub पर</a>, उसी लाइसेंस के तहत।</li>
   </ul>
@@ -52,10 +53,13 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Linux पर</h2>
-  <p>पैकेज वही प्रोग्राम है, अपने Python और Tk के साथ, इसलिए पहले कुछ इंस्टॉल करने की ज़रूरत नहीं। इसे खोलें, ऐप्लिकेशन मेनू में जोड़ें और चलाएँ:</p>
+  <p>पैकेज वही प्रोग्राम है, अपने Python और Qt के साथ, इसलिए पहले कुछ इंस्टॉल करने की ज़रूरत नहीं। इसे खोलें, ऐप्लिकेशन मेनू में जोड़ें और चलाएँ:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p><code>sudo</code> के बिना शुरू करने पर विंडो डेस्कटॉप के अपने डायलॉग में एडमिनिस्ट्रेटर का पासवर्ड माँगती है। पैकेज को glibc 2.38 या नया चाहिए, इसलिए Ubuntu 22.04 और Debian 12 इसके लिए बहुत पुराने हैं। <a href="{{site.repo_url}}#linux-package">README</a> बताता है कि Linux संस्करण Windows वाले से कहाँ अलग है।</p>
+  <p><code>sudo</code> के बिना शुरू करने पर विंडो डेस्कटॉप के अपने डायलॉग में एडमिनिस्ट्रेटर का पासवर्ड
+  माँगती है। पैकेज को glibc 2.35 या नया चाहिए, जो Ubuntu 22.04, Debian 12 और उनसे नए सिस्टम में होता
+  है। <a href="{{site.repo_url}}#linux-package">README</a> बताता है कि Linux संस्करण Windows वाले से
+  कहाँ अलग है।</p>
 </section>

@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>Nu toate numerele se transferă unu la unu. netem întârzie doar ce iese din interfață, iar acest instrument prinde ambele sensuri, așa că <code>--latency 100</code> adaugă cam 200 ms la un drum dus-întors: adaugă <code>--filter out</code> ca să întârzii doar ce iese. O viteză netem este în biți pe secundă, iar limita de viteză de aici în KB/s. <a href="../netem-pentru-windows/">Pagina despre netem</a> explică fiecare diferență.</p>
 </section>
@@ -38,7 +38,9 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>De ce are nevoie</h2>
   <ul>
-    <li><strong>Pachetul</strong> de pe pagina de versiuni, un <code>.tar.gz</code> cu propriul Python și propriul Tk. Este construit pe Ubuntu 24.04 și verificat pe Ubuntu 24.04 și 26.04, pentru x86_64, și cere glibc 2.38 sau mai nou.</li>
+    <li><strong>Pachetul</strong> de pe pagina de versiuni, un <code>.tar.gz</code> cu propriul Python
+    și propriul Qt. Este construit pe Debian 12 și verificat pe Ubuntu 24.04 și 26.04, pentru
+    x86_64, și cere glibc 2.35 sau mai nou.</li>
     <li><strong>Nucleul</strong>: Linux 5.10 sau mai nou, compilat cu BTF. Captura rulează pe eBPF.</li>
     <li><strong>Root</strong> sau capabilitățile CAP_BPF, CAP_PERFMON, CAP_NET_ADMIN și CAP_NET_RAW. Fereastra cere parola unui administrator în dialogul propriu al desktopului, linia de comandă cere <code>sudo</code>, iar <code>--simulate</code> nu cere niciunul dintre ele.</li>
   </ul>
@@ -51,7 +53,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>Instrumentele de rețea merg și pe Linux</h2>
-  <p>Fila {{app.app.tabs.tools}} răspunde la întrebări înainte și în timpul unui test: {{app.tools.ping.tab}} (un ping continuu cu grafic), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (ce păstrează nucleul pentru fiecare conexiune, cum arată <code>ss -ti</code>) și {{app.tools.adapters.tab}} (cum le arată <code>ip addr</code> și <code>ip route</code>). {{app.tools.tcphealth.tab}} și {{app.tools.adapters.tab}} nu cer <code>sudo</code>, iar {{app.tools.ping.tab}} îl cere doar acolo unde sistemul nu lasă grupul tău să trimită ping, ca pe Ubuntu 24.04.</p>
+  <p>Pagina {{app.app.tabs.tools}} răspunde la întrebări înainte și în timpul unui test: {{app.tools.ping.tab}} (un ping continuu cu grafic), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (ce păstrează nucleul pentru fiecare conexiune, cum arată <code>ss -ti</code>) și {{app.tools.adapters.tab}} (cum le arată <code>ip addr</code> și <code>ip route</code>). {{app.tools.tcphealth.tab}} și {{app.tools.adapters.tab}} nu cer <code>sudo</code>, iar {{app.tools.ping.tab}} îl cere doar acolo unde sistemul nu lasă grupul tău să trimită ping, ca pe Ubuntu 24.04.</p>
 </section>
 
 <section>

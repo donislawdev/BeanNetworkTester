@@ -1,6 +1,6 @@
 <section class="hero">
   <h1>Un ping continuu care ține socotelile în locul tău</h1>
-  <p class="lead">Un ping continuu este cel mai rapid mod de a vedea dacă o conexiune e stabilă: o cerere de ecou după alta, până îl oprești. Windows și Linux au unul în consolă. Instrumentul {{app.tools.ping.tab}} din fila {{app.app.tabs.tools}} face același lucru și păstrează numerele pe care consola te lasă să le numeri singur: jitterul, cea mai lungă serie de pierderi și timpul dus-întors sub care au rămas 95% dintre răspunsuri.</p>
+  <p class="lead">Un ping continuu este cel mai rapid mod de a vedea dacă o conexiune e stabilă: o cerere de ecou după alta, până îl oprești. Windows și Linux au unul în consolă. Instrumentul {{app.tools.ping.tab}} din pagina {{app.app.tabs.tools}} face același lucru și păstrează numerele pe care consola te lasă să le numeri singur: jitterul, cea mai lungă serie de pierderi și timpul dus-întors sub care au rămas 95% dintre răspunsuri.</p>
 </section>
 
 <section>
@@ -19,18 +19,24 @@ ping -D 1.1.1.1</code></pre>
 <section>
   <h2>Cu instrumentul {{app.tools.ping.tab}}</h2>
   <ul>
-    <li>Scrie o adresă sau un nume, alege cât de des să trimită ping, cât să aștepte un răspuns, câți octeți duce fiecare ping (32, cum trimite <code>ping.exe</code>, până la 65 500) și câte ping-uri să trimită, sau lasă-l să meargă până la {{app.tools.ping.stop}}. Apoi apasă <strong>{{app.tools.ping.start}}</strong>.</li>
+    <li>Scrie o adresă sau un nume, alege cât de des să trimită ping, cât să aștepte un răspuns, câți octeți duce fiecare ping (32, cum trimite <code>ping.exe</code>, până la 65 500) și câte ping-uri să trimită, sau lasă-l să meargă până la {{app.tools.common.stop}}. Apoi apasă <strong>{{app.tools.ping.start}}</strong>.</li>
     <li>Fiecare ping este un rând: când a plecat, timpul lui dus-întors, TTL-ul și ce s-a întors. Un grafic arată timpii ultimelor 60.</li>
     <li>Un rând deasupra tabelului ține totalurile: trimise, răspunsuri, pierdute, cea mai lungă serie de pierderi, timpul dus-întors minim, mediu și maxim, jitterul (cât se mișcă timpul de la un răspuns la următorul) și timpul sub care au rămas 95% dintre răspunsuri.</li>
-    <li>Continuă să trimită ping cât timp altă filă e în față. Dă clic dreapta pe un rând din {{app.tools.sockets.tab}} sau din {{app.app.tabs.connections}} și alege <strong>{{app.menu.ping_address}}</strong> ca să trimiți ping celuilalt capăt.</li>
-    <li><strong>{{app.tools.ping.copy}}</strong> copiază rândurile și totalurile, în engleză, pentru un raport de eroare.</li>
+    <li>Continuă să trimită ping cât timp e deschisă altă pagină. Dă clic dreapta pe un rând din
+    {{app.tools.sockets.tab}} sau din {{app.app.tabs.connections}} și alege
+    <strong>{{app.menu.ping_address}}</strong> ca să trimiți ping celuilalt capăt.</li>
+    <li><strong>{{app.tools.common.copy}}</strong> copiază rândurile și totalurile, în engleză, pentru un raport de eroare.</li>
   </ul>
   <p>Un răspuns care vine după așteptare se numără ca pierdut. La o latență mare, alege o așteptare mai lungă.</p>
 </section>
 
 <section>
   <h2>Privește cum vine rețeaua proastă</h2>
-  <p>Pornește ping-ul, apoi o sesiune pe pagina de control cu ceva latență și pierderi. Când sesiunea pornește, se oprește, primește setări noi sau trece la pasul următor al unui scenariu, rândul arată timpul de atunci și cum diferă timpul mediu dus-întors și partea pierdută față de înainte, iar graficul marchează momentul cu o linie punctată. Alt rând spune ce face sesiunea cu aceste ping-uri: le strică, le vede și le lasă în pace sau nu le prinde deloc.</p>
+  <p>Pornește ping-ul, apoi o sesiune pe pagina {{app.win.page.simulation}} cu ceva latență și
+  pierderi. Când sesiunea pornește, se oprește, primește setări noi sau trece la pasul următor al
+  unui scenariu, rândul arată timpul de atunci și cum diferă timpul mediu dus-întors și partea
+  pierdută față de înainte, iar graficul marchează momentul cu o linie punctată. Alt rând spune ce
+  face sesiunea cu aceste ping-uri: le strică, le vede și le lasă în pace sau nu le prinde deloc.</p>
   <p>Cu filtrul de trafic implicit, un ping duce latența de două ori, deci 100 ms de latență adaugă cam 200 ms la timpul dus-întors, iar pierderile lovesc cererea și răspunsul separat, deci 20% pierderi fac să se piardă cam o treime din ping-uri. O sesiune îndreptată spre un program nu atinge niciodată un ping, pentru că un ping nu aparține conexiunii niciunui program: în cazul acesta, îndreapt-o spre adresă.</p>
 </section>
 

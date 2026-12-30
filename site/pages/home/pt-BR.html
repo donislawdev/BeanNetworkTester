@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Um ping ao vivo perde pacotes e ganha atraso enquanto a ferramenta está em execução">
-  <figcaption>Adicionando atraso e perda de pacotes a uma conexão em andamento.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="A página {{app.win.page.simulation}}: cartões de redes prontas, como 4G, {{app.presets.weak_wifi}} e trem, com a velocidade, a latência e a perda embaixo"></a>
+  <figcaption>Escolha uma rede para imitar, mude os valores se quiser e inicie a sessão.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Baixe o zip na página de versões e descompacte onde quiser.</li>
     <li>Abra o <code>BeanNetworkTester.exe</code>. Ele pede permissões de administrador sozinho, porque capturar o tráfego exige isso.</li>
-    <li>Escolha um perfil pronto, como “{{app.presets.3g}}”, pressione {{app.buttons.start}} e use o seu aplicativo.</li>
+    <li>Escolha uma rede pronta, como “{{app.presets.3g}}”, pressione
+    <strong>{{app.win.bar.start}}</strong> e use o seu aplicativo.</li>
   </ol>
   <p>Também roda no Linux, a partir de um pacote .tar.gz. <a href="simular-rede-no-linux/">Rede ruim no Linux</a> explica do que ele precisa e o que muda lá.</p>
   <p>Há um modo de texto no mesmo arquivo, então tudo também roda em um pipeline. Um único comando basta para verificar se o seu serviço sobrevive a 10% de perda de pacotes:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Ferramentas de rede na mesma janela</h2>
-  <p>A aba {{app.app.tabs.tools}} responde às perguntas de antes e depois de um teste, sem instalar um segundo programa:</p>
+  <p>A página {{app.app.tabs.tools}} responde às perguntas de antes e depois de um teste, sem instalar um segundo programa:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: um <a href="ping-continuo/">ping contínuo</a> com gráfico, jitter e perda de pacotes.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: um <a href="scanner-de-portas/">scanner de portas TCP e UDP</a> para outro computador.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: um <a href="teste-tipo-nat/">teste do tipo de NAT</a> e uma verificação do servidor TURN das suas chamadas.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> e <strong>{{app.tools.portcheck.tab}}</strong>: <a href="qual-programa-usa-uma-porta/">qual programa ocupa uma porta</a> neste computador, e se uma porta está livre.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="A página {{app.app.tabs.tools}}: as ferramentas em grupos, cada uma com uma frase sobre o que faz"></a>
+    <figcaption>As ferramentas não precisam de uma sessão. Nenhuma envia nada até você pressionar o botão dela.</figcaption>
+  </figure>
   <p>Vem de outra ferramenta? Veja as páginas sobre <a href="alternativa-ao-clumsy/">Clumsy</a>, <a href="netem-para-windows/">netem</a> e <a href="alternativa-ao-newt/">NEWT</a>.</p>
 </section>
 

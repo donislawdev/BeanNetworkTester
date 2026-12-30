@@ -27,8 +27,8 @@ Get-Process -Id 4321</code></pre>
 </section>
 
 <section>
-  <h2>Во вкладке {{app.app.tabs.tools}}</h2>
-  <p>Вкладка <strong>{{app.app.tabs.tools}}</strong> отвечает на те же вопросы без консоли:</p>
+  <h2>На странице {{app.app.tabs.tools}}</h2>
+  <p>Страница <strong>{{app.app.tabs.tools}}</strong> отвечает на те же вопросы без консоли:</p>
   <ul>
     <li><strong>{{app.tools.sockets.tab}}</strong> перечисляет все сокеты TCP и UDP на компьютере, как <code>netstat -ano</code>: что слушает, что соединено, в каком состоянии и какой программе принадлежит. Сеанс для этого не нужен. Искать можно через <code>lport:8080</code> или <code>state:listen</code>.</li>
     <li><strong>{{app.tools.portcheck.tab}}</strong> задаёт тот же вопрос, что и ваш сервер: может ли программа использовать этот порт? Введите 8080, список вроде <code>80, 443</code> или диапазон вроде <code>9000-9100</code> и нажмите <strong>{{app.tools.portcheck.check}}</strong>. <strong>{{app.tools.portcheck.all}}</strong> проверяет каждый порт от 1 до 65535. Каждый порт проверяется для TCP и UDP, в IPv4 и IPv6, и помечается как <strong>{{app.tools.portcheck.verdict.free}}</strong>, <strong>{{app.tools.portcheck.verdict.in_use}}</strong> (с программой и её PID) или <strong>{{app.tools.portcheck.verdict.reserved}}</strong>.</li>
@@ -39,7 +39,7 @@ Get-Process -Id 4321</code></pre>
 
 <section>
   <h2>Когда вы знаете, кто его держит</h2>
-  <p>Щёлкните строку в любой из таблиц правой кнопкой, чтобы выбрать целью программу, которая держит порт. Это лишь заполнит поле цели, и ничего не изменится, пока вы не нажмёте <strong>{{app.buttons.start}}</strong>. Что делать дальше, описано в разделе <a href="../odno-prilozhenie/">одно приложение</a>.</p>
+  <p>Щёлкните строку в любой из таблиц правой кнопкой, чтобы выбрать целью программу, которая держит порт. Это лишь заполнит поле цели, и ничего не изменится, пока вы не нажмёте <strong>{{app.win.bar.start}}</strong>. Что делать дальше, описано в разделе <a href="../odno-prilozhenie/">одно приложение</a>.</p>
 </section>
 
 <section>

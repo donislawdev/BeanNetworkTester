@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>NAT türüm ne ve bir arama bağlanır mı?</h1>
-  <p class="lead">Görüntülü aramalar, oyunlar ve WebRTC uygulamaları, aradaki yönlendiriciler izin verdiğinde iki cihazı doğrudan bağlar; izin vermediklerinde bir aktarıcıya, yani bir TURN sunucusuna geçer. {{app.app.tabs.tools}} sekmesindeki {{app.tools.nat.tab}} aracı, ağınızın hangi durumda olduğunu birkaç saniyede, doğrudan kendi bilgisayarınızdan söyler.</p>
+  <p class="lead">Görüntülü aramalar, oyunlar ve WebRTC uygulamaları, aradaki yönlendiriciler izin verdiğinde iki cihazı doğrudan bağlar; izin vermediklerinde bir aktarıcıya, yani bir TURN sunucusuna geçer. {{app.app.tabs.tools}} sayfasındaki {{app.tools.nat.tab}} aracı, ağınızın hangi durumda olduğunu birkaç saniyede, doğrudan kendi bilgisayarınızdan söyler.</p>
 </section>
 
 <section>
   <h2>Nasıl çalıştırılır</h2>
   <ol>
-    <li>{{app.app.tabs.tools}} sekmesini, ardından {{app.tools.group.network}} ve {{app.tools.nat.tab}} bölümünü açın.</li>
+    <li>{{app.app.tabs.tools}} sayfasını, ardından {{app.tools.group.network}} ve {{app.tools.nat.tab}} bölümünü açın.</li>
     <li>Bir STUN sunucusu ve bir TURN sunucusu zaten yazılıdır (Cloudflare'inkiler). Aramalarınız başka sunucular kullanıyorsa kendinizinkileri yazın.</li>
     <li><strong>{{app.tools.nat.start}}</strong> düğmesine basın. Birkaç saniye sonra tablo dolar ve üstündeki bir satır sonucu sade sözcüklerle özetler.</li>
   </ol>
@@ -35,14 +35,19 @@
   <ul>
     <li>Yönlendiricinin, bu bilgisayarın hiçbir şey göndermediği bir adresten gelen datagramları içeri alıp almadığı (filtreleme).</li>
     <li>Arkasında bir NAT daha olduğunda tek bir yönlendirici hakkında herhangi bir şey. Bir sağlayıcının NAT'ı ya da bir VPN arkasında sonuç bütün zinciri anlatır.</li>
-    <li>Yönlendiricide hiçbir şeyi okumaz ve değiştirmez. İki sunucu ağınızın genel adresini görür ve <strong>{{app.tools.nat.copy}}</strong> tabloyu bu adresle birlikte İngilizce kopyalar.</li>
+    <li>Yönlendiricide hiçbir şeyi okumaz ve değiştirmez. İki sunucu ağınızın genel adresini görür ve <strong>{{app.tools.common.copy}}</strong> tabloyu bu adresle birlikte İngilizce kopyalar.</li>
   </ul>
 </section>
 
 <section>
   <h2>Ardından aramayı kötü bir ağda deneyin</h2>
-  <p>Bir aramanın hangi yolu izlediğini öğrendiğinizde, denetim sayfası gecikmeyi ve kaybı onun yalnızca bir bölümüne yöneltebilir: {{app.fields.call_checks}}, {{app.fields.call_turn_control}} ya da {{app.fields.call_media}}. Böylece bir aramanın, ses ve görüntüyü bozmadan yavaş bir bağlantı denetimine dayanıp dayanmadığını ya da tersini görürsünüz. Hedeflemenin geri kalanı <a href="../tek-uygulamayi-hedefle/">tek uygulamayı hedefle</a> sayfasındadır.</p>
-  <p>Bir aramanın ya da oyunun yalnızca yanıtları içeri alan bir yönlendiricinin arkasında bağlanıp bağlanmadığını görmek için {{app.frames.advanced}} altında <strong>{{app.fields.nat_filter}}</strong> seçeneğini açın. Bir yol kapalıyken aramanın başka bir yol bulup bulmadığını görmek için <a href="../zamana-bagli-senaryolar/">aramalar için merdiveni</a> kullanın.</p>
+  <p>Bir aramanın hangi yolu izlediğini öğrendiğinizde, {{app.win.page.simulation}} sayfası gecikmeyi
+  ve kaybı onun yalnızca bir bölümüne yöneltebilir: {{app.fields.call_checks}},
+  {{app.fields.call_turn_control}} ya da {{app.fields.call_media}}. Böylece bir aramanın, ses ve
+  görüntüyü bozmadan yavaş bir bağlantı denetimine dayanıp dayanmadığını ya da tersini görürsünüz.
+  Hedeflemenin geri kalanı <a href="../tek-uygulamayi-hedefle/">tek uygulamayı hedefle</a>
+  sayfasındadır.</p>
+  <p>Bir aramanın ya da oyunun yalnızca yanıtları içeri alan bir yönlendiricinin arkasında bağlanıp bağlanmadığını görmek için {{app.win.tab.block}} altında <strong>{{app.win.name.nat_filter}}</strong> seçeneğini açın. Bir yol kapalıyken aramanın başka bir yol bulup bulmadığını görmek için <a href="../zamana-bagli-senaryolar/">aramalar için merdiveni</a> kullanın.</p>
 </section>
 
 <section class="closing">

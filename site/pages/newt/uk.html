@@ -19,20 +19,20 @@
   <table>
     <tr><th>У NEWT</th><th>Налаштування у вікні</th><th>Прапорець</th></tr>
     <tr><td>Затримка (Latency)</td><td>{{app.fields.latency}}, а {{app.fields.jitter}} - для затримки, що змінюється</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Пропускна здатність (Bandwidth)</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>Черга (Queue)</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Втрата пакетів (Packet loss)</td><td>{{app.fields.loss}}, а {{app.fields.loss_burst}} - для втрат, що йдуть серіями</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Пропускна здатність (Bandwidth)</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>Черга (Queue)</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Втрата пакетів (Packet loss)</td><td>{{app.fields.loss}}, а {{app.win.link.loss_burst}} - для втрат, що йдуть серіями</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Перестановка (Reordering)</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Помилки (Errors)</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Розриви та з’єднання</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>Фільтр за IP-адресою</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Фільтр за протоколом</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} або {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Розриви та з’єднання</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>Фільтр за IP-адресою</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Фільтр за протоколом</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} або {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Швидкість.</strong> Поля обмеження швидкості задаються в KB/s, де K = 1024: 122 - це близько 1 Мбіт/с, а 1221 - близько 10 Мбіт/с. На <a href="../netem-dlya-windows/">сторінці про netem</a> таблиця довша.</li>
-    <li><strong>Черга.</strong> {{app.fields.buffer}} - це час у мілісекундах, а не кількість пакетів.</li>
-    <li><strong>Перестановка.</strong> Відсотка перестановки немає. Сплеск притримує один пакет, і надіслані після нього його обганяють, а лічильник переставлених пакетів на сторінці {{app.app.tabs.statistics}} показує, чи справді це сталося.</li>
-    <li><strong>Обидва напрямки.</strong> Кожне значення діє і туди, і назад, тому <code>--latency 100</code> додає до пінгу близько 200 мс. Щоб задати напрямки окремо, позначте {{app.fields.asym}} або додайте <code>--asym</code> і прапорці, що закінчуються на <code>-up</code>.</li>
+    <li><strong>Черга.</strong> {{app.win.link.buffer}} - це час у мілісекундах, а не кількість пакетів.</li>
+    <li><strong>Перестановка.</strong> Відсотка перестановки немає. Сплеск притримує один пакет, і надіслані після нього його обганяють, а лічильник переставлених пакетів на сторінці {{app.win.page.live}} показує, чи справді це сталося.</li>
+    <li><strong>Обидва напрямки.</strong> Кожне значення діє і туди, і назад, тому <code>--latency 100</code> додає до пінгу близько 200 мс. Щоб задати напрямки окремо, позначте {{app.win.name.asym}} або додайте <code>--asym</code> і прапорці, що закінчуються на <code>-up</code>.</li>
   </ul>
   <p>Типовий канал із NEWT однією командою, спрямованою на одну програму на дві хвилини:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

@@ -11,17 +11,17 @@
     <tr><td><code>delay 100ms</code></td><td>{{app.fields.latency}}</td><td><code>--latency 100</code></td></tr>
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <ul>
-    <li><strong>Pérdida en ráfagas.</strong> El valor de correlación de netem no es una longitud de ráfaga. {{app.fields.loss_burst}} es el promedio de paquetes perdidos seguidos, lo más parecido.</li>
-    <li><strong>Reordenación.</strong> No hay un porcentaje de reordenación. Un pico retrasa un solo paquete para que los enviados después lo adelanten, y el contador de reordenados de la página {{app.app.tabs.statistics}} muestra si realmente ocurrió.</li>
-    <li><strong>Tamaño de la cola.</strong> El limit de netem cuenta paquetes. {{app.fields.buffer}} es un tiempo en milisegundos.</li>
+    <li><strong>Pérdida en ráfagas.</strong> El valor de correlación de netem no es una longitud de ráfaga. {{app.win.link.loss_burst}} es el promedio de paquetes perdidos seguidos, lo más parecido.</li>
+    <li><strong>Reordenación.</strong> No hay un porcentaje de reordenación. Un pico retrasa un solo paquete para que los enviados después lo adelanten, y el contador de reordenados de la página {{app.win.page.live}} muestra si realmente ocurrió.</li>
+    <li><strong>Tamaño de la cola.</strong> El limit de netem cuenta paquetes. {{app.win.link.buffer}} es un tiempo en milisegundos.</li>
   </ul>
 </section>
 
@@ -52,7 +52,7 @@
     <tr><td>LTE</td><td>{{app.presets.lte}}</td></tr>
     <tr><td>WiFi</td><td>{{app.presets.good_wifi}}</td></tr>
     <tr><td>Very Bad Network</td><td>{{app.presets.terrible}}</td></tr>
-    <tr><td>Edge</td><td>No hay perfil equivalente. Escribe tú el límite de velocidad y la latencia, y guárdalos como perfil propio con el botón {{app.buttons.save_as}}.</td></tr>
+    <tr><td>Edge</td><td>No hay perfil equivalente. Escribe tú el límite de velocidad y la latencia, y guárdalos como perfil propio con el botón {{app.win.sum.save}}.</td></tr>
   </table>
   <p>Las cifras no son las de Apple, así que toma un perfil como punto de partida. Cada valor que fija un perfil figura en la <a href="../tablas-de-referencia/">página de referencia</a>.</p>
 </section>

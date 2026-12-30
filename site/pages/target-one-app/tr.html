@@ -5,7 +5,7 @@
 
 <section>
   <h2>İşleme göre</h2>
-  <p><strong>{{app.fields.target_process}}</strong> alanına bir ad yazın ya da <code>--target</code> geçin. Yalın bir ad parça olarak eşleşir; böylece <code>chrome</code>, <code>chrome.exe</code> dosyasını kapsar:</p>
+  <p><strong>{{app.win.name.target}}</strong> alanına bir ad yazın ya da <code>--target</code> geçin. Yalın bir ad parça olarak eşleşir; böylece <code>chrome</code>, <code>chrome.exe</code> dosyasını kapsar:</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>İşlem ağacını izler; bu, alt işlem doğuran her şey için önemlidir: bir tarayıcı sekme başına bir işlem açar ve onlar da vurulur.</p>
   <p>Alan birden fazla adı ve aynı anda birden fazla türde şeyi kabul eder:</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>Göz ardı etmemeniz gereken uyarı</h2>
-  <p>Bozulma açıkken, hedeflenecek bir şey ve süre sınırı olmadan başlatın; hem pencere hem komut satırı bunu söyler: bu, bu makinedeki her bağlantıyı etkiler. Bu bir uyarıdır, ret değil: bazen istediğiniz tam olarak budur. Değilse bir hedef ya da <code>--duration</code> belirleyin; {{app.buttons.stop}} her zaman her şeyi geri koyar.</p>
+  <p>Bozulma açıkken, hedeflenecek bir şey ve süre sınırı olmadan başlatın; hem pencere hem komut satırı bunu söyler: bu, bu makinedeki her bağlantıyı etkiler. Bu bir uyarıdır, ret değil: bazen istediğiniz tam olarak budur. Değilse bir hedef ya da <code>--duration</code> belirleyin; <strong>{{app.win.bar.stop}}</strong> her zaman her şeyi geri koyar.</p>
 </section>
 
 <section class="closing">

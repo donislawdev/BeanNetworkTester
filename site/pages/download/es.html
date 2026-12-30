@@ -13,7 +13,9 @@
     <li><strong>Funciona en:</strong> Windows 10 y Windows 11, de 64 bits. Linux: de 64 bits (x86_64), comprobado en Ubuntu 24.04 y 26.04.</li>
     <li><strong>Necesita:</strong> permisos de administrador, porque el tráfico lo captura un controlador. En Linux, permisos de root y un kernel 5.10 o posterior.</li>
     <li><strong>Instalación:</strong> no hace falta. Descomprime el zip donde quieras y ejecútalo. O usa el instalador <code>.msi</code>, que añade una entrada al menú Inicio y pone el programa en el <code>PATH</code> (necesita permisos de administrador). En Linux, descomprime el <code>.tar.gz</code>.</li>
-    <li><strong>Envía datos:</strong> nada por su cuenta. Sin telemetría, sin comprobación de actualizaciones. Su herramienta {{app.tools.ping.tab}} solo envía a la dirección que escribes.</li>
+    <li><strong>Envía datos:</strong> nada por su cuenta. Sin telemetría, sin comprobación de
+    actualizaciones. Las herramientas de la página {{app.app.tabs.tools}} solo envían algo después
+    de que pulses su botón.</li>
     <li><strong>Modos:</strong> una ventana, y el mismo archivo como herramienta de línea de comandos.</li>
     <li><strong>Código fuente:</strong> <a href="{{site.repo_url}}">en GitHub</a>, con la misma licencia.</li>
   </ul>
@@ -52,10 +54,13 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>En Linux</h2>
-  <p>El paquete es el mismo programa con su propio Python y Tk, así que no hace falta instalar nada antes. Descomprímelo, añádelo al menú de aplicaciones y ábrelo:</p>
+  <p>El paquete es el mismo programa con su propio Python y Qt, así que no hace falta instalar nada antes. Descomprímelo, añádelo al menú de aplicaciones y ábrelo:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p>Abierta sin <code>sudo</code>, la ventana pide la contraseña de un administrador en el diálogo del propio escritorio. El paquete necesita glibc 2.38 o posterior, así que Ubuntu 22.04 y Debian 12 son demasiado antiguos para él. El <a href="{{site.repo_url}}#linux-package">README</a> explica en qué se diferencia la versión para Linux de la de Windows.</p>
+  <p>Abierta sin <code>sudo</code>, la ventana pide la contraseña de un administrador en el diálogo del
+  propio escritorio. El paquete necesita glibc 2.35 o posterior, que ya traen Ubuntu 22.04, Debian
+  12 y los sistemas más nuevos. El <a href="{{site.repo_url}}#linux-package">README</a> explica en
+  qué se diferencia la versión para Linux de la de Windows.</p>
 </section>

@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="टूल चलते समय एक लाइव पिंग पैकेट खो रही है और देरी पा रही है">
-  <figcaption>चलते हुए कनेक्शन में देरी और पैकेट लॉस जोड़ना।</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="{{app.win.page.simulation}} पेज: 4G, कमज़ोर WiFi और ट्रेन जैसे तैयार नेटवर्क के कार्ड, और उनके नीचे स्पीड, लेटेंसी और पैकेट लॉस"></a>
+  <figcaption>जिस नेटवर्क की नकल करनी है उसे चुनें, चाहें तो उसके मान बदलें, और सत्र शुरू करें।</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>रिलीज़ पेज से zip डाउनलोड करें और कहीं भी खोलें।</li>
     <li><code>BeanNetworkTester.exe</code> शुरू करें। यह एडमिनिस्ट्रेटर अधिकार खुद माँगता है, क्योंकि ट्रैफ़िक कैप्चर करने के लिए उनकी ज़रूरत है।</li>
-    <li>“{{app.presets.3g}}” जैसा कोई तैयार प्रोफ़ाइल चुनें, {{app.buttons.start}} दबाएँ, और अपना ऐप इस्तेमाल करें।</li>
+    <li>“{{app.presets.3g}}” जैसा कोई तैयार नेटवर्क चुनें, <strong>{{app.win.bar.start}}</strong> दबाएँ,
+    और अपना ऐप इस्तेमाल करें।</li>
   </ol>
   <p>यह Linux पर भी चलता है, एक .tar.gz पैकेज से। <a href="linux-par-network-simulation/">Linux पर खराब नेटवर्क</a> पेज बताता है कि इसे क्या चाहिए और वहाँ क्या अलग है।</p>
   <p>उसी फ़ाइल में टेक्स्ट मोड भी है, इसलिए यह सब पाइपलाइन में भी चलता है। यह जाँचने के लिए एक ही कमांड काफ़ी है कि आपकी सेवा 10% पैकेट लॉस झेल पाती है या नहीं:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>उसी विंडो में नेटवर्क टूल</h2>
-  <p>{{app.app.tabs.tools}} टैब टेस्ट से पहले और बाद के सवालों का जवाब देता है, दूसरा प्रोग्राम इंस्टॉल किए बिना:</p>
+  <p>{{app.app.tabs.tools}} पेज टेस्ट से पहले और बाद के सवालों का जवाब देता है, दूसरा प्रोग्राम इंस्टॉल किए बिना:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: चार्ट, जिटर और पैकेट लॉस के साथ <a href="lagataar-ping/">लगातार ping</a>।</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: किसी दूसरे कंप्यूटर के लिए <a href="port-skainar/">TCP और UDP पोर्ट स्कैनर</a>।</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: <a href="nat-type-jaanch/">NAT टाइप टेस्ट</a> और आपकी कॉल वाले TURN सर्वर की जाँच।</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> और <strong>{{app.tools.portcheck.tab}}</strong>: इस कंप्यूटर पर <a href="kaun-sa-program-port-use-kar-raha-hai/">कौन सा प्रोग्राम पोर्ट रोके है</a>, और कोई पोर्ट खाली है या नहीं।</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="{{app.app.tabs.tools}} पेज: समूहों में बँटे टूल, हर एक के साथ एक वाक्य कि वह क्या करता है"></a>
+    <figcaption>टूल को सत्र की ज़रूरत नहीं होती। जब तक आप उसका बटन न दबाएँ, कोई टूल कुछ नहीं भेजता।</figcaption>
+  </figure>
   <p>किसी दूसरे टूल से आ रहे हैं? <a href="clumsy-vikalp/">Clumsy</a>, <a href="windows-ke-liye-netem/">netem</a> और <a href="newt-vikalp/">NEWT</a> वाले पेज देखें।</p>
 </section>
 

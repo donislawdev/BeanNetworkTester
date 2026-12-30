@@ -15,12 +15,19 @@
 
 <section>
   <h2>¿Cómo lo deshago?</h2>
-  <p>{{app.buttons.stop}}. Cerrar el programa hace lo mismo, y también un límite de tiempo si pusiste uno. Si la herramienta misma muere en mitad de una sesión, un watchdog interno apaga la captura en lugar de dejar tu red deteriorada: una sesión nunca debe sobrevivir al programa que la inició.</p>
+  <p><strong>{{app.win.bar.stop}}</strong>. Cerrar el programa hace lo mismo, y también un límite de tiempo si pusiste uno. Si la herramienta misma muere en mitad de una sesión, un watchdog interno apaga la captura en lugar de dejar tu red deteriorada: una sesión nunca debe sobrevivir al programa que la inició.</p>
 </section>
 
 <section>
   <h2>¿Envía algo a alguna parte?</h2>
-  <p>No por su cuenta. No hay analíticas, ni informes de fallos a ningún servicio, ni comprobación de actualizaciones. La única herramienta que envía algo es {{app.tools.ping.tab}}, en la pestaña {{app.app.tabs.tools}}: envía solicitudes de eco a la dirección que escribes, de {{app.tools.ping.start}} a {{app.tools.ping.stop}}. La única otra conexión saliente es abrir una página en tu navegador - la página de apoyo o la página del proyecto en GitHub - después de que hagas clic en su botón. Intercepta tu tráfico, así que ese tráfico nunca debe salir de tu máquina, y esta página que estás leyendo tampoco carga nada de nadie más.</p>
+  <p>No por su cuenta. No hay analíticas, ni informes de fallos a ningún servicio, ni comprobación de
+  actualizaciones. Algunas herramientas de la página {{app.app.tabs.tools}} sí envían paquetes, como
+  {{app.tools.ping.tab}} o {{app.tools.portscan.tab}}: cada una solo después de que pulses su botón.
+  El <a href="{{site.repo_url}}#privacy-no-telemetry">README</a> indica qué envía cada una y adónde.
+  La única otra conexión saliente es abrir una página en tu navegador - la página de apoyo o la
+  página del proyecto en GitHub - después de que hagas clic en su botón. Intercepta tu tráfico, así
+  que ese tráfico nunca debe salir de tu máquina, y esta página que estás leyendo tampoco carga nada
+  de nadie más.</p>
 </section>
 
 <section>

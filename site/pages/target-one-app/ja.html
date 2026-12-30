@@ -5,7 +5,7 @@
 
 <section>
   <h2>プロセスで指定する</h2>
-  <p><strong>{{app.fields.target_process}}</strong>に名前を入力するか、<code>--target</code> を渡します。名前だけなら断片として一致するので、<code>chrome</code> は <code>chrome.exe</code> も対象になります：</p>
+  <p><strong>{{app.win.name.target}}</strong>に名前を入力するか、<code>--target</code> を渡します。名前だけなら断片として一致するので、<code>chrome</code> は <code>chrome.exe</code> も対象になります：</p>
 <pre><code>BeanNetworkTester.exe --loss 10 --target chrome.exe</code></pre>
   <p>プロセスツリーをたどるので、子プロセスを生成するものでは重要です。ブラウザはタブごとにプロセスを開き、それらにも当たります。</p>
   <p>フィールドには複数の名前も、複数の種類のものを同時に入れることもできます：</p>
@@ -35,7 +35,7 @@
 
 <section>
   <h2>無視してはいけない警告</h2>
-  <p>劣化をオンにして、狙う対象も時間制限もないまま開始すると、ウィンドウもコマンドラインも、このマシン上のすべての接続に影響する、とそう伝えます。これは拒否ではなく警告で、それが望みのこともあります。そうでなければ、ターゲットか <code>--duration</code> を設定してください。{{app.buttons.stop}}ならいつでもすべてが元に戻ります。</p>
+  <p>劣化をオンにして、狙う対象も時間制限もないまま開始すると、ウィンドウもコマンドラインも、このマシン上のすべての接続に影響する、とそう伝えます。これは拒否ではなく警告で、それが望みのこともあります。そうでなければ、ターゲットか <code>--duration</code> を設定してください。<strong>{{app.win.bar.stop}}</strong>ならいつでもすべてが元に戻ります。</p>
 </section>
 
 <section class="closing">

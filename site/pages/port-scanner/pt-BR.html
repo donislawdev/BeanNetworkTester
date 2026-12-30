@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>Quais portas de outro computador respondem?</h1>
-  <p class="lead">Um scanner de portas pergunta a um computador, porta por porta, se algo responde ali. A ferramenta {{app.tools.portscan.tab}} da aba {{app.app.tabs.tools}} faz isso por TCP e UDP, numa janela, no Windows e no Linux, e diz em palavras simples o que o resultado significa. Faça varredura só em computadores que você tem permissão para testar: softwares de segurança e administradores de rede conseguem ver uma varredura.</p>
+  <p class="lead">Um scanner de portas pergunta a um computador, porta por porta, se algo responde ali. A ferramenta {{app.tools.portscan.tab}} da página {{app.app.tabs.tools}} faz isso por TCP e UDP, numa janela, no Windows e no Linux, e diz em palavras simples o que o resultado significa. Faça varredura só em computadores que você tem permissão para testar: softwares de segurança e administradores de rede conseguem ver uma varredura.</p>
 </section>
 
 <section>
   <h2>Como fazer uma varredura</h2>
   <ol>
-    <li>Abra a aba {{app.app.tabs.tools}}, depois {{app.tools.group.network}} e {{app.tools.portscan.tab}}.</li>
-    <li>Digite o endereço ou o nome do computador e as portas do jeito que você digita na página de controle: <code>22</code>, <code>80, 443</code> ou <code>8000-8100</code>. Ou preencha com <strong>{{app.tools.portscan.common}}</strong> (serviços comuns e servidores de desenvolvimento), <strong>{{app.tools.portscan.well_known}}</strong> ou <strong>{{app.tools.portscan.all}}</strong>.</li>
+    <li>Abra a página {{app.app.tabs.tools}}, depois {{app.tools.group.network}} e {{app.tools.portscan.tab}}.</li>
+    <li>Digite o endereço ou o nome do computador e as portas do jeito que você digita na página
+    {{app.win.page.simulation}}: <code>22</code>, <code>80, 443</code> ou <code>8000-8100</code>. Ou
+    preencha com <strong>{{app.tools.portscan.common}}</strong> (serviços comuns e servidores de
+    desenvolvimento), <strong>{{app.tools.portscan.well_known}}</strong> ou
+    <strong>{{app.tools.portscan.all}}</strong>.</li>
     <li>Marque <strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong> ou os dois e aperte <strong>{{app.tools.portscan.scan}}</strong>. <strong>{{app.tools.common.stop}}</strong> termina antes, com as portas que já foram perguntadas.</li>
   </ol>
   <p>Portas vizinhas com a mesma resposta dividem uma linha, ao lado do serviço que a porta costuma ter, e uma linha acima da tabela diz o que o resultado significa.</p>

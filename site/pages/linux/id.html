@@ -14,12 +14,12 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
     <tr><td><code>delay 100ms 20ms</code></td><td>{{app.fields.latency}}, {{app.fields.jitter}}</td><td><code>--latency 100 --jitter 20</code></td></tr>
     <tr><td><code>loss 5%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 5</code></td></tr>
     <tr><td><code>loss 100%</code></td><td>{{app.fields.loss}}</td><td><code>--loss 100</code></td></tr>
-    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.fields.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td><code>loss 5% 25%</code></td><td>{{app.fields.loss}}, {{app.win.link.loss_burst}}</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td><code>duplicate 1%</code></td><td>{{app.fields.duplication}}</td><td><code>--dup 1</code></td></tr>
     <tr><td><code>corrupt 0.1%</code></td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
     <tr><td><code>reorder 25%</code></td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
-    <tr><td><code>rate 1mbit</code></td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
-    <tr><td><code>limit 1000</code></td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td><code>rate 1mbit</code></td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 122 --up 122</code></td></tr>
+    <tr><td><code>limit 1000</code></td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
   </table>
   <p>Tidak semua angka pindah satu banding satu. netem hanya menunda apa yang keluar dari antarmuka, sedangkan alat ini menangkap dua arah, jadi <code>--latency 100</code> menambah sekitar 200 ms pada waktu pulang-pergi: tambahkan <code>--filter out</code> untuk menunda yang keluar saja. Kecepatan netem dalam bit per detik, sedangkan batas kecepatan di sini dalam KB/s. <a href="../netem-untuk-windows/">Halaman netem</a> menjelaskan setiap perbedaannya.</p>
 </section>
@@ -38,7 +38,9 @@ sudo ./BeanNetworkTester --target firefox --latency 100 --jitter 20 --loss 5 --d
 <section>
   <h2>Apa yang dibutuhkan</h2>
   <ul>
-    <li><strong>Paketnya</strong> dari halaman rilis, berupa <code>.tar.gz</code> dengan Python dan Tk sendiri. Paket ini dibangun di Ubuntu 24.04 dan diperiksa di Ubuntu 24.04 dan 26.04, untuk x86_64, dan butuh glibc 2.38 atau lebih baru.</li>
+    <li><strong>Paketnya</strong> dari halaman rilis, berupa <code>.tar.gz</code> dengan Python dan Qt
+    sendiri. Paket ini dibangun di Debian 12 dan diperiksa di Ubuntu 24.04 dan 26.04, untuk x86_64,
+    dan butuh glibc 2.35 atau lebih baru.</li>
     <li><strong>Kernel</strong>: Linux 5.10 atau lebih baru, dibangun dengan BTF. Penangkapan berjalan di atas eBPF.</li>
     <li><strong>Root</strong>, atau capability CAP_BPF, CAP_PERFMON, CAP_NET_ADMIN, dan CAP_NET_RAW. Jendelanya meminta kata sandi administrator lewat dialog bawaan desktop, baris perintah butuh <code>sudo</code>, dan <code>--simulate</code> tidak butuh keduanya.</li>
   </ul>
@@ -51,7 +53,7 @@ sudo ./BeanNetworkTester --doctor</code></pre>
 
 <section>
   <h2>Alat jaringannya juga berjalan di Linux</h2>
-  <p>Tab {{app.app.tabs.tools}} menjawab pertanyaan sebelum dan selama pengujian: {{app.tools.ping.tab}} (ping terus-menerus dengan grafik), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (yang disimpan kernel untuk setiap koneksi, seperti yang ditampilkan <code>ss -ti</code>) dan {{app.tools.adapters.tab}} (seperti yang ditampilkan <code>ip addr</code> dan <code>ip route</code>). {{app.tools.tcphealth.tab}} dan {{app.tools.adapters.tab}} tidak butuh <code>sudo</code>, dan {{app.tools.ping.tab}} hanya membutuhkannya jika sistem tidak mengizinkan grup Anda mengirim ping, seperti di Ubuntu 24.04.</p>
+  <p>Halaman {{app.app.tabs.tools}} menjawab pertanyaan sebelum dan selama pengujian: {{app.tools.ping.tab}} (ping terus-menerus dengan grafik), {{app.tools.nat.tab}}, {{app.tools.portscan.tab}}, {{app.tools.sockets.tab}}, {{app.tools.portcheck.tab}}, {{app.tools.tcphealth.tab}} (yang disimpan kernel untuk setiap koneksi, seperti yang ditampilkan <code>ss -ti</code>) dan {{app.tools.adapters.tab}} (seperti yang ditampilkan <code>ip addr</code> dan <code>ip route</code>). {{app.tools.tcphealth.tab}} dan {{app.tools.adapters.tab}} tidak butuh <code>sudo</code>, dan {{app.tools.ping.tab}} hanya membutuhkannya jika sistem tidak mengizinkan grup Anda mengirim ping, seperti di Ubuntu 24.04.</p>
 </section>
 
 <section>

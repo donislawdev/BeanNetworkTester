@@ -1,13 +1,17 @@
 <section class="hero">
   <h1>Які порти іншого комп'ютера відповідають?</h1>
-  <p class="lead">Сканер портів питає комп'ютер, порт за портом, чи відповідає там щось. Інструмент {{app.tools.portscan.tab}} на вкладці {{app.app.tabs.tools}} робить це через TCP і UDP, з вікна, у Windows і в Linux, і простими словами каже, що означає результат. Скануйте лише комп'ютери, які вам дозволено перевіряти: захисні програми та адміністратори мережі бачать сканування.</p>
+  <p class="lead">Сканер портів питає комп'ютер, порт за портом, чи відповідає там щось. Інструмент {{app.tools.portscan.tab}} на сторінці {{app.app.tabs.tools}} робить це через TCP і UDP, з вікна, у Windows і в Linux, і простими словами каже, що означає результат. Скануйте лише комп'ютери, які вам дозволено перевіряти: захисні програми та адміністратори мережі бачать сканування.</p>
 </section>
 
 <section>
   <h2>Як запустити сканування</h2>
   <ol>
-    <li>Відкрийте вкладку {{app.app.tabs.tools}}, потім {{app.tools.group.network}} і {{app.tools.portscan.tab}}.</li>
-    <li>Введіть адресу або ім'я комп'ютера і порти так само, як на сторінці керування: <code>22</code>, <code>80, 443</code> або <code>8000-8100</code>. Або заповніть їх кнопкою <strong>{{app.tools.portscan.common}}</strong> (поширені служби й сервери розробки), <strong>{{app.tools.portscan.well_known}}</strong> або <strong>{{app.tools.portscan.all}}</strong>.</li>
+    <li>Відкрийте сторінку {{app.app.tabs.tools}}, потім {{app.tools.group.network}} і {{app.tools.portscan.tab}}.</li>
+    <li>Введіть адресу або ім'я комп'ютера і порти так само, як на сторінці {{app.win.page.simulation}}:
+    <code>22</code>, <code>80, 443</code> або <code>8000-8100</code>. Або заповніть їх кнопкою
+    <strong>{{app.tools.portscan.common}}</strong> (поширені служби й сервери розробки),
+    <strong>{{app.tools.portscan.well_known}}</strong> або
+    <strong>{{app.tools.portscan.all}}</strong>.</li>
     <li>Позначте <strong>{{app.tools.portscan.tcp}}</strong>, <strong>{{app.tools.portscan.udp}}</strong> або обидва і натисніть <strong>{{app.tools.portscan.scan}}</strong>. <strong>{{app.tools.common.stop}}</strong> завершує раніше, з портами, які вже запитали.</li>
   </ol>
   <p>Сусідні порти з однаковою відповіддю займають один рядок, поруч зі службою, яка зазвичай працює на цьому порту, а рядок над таблицею каже, що означає результат.</p>

@@ -6,9 +6,9 @@
 <section>
   <h2>在視窗中</h2>
   <ol class="steps">
-    <li>把<strong>{{app.fields.target_process}}</strong>設為你的應用。</li>
-    <li>填寫<strong>{{app.fields.download}}</strong>、<strong>{{app.fields.upload}}</strong>或兩者，單位為 KB/s。某個欄位保持為 0，就表示不限制該方向。</li>
-    <li>點選<strong>{{app.buttons.start}}</strong>。</li>
+    <li>把<strong>{{app.win.name.target}}</strong>設為你的應用。</li>
+    <li>填寫<strong>{{app.win.link.download}}</strong>、<strong>{{app.win.link.upload}}</strong>或兩者，單位為 KB/s。某個欄位保持為 0，就表示不限制該方向。</li>
+    <li>點選<strong>{{app.win.bar.start}}</strong>。</li>
   </ol>
 <pre><code>BeanNetworkTester.exe --down 128 --up 32 --target myapp.exe --duration 120</code></pre>
 </section>
@@ -27,7 +27,7 @@
 
 <section>
   <h2>佇列和限速同樣重要</h2>
-  <p>限速需要一個地方來存放暫時放不下的封包。這就是<strong>{{app.fields.buffer}}</strong>設定，單位為毫秒，它的行為就像超市收銀台前的隊伍：</p>
+  <p>限速需要一個地方來存放暫時放不下的封包。這就是<strong>{{app.win.link.buffer}}</strong>設定，單位為毫秒，它的行為就像超市收銀台前的隊伍：</p>
   <ul>
     <li><strong>短佇列</strong>意味著線路一滿，封包就被丟掉。你的應用會看到封包遺失，並迅速作出反應。</li>
     <li><strong>長佇列</strong>意味著什麼都不會丟，但一切都要等待。你的應用看到的是連線越來越慢，而不是失敗，這正是壅塞的家庭網路的效果，也是下載進行時視訊通話會變差的原因。</li>

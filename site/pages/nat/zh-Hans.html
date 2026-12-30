@@ -1,12 +1,12 @@
 <section class="hero">
   <h1>我的 NAT 是什么类型？通话能接通吗？</h1>
-  <p class="lead">视频通话、游戏和 WebRTC 应用在中间的路由器允许时会让两台设备直接相连，不允许时就改走中继，也就是 TURN 服务器。{{app.app.tabs.tools}} 选项卡上的 {{app.tools.nat.tab}} 工具几秒钟就能告诉你，你的网络属于哪一种情况，而且直接在你自己的电脑上检测。</p>
+  <p class="lead">视频通话、游戏和 WebRTC 应用在中间的路由器允许时会让两台设备直接相连，不允许时就改走中继，也就是 TURN 服务器。{{app.app.tabs.tools}} 页面上的 {{app.tools.nat.tab}} 工具几秒钟就能告诉你，你的网络属于哪一种情况，而且直接在你自己的电脑上检测。</p>
 </section>
 
 <section>
   <h2>如何运行</h2>
   <ol>
-    <li>打开 {{app.app.tabs.tools}} 选项卡，再打开 {{app.tools.group.network}} 和 {{app.tools.nat.tab}}。</li>
+    <li>打开 {{app.app.tabs.tools}} 页面，再打开 {{app.tools.group.network}} 和 {{app.tools.nat.tab}}。</li>
     <li>STUN 服务器和 TURN 服务器已经填好（Cloudflare 的）。如果你的通话用的是别的服务器，就填你自己的。</li>
     <li>按 <strong>{{app.tools.nat.start}}</strong>。几秒钟后表格会填满，表格上方的一行会用平实的话总结结果。</li>
   </ol>
@@ -35,14 +35,17 @@
   <ul>
     <li>路由器是否放行来自这台电脑从未发送过数据的地址的数据报（过滤）。</li>
     <li>当后面还有另一层 NAT 时，单独一台路由器的情况。在运营商的 NAT 或 VPN 后面，结果描述的是整条链路。</li>
-    <li>它不读取也不更改路由器上的任何东西。两个服务器能看到你网络的公网地址，<strong>{{app.tools.nat.copy}}</strong> 会把表格以英文复制，其中包含这个地址。</li>
+    <li>它不读取也不更改路由器上的任何东西。两个服务器能看到你网络的公网地址，<strong>{{app.tools.common.copy}}</strong> 会把表格以英文复制，其中包含这个地址。</li>
   </ul>
 </section>
 
 <section>
   <h2>然后在弱网下测试通话</h2>
-  <p>知道通话走哪条路之后，控制页可以把延迟和丢包只加在其中一部分上：{{app.fields.call_checks}}、{{app.fields.call_turn_control}} 或 {{app.fields.call_media}}。这样你就能看到，在不损坏媒体的情况下，通话能否扛过缓慢的连接检查，反过来也一样。其余的定向方式见<a href="../zhendui-yige-yingyong/">只针对一个应用</a>。</p>
-  <p>想知道在只放行回复的路由器后面，通话或游戏能否连上，请在 {{app.frames.advanced}} 中开启 <strong>{{app.fields.nat_filter}}</strong>。想知道一条路被封住时通话能否找到另一条，请使用<a href="../dingshi-changjing/">通话阶梯</a>。</p>
+  <p>知道通话走哪条路之后，{{app.win.page.simulation}}
+  页面可以把延迟和丢包只加在其中一部分上：{{app.fields.call_checks}}、{{app.fields.call_turn_control}} 或
+  {{app.fields.call_media}}。这样你就能看到，在不损坏媒体的情况下，通话能否扛过缓慢的连接检查，反过来也一样。其余的定向方式见<a
+  href="../zhendui-yige-yingyong/">只针对一个应用</a>。</p>
+  <p>想知道在只放行回复的路由器后面，通话或游戏能否连上，请在 {{app.win.tab.block}} 中开启 <strong>{{app.win.name.nat_filter}}</strong>。想知道一条路被封住时通话能否找到另一条，请使用<a href="../dingshi-changjing/">通话阶梯</a>。</p>
 </section>
 
 <section class="closing">

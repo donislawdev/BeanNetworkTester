@@ -30,7 +30,10 @@
 
 <section>
   <h2>Sau porniți-l din PyPI cu uvx</h2>
-  <p>Pachetul <code>beannetworktester</code> de pe PyPI conține același program, pentru Windows x64 și Linux x64 (glibc 2.39 sau mai nouă, cum ar fi Ubuntu 24.04). Dacă aveți uv, nu mai trebuie instalat nimic. În Claude Desktop, de exemplu, acest text intră în <code>claude_desktop_config.json</code>:</p>
+  <p>Pachetul <code>beannetworktester</code> de pe PyPI conține același program, pentru Windows x64 și
+  Linux x64 (glibc 2.35 sau mai nouă, cum ar fi Ubuntu 22.04). Dacă aveți uv, nu mai trebuie
+  instalat nimic. În Claude Desktop, de exemplu, acest text intră în
+  <code>claude_desktop_config.json</code>:</p>
 <pre><code>{
   "mcpServers": {
     "bean-network-tester": {
@@ -45,12 +48,12 @@
 <section>
   <h2>Cele două comutatoare</h2>
   <p><strong>{{app.prefs.mcp_read}}</strong>: asistentul vede starea și setările programului, ce programe folosesc rețeaua, cu adresele și porturile lor, cum se descurcă conexiunile lor, adaptoarele de rețea și setările proxy (fără parole) și dacă un port este liber. Poate planifica un test cu dvs., dar nu îl poate porni.</p>
-  <p><strong>{{app.prefs.mcp_act}}</strong>: asistentul poate și porni și opri teste care încetinesc sau blochează traficul unui program, al unei adrese sau al unui port pe care îl numește, și poate rula {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} și {{app.tools.nat.tab}} din fila {{app.app.tabs.tools}}. Un test are mereu nevoie de o țintă. Un test care ar încetini și aplicația asistentului nu pornește decât dacă îi spuneți asistentului că are voie. Acest comutator funcționează doar cât timp primul este pornit.</p>
+  <p><strong>{{app.prefs.mcp_act}}</strong>: asistentul poate și porni și opri teste care încetinesc sau blochează traficul unui program, al unei adrese sau al unui port pe care îl numește, și poate rula {{app.tools.ping.tab}}, {{app.tools.portscan.tab}} și {{app.tools.nat.tab}} din pagina {{app.app.tabs.tools}}. Un test are mereu nevoie de o țintă. Un test care ar încetini și aplicația asistentului nu pornește decât dacă îi spuneți asistentului că are voie. Acest comutator funcționează doar cât timp primul este pornit.</p>
 </section>
 
 <section>
   <h2>Unde rulează testele lui și cum se opresc</h2>
-  <p>Cât timp fereastra este deschisă, testele asistentului rulează în ea: le vedeți pe fiecare, iar <strong>{{app.buttons.stop}}</strong> îl oprește. Un test simulat și unul pe care asistentul cere să-l ruleze în fundal rulează în schimb ca un program separat, iar <strong>{{app.buttons.stop}}</strong> din fereastră nu îl oprește. Cu fereastra închisă, un test real pe Windows are nevoie ca aplicația asistentului să ruleze ca administrator, iar pe Linux sistemul vă poate cere parola înaintea fiecărui test. Un test simulat nu are nevoie de niciuna.</p>
+  <p>Cât timp fereastra este deschisă, testele asistentului rulează în ea: le vedeți pe fiecare, iar <strong>{{app.win.bar.stop}}</strong> îl oprește. Un test simulat și unul pe care asistentul cere să-l ruleze în fundal rulează în schimb ca un program separat, iar <strong>{{app.win.bar.stop}}</strong> din fereastră nu îl oprește. Cu fereastra închisă, un test real pe Windows are nevoie ca aplicația asistentului să ruleze ca administrator, iar pe Linux sistemul vă poate cere parola înaintea fiecărui test. Un test simulat nu are nevoie de niciuna.</p>
   <p>Oprirea unui comutator sau închiderea aplicației asistentului oprește în cel mult o secundă testele pornite de ea. Verificările ei nu mai trimit nimic, deși o cerere deja trimisă încă își așteaptă răspunsul. Fără drepturi de administrator (sau root pe Linux) unele verificări văd mai puțin, iar asistentului i se spune care, ca să țină cont de ele sau să vă spună ce să schimbați.</p>
 </section>
 

@@ -10,10 +10,10 @@
 </section>
 
 <figure class="shot">
-  <img src="{{page.asset_prefix}}assets/demo.gif" width="820" height="452" loading="lazy"
-       decoding="async"
-       alt="Een live ping die pakketten verliest en vertraging oploopt terwijl de tool draait">
-  <figcaption>Vertraging en pakketverlies toevoegen aan een lopende verbinding.</figcaption>
+  <a href="{{page.asset_prefix}}assets/window-simulation.png"><img src="{{page.asset_prefix}}assets/window-simulation.png"
+       width="1020" height="645" loading="lazy" decoding="async"
+       alt="De pagina {{app.win.page.simulation}}: kaarten van kant-en-klare netwerken zoals 4G, zwakke wifi en een trein, met daaronder snelheid, vertraging en verlies"></a>
+  <figcaption>Kies een netwerk om na te bootsen, pas de waarden aan als je wilt en start de sessie.</figcaption>
 </figure>
 
 <section>
@@ -56,7 +56,8 @@
   <ol class="steps">
     <li>Download de zip van de releasepagina en pak hem ergens uit.</li>
     <li>Start <code>BeanNetworkTester.exe</code>. Hij vraagt zelf om beheerdersrechten, omdat het onderscheppen van verkeer ze nodig heeft.</li>
-    <li>Kies een kant-en-klaar profiel zoals “{{app.presets.3g}}”, druk op {{app.buttons.start}} en gebruik je app.</li>
+    <li>Kies een kant-en-klaar netwerk zoals “{{app.presets.3g}}”, druk op
+    <strong>{{app.win.bar.start}}</strong> en gebruik je app.</li>
   </ol>
   <p>Op Linux draait het ook, vanuit een .tar.gz-pakket. <a href="netwerk-simuleren-op-linux/">Slecht netwerk op Linux</a> vertelt wat het daar nodig heeft en wat er anders is.</p>
   <p>Er is een tekstmodus in hetzelfde bestand, dus het geheel draait ook in een pipeline. Eén opdracht is genoeg om te controleren of je dienst 10% pakketverlies overleeft:</p>
@@ -66,13 +67,19 @@
 
 <section>
   <h2>Netwerktools in hetzelfde venster</h2>
-  <p>Het tabblad {{app.app.tabs.tools}} beantwoordt de vragen van voor en na een test, zonder een tweede programma te installeren:</p>
+  <p>De pagina {{app.app.tabs.tools}} beantwoordt de vragen van voor en na een test, zonder een tweede programma te installeren:</p>
   <ul>
     <li><strong>{{app.tools.ping.tab}}</strong>: een <a href="doorlopende-ping/">doorlopende ping</a> met grafiek, jitter en pakketverlies.</li>
     <li><strong>{{app.tools.portscan.tab}}</strong>: een <a href="poortscanner/">TCP- en UDP-poortscanner</a> voor een andere computer.</li>
     <li><strong>{{app.tools.nat.tab}}</strong>: een <a href="nat-type-testen/">NAT-typetest</a> en een controle van de TURN-server die je gesprekken gebruiken.</li>
     <li><strong>{{app.tools.sockets.tab}}</strong> en <strong>{{app.tools.portcheck.tab}}</strong>: <a href="welk-programma-gebruikt-een-poort/">welk programma een poort vasthoudt</a> op deze computer, en of een poort vrij is.</li>
   </ul>
+  <figure class="shot">
+    <a href="{{page.asset_prefix}}assets/window-tools.png"><img src="{{page.asset_prefix}}assets/window-tools.png"
+         width="1020" height="645" loading="lazy" decoding="async"
+         alt="De pagina {{app.app.tabs.tools}}: de tools in groepen, elk met één zin over wat hij doet"></a>
+    <figcaption>De tools hebben geen sessie nodig. Geen ervan verstuurt iets voordat je op de knop ervan drukt.</figcaption>
+  </figure>
   <p>Kom je van een andere tool? Bekijk de pagina's over <a href="clumsy-alternatief/">Clumsy</a>, <a href="netem-voor-windows/">netem</a> en <a href="newt-alternatief/">NEWT</a>.</p>
 </section>
 

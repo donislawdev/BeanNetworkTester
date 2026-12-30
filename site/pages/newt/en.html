@@ -19,20 +19,20 @@
   <table>
     <tr><th>In NEWT</th><th>Setting in the window</th><th>Flag</th></tr>
     <tr><td>Latency</td><td>{{app.fields.latency}}, and {{app.fields.jitter}} for a delay that varies</td><td><code>--latency 100 --jitter 20</code></td></tr>
-    <tr><td>Bandwidth</td><td>{{app.fields.download}}, {{app.fields.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
-    <tr><td>Queue</td><td>{{app.fields.buffer}}</td><td><code>--buffer 1000</code></td></tr>
-    <tr><td>Packet loss</td><td>{{app.fields.loss}}, and {{app.fields.loss_burst}} for losses that come in runs</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
+    <tr><td>Bandwidth</td><td>{{app.win.link.download}}, {{app.win.link.upload}}</td><td><code>--down 1221 --up 1221</code></td></tr>
+    <tr><td>Queue</td><td>{{app.win.link.buffer}}</td><td><code>--buffer 1000</code></td></tr>
+    <tr><td>Packet loss</td><td>{{app.fields.loss}}, and {{app.win.link.loss_burst}} for losses that come in runs</td><td><code>--loss 5 --loss-burst 4</code></td></tr>
     <tr><td>Reordering</td><td>{{app.fields.spike_prob}}, {{app.fields.spike_ms}}</td><td><code>--spike-prob 5 --spike-ms 200</code></td></tr>
     <tr><td>Errors</td><td>{{app.fields.corruption}}</td><td><code>--corrupt 0.1</code></td></tr>
-    <tr><td>Connect and disconnect</td><td>{{app.frames.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
-    <tr><td>Filter by IP address</td><td>{{app.frames.destination}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
-    <tr><td>Filter by protocol</td><td>{{app.frames.traffic}}: {{app.filters.tcp}}, {{app.filters.udp}} or {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
+    <tr><td>Connect and disconnect</td><td>{{app.win.card.flapping}}</td><td><code>--flap-period 10 --flap-down 40</code></td></tr>
+    <tr><td>Filter by IP address</td><td>{{app.win.name.dst_ip}}</td><td><code>--dst-ip 10.0.0.5</code></td></tr>
+    <tr><td>Filter by protocol</td><td>{{app.win.name.filter}}: {{app.filters.tcp}}, {{app.filters.udp}} or {{app.filters.ping}}</td><td><code>--filter tcp</code></td></tr>
   </table>
   <ul>
     <li><strong>Speed.</strong> The speed limit fields are in KB/s, with K = 1024: 122 is about 1 Mbit/s and 1221 about 10 Mbit/s. The <a href="../netem-for-windows/">netem page</a> has a longer table.</li>
-    <li><strong>Queue.</strong> {{app.fields.buffer}} is a time in milliseconds, not a number of packets.</li>
-    <li><strong>Reordering.</strong> There is no reorder percentage. A spike holds back a single packet so the ones sent after it overtake it, and the reordered counter on the {{app.app.tabs.statistics}} page shows whether that really happened.</li>
-    <li><strong>Both directions.</strong> Each value applies on the way out and on the way back, so <code>--latency 100</code> adds about 200 ms to a ping. For different values per direction, tick {{app.fields.asym}}, or add <code>--asym</code> and the flags that end in <code>-up</code>.</li>
+    <li><strong>Queue.</strong> {{app.win.link.buffer}} is a time in milliseconds, not a number of packets.</li>
+    <li><strong>Reordering.</strong> There is no reorder percentage. A spike holds back a single packet so the ones sent after it overtake it, and the reordered counter on the {{app.win.page.live}} page shows whether that really happened.</li>
+    <li><strong>Both directions.</strong> Each value applies on the way out and on the way back, so <code>--latency 100</code> adds about 200 ms to a ping. For different values per direction, tick {{app.win.name.asym}}, or add <code>--asym</code> and the flags that end in <code>-up</code>.</li>
   </ul>
   <p>A typical NEWT link as one command, aimed at one program for two minutes:</p>
 <pre><code>BeanNetworkTester.exe --latency 100 --jitter 20 --loss 2 --down 1221 --up 1221 --target myapp.exe --duration 120</code></pre>

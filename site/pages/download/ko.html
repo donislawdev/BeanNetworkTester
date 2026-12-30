@@ -13,7 +13,8 @@
     <li><strong>실행 환경:</strong> Windows 10 및 Windows 11, 64비트. Linux: 64비트(x86_64), Ubuntu 24.04와 26.04에서 확인.</li>
     <li><strong>필요한 것:</strong> 드라이버가 트래픽을 캡처하므로 관리자 권한. Linux에서는 root 권한과 커널 5.10 이상.</li>
     <li><strong>설치:</strong> 필요 없습니다. zip을 아무 데나 풀어 실행하세요. 또는 시작 메뉴 항목을 추가하고 프로그램을 <code>PATH</code>에 등록하는 <code>.msi</code> 설치 프로그램을 사용하세요(관리자 권한 필요). Linux에서는 <code>.tar.gz</code>를 풀면 됩니다.</li>
-    <li><strong>데이터 전송:</strong> 스스로는 아무것도 보내지 않습니다. 텔레메트리와 업데이트 확인이 없습니다. {{app.tools.ping.tab}} 도구는 입력한 주소로만 보냅니다.</li>
+    <li><strong>데이터 전송:</strong> 스스로는 아무것도 보내지 않습니다. 텔레메트리와 업데이트 확인이 없습니다. {{app.app.tabs.tools}} 페이지의
+    도구는 해당 버튼을 누른 뒤에만 무언가를 보냅니다.</li>
     <li><strong>모드:</strong> 창, 그리고 같은 파일이 명령줄 도구로도 동작합니다.</li>
     <li><strong>소스:</strong> 같은 라이선스로 <a href="{{site.repo_url}}">GitHub에</a> 있습니다.</li>
   </ul>
@@ -52,10 +53,12 @@ gh attestation verify BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz --repo donislawd
 
 <section>
   <h2>Linux에서</h2>
-  <p>패키지는 자체 Python과 Tk를 포함한 같은 프로그램이므로 미리 설치할 것이 없습니다. 압축을 풀고 애플리케이션 메뉴에 추가한 다음 실행하세요:</p>
+  <p>패키지는 자체 Python과 Qt를 포함한 같은 프로그램이므로 미리 설치할 것이 없습니다. 압축을 풀고 애플리케이션 메뉴에 추가한 다음 실행하세요:</p>
 <pre><code>tar -xzf BeanNetworkTester-vX.Y.Z-linux-x64.tar.gz
 cd BeanNetworkTester
 ./BeanNetworkTester --install-desktop
 ./BeanNetworkTester</code></pre>
-  <p><code>sudo</code> 없이 실행하면 창이 데스크톱의 대화 상자에서 관리자 비밀번호를 묻습니다. 패키지에는 glibc 2.38 이상이 필요하므로 Ubuntu 22.04와 Debian 12는 너무 오래되었습니다. Linux 버전이 Windows 버전과 다른 점은 <a href="{{site.repo_url}}#linux-package">README</a>에 나와 있습니다.</p>
+  <p><code>sudo</code> 없이 실행하면 창이 데스크톱의 대화 상자에서 관리자 비밀번호를 묻습니다. 패키지에는 glibc 2.35 이상이 필요하며, Ubuntu
+  22.04, Debian 12와 그보다 새로운 시스템에는 이미 들어 있습니다. Linux 버전이 Windows 버전과 다른 점은 <a
+  href="{{site.repo_url}}#linux-package">README</a>에 나와 있습니다.</p>
 </section>
