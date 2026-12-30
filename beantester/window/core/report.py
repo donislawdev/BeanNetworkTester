@@ -35,15 +35,16 @@ def for_bug(program):
 
 def _commands(program, bugs):
     """(what it repeats, the command). A session has one, and one that was changed has one for every network a bug was
-    seen in: the last network would not show the bug of the first. A scenario brings its own changes along."""
+    seen in: the last network would not show the bug of the first."""
     story, engine = program.story, program.session.engine
-    if story.changes and bugs and not story.scenario:
+    if story.changes and bugs:
         seen = {}
         for event in bugs:
-            seen.setdefault(session_command(engine, story.about(event).stage.settings), []).append(story.name(event))
+            command = session_command(engine, story.about(event).stage.settings, public=True)
+            seen.setdefault(command, []).append(story.name(event))
         return [(T("win.report.repeat_bugs", bugs=questions.few(names, 4)), command) for command, names in seen.items()]
     settings = session_repro.settings_of(program.app)
-    return [] if settings is None else [(T("win.report.repeat"), session_command(engine, settings))]
+    return [] if settings is None else [(T("win.report.repeat"), session_command(engine, settings, public=True))]
 
 
 def _line(at, said):

@@ -1,12 +1,13 @@
 """The events of the session: which ones a person looks for, in what order."""
 import re
 
-from ...eventlog import NOTE_LONGEST
+from ...eventlog import NOTE_LONGEST, one_line
 from ...filters import CLI_FILTERS
 from ...i18n import T, current_language
 from ...utils import length_text
 from ...views import event_cells, sort_events
 from . import questions
+from .notify import Notifier
 from .summary import filter_name
 from .times import moment
 
@@ -38,7 +39,7 @@ def described(event, story):
     if start is None:
         return words
     traffic = TRAFFIC.get(start["filter"])
-    stage = story.begun_at(0.0)
+    stage = story.stages[0] if story.told else None
     said = [story.in_line(stage), questions.whose(stage.settings)] if stage else []
     if not traffic:
         said.append(f"{T('win.fact.captured')}: {T('session.capture_narrowed')}")
@@ -58,6 +59,7 @@ def event_key(event):
 class Events:
     def __init__(self, program):
         self.program = program
+        self.noted = Notifier()         # (), after the words of a bug changed
         self.query, self.rows, self.total = "", [], 0
         self._from = None
         self.first_order()
@@ -95,11 +97,16 @@ class Events:
         """Asks for the words of ``event`` and keeps them. ``fresh``: it was marked by the press that asks. The
         moment itself is saved before that, so closing the window loses nothing."""
         program, had = self.program, note_of(event)
+        if program.story.about(event) is None:      # its row was still there when another session began
+            program.desk.fault(T("win.note.lost_title"), T("win.note.lost", words="-"))
+            return
         title = f"{program.story.name(event)}. {T('win.note.title')}"
         about = T("win.note.saved" if fresh else "win.note.about", time=moment(event[0]))
         words = program.desk.note(title, about, had, NOTE_LONGEST)
-        if words is not None and words != had and not self.note(event, words):
-            program.desk.fault(T("win.note.lost_title"), T("win.note.lost", words=words or "-"))
+        if words is not None and words != had:
+            if not self.note(event, words):
+                program.desk.fault(T("win.note.lost_title"), T("win.note.lost", words=words or "-"))
+            self.noted.emit()
 
     def said(self, event):
         return described(event, self.program.story)
@@ -107,8 +114,14 @@ class Events:
     def note(self, event, words):
         """Puts the words beside a bug moment, "" takes them away. False = it is not in the list any more,
         because another session has begun."""
-        log = self.program.session.engine.events
-        return bool(log.annotate(event, words) or log.annotate(event, MARKED))
+        log, story = self.program.session.engine.events, self.program.story
+        said = log.annotate(event, words) or log.annotate(event, MARKED)
+        bug = story.about(event)
+        if said is None and bug is not None and bug.event is event:     # so many events that the log let it go
+            said = (*event[:3], one_line(words) or MARKED)
+        if said is not None:
+            story.noted(said)
+        return said is not None
 
     def _says(self, event, words):
         said = " ".join((*map(str, event_cells(event)[:3]), self.said(event))).casefold()

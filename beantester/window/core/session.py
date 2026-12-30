@@ -96,7 +96,7 @@ class Session:
         except ValueError as error:
             log.say(f"{T('log.error')}: {error}")
             return
-        session_repro.apply(self.program.app, settings)
+        ran = session_repro.apply(self.program.app, settings)
         self.touched |= form.anything_set(settings)
         if any(settings[key] != form.applied[key] for key in NARROWING_KEYS):
             self._aimed = time.monotonic(), self.engine.stats_snapshot()["scoped_seen"]
@@ -106,7 +106,8 @@ class Session:
         self._target = target
         warn_if_unbounded(settings, log.say)
         event = self.engine.log_event("CHANGE", settings_summary(settings, "en"))
-        self.program.story.change(event[0], settings)
+        if ran:                     # not in the moment between its end and the word of it
+            self.program.story.change(event[0], settings)
         log.say(f"{T('log.applied_changes')}: {settings_summary(settings, current_language())}")
         self._set(RUNNING, settings)
         assistant_link.person_applied(self.program.app)

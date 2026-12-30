@@ -4,7 +4,7 @@ after every change, and which bugs a person marked on the way.
 The one place that knows it. The details of the session, the list of events and the text for a report of a bug all
 read it here, so they cannot tell three different stories. It is kept until the next session starts.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ...i18n import T, current_language
 from ..words import capital
@@ -31,6 +31,7 @@ class Stage:
 class Bug:
     number: int                 # the first one of the session is 1
     stage: Stage                # what ran when it was seen
+    event: tuple                # with the words it has now. The log of the engine keeps only the last thousands
 
 
 class Story:
@@ -40,17 +41,24 @@ class Story:
         self.changes = 0        # all there were, also those no longer in ``stages``
         self.version = 0        # moves with every change, for whoever keeps the words
         self._bugs = {}         # (seconds, date and time) of its event -> Bug
+        self._begun = {}        # the second of a change -> the stage since then
 
     # -- told by the session ---------------------------------------------------------------------------------- #
     def begin(self, settings, scenario=""):
         self.stages, self.scenario = [self._stage(0.0, settings)], scenario
-        self._bugs, self.changes = {}, 0
+        self._bugs, self._begun, self.changes = {}, {}, 0
         self.version += 1
 
     def change(self, at, settings):
-        self.stages.append(self._stage(at, settings))
-        self.changes += 1
+        """New settings were applied. The same ones again, by the keys or by a second press, are no change, and the
+        list of events still says what they were."""
         self.version += 1
+        if settings != self.stages[-1].settings:
+            self.stages.append(self._stage(at, settings))
+            self.changes += 1
+        self._begun[at] = self.stages[-1]
+        if len(self._begun) > MOST:
+            del self._begun[next(iter(self._begun))]
         if len(self.stages) > MOST:
             told = [one.stage for one in self._bugs.values()]
             spare = next((place for place, one in enumerate(self.stages[:-1]) if place and one not in told), None)
@@ -59,8 +67,15 @@ class Story:
 
     def mark(self, event):
         """A bug was marked, now. Twice within a hundredth of a second is one press."""
-        self._bugs.setdefault(tuple(event[:2]), Bug(len(self._bugs) + 1, self.stages[-1]))
+        self._bugs.setdefault(tuple(event[:2]), Bug(len(self._bugs) + 1, self.stages[-1], event))
         self.version += 1
+
+    def noted(self, event):
+        """``event`` has other words now."""
+        bug = self.about(event)
+        if bug is not None:
+            self._bugs[tuple(event[:2])] = replace(bug, event=event)
+            self.version += 1
 
     def _stage(self, at, settings):
         return Stage(at, self.program.form.network_of(settings), dict(settings))
@@ -72,8 +87,8 @@ class Story:
         return bool(self.stages)
 
     def begun_at(self, at):
-        """The part of the session that began ``at`` so many seconds after its start. None = it is not remembered."""
-        return next((one for one in reversed(self.stages) if one.at == at), None)
+        """The part of the session since the change ``at`` so many seconds after its start. None = not remembered."""
+        return self._begun.get(at)
 
     def about(self, event):
         """What is known of a bug besides its note."""
@@ -81,8 +96,7 @@ class Story:
 
     def bugs(self):
         """[event] of the bugs, in the order they were marked."""
-        return [event for event in self.program.session.engine.events.snapshot()
-                if event[2] == "BUG" and self.about(event) is not None]
+        return [bug.event for bug in self._bugs.values()]
 
     @property
     def bug_count(self):

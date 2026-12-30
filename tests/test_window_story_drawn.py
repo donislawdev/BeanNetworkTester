@@ -17,7 +17,9 @@ from beantester.window.core.events import note_of  # noqa: E402
 from beantester.window.core.pages import PLACES  # noqa: E402
 from beantester.window.core.warnings import LESS_WORK  # noqa: E402
 from beantester.window.pages.live import MOST_BUGS  # noqa: E402
+from beantester.window.shell.desk import WindowDesk  # noqa: E402
 from beantester.window.shell.frame import PageFrame  # noqa: E402
+from beantester.window.widgets.ask import Tell  # noqa: E402
 from beantester.window.widgets.base import px  # noqa: E402
 from beantester.window.widgets.boxes import Card, Grid  # noqa: E402
 from beantester.window.widgets.buttons import Button, Sign  # noqa: E402
@@ -224,6 +226,48 @@ def test_a_note_is_for_the_chosen_bug_or_for_the_last_one(tmp_path, answers):
         assert events.note.text() == "Write a note · Bug 1"
         assert asked[-1][0].startswith("Bug 1. ")
         assert [note_of(event) for event in program.story.bugs()] == ["the first one", "the last one"]
+
+
+def test_a_note_written_after_the_end_is_in_the_list_at_once(tmp_path, answers, monkeypatch):
+    """The session can run out while a person types, and nothing ticks after it."""
+    words, asked = answers
+    with rig.shown(tmp_path) as window:
+        program, events = window.program, live(window, 1)
+        play(window)
+        plain = WindowDesk.note
+
+        def slowly(desk, *asks):
+            end(window)
+            window.timer.stop()
+            return plain(desk, *asks)
+        words[:] = ["the first words", "better words"]
+        with monkeypatch.context() as patch:
+            patch.setattr(WindowDesk, "note", slowly)
+            press(window.bar.mark)
+        at = next(at for at, event in enumerate(events.table.model.rows) if event[2] == "BUG")
+        assert "the first words" in events.table.model.said(at)[3][0]
+        press(events.note)
+        assert asked[-1][1] == "the first words" and note_of(program.story.bugs()[0]) == "better words"
+        assert "better words" in events.table.model.said(at)[3][0] and not program.desk.window.findChildren(Tell)
+
+
+def test_a_question_opens_when_the_click_that_asked_for_it_is_over(tmp_path, answers):
+    """While it is open the session can end, and the button that was pressed goes with it."""
+    _words, asked = answers
+    with rig.shown(tmp_path) as window:
+        window.program.prefs.put("countdown_window", True)
+        details = live(window, 2)
+        play(window)
+        rig.until(lambda: window.small is not None, lambda: rulers.alive(window))
+        window.program.session.mark()
+        rulers.alive(window)
+        pen = next(one for one in details.bugs.findChildren(Sign) if one.accessibleName().startswith(T("win.note.write")))
+        for button in (pen, window.small.write):
+            before = len(asked)
+            button.click()
+            assert len(asked) == before, "asked inside the click"
+            rulers.wait()
+            assert len(asked) == before + 1
 
 
 def test_the_small_window_asks_for_the_words_when_a_person_has_time(tmp_path, answers):

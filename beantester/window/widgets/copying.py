@@ -1,7 +1,7 @@
 """Taking one value away: a small sign beside it, and the same under the right button."""
 from functools import partial
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtWidgets import QGridLayout, QWidget
 
 from ...i18n import T
@@ -109,7 +109,8 @@ class Facts(Card):
             grid.addWidget(sign, at, 3, top)
             if self.act:
                 icon, words, call = self.act
-                more = Sign(icon, words, partial(call, key))
+                # after the click: it can open a question, and the lines can be laid anew while that is open
+                more = Sign(icon, words, partial(QTimer.singleShot, 0, self, partial(call, key)))
                 more.setAccessibleName(f"{words}: {name}")
                 more.dress(look="still")
                 grid.addWidget(more, at, 2, top)

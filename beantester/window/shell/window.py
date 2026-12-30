@@ -55,7 +55,7 @@ class Window(QMainWindow):
         for source, call in ((program.form.changed, lambda keys: self.bar.refresh()),
                              (program.scenario.changed, lambda: self.bar.refresh()),
                              (program.session.changed, self._session_changed),
-                             (program.session.marked, self._marked),
+                             (program.session.marked, self._marked), (program.events.noted, self._noted),
                              (program.warnings.changed, self._warned),
                              (program.log.changed, lambda: self.log.refresh()),
                              (program.moved, self._go), (program.unarranged, self._as_at_first),
@@ -368,7 +368,8 @@ class Window(QMainWindow):
     def _small_clock(self):
         wanted = self.program.session.running and self.program.prefs[CLOCK_WINDOW]
         if wanted and self.small is None:
-            self.small = ClockWindow(self.program, self.write_last_note)
+            # after the click: the session can end while a person writes, and this small window goes with it
+            self.small = ClockWindow(self.program, lambda: QTimer.singleShot(0, self, self.write_last_note))
             self.small.show()
         elif not wanted:
             self._put_clock_away()
@@ -376,6 +377,9 @@ class Window(QMainWindow):
     def _marked(self):
         if self.small is not None:
             self.small.say_marked()
+        self._noted()
+
+    def _noted(self):
         self._refresh(self.pages[self.program.page][0])
 
     def write_last_note(self):
@@ -387,7 +391,6 @@ class Window(QMainWindow):
             self.raise_()
             self.activateWindow()
             self.program.events.write(bugs[-1])
-            self._refresh(self.pages[self.program.page][0])
 
     def _put_clock_away(self):
         if self.small is not None:

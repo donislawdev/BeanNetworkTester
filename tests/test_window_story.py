@@ -1,4 +1,5 @@
 """What a session is told as: its network, its changes and its bugs, on the screen and in the text for a bug tracker."""
+import json
 import platform
 import re
 import time
@@ -11,10 +12,11 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from beantester import appinfo
+from beantester.eventlog import MOST
 from beantester.gui import session_repro
 from beantester.i18n import T, set_language
 from beantester.repro import session_command
-from beantester.window.core import counters, report, story
+from beantester.window.core import counters, files, report, story
 from beantester.window.core.networks import shown_name
 from beantester.window.core.times import face, moment
 from beantester.window.words import closed, sentences
@@ -125,14 +127,92 @@ def test_a_session_nobody_marked_a_bug_in_has_one_command(program):
     assert list(commands(program)) == [T("win.report.repeat")] and "--latency 90 " in commands(program)[T("win.report.repeat")]
 
 
-def test_the_steps_of_a_scenario_are_one_command(program):
-    """Its file has the changes, and one step alone would be another test."""
-    play(program)
-    program.story.scenario = "bad_evening.json"
+def ladder(folder):
+    """A scenario file in ``folder``, long enough for a test."""
+    path = folder / "bad_evening.json"
+    path.write_text(json.dumps({"steps": [
+        {"at": 0, "settings": {"latency": 70}}, {"at": 600, "settings": {"latency": 90}}]}), encoding="utf-8")
+    return path
+
+
+def test_a_scenario_is_in_every_command_and_its_folder_in_none(program, tmp_path):
+    """The folder can hold the name of a person, and this text goes to other people. What the person applied by hand
+    during it is a network of its own."""
+    path = ladder(tmp_path)
+    files.use_scenario(program, str(path))
+    play(program, target="one.exe")
     mark(program)
+    assert [line for line in commands(program).values() if "--scenario bad_evening.json" in line]
+    assert str(tmp_path) not in report.for_bug(program) and tmp_path.name not in report.for_bug(program)
+    mine = session_command(program.session.engine, session_repro.settings_of(program.app))
+    assert tmp_path.name in mine, "the command a person copies for themselves runs as it is"
+    program.form.put("target", "two.exe")
+    program.session.apply()
+    mark(program)
+    first, second = commands(program).values()
+    assert "one.exe" in first and "two.exe" in second and first.count("--scenario") == second.count("--scenario") == 1
+    assert tmp_path.name not in report.for_bug(program), "nor in the commands of the bugs"
+
+
+def test_the_same_settings_again_are_no_change(program):
+    """Ctrl+Enter with nothing to apply, or the keys of a network that runs already."""
+    play(program)
+    for _press in range(2):
+        time.sleep(0.02)
+        program.session.apply()
+    assert program.story.changes == 0 and T("win.report.course") not in lines(program)
+    again = [program.events.said(event) for event in program.events.look() if event[2] == "CHANGE"]
+    assert len(again) == 2 and all(words.startswith("Weak WiFi: ") for words in again), "the list knows what they were"
     program.choose_network(SLOW)
     program.session.apply()
-    assert list(commands(program)) == [T("win.report.repeat")]
+    assert program.story.changes == 1
+
+
+def test_what_was_applied_after_the_end_is_in_no_story(program, monkeypatch):
+    """The window still says "running" until it hears that the engine has ended the session."""
+    play(program)
+    monkeypatch.setattr(program.session.engine, "is_running", lambda: False)
+    program.choose_network(SLOW)
+    program.session.apply()
+    assert program.story.changes == 0 and "3G network" not in report.for_bug(program)
+
+
+def test_a_bug_outlives_the_list_of_events(program):
+    """A scenario that repeats fills the list in an hour, and then the oldest events go."""
+    play(program)
+    first = mark(program, "seen early")
+    for step in range(MOST):
+        program.session.engine.log_event("SCENARIO", str(step))
+    assert first not in program.session.engine.events.snapshot(), "nothing is checked below"
+    assert "Bug 1: seen early" in report.for_bug(program) and program.story.marked(5)[0][0][2] == "seen early"
+    program.desk.typed = "seen early,\ntwice"
+    program.events.write(program.story.bugs()[0])
+    assert "Bug 1: seen early, twice" in report.for_bug(program) and program.desk.faults == []
+
+
+def test_a_note_for_a_bug_of_the_last_session_is_refused_in_words(program):
+    """Its row or its menu can still be there when the keys start another session."""
+    play(program)
+    old = mark(program)
+    end(program)
+    time.sleep(0.02)
+    play(program)
+    before = len(program.desk.asked)
+    program.events.write(old)
+    assert len(program.desk.asked) == before and program.desk.faults[-1][0] == T("win.note.lost_title")
+
+
+@inputs(60)
+@given(st.lists(st.tuples(st.floats(0, 1e5), st.sampled_from("abc")), max_size=400))
+def test_the_number_of_changes_is_how_often_the_network_became_another_one(steps):
+    made, _events = told({"name": "a"})
+    names = ["a"]
+    for at, name in steps:
+        made.change(at, {"name": name})
+        names.append(name)
+        assert made.begun_at(at).settings == {"name": name}
+    assert made.changes == sum(one != two for one, two in zip(names, names[1:], strict=False))
+    assert len(made.stages) <= story.MOST + 1 and len(made._begun) <= story.MOST
 
 
 @pytest.mark.parametrize("stats, said", [

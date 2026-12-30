@@ -16,6 +16,13 @@ MOST, KEPT = 5000, 4000             # past MOST events the oldest go, down to KE
 NOTE_LONGEST = 500                  # signs of a person's note
 
 
+def one_line(words):
+    """A person's note as it is kept: one line of at most ``NOTE_LONGEST`` signs. It stands in a table and in a
+    report."""
+    kept = "".join(sign for sign in str(words) if sign.isprintable() or sign.isspace())
+    return " ".join(kept.split())[:NOTE_LONGEST].rstrip()
+
+
 class SessionEvents:
     """The events of one session. Whoever reads for an ended session keeps this one, so what a person still
     writes beside its events arrives, and what the next session does never can."""
@@ -68,13 +75,12 @@ class EventLog:
         return event
 
     def annotate(self, event, words):
-        """Puts ``words`` in place of the event's text and returns the new event, or None when it is not in
-        the log any more. One line of at most ``NOTE_LONGEST`` signs: it stands in a table and in a report.
+        """Puts ``words`` (as ``one_line``) in place of the event's text and returns the new event, or None when it
+        is not in the log any more.
 
         Told by the very tuple, not by its number: numbers begin anew with every session, and a note written
         slowly must not land on an event of the next one."""
-        kept = "".join(sign for sign in str(words) if sign.isprintable() or sign.isspace())
-        said = " ".join(kept.split())[:NOTE_LONGEST].rstrip()
+        said = one_line(words)
         if not said:
             return None
         with self._lock:

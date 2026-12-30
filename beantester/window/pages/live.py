@@ -115,7 +115,6 @@ class Details(QWidget):
         event = self.program.story.named(name)
         if event is not None:
             self.program.events.write(event)
-            self.tick()
 
     def tick(self):
         self.program.host.look()
@@ -158,16 +157,16 @@ class EventList(QWidget):
 
     def _marked(self):
         """The bug that is chosen, or the last one: right after it was seen nobody should have to look for its row."""
-        chosen = self.table.chosen_rows()
+        chosen, story = self.table.chosen_rows(), self.program.story
         if chosen:
-            event = self.table.model.rows[chosen[0]]
-            return event if len(chosen) == 1 and event[2] == "BUG" else None
-        bugs = self.program.story.bugs()
+            event = self.table.model.rows[chosen[0]]        # for a moment also one of the session before
+            return event if len(chosen) == 1 and story.about(event) else None
+        bugs = story.bugs()
         return bugs[-1] if bugs else None
 
     def _twice(self, index):
         event = self.table.model.rows[index.row()]
-        if event[2] == "BUG":
+        if self.program.story.about(event):
             self._write(event)
 
     def _chosen(self):
@@ -176,13 +175,12 @@ class EventList(QWidget):
         self.note.dress(text=words if event is None else f"{words} · {self.program.story.name(event)}")
 
     def _actions(self, event, _column, _title, _said):
-        return ((T("win.note.write"), lambda: self._write(event)),) if event[2] == "BUG" else ()
+        return ((T("win.note.write"), lambda: self._write(event)),) if self.program.story.about(event) else ()
 
     def _write(self, event=None):
         event = event or self._marked()
         if event is not None:
             self.events.write(event)
-            self.tick()
 
     def _look_for(self, text):
         self.events.query = text
