@@ -90,6 +90,12 @@ def test_any_zone_is_taken_or_refused_and_never_an_error(zone):
         assert 0 <= icmpsock._target(ipaddress.ip_address(target.address))[3] <= icmpsock.MAX_ZONE
 
 
+@pytest.mark.parametrize("name", [chr(0), "eth0" + chr(0), chr(0xD800), "no such interface", ""])
+def test_a_name_no_interface_can_have_is_no_interface(name):
+    """Python refuses the first three before it asks the system, and not with an OSError."""
+    assert icmpsock.zone_index(name) is None
+
+
 def test_a_named_zone_is_an_interface_on_linux_and_nowhere_on_windows(monkeypatch):
     """Windows numbers its zones (fe80::1%12); on Linux the person types the
     interface's name (fe80::1%eth0) - taken when this machine has it."""

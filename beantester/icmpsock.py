@@ -156,10 +156,11 @@ def zone_number(zone):
 
 def zone_index(name):
     """The number of the interface ``name`` (``eth0``) - an IPv6 zone on the wire - or
-    None when no interface has that name."""
+    None when no interface has that name. ValueError is Python's own word for a name with
+    a zero byte or half of a surrogate pair in it."""
     try:
         return socket.if_nametoindex(name)
-    except (OSError, TypeError):
+    except (OSError, TypeError, ValueError):
         return None
 
 
