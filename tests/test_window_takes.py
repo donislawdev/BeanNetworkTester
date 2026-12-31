@@ -67,7 +67,10 @@ def cards_of(window):
 
 def test_each_detail_of_the_session_can_be_copied_alone(window):
     program = running(window)
-    cards = cards_of(window)
+    network, _bugs, *cards = cards_of(window)
+    story = {name: words for name, _title, words, _tip in program.story.simulated()}
+    assert {name: value.text for name, value in network.values.items()} == story and len(story) >= 2
+    assert all(sign.isVisible() for sign in network.signs.values())
     assert len(cards) == len(counters.FACTS)
     said = {name: words for name, _title, words, _tip in counters.all_facts(program)}
     for card, (_title, names) in zip(cards, counters.FACTS, strict=True):

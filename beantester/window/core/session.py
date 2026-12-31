@@ -17,11 +17,12 @@ from ...gui.scope import capture_scope_note
 from ...i18n import T, current_language
 from ...settings import apply_settings, warn_about_late_targeting, warn_at_start, warn_if_unbounded
 from ...summary import settings_summary
+from ..words import closed, sentences
 from . import summary
 from .events import MARKED
 from .form import LOCKS, START_ONLY
 from .notify import Notifier
-from .times import face
+from .times import face, lasted
 
 AREA = "window.session"
 STOPPED, STARTING, RUNNING, STOPPING = "stopped", "starting", "running", "stopping"
@@ -41,6 +42,7 @@ class Session:
         self.changed = Notifier()       # ()
         self.marked = Notifier()        # (), after every bug moment
         self.touched = False            # has it changed any traffic so far, or did it only watch?
+        self.lasted = None              # seconds of the last session, None = none has ended since the last start
         self._target = ""
         self._aimed = (0.0, 0)          # when the traffic was chosen, and the packets of it counted till then
         self._answers = queue.Queue()   # (what was under way, the error or None)
@@ -67,7 +69,7 @@ class Session:
         except ValueError as error:
             self.refused(str(error))
             return
-        self.fault, self.given = "", settings
+        self.fault, self.given, self.lasted = "", settings, None
         self.touched = bool(self.program.scenario.chosen) or self.program.form.anything_set(settings)
         self.engine.set_seed(settings["seed"])
         self.program.log.say(T("log.starting"))
@@ -94,7 +96,7 @@ class Session:
         except ValueError as error:
             log.say(f"{T('log.error')}: {error}")
             return
-        session_repro.apply(self.program.app, settings)
+        ran = session_repro.apply(self.program.app, settings)
         self.touched |= form.anything_set(settings)
         if any(settings[key] != form.applied[key] for key in NARROWING_KEYS):
             self._aimed = time.monotonic(), self.engine.stats_snapshot()["scoped_seen"]
@@ -103,7 +105,9 @@ class Session:
             warn_about_late_targeting(settings, log.say)
         self._target = target
         warn_if_unbounded(settings, log.say)
-        self.engine.log_event("CHANGE", settings_summary(settings, "en"))
+        event = self.engine.log_event("CHANGE", settings_summary(settings, "en"))
+        if ran:                     # not in the moment between its end and the word of it
+            self.program.story.change(event[0], settings)
         log.say(f"{T('log.applied_changes')}: {settings_summary(settings, current_language())}")
         self._set(RUNNING, settings)
         assistant_link.person_applied(self.program.app)
@@ -123,6 +127,7 @@ class Session:
             self._tone("error")
             return None
         event = self.engine.log_event("BUG", MARKED)
+        self.program.story.mark(event)
         self.program.log.say(f"*** {T('log.bug_marked')} @ {event[0]:.1f}s (seed={self.engine.effective_seed()}) ***")
         self._tone("mark")
         self.marked.emit()
@@ -142,6 +147,18 @@ class Session:
         words = "session.time_so_far" if left is None else "session.time_left"
         time = face(self.engine.session_info()["elapsed"]) if left is None else face(left, round_up=True)
         return time if bare else T(words, time=time)
+
+    def ended_after(self):
+        """The last session, in the window's life and until the next one starts. "" = there was none. The bugs too:
+        this is when a person sits down to report them."""
+        if self.lasted is None:
+            return ""
+        said, bugs = T("win.bar.ended", time=lasted(self.lasted)), self.program.story.bug_count
+        return f"{said} · {T('win.bar.marked', n=bugs)}" if bugs else said
+
+    def normal_again(self):
+        """The answer to "is it over?". "" where the session only watched, so nothing had to come back."""
+        return T("win.bar.normal") if self.lasted is not None and self.touched else ""
 
     @property
     def works(self):
@@ -248,6 +265,7 @@ class Session:
         except Exception as fault:              # a scenario is a file: the session it broke must stop
             self.engine.worker_failed(fault)
             crashlog.note(fault, AREA)
+        program.story.begin(settings, program.scenario.playing)
         note = capture_scope_note(settings, self.engine.capture_narrowed())
         if note:
             program.log.say(T(note))
@@ -265,6 +283,9 @@ class Session:
         self.program.samples.finish()
         self.program.support.ended(by_hand=self.state == STOPPING)
         self.program.scenario.playing = ""
+        self.lasted = self.engine.session_info()["elapsed"]
+        if not broke:
+            self.program.log.say(sentences(closed(self.ended_after(), current_language()), self.normal_again()))
         self._set(STOPPED, None)
         self._call_back() if broke else self._tone("stop")
 

@@ -32,7 +32,7 @@ from beantester.synthetic import SyntheticDivert
 from beantester.views import event_cells
 from beantester.window.core import (assistants, connections, counters, desk, export, files, keys, programs,
                                     questions, rows, samples,
-                                    session, summary, tables)
+                                    session, story, summary, tables)
 from beantester.window.core.events import described
 from beantester.window.core.networks import LONGEST, shown_name
 from beantester.window.core.pages import PAGES
@@ -774,7 +774,7 @@ def test_a_file_edited_by_hand_never_stops_the_program(tmp_path, name):
         assert program.page in PAGES
         assert program.prefs["interface_size"] == 100 and program.prefs["log_lines"] > 0
         assert program.connections.sort and program.events.sort
-        for table in (tables.connection_table(program), tables.EVENTS):
+        for table in (tables.connection_table(program), tables.events_table(program)):
             assert tables.arrangement(program, table)
         assert not program.desk.faults
 
@@ -832,18 +832,22 @@ def test_fewer_lines_of_the_log_are_told_to_the_view(program):
 
 
 def test_a_search_of_the_events_speaks_the_language_of_the_window(program):
-    program.session.engine.log_event("BUG", "events.bug_marker")
+    play(program)
+    program.session.mark()
     events = program.events
     try:
         set_language("en")
-        events.query = files.T("events.bug_marker")
+        events.query = T("win.bug.no_note")
         assert len(events.look()) == 1
         set_language("pl")
         assert events.look() == [], "nothing says these words any more"
-        events.query = files.T("events.bug_marker")
+        events.query = T("win.bug.no_note")
         assert len(events.look()) == 1
     finally:
         set_language("en")
+
+
+UNTOLD = story.Story(None)              # a session nobody told: its events are said from their own words
 
 
 def started(driver, seed=7, seconds=0.0):
@@ -858,9 +862,9 @@ def test_the_start_of_a_session_is_said_as_in_the_form(program):
     play(program)
     engine, events = program.session.engine, program.events
     row = next(event for event in events.look() if event[2] == "START")
-    said = next(column.text(row) for column in tables.EVENTS.columns if column.key == "desc")
+    said = next(column.text(row) for column in tables.events_table(program).columns if column.key == "desc")
     assert "filter=" in row[3], "the engine writes it another way now: nothing here is checked"
-    assert said == " · ".join((summary.filter_name(program.form.values["filter"]),
+    assert said == " · ".join((T("win.story.watched"), T("win.whose.all"),
                                f"{T('win.fact.seed')}: {engine.effective_seed()}", f"{T('session.duration')}: 1 min 30 s"))
     events.query = "1 min 30"
     assert row in events.look(), "found by what the cell says"
@@ -870,7 +874,7 @@ def test_the_start_of_a_session_is_said_as_in_the_form(program):
 @inputs(200)
 @given(name=st.sampled_from(sorted(CLI_FILTERS)), seed=st.integers(-2**63, 2**63), seconds=st.floats(0, 1e9))
 def test_every_start_the_engine_can_write_is_read(name, seed, seconds):
-    said = described(started(CLI_FILTERS[name], seed, seconds))
+    said = described(started(CLI_FILTERS[name], seed, seconds), UNTOLD)
     assert said.startswith(f"{summary.filter_name(name)} · ") and str(seed) in said and "=" not in said
     assert (T("session.duration") in said) == bool(seconds)
 
@@ -879,11 +883,11 @@ def test_every_start_the_engine_can_write_is_read(name, seed, seconds):
 @given(kind=st.sampled_from(("START", "STOP", "CHANGE", "BUG")), words=st.text(max_size=80))
 def test_words_that_are_no_start_are_shown_as_they_are(kind, words):
     event = 0.0, "", kind, words
-    assert described(event) == event_cells(event)[3]
+    assert described(event, UNTOLD) == event_cells(event)[3]
 
 
 def test_a_narrowed_start_does_not_show_the_filter_of_the_driver():
-    said = described(started("(tcp or udp) and (ip.DstAddr == 10.0.0.1)"))
+    said = described(started("(tcp or udp) and (ip.DstAddr == 10.0.0.1)"), UNTOLD)
     assert T("session.capture_narrowed") in said and "DstAddr" not in said and "7" in said
 
 
@@ -902,10 +906,10 @@ def test_what_the_details_say_has_its_unit_beside_it(program):
     (False, {"driver_wait_peak_ms": driverwait.WARN_MS - 0.1}, []),
     (False, {"driver_wait_peak_ms": driverwait.WARN_MS}, ["win.warn.driver_wait"]),
     (True, {"driver_wait_peak_ms": 900.0}, []),             # this driver counts what it lost
-    (True, {"driver_dropped": 1, "drop_send": 1}, ["warn.ebpf_driver_dropped"]),
-    (True, {"kernel_bypassed": 1, "driver_dropped": 1}, ["warn.ebpf_bypassed"]),
+    (True, {"driver_dropped": 1, "drop_send": 1}, ["win.warn.driver_dropped", "warn.send_failed"]),
+    (True, {"kernel_bypassed": 1, "driver_dropped": 1}, ["win.warn.bypassed"]),
     (False, {"drop_send": 1}, ["warn.send_failed"]),
-    (False, {"drop_overflow": 1, "driver_wait_peak_ms": 900.0}, ["warn.queue_overflow", "win.warn.driver_wait"]),
+    (False, {"drop_overflow": 1, "driver_wait_peak_ms": 900.0}, ["win.warn.overflow", "win.warn.driver_wait"]),
 ])
 def test_what_the_program_lost_itself_is_said_above_every_page(program, monkeypatch, counts, stats, said):
     """The log says it too, but the log is folded until a person opens it."""
@@ -913,8 +917,8 @@ def test_what_the_program_lost_itself_is_said_above_every_page(program, monkeypa
     monkeypatch.setattr(program.samples, "stats", stats)
     program.warnings.look()
     for page in PAGES:
-        shown = [words for name, _kind, words in program.warnings.on(page) if name in ("engine", "driver")]
-        assert shown == [T(key) for key in said], page
+        shown = [words for name, _kind, words in program.warnings.on(page) if name in ("engine", "send", "driver")]
+        assert shown == [f"{T(key)} {T('win.warn.less_work')}" if key.startswith("win.") else T(key) for key in said], page
     program.warnings.close("driver")
     assert "driver" not in [name for name, *_ in program.warnings.now]
     monkeypatch.setattr(program.samples, "stats", {})       # the next session starts from nothing
@@ -975,6 +979,16 @@ def test_no_first_key_of_an_action_is_one_the_window_keeps():
     """Two owners of the same keys: Qt then calls neither."""
     own = {pref.default for pref in PREFS if pref.key in keys.HERE} - {""}
     assert len(own) > 5 and not own & set(keys._TAKEN)
+
+
+def test_keys_a_person_gave_to_an_older_action_stay_with_it(program):
+    """A new action brings first keys of its own, and somebody can have those for something else."""
+    new = hotkeys.WINDOW_ACTIONS[-1].id
+    came_with = program.prefs[hotkeys.pref_key(new)]
+    assert came_with and keys.chord(program, new) == came_with
+    program.prefs.put(hotkeys.pref_key("clear_log"), came_with)
+    assert keys.chord(program, "clear_log") == came_with
+    assert keys.chord(program, new) == "", "no tip and no help may name keys that do something else"
 
 
 # -- the list of running programs --------------------------------------------------------------------------- #

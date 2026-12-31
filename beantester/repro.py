@@ -177,8 +177,9 @@ def settings_to_cli_string(settings, seed=None, simulate=False, scenario=None, l
     return f"{command_name(simulate)} " + " ".join(quote(a) for a in args)
 
 
-def session_command(engine, settings):
-    """The command that repeats the session ``engine`` ran with ``settings``.
+def session_command(engine, settings, public=False):
+    """The command that repeats the session ``engine`` ran with ``settings``. ``public``: it goes into a text for other
+    people, so a scenario file outside the program is named without its folder, which can hold the name of a person.
 
     ``settings`` are what the session was STARTED and APPLIED with, which only the
     caller knows (the CLI's configuration, the GUI's record of START and Apply).
@@ -191,9 +192,12 @@ def session_command(engine, settings):
     # hasattr, as cli._report_session already asks: the CLI's engine stand-ins in
     # the tests have no session_info, and a real BeanEngine always does.
     info = engine.session_info() if hasattr(engine, "session_info") else {}
+    scenario = info.get("scenario")
+    if public and scenario and os.path.isabs(scenario):
+        scenario = os.path.basename(scenario)
     return settings_to_cli_string(settings, seed=engine.effective_seed(),
                                   simulate=bool(info.get("simulated")),
-                                  scenario=info.get("scenario"),
+                                  scenario=scenario,
                                   loop=bool(info.get("scenario_loop")))
 
 

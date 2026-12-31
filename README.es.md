@@ -371,13 +371,14 @@ comandos tiene los mismos límites: `--loss 250` es un error.
   [Qué significan los contadores](#estadísticas-qué-significan-los-contadores).
 - **Eventos** - cuándo empezó la sesión, se detuvo, cambió o llegó al paso siguiente de un escenario, y
   los momentos de fallo que se marcaron. **Escribir una nota** añade sus palabras a un momento de fallo.
-- **Detalles de la sesión** - el nombre y las direcciones de este equipo, la semilla, la duración y
-  la cantidad de datos. Cada valor se puede copiar por separado. **Copiar comando de CLI** da el
-  comando que repite la sesión, y **Guardar informe de reproducción...** escribe un archivo para
-  quien vaya a corregir el error.
+- **Detalles de la sesión** - la red imitada con sus valores, los fallos marcados con sus notas, la
+  semilla, la duración, la cantidad de datos, y el nombre y las direcciones de este equipo. Cada valor
+  se puede copiar por separado. **Copiar comando de CLI** da el comando que repite la sesión, y
+  **Guardar informe de reproducción...** escribe un archivo para quien vaya a corregir el error.
 
-**Marcar el momento del fallo** anota la hora a la que se vio un error. **Cortar conexiones TCP**
-termina las conexiones TCP abiertas, para ver si un programa se reconecta solo. **Exportar CSV**
+**Marcar fallo** está arriba en todas las páginas mientras hay una sesión. Anota la hora a la que se
+vio un error y permite añadir unas palabras. **Copiar para el informe del fallo** copia un texto para
+pegarlo en el gestor de incidencias. **Cortar conexiones TCP** termina las conexiones TCP abiertas, para ver si un programa se reconecta solo. **Exportar CSV**
 guarda los contadores, la velocidad a lo largo del tiempo o los eventos.
 
 ### Conexiones
@@ -448,6 +449,7 @@ ninguna parte.
 | `Ctrl+F` | Buscar en esta página |
 | `Ctrl+L` | Mostrar u ocultar el registro |
 | `Ctrl+B` | Plegar o desplegar el panel de la izquierda |
+| `Ctrl+M` | Marcar un fallo mientras hay una sesión en marcha |
 | `Ctrl+T` | Mostrar u ocultar la ventana pequeña de la sesión (aparece mientras hay una en marcha) |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Más grande, más pequeño, tamaño normal |
 | `F1` | Ayuda de esta página |
@@ -1144,8 +1146,11 @@ Diseñado para que, tras un error, se puedan recrear exactamente las mismas cond
   los límites.)
 - **Eventos** - con la hora de cada uno: inicio, ajustes cambiados, pasos del escenario, conexiones
   cortadas y sus momentos de fallo con sus notas.
-- **Marcar el momento del fallo** - púlselo justo cuando vea el error. Anota la hora, y se pueden
-  añadir unas palabras.
+- **Marcar fallo** - púlselo justo cuando vea el error. Anota la hora, y se pueden añadir unas
+  palabras.
+- **Copiar para el informe del fallo** - un texto para el gestor de incidencias: la red con sus valores,
+  cada cambio con su hora, los fallos con sus notas y un comando para cada red en la que se vio un
+  fallo. No incluye el nombre ni las direcciones de este equipo.
 - **Guardar informe de reproducción...** - un único archivo JSON con todo: semilla, todos los ajustes,
   contadores, métricas, registro de eventos, conexiones y un **comando de CLI listo** que recrea las
   condiciones. También registra **la cola de WinDivert detrás de la que se ejecutó la sesión**

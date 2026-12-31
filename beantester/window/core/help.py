@@ -7,11 +7,12 @@ import re
 
 from ... import crashlog, hotkeys
 from ...appinfo import SITE_URL
+from ...gui import global_shortcuts
 from ...gui.links import Page
 from ...i18n import T, current_language
 from ..words import bare
 from .guide_paths import PATHS
-from .keys import FIXED, OPENS, chord, name, own
+from .keys import FIXED, OPENS, chord, everywhere, name, own
 from .pages import HIDDEN, PAGES, tool_of, tool_page
 
 # Which guide of the website (its id in ``site/pages``) tells more about a page. The others: the first page.
@@ -24,9 +25,10 @@ GUIDES = {"simulation": "reference", "live": "stats", "connections": "stats", "a
 BORROWS = {"start": "win.bar.start", "stop": "win.bar.stop", "apply": "buttons.apply", "network": "win.tab.network",
            "target": "win.tab.target", "block": "win.tab.block", "session": "app.subtabs.session",
            "summary": "win.tab.summary", "now": "win.live.now", "lost": "win.live.lost", "events": "app.subtabs.events",
-           "mark": "buttons.mark_bug", "reset": "win.card.reset_now", "columns": "win.table.columns",
+           "mark": "win.bug.mark", "reset": "win.card.reset_now", "columns": "win.table.columns",
            "freeze": "win.conn.freeze", "simulation": "win.page.simulation", "general": "win.set.general",
            "keys": "win.set.keys", "assistants": "prefs.group_assistants", "running": "win.tile.running",
+           "report": "win.report.copy", "settings": "buttons.settings", "anywhere": "prefs.group_global",
            "tools": "app.tabs.tools", "diagnostics": "tools.diagnostics.tab", "sends": "win.about.sends_what"}
 
 
@@ -46,7 +48,11 @@ def about(program, page_id):
     if PAGES[page_id] in HIDDEN:
         return T(PAGES[page_id].about)
     if tool is None:
-        said = T(f"win.help.{page_id}", **{word: bare(T(key)).join(NAMED) for word, key in BORROWS.items()})
+        borrowed = {word: bare(T(key)).join(NAMED) for word, key in BORROWS.items()}
+        said = T(f"win.help.{page_id}", **borrowed)
+        mark = program.prefs[hotkeys.global_pref_key("mark_bug")]
+        if page_id == "live" and mark and not program.prefs[global_shortcuts.ENABLED]:
+            said += "\n\n" + T("win.help.mark_anywhere", chord=mark, **borrowed)
         return _QUOTED.sub(lambda found: found[1].join(NAMED), said)
     keys = (f"tools.{tool.id}.help_body",)
     if not program.tools.missing(tool.id):
@@ -63,7 +69,9 @@ def shortcuts(program):
     taken = own(program)
     if not taken & set(OPENS):          # one line for all of them: the list is long enough
         opens = [(f"Ctrl+1 - {len(OPENS)}", T("win.keys.opens", page=", ".join(T(page.title) for page in OPENS.values())))]
-    return [line for line in chosen if line[0]] + [line for line in (*fixed, *opens) if line[0] not in taken]
+    anywhere = [(keys, T("win.keys.anywhere", what=what)) for keys, what in everywhere(program)]
+    return [line for line in chosen if line[0]] + anywhere + [
+        line for line in (*fixed, *opens) if line[0] not in taken]
 
 
 def guide(page_id):

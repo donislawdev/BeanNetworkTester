@@ -126,7 +126,7 @@ def the_program_opens(folder, data):
         assert program.page in PAGES
         for key, sizes in SCALES.items():
             assert program.prefs[key] in sizes
-        for table in (tables.connection_table(program), tables.EVENTS):
+        for table in (tables.connection_table(program), tables.events_table(program)):
             assert set(tables.arrangement(program, table).order) == {column.key for column in table.columns}
         assert program.connections.limit >= 0
         assert all(text.strip() for text in program.last_programs.targets) and program.networks.favourites() is not None

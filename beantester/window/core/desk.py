@@ -40,6 +40,10 @@ class Desk:
         """A name that a person gives to something; "" takes it away. None = they changed their mind."""
         return None
 
+    def note(self, _title, _text, _now, _longest):
+        """A person's own words about something; "" takes them away. None = they closed the window."""
+        return None
+
     def save_path(self, _title, _folder, _name, _ext):
         """Where to save, or ""."""
         return ""

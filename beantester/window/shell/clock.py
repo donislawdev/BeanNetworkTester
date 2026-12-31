@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QFrame
 
 from ...i18n import T
 from ..widgets.base import Icon, Value, px, row
-from ..widgets.buttons import Button
+from ..widgets.buttons import Button, Sign
 from ..widgets.floating import inside, main_room, room_at
 
 PLACE = "overlay.pos"
@@ -15,7 +15,8 @@ MARKED_MS = 1500                # how long the button says that it was done
 
 
 class ClockWindow(QFrame):
-    def __init__(self, program):
+    def __init__(self, program, on_note):
+        """``on_note()``: a person wants to write about the bug marked last."""
         flags = (Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
                  | Qt.WindowType.WindowDoesNotAcceptFocus)
         super().__init__(None, flags)
@@ -24,14 +25,15 @@ class ClockWindow(QFrame):
         self.program, self.grip = program, None
         self.setWindowTitle(T("win.bar.running"))
         self.words = Value(program.session.clock(), "font_heading", bold=True)
-        self.mark = Button(T("buttons.mark_bug"), "target", tip=T("win.clock.mark_tip"),
-                           on_click=program.session.mark)
+        self.mark = Button(T("win.bug.mark"), "bug", "big", T("win.clock.mark_tip"), program.session.mark)
         self.stop = Button(T("win.bar.stop"), "stop", "danger", on_click=program.session.stop)
-        for button in (self.mark, self.stop):
+        self.write = Sign("pen", T("win.clock.note"), on_note)
+        self.write.setEnabled(bool(program.story.bugs()))       # grey, not hidden: nothing here may move
+        for button in (self.mark, self.write, self.stop):
             button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.done = QTimer(self, singleShot=True, interval=MARKED_MS)
-        self.done.timeout.connect(lambda: self.mark.dress("", "target", T("buttons.mark_bug")))
-        box = row(Icon("dot", "good"), self.words, self.mark, self.stop, gap="space_m")
+        self.done.timeout.connect(lambda: self.mark.dress("big", "bug", T("win.bug.mark")))
+        box = row(Icon("dot", "good"), self.words, self.mark, self.write, self.stop, gap="space_m")
         gap = px("space_m")
         box.setContentsMargins(gap, px("space_s"), gap, px("space_s"))
         self.setLayout(box)
@@ -45,7 +47,8 @@ class ClockWindow(QFrame):
     def say_marked(self):
         """The press was heard, whether it was the button or the keys. The button keeps its width."""
         self.mark.setMinimumWidth(self.mark.width())
-        self.mark.dress("", "check", T("win.clock.marked"))
+        self.mark.dress("big", "check", T("win.clock.marked"))
+        self.write.setEnabled(True)
         self.done.start()
 
     def _place(self):

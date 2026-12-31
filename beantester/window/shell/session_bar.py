@@ -6,12 +6,13 @@ from ..core import questions, summary
 from ..core.keys import chord
 from ..core.pages import LISTED, place_of
 from ..core.session import RUNNING, STARTING, STOPPED, STOPPING
+from ..words import sentences
 from ..widgets.base import ElidedLabel, Icon, Value, px, row, set_ink, set_tip, text_width
 from ..widgets.buttons import Button
 
 _STATES = {RUNNING: ("win.bar.running", "good", "dot"), STARTING: ("win.bar.starting", "accent_text", "clock"),
            STOPPING: ("win.bar.stopping", "accent_text", "clock"), STOPPED: ("win.bar.stopped", "text", "dot")}
-DISCARD = "win.bar.discard"
+DISCARD, APPLY, MARK = "win.bar.discard", "buttons.apply", "win.bug.mark"
 
 
 def with_keys(words, keys):
@@ -29,10 +30,13 @@ class SessionBar(QFrame):
         self.icon = Icon("dot", "text_muted", "icon")
         self.state = Value("", bold=True, grows=False)
         self.what = ElidedLabel("", ink="muted")
-        self.apply = Button(T("buttons.apply"), "check", "primary", on_click=self.session.apply)
+        self.apply = Button(T(APPLY), "check", "primary", on_click=self.session.apply)
+        self.apply.setAccessibleName(T(APPLY))
         self.back = Button(T(DISCARD), look="quiet", on_click=self.form.take_back)
         set_tip(self.back, T("win.bar.discard_tip"), T(DISCARD))      # its words can go, see _fit
         self.back.setAccessibleName(T(DISCARD))
+        self.mark = Button(T(MARK), "bug", "big", on_click=program.events.mark)
+        self.mark.setAccessibleName(T(MARK))
         self.main = Button(T("win.bar.start"), "play", "start", on_click=self.session.toggle)
         self.main.setMinimumWidth(px("big_button"))
         words = QVBoxLayout()
@@ -41,12 +45,14 @@ class SessionBar(QFrame):
         words.addWidget(self.state)
         words.addWidget(self.what)
         words.addStretch(1)
-        box = row(self.icon, words, self.back, self.apply, self.main, gap="space_m")
+        # what comes and goes stands on the left, so the mark and the big button never move under the pointer
+        box = row(self.icon, words, self.back, self.apply, self.mark, self.main, gap="space_m")
+        box.insertSpacing(5, px("space_s"))         # a slip beside the mark must not end the session
         box.setStretch(1, 1)
         box.setContentsMargins(px("space_xl"), 0, px("space_xl"), 0)
         self.setLayout(box)
-        self.room, self.signs = {}, {self.apply: "check", self.main: "play"}    # its width when whole, its icon
-        self._measure()                 # at once: a bar made while a session runs is told the time first
+        self.buttons, self.big = (self.back, self.apply, self.mark, self.main), ("play", T("win.bar.start"))
+        self.rooms = {}
         self.name_keys()
         self.refresh()
 
@@ -59,7 +65,8 @@ class SessionBar(QFrame):
 
     def name_keys(self):
         """The tips say the keys, and a person can change those."""
-        set_tip(self.apply, with_keys(T("win.bar.apply_tip"), chord(self.program, "apply")))
+        set_tip(self.apply, with_keys(T("win.bar.apply_tip"), chord(self.program, "apply")), T(APPLY))
+        set_tip(self.mark, with_keys(T("win.note.mark_tip"), chord(self.program, "mark_bug")), T(MARK))
         set_tip(self.main, with_keys(T("win.bar.main_tip"), chord(self.program, "start_stop")))
 
     def _in_words(self, live, idle, pending):
@@ -93,6 +100,8 @@ class SessionBar(QFrame):
             title, ink, icon = title if live else T("win.bar.waits"), "bad", "alert"
         elif live and not pending and self.form.waiting():
             text = T("win.bar.next_start", names=questions.few(questions.names_of(self.form.waiting()), 4))
+        elif state == STOPPED:
+            text = sentences(self.session.normal_again(), text)
         loud = pending or live and self.program.warnings.everything
         set_ink(self.what, "warn" if loud and not faults else "muted")
         self.state.put(title, ink)
@@ -105,31 +114,47 @@ class SessionBar(QFrame):
         """(words, their ink, the icon) of a state, before anybody asks for mistakes in the form."""
         if state == STOPPED and self.session.fault:
             return T("win.bar.failed"), "bad", "alert"
+        if state == STOPPED and self.session.ended_after():
+            return self.session.ended_after(), "text", "check"
         title, ink, icon = _STATES[state]
         # green would say that the test works
         return (T(title), "warn", "alert") if idle else (T(title), ink, icon)
 
-    def _measure(self):
-        """The room of every button with its words and its icon. Once per state, `_fit` only counts with it."""
-        self.back.dress(icon="", text=T(DISCARD))
-        for one, sign in self.signs.items():
-            one.dress(icon=sign)
-        for one in (self.back, *self.signs):
+    def _as(self, one, given_up):
+        """(icon, words) of a button when so much had to make room for the time: first the words of the way back,
+        then those of the mark, then the icons beside the words of the other two, and last the words of Apply:
+        blue is still the one that applies. The button that ends the session always says it."""
+        if one is self.back:
+            return ("", T(DISCARD)) if given_up < 1 else ("back", "")
+        if one is self.mark:
+            return "bug", T(MARK) if given_up < 2 else ""
+        if one is self.apply and given_up > 3:
+            return "check", ""
+        icon, words = ("check", T(APPLY)) if one is self.apply else self.big
+        return icon if given_up < 3 else "", words
+
+    def _room(self, one, given_up):
+        """How wide a button is then. Measured once: the bar is built again when its letters change."""
+        icon, words = self._as(one, given_up)
+        kind = one, icon, words, one.property("look")
+        if kind not in self.rooms:
+            one.dress(icon=icon, text=words)
             one.ensurePolished()        # before that its size knows nothing of the look
-            self.room[one] = max(one.sizeHint().width(), one.minimumWidth())
+            self.rooms[kind] = max(one.sizeHint().width(), one.minimumWidth())
+        return self.rooms[kind]
 
     def _fit(self):
-        """Without the time nobody sees that a session runs. The way back gives up its words for it, and when
-        that is not enough, the other buttons give up their icons."""
-        shown = [one for one in self.signs if not one.isHidden()]
-        gaps = (len(shown) + 2) * px("space_m") + 2 * px("space_xl")
-        room = self.width() - gaps - self.icon.width() - sum(self.room[one] for one in shown)
-        words, bare = self.state.shorter[1:] or (self.state.text, "")
-        short = room - text_width(words, bold=True) < self.room[self.back]
-        self.back.dress(icon="back" if short else "", text="" if short else T(DISCARD))
-        tight = short and room - text_width(bare, bold=True) < self.back.sizeHint().width()
-        for one, sign in self.signs.items():
-            one.dress(icon="" if tight else sign)
+        """Without the time nobody sees that a session runs, so the buttons give up what they can do without."""
+        shown = [one for one in self.buttons if not one.isHidden()]
+        gaps = (len(shown) + 2) * px("space_m") + 2 * px("space_xl") + px("space_s")
+        room = self.width() - gaps - self.icon.width()
+        whole, bare = self.state.shorter[1:] or (self.state.text, "")
+        for given_up, said in ((0, whole), (1, whole), (2, whole), (2, bare), (3, bare), (4, bare)):
+            if room - sum(self._room(one, given_up) for one in shown) >= text_width(said, bold=True):
+                break
+        for one in self.buttons:
+            icon, words = self._as(one, given_up)
+            one.dress(icon=icon, text=words)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -138,11 +163,11 @@ class SessionBar(QFrame):
     def _buttons(self, live, faults, pending):
         self.apply.setVisible(pending and not faults)
         self.back.setVisible(pending or (live and faults))
-        if live:
-            self.main.dress("danger", text=T("win.bar.stop"))
-        else:       # quiet only where another button is the one of the page, or a field needs a correction first
-            self.main.dress("big" if self.quiet or faults else "start", text=T("win.bar.start"))
+        self.mark.setVisible(live)
+        self.mark.setEnabled(self.session.running)
+        self.big = ("stop", T("win.bar.stop")) if live else ("play", T("win.bar.start"))
+        # quiet only where another button is the one of the page, or a field needs a correction first
+        start = "big" if self.quiet or faults else "start"
+        self.main.dress("danger" if live else start)
         self.main.setEnabled(self.session.running or (self.session.state == STOPPED and not faults))
-        self.signs[self.main] = "stop" if live else "play"
-        self._measure()
         self._fit()

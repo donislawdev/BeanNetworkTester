@@ -367,13 +367,14 @@ tem os mesmos limites: `--loss 250` é um erro.
   significam](#estatísticas-o-que-os-contadores-significam).
 - **Eventos** - quando a sessão começou, parou, mudou ou chegou ao passo seguinte de um cenário, e os
   bugs que você marcou. **Escrever uma nota** acrescenta as suas palavras a uma marcação.
-- **Detalhes da sessão** - o nome e os endereços deste computador, a semente, a duração e a
-  quantidade de dados. Cada valor pode ser copiado separadamente. **Copiar comando da CLI** dá o
-  comando que repete a sessão, e **Salvar relatório de reprodução...** grava um arquivo para quem
-  vai corrigir o bug.
+- **Detalhes da sessão** - a rede imitada com os seus valores, os bugs que você marcou com as suas notas,
+  a semente, a duração, a quantidade de dados, e o nome e os endereços deste computador. Cada valor
+  pode ser copiado separadamente. **Copiar comando da CLI** dá o comando que repete a sessão, e
+  **Salvar relatório de reprodução...** grava um arquivo para quem vai corrigir o bug.
 
-**Marcar momento do bug** anota a hora em que você viu um bug. **Interromper conexões TCP** encerra
-as conexões TCP abertas, para ver se um programa se reconecta sozinho. **Exportar CSV** salva os
+**Marcar bug** fica no topo de todas as páginas durante uma sessão. O botão anota a hora em que você
+viu um bug e deixa você acrescentar algumas palavras. **Copiar para o relatório do bug** copia um texto
+para colar no seu sistema de bugs. **Interromper conexões TCP** encerra as conexões TCP abertas, para ver se um programa se reconecta sozinho. **Exportar CSV** salva os
 contadores, a velocidade ao longo do tempo ou os eventos.
 
 ### Conexões
@@ -444,6 +445,7 @@ neste computador e não são enviados a lugar nenhum.
 | `Ctrl+F` | Pesquisar nesta página |
 | `Ctrl+L` | Mostrar ou ocultar o log |
 | `Ctrl+B` | Recolher ou abrir o painel da esquerda |
+| `Ctrl+M` | Marcar um bug durante uma sessão |
 | `Ctrl+T` | Mostrar ou ocultar a janela pequena da sessão (ela aparece enquanto há uma em andamento) |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Maior, menor, tamanho normal |
 | `F1` | Ajuda desta página |
@@ -1128,8 +1130,11 @@ Projetado para que, depois de um bug, você possa recriar exatamente as mesmas c
   subtraídos.)
 - **Eventos** - com a hora de cada um: início, configurações alteradas, passos do cenário, conexões
   interrompidas e os bugs que você marcou, com as suas notas.
-- **Marcar momento do bug** - clique exatamente quando você vir o bug. A hora é anotada, e você pode
-  acrescentar algumas palavras.
+- **Marcar bug** - clique exatamente quando você vir o bug. A hora é anotada, e você pode acrescentar
+  algumas palavras.
+- **Copiar para o relatório do bug** - um texto para o seu sistema de bugs: a rede com os seus valores,
+  cada mudança com a sua hora, os bugs com as notas e um comando para cada rede em que um bug foi visto.
+  O nome e os endereços deste computador não estão nele.
 - **Salvar relatório de reprodução...** - um único arquivo JSON com tudo: semente, todas as
   configurações, contadores, métricas, registro de eventos, conexões e um **comando de CLI pronto**
   que recria as condições. Ele também registra **a fila do WinDivert atrás da qual a sessão rodou**

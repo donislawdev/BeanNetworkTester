@@ -46,13 +46,16 @@ def apply(app, settings):
     ``--scenario``, repeats the session as it runs from this Apply on.
     Not once STOP has begun: the window stays "running" until the stop finishes
     on its worker thread, but the engine has already ended the session, so an
-    Apply in that gap describes a session that never ran.
+    Apply in that gap describes a session that never ran. Returns whether it is
+    in the record, for whoever keeps one beside it.
     """
     engine = app.engine
     if not engine.rebase_scenario(settings, app.log):
         apply_settings(engine, settings, app.log)
     if engine.is_running():
         _SESSIONS[app] = dict(settings)
+        return True
+    return False
 
 
 def settings_of(app):

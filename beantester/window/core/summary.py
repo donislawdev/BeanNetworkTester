@@ -95,6 +95,20 @@ def _item(item):
     return lambda values: said(FIELDS[item], values[item])
 
 
+def _lines(program):
+    """(tab, name, its settings, what they read like given the values) of everything a person can set."""
+    for down, up, name, _about in questions.all_link_rows():
+        yield 0, field_name(name), [key for key in (down, up) if key], _row(program, down, up)
+    for tab, item in questions.items_by_tab():
+        yield tab, questions.item_name(item), questions.item_keys(item), _item(item)
+
+
+def values_of(program, settings):
+    """[(id, name, value)] of what ``settings`` change, in the order of the form."""
+    return [(keys[0], name, reads(settings)) for _tab, name, keys, reads in _lines(program)
+            if any(program.form.differs(key, settings) for key in keys)]
+
+
 def facts(program):
     """[Fact] of everything that is not as in a fresh window, in the order of the tabs. While a session runs
     also of what it has and the form does not any more: that change waits too."""
@@ -110,10 +124,8 @@ def facts(program):
             out.append(Fact(tab, name, value, tuple(keys), was != value or form.waits(keys),
                             was if was != value else "", on))
 
-    for down, up, name, _about in questions.all_link_rows():
-        add(0, field_name(name), [key for key in (down, up) if key], _row(program, down, up))
-    for tab, item in questions.items_by_tab():
-        add(tab, questions.item_name(item), questions.item_keys(item), _item(item))
+    for line in _lines(program):
+        add(*line)
     if program.scenario.chosen is not None:
         out.append(Fact(questions.tab_of("scenario"), T("win.card.scenario"), program.scenario.name,
                         locked=program.session.state != "stopped"))

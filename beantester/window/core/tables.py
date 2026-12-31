@@ -4,7 +4,7 @@ from ...i18n import T
 from ...utils import human_bytes
 from ...views import (average_speed, avg_packet_bytes, connection_proc, day_or_time, event_cells, loss_share,
                       loss_text, network_of, scope_share, share_text)
-from .events import described, event_key
+from .events import event_key
 from .specs import Column, Table
 
 NO_NAME = "?"                   # the program of a connection the system would not name
@@ -118,20 +118,22 @@ def connection_table(program):
         empty_title="win.empty.connections", empty_text="win.empty.press_start")
 
 
-EVENT_INKS = {"BUG": "warn", "START": "good", "STOP": "text_muted", "RESET": "warn", "CHANGE": "accent",
-              "WARN": "bad"}
+# red is for what a person looks for here, blue for what they did, yellow for what the program warns of
+EVENT_INKS = {"BUG": "bad", "START": "good", "STOP": "text_muted", "RESET": "accent", "CHANGE": "accent",
+              "WARN": "warn"}
 
 
 def _event(at):
     return lambda event: str(event_cells(event)[at])
 
 
-EVENTS = Table(
-    "events", "app.subtabs.events", (
-        Column("t", "win.col.event_t", _event(0), 90, True, "tips.col_event_t"),
-        Column("time", "win.col.event_time", _event(1), 185, tip="tips.col_event_time"),
-        Column("type", "win.col.event_type", _event(2), 110, tip="tips.col_event_type",
-               ink=lambda event: EVENT_INKS.get(str(event[2]), "")),
-        Column("desc", "win.col.event_desc", described, 420, tip="tips.col_event_desc")),
-    row_key=event_key, sort="t", descending=False, fills="desc",
-    empty_title="win.empty.events", empty_text="win.empty.events_text")
+def events_table(program):
+    return Table(
+        "events", "app.subtabs.events", (
+            Column("t", "win.col.event_t", _event(0), 90, True, "tips.col_event_t"),
+            Column("time", "win.col.event_time", _event(1), 185, tip="tips.col_event_time"),
+            Column("type", "win.col.event_type", _event(2), 110, tip="tips.col_event_type",
+                   ink=lambda event: EVENT_INKS.get(str(event[2]), "")),
+            Column("desc", "win.col.event_desc", program.events.said, 420, tip="tips.col_event_desc")),
+        row_key=event_key, sort="t", descending=False, fills="desc",
+        empty_title="win.empty.events", empty_text="win.empty.events_text")

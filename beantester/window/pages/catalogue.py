@@ -11,7 +11,7 @@ from ...hotkeys import ChordError
 from ..core import keys
 from ..core.counters import THROUGHPUT
 from ..core.specs import Ask, Chart, Series
-from ..core.tables import EVENTS
+from ..core.tables import events_table
 from ..look.icons import FILL, STROKE
 from ..look.theme import theme
 from ..widgets.ask import AskFirst, AskName, AskNote, Explain, HelpButton, Offer, Tell
@@ -180,6 +180,8 @@ class CataloguePage(QWidget):
             card.add(Banner(kind, f"{kind}: {LONG}.", "Action"))
         card.add(Banner("info", f"{LONG}.", "The action below", below=True, on_close=lambda: None))
         card.add(Banner("warn", f"It can be put away: {LONG}.", "Action", on_close=lambda: None))
+        card.add(Banner("bad", f"Several things can be done: {LONG}.", on_close=lambda: None,
+                        ways=[("One way", lambda: None), (LONG, lambda: None), ("Another", lambda: None)]))
         several = Banners()
         card.add(several)               # first its place: what is shown without one opens as a window
         several.put([("info", "Two that are true"), ("warn", f"at the same time: {LONG}.")])
@@ -262,7 +264,11 @@ class CataloguePage(QWidget):
         facts = Facts("Values to take away", [("one", "A name", "What it is"), ("none", "Nothing", ""), ("long", LONG, "")],
                       self.program.copy)
         facts.put({"one": "192.0.2.1", "long": LONG})
-        card.add(Grid([counted, facts], "facts_width"))
+        told, untold = (Facts("Lines that come and go", (), self.program.copy, "bug_name",
+                              ("pen", "Write a note", lambda _key: None)) for _ in range(2))
+        told.tell([("one", "Bug 1  ·  0:11", LONG, ""), ("two", "Bug 2  ·  1:02:03", "No note", "")], "Earlier ones: 5.")
+        untold.tell((), "There is nothing here yet, and this says what to do about it.")
+        card.add(Grid([counted, facts, told, untold], "facts_width"))
         card.add(Sentence("Words that change while a session runs. " * 4))
         for wide in ("aside_width", "number_width"):        # the same words with room and without
             running = Value(grows=False)
@@ -339,7 +345,7 @@ class CataloguePage(QWidget):
             card.add(chart)
 
     def _tables(self, card):
-        table = DataTable(EVENTS, self.program.copy)
+        table = DataTable(events_table(self.program), self.program.copy)
         table.setFixedHeight(px("chart_height"))
         card.add(row(table.columns_button(), stretch_last=True))
         card.add(table)

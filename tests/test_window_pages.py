@@ -137,13 +137,13 @@ def test_buttons_with_no_room_beside_each_other_go_on_in_the_next_line(tmp_path)
         frame = window.pages["live"][1]
 
         def places(words):
-            for button in frame.offers:
+            for button in frame.offers.widgets:
                 button.setText(words)
             window.resize(window.width() + 1, window.height())
             rulers.wait()
             assert rulers.faults(window) == []
-            return len({button.x() for button in frame.offers}), len({button.y() for button in frame.offers})
-        many = len(frame.offers)
+            return len({button.x() for button in frame.offers.widgets}), len({button.y() for button in frame.offers.widgets})
+        many = len(frame.offers.widgets)
         assert places("Short") == (many, 1)
         assert places("Words of a language that says it at length, longer than half of this window")[1] == many
         page = window.pages["live"][0]
@@ -369,7 +369,7 @@ def test_live_before_a_session_and_in_one(tmp_path):
             return lines + [stat.value.text for stat in overview.stats.values()]
 
         assert len(figures()) > 20 and set(figures()) == {"-"}, "a zero before a session would be a claim"
-        assert not live.reset.isEnabled() and not live.mark.isEnabled()
+        assert not live.reset.isEnabled() and not live.report.isEnabled()
         program.session.start()
         rig.until(lambda: program.samples.history, lambda: alive(window))
         assert "-" not in figures()

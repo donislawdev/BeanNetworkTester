@@ -8,14 +8,20 @@ from ...gui import assistant_link, session_repro
 from ...gui.banners import reach_text
 from ...i18n import T
 from ...matchers import split_terms
+from ..words import sentences
 from . import questions
 from .notify import Notifier
 
 # The first counter above zero is named. What the person can act on comes first: a lower latency or rate
 # frees the queue. Then what an overloaded Linux driver did, which Windows does not have. A packet the
 # system refused last.
-ENGINE = (("drop_overflow", "warn.queue_overflow"), ("kernel_bypassed", "warn.ebpf_bypassed"),
-          ("driver_dropped", "warn.ebpf_driver_dropped"), ("drop_send", "warn.send_failed"))
+ENGINE = (("drop_overflow", "win.warn.overflow"), ("kernel_bypassed", "win.warn.bypassed"),
+          ("driver_dropped", "win.warn.driver_dropped"))
+SEND = (("drop_send", "warn.send_failed"),)
+
+# The program did not keep up. Both ways to give it less to do: (the words of the button, the page, the card on it).
+LESS_WORK = (("win.card.traffic", "simulation", "traffic"), ("win.name.narrow_filter", "settings", "narrow_filter"))
+WAYS = {"engine": LESS_WORK, "driver": LESS_WORK}
 
 # The bar at the top says this one on every page, in the same colour. As a banner, which takes room from the page, it
 # stands only where a person can answer it.
@@ -33,7 +39,8 @@ class Warnings:
         self.changed = Notifier()       # ()
 
     def look(self):
-        true = [(name, kind, words) for name, kind, words in self._read() if words]
+        true = [(name, kind, sentences(words, T("win.warn.less_work")) if name in WAYS else words)
+                for name, kind, words in self._read() if words]
         self._closed &= {name for name, _kind, _words in true}
         found = tuple(one for one in true if one[0] not in self._closed)
         if found != self.now:
@@ -64,7 +71,9 @@ class Warnings:
         if not program.may_capture:
             yield "rights", "warn", T(capture_backend.current().rights_banner())
         stats = program.samples.stats
-        yield "engine", "bad", next((T(words) for key, words in ENGINE if stats.get(key, 0) > 0), "")
+        for name, counted in (("engine", ENGINE), ("send", SEND)):
+            said = next((T(words) for key, words in counted if stats.get(key, 0) > 0), "")
+            yield name, "bad", said
         # A driver that counts what it lost says it above. WinDivert does not count, so its wait is the only sign there is.
         yield "driver", "warn", T("win.warn.driver_wait") if not capture_backend.current().counts_overload \
             and stats.get("driver_wait_peak_ms", 0) >= driverwait.WARN_MS else ""

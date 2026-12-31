@@ -15,6 +15,19 @@ def capital(title, language=""):
     return first + title[1:]
 
 
+def sentences(*parts):
+    """Whole sentences after one another, without the empty ones. Chinese and Japanese put no space between them."""
+    said = ""
+    for part in filter(None, parts):
+        said += (" " if said and not said.endswith("\N{IDEOGRAPHIC FULL STOP}") else "") + part
+    return said
+
+
+def closed(words, language):
+    """Words of a heading as a sentence among others: with the full stop of the language."""
+    return words + ("\N{IDEOGRAPHIC FULL STOP}" if language.startswith(("ja", "zh")) else ".")
+
+
 def bare(name):
     """The name of a field without the colon it has where the field stands behind it: French puts a space
     before that sign, Chinese and Japanese have a wide one."""

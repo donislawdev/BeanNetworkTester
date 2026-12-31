@@ -10,9 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
 - **Type the run time the way you say it.** Besides seconds, the "Run time" field and `--duration`
   take `30m`, `1h30m` or `1:30:00`. A settings file takes them too, and what was saved in seconds
   still works.
-- **Mark a bug moment without leaving the app you test.** Settings > Shortcuts from any program has a
-  new shortcut for it: `Alt+Shift+M` on Windows, `Ctrl+Alt+M` on Linux. A short sound says that the
-  moment was marked, if sounds are on.
+- **Mark a bug from any page, and say at once what you saw.** While a session runs, "Mark bug" stands
+  beside "Stop session" and in the small session window, and `Ctrl+M` does the same. Each bug has a
+  number, and you can add a few words then or later. Settings > Shortcuts from any program has a
+  shortcut that works while another program is in front: `Alt+Shift+M` on Windows, `Ctrl+Alt+M` on
+  Linux. A short sound says that the bug was marked, if sounds are on.
+- **One button copies what a bug report needs.** "Copy for bug report" on the Live page copies the
+  network with its values, every change with its time, your bugs with the notes, and a command for each
+  network a bug was seen in. The name and the addresses of your computer are not in it.
+- **You can look up later what was simulated.** Session details now begin with the network, its values
+  and the bugs you marked, and "Copy all" takes them too. The list of events says which network ran
+  from the start, after each change, and when you saw each bug.
 - **AI assistants see how many connections the traffic you chose has**, so they notice sooner that a
   test reaches nothing.
 - **Copy one value, and choose what to export from Live.** Each detail of the session has a copy
@@ -33,9 +41,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/); versions fol
   settings and the profiles you saved stay.
 - **Two tools have clearer names.** "Port check" is now "Is a port free?", and "Sockets" is now "Open
   sockets".
-- **You see it when the program cannot keep up.** If packets waited too long in the Windows driver, a
-  notice above the page says that some may have been lost. Until now only the log and the list of
-  events said so.
+- **You see it when the program cannot keep up, and what you can do about it.** If packets waited too
+  long in the Windows driver, a notice above the page says that some may have been lost. Until now only
+  the log and the list of events said so. This notice and the others about lost packets now have
+  buttons that lead to the two settings that help: the kind of traffic, and capturing only the servers
+  you chose.
+- **After you stop a session, the program says that your network is back to normal**, how long the
+  session was and how many bugs you marked.
 - **Times read better.** A session of several days shows "3 d 2:12:05" instead of 74 hours, and one
   shorter than a minute shows tenths of a second.
 - **The Linux package starts on older systems**: Ubuntu 22.04, Debian 12 and others with glibc 2.35 or

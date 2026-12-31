@@ -28,6 +28,7 @@ from .shared import SharedApp
 from .support import Support
 from .tables import OWN_TABLES, TABLES
 from .shelf import Kept
+from .story import Story
 from .toolbox import FOLDED as FOLDED_TOOLS
 from .toolbox import Toolbox
 from .warnings import Warnings
@@ -57,7 +58,7 @@ class State:
         self.samples = Samples(self)
         self.session = Session(self, open_divert)
         self.connections = Connections(self)
-        self.events, self.host = Events(self), Host(self)
+        self.events, self.story, self.host = Events(self), Story(self), Host(self)
         self.warnings = Warnings(self)
         self.tools = Toolbox(self)
         self.open_cards = Kept(self.ui, self.keep_ui, OPEN_CARDS)   # rarely needed parts a person keeps open
